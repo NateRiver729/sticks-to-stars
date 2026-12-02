@@ -18,18 +18,33 @@ export interface Era {
   yearsPerSecond: number;
 }
 
-export interface GatherAction {
-  id: string;
-  label: string;
-  give: Amounts;
-  /** Tech needed before this shows up. */
+export type NodeType = "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil";
+
+export interface NodeKind {
+  id: NodeType;
+  name: string;
+  /** What one harvest gives. */
+  gives: ResourceId;
+  /** Tech needed to harvest it. */
   requires?: string;
+  /** Hidden on the map until this tech is known. */
+  revealedBy?: string;
+  /** Starting amount. */
+  amount: number;
+  /** Amount regained per second (0 = finite). */
+  regrow?: number;
 }
 
 export interface Job {
   id: string;
   name: string;
   requires?: string;
+  /** Field jobs walk to these map nodes and carry loads home. */
+  nodes?: NodeType[];
+  /** Station jobs work inside one of these buildings. */
+  stations?: string[];
+  /** Shirt color for workers with this job. */
+  color: string;
   /** Consumed per worker per second. */
   inputs?: Amounts;
   /** Produced per worker per second. */
@@ -44,6 +59,14 @@ export interface Building {
   description: string;
   requires?: string;
   cost: Amounts;
+  /** Tiles per side on the map. 0 = not placed (launched from a pad instead). */
+  size: number;
+  /** How many workers can work inside at once. */
+  capacity?: number;
+  /** Workers drop loads here. */
+  storage?: boolean;
+  /** Needs this building to exist (launches). */
+  needsBuilding?: string;
   max?: number;
   housing?: number;
   workBoost?: number;

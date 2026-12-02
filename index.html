@@ -5,60 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticks to Stars</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><h1>STICKS TO STARS</h1><span>v0.01 prototype</span></div>
-    <div class="stat"><span class="k">Year</span><span class="v" id="year">0</span></div>
-    <div class="stat"><span class="k">Era</span><span class="v" id="band">Survival</span></div>
-    <div class="stat"><span class="k">Time scale</span><span class="v" id="scale"></span></div>
-    <div class="stat"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
-    <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
-    <div class="stat"><span class="k" id="healthk">Earth health 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
-    <div class="controls">
-      <button id="fast" type="button" title="Run the whole simulation 10 times faster">Demo speed x10</button>
-      <button id="reset" type="button">New game</button>
-    </div>
-  </header>
+<canvas id="world"></canvas>
 
-  <div class="cols">
-    <section class="panel">
-      <h2>By hand <small id="handmult">x1</small></h2>
-      <div class="gather" id="gather"></div>
-      <h2>Stockpile</h2>
-      <div class="res" id="res"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Workers <small>idle: <span class="idle" id="idle">0</span></small></h2>
-      <div class="warn" id="warn"></div>
-      <div class="jobs" id="jobs"></div>
-      <h2>Build</h2>
-      <div class="list" id="builds"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Research <small id="techcount"></small></h2>
-      <div class="list" id="techs"></div>
-      <div class="done-techs" id="donetechs"></div>
-    </section>
+<header class="top">
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.02</span></div>
+  <div class="stat"><span class="k">Year</span><span class="v" id="year">0</span></div>
+  <div class="stat"><span class="k">Era</span><span class="v" id="band">Survival</span></div>
+  <div class="stat"><span class="k">Time</span><span class="v" id="scale"></span></div>
+  <div class="stat"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
+  <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
+  <div class="stat"><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
+  <div class="controls">
+    <button id="solarbtn" type="button" hidden>Solar system</button>
+    <button id="fast" type="button" title="Run the simulation 10 times faster">Speed x10</button>
+    <button id="reset" type="button">New game</button>
   </div>
+</header>
 
-  <div class="lower">
-    <section class="panel">
-      <h2>Sky <small id="skynote">Look up. Nothing of yours is up there yet.</small></h2>
-      <canvas id="sky" width="900" height="260"></canvas>
-    </section>
-    <section class="panel">
-      <h2>Chronicle</h2>
-      <div class="log" id="log"></div>
-    </section>
+<aside class="side">
+  <section class="stock" id="res"></section>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab on" data-tab="people">People <span id="idlebadge" class="badge"></span></button>
+    <button type="button" class="tab" data-tab="build">Build</button>
+    <button type="button" class="tab" data-tab="research">Research <span id="techbadge" class="badge"></span></button>
+  </nav>
+  <section class="pane" id="pane-people">
+    <p class="hint">Click a worker on the map to select them, then click a tree, rock or building to give them that job. Or use + and −.</p>
+    <div class="row-between"><span>Idle workers</span><span class="idle" id="idle">0</span></div>
+    <div class="warn" id="warn"></div>
+    <div class="jobs" id="jobs"></div>
+  </section>
+  <section class="pane" id="pane-build" hidden>
+    <p class="hint">Pick a building, then click the map to place it. Hold Shift to place several. Right-click or Esc cancels.</p>
+    <div class="list" id="builds"></div>
+  </section>
+  <section class="pane" id="pane-research" hidden>
+    <div class="list" id="techs"></div>
+    <div class="done-techs" id="donetechs"></div>
+  </section>
+</aside>
+
+<div class="info" id="info"></div>
+<div class="chron" id="log"></div>
+<div class="help" id="help">Drag to move around · scroll to zoom · Space to find yourself · Esc to select yourself</div>
+
+<div class="overlay" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
+<div class="overlay" id="solar" hidden>
+  <div class="box wide">
+    <div class="row-between"><h2>Solar system</h2><button type="button" id="solarclose">Close</button></div>
+    <canvas id="sky"></canvas>
+    <p class="hint" id="skynote"></p>
   </div>
 </div>
-<div class="overlay" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
-
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
