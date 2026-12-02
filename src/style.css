@@ -1,0 +1,86 @@
+/* Layout: status bar on top, three working columns (hands / people / knowledge), sky + log below. Single night-sky look. */
+:root {
+  color-scheme: dark;
+  --bg: #11131a;
+  --panel: #191c26;
+  --panel-2: #212534;
+  --line: #2c3144;
+  --fg: #e6e4dc;
+  --muted: #9095a8;
+  --ember: #e9a23b;
+  --ember-dim: #6b4d22;
+  --sky: #79b4dd;
+  --good: #7cc98a;
+  --bad: #e2675c;
+  --display: "Chakra Petch", "Trebuchet MS", sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+html, body { background: var(--bg); color: var(--fg); margin: 0; }
+[hidden] { display: none !important; }
+body { font-family: var(--body); font-size: 14px; -webkit-user-select: none; user-select: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.brand { display: flex; align-items: baseline; gap: 8px; margin-right: auto; }
+.brand h1 { font-size: 22px; letter-spacing: 0.04em; color: var(--ember); }
+.brand span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.stat { display: grid; gap: 2px; min-width: 0; }
+.stat .k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.stat .v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
+.bar { height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; width: 120px; }
+.bar > i { display: block; height: 100%; background: var(--ember); width: 0; transition: width .2s; }
+.bar.health > i { background: var(--good); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.panel h2 { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel h2 small { font-family: var(--mono); font-size: 11px; text-transform: none; letter-spacing: 0; }
+button { font: inherit; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ember); }
+button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+button:disabled { opacity: .42; cursor: not-allowed; }
+.gather { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gather button { padding: 12px 10px; text-align: left; display: grid; gap: 2px; }
+.gather button b { font-family: var(--display); font-size: 15px; font-weight: 600; }
+.gather button span { font-size: 11px; color: var(--muted); }
+.gather button:active:not(:disabled) { transform: translateY(1px); background: var(--ember-dim); }
+.res { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.res div { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.res .rate { color: var(--muted); font-size: 11px; }
+.res .rate.neg { color: var(--bad); }
+.jobs { display: grid; gap: 6px; }
+.job { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 6px 8px; background: var(--panel-2); border-radius: 6px; }
+.job .name { font-weight: 600; }
+.job .what { font-size: 11px; color: var(--muted); display: block; font-weight: 400; }
+.job .n { font-family: var(--mono); min-width: 2ch; text-align: center; }
+.job button { padding: 3px 9px; font-family: var(--mono); }
+.idle { font-family: var(--mono); color: var(--ember); }
+.warn { font-size: 12px; color: var(--bad); }
+.list { display: grid; gap: 6px; }
+.card { display: grid; gap: 4px; padding: 9px 10px; background: var(--panel-2); border: 1px solid transparent; border-radius: 6px; text-align: left; }
+.card:hover:not(:disabled) { border-color: var(--ember); }
+.card .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card b { font-family: var(--display); font-weight: 600; font-size: 14px; }
+.card .band { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sky); }
+.card .desc { font-size: 12px; color: var(--muted); }
+.card .cost { font-family: var(--mono); font-size: 11px; }
+.cost .short { color: var(--bad); }
+.card .owned { font-family: var(--mono); color: var(--ember); }
+.done-techs { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 900px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+canvas { width: 100%; height: 260px; display: block; background: #0b0d13; border-radius: 6px; }
+.log { font-family: var(--mono); font-size: 12px; display: grid; align-content: start; gap: 3px; max-height: 260px; overflow-y: auto; }
+.log div { color: var(--muted); }
+.log div.hi { color: var(--ember); }
+.log div.bad { color: var(--bad); }
+.log div.good { color: var(--good); }
+.overlay { position: fixed; inset: 0; background: rgba(5,6,10,.82); display: grid; place-items: center; padding: 20px; z-index: 20; }
+.overlay[hidden] { display: none; }
+.overlay .box { max-width: 460px; background: var(--panel); border: 1px solid var(--ember); border-radius: 10px; padding: 24px; display: grid; gap: 12px; }
+.overlay h2 { color: var(--ember); font-size: 24px; }
+.overlay p { margin: 0; line-height: 1.55; }
+.on { border-color: var(--ember); color: var(--ember); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
