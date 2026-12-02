@@ -13,10 +13,9 @@ This is **v0.02**: a world you look down on and click around in. Your people wal
 
 ## Play
 
-Download the latest installer from the **Actions** tab: open the newest green "Build" run and grab `sticks-to-stars-windows` or `sticks-to-stars-mac` under Artifacts.
+Download the latest Windows installer from the **Actions** tab: open the newest green "Build" run and grab `sticks-to-stars-windows` under Artifacts.
 
 - **Windows:** run the `.exe` or `.msi`. SmartScreen may warn about an unknown publisher; choose "More info", then "Run anyway".
-- **Mac:** open the `.dmg` and drag the app to Applications. The app isn't signed yet, so the first time, right-click it and choose Open.
 
 Tip: "Demo speed x10" in the top bar runs the whole game in about five minutes.
 
