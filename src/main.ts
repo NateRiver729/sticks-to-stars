@@ -18,6 +18,9 @@ import { Palette, type PaletteItem } from "./ui/palette";
 import { Tooltips } from "./ui/tooltip";
 import { Screens } from "./ui/screens";
 import { tip as codexTip, ENTRIES, KIND_LABEL } from "./ui/codex";
+import { ContextMenu, type MenuItem } from "./ui/context";
+import { installRipples, fadeView, celebrate } from "./ui/fx";
+import { NODE_KIND } from "./data/nodes";
 import { Colony, type ColonySave } from "./world/colony";
 import { JOB, type PlacedBuilding, type Unit, type World } from "./world/world";
 import { sfx, ui as uiSound, unlockAudio, setCaptionHandler, setMusicContext, stinger, setAmbience, applyVolumes } from "./audio/audio";
@@ -34,7 +37,7 @@ const $ = (id: string) => document.getElementById(id)!;
 type View = "earth" | "moon" | "space" | "missions" | "tech";
 type Bookmark = { x: number; y: number; zoom: number } | null;
 
-interface Payload { game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number }
+interface Payload { game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number; cams?: Record<string, { x: number; y: number; zoom: number }>; view?: string }
 
 // ---------- shared pieces that live for the whole session ----------
 const saves = new SaveStore();
@@ -58,7 +61,7 @@ function infoOf(p: Payload): SaveInfo {
 saves.importLegacy((d) => { const p = d as Payload; return p?.game && p?.colony ? infoOf(p) : null; });
 
 function payload(): Payload {
-  return { game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime };
+  return { game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime, cams: renderer.camsOut(), view };
 }
 function info(): SaveInfo { return { ...infoOf(payload()), thumb: view === "earth" || view === "moon" ? renderer.thumbnail() : undefined }; }
 
@@ -91,8 +94,10 @@ function start(saved: Payload | null) {
   };
   heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0 };
   started = true;
+  renderer.camIn(colony.earth, saved?.cams?.earth);
+  if (colony.moon) renderer.camIn(colony.moon, saved?.cams?.moon);
   view = "earth";
-  setView("earth");
+  setView(saved?.view === "moon" && colony.moon ? "moon" : "earth");
   renderer.resize();
 }
 
@@ -151,7 +156,7 @@ function setView(v: View) {
   if (v === "space") { solar.resize(); solar.refreshPanel(true); }
   if (v === "missions") { missions.resize(); missions.refresh(); }
   if (v === "tech") tree.focus();
-  if (was !== v) uiSound("click");
+  if (was !== v) { uiSound("click"); fadeView(); }
   hud.rebuild();
   fitTop();
 }
@@ -259,6 +264,21 @@ const actions = {
     actions.selectMany(idle);
   },
   codex(key: string) { hud.codexP.open(); hud.codex.show(key); },
+  fillAll(kind: string) {
+    const w = world();
+    let n = 0;
+    for (const b of w.buildings.filter((x) => x.kind === kind)) {
+      const cap = BUILDING[kind].capacity ?? 0;
+      let have = w.workersAt(b.uid).length;
+      for (const u of w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))) {
+        if (have >= cap) break;
+        if (w.assignTo(u, b)) { have++; n++; }
+      }
+    }
+    sfx(n ? "order" : "deny");
+    notes.push(n ? "people" : "warning", n ? `${n} ${n === 1 ? "person" : "people"} put to work in ${BUILDING[kind].name.toLowerCase()}s` : "Nobody is free to send.", when(), undefined, true);
+  },
+  follow(u: Unit) { renderer.followUnit = u; actions.select(u); notes.push("system", `Following ${u.name}. Move the camera to stop.`, when(), undefined, true); },
   queueMove(from: number, to: number) {
     const q = hud.queue, [it] = q.splice(from, 1);
     q.splice(to, 0, it); syncQueue();
@@ -362,11 +382,11 @@ function listen() {
   const idle = colony.earth.idleWorkers + (colony.moon?.idleWorkers ?? 0);
   const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle };
   if (heard.level) {
-    if (now.level > heard.level) { sfx("level"); stinger("worker"); }
+    if (now.level > heard.level) { sfx("level"); stinger("worker"); celebrate(`Level ${now.level}`, "Someone new walks into camp", "gold"); }
     else if (now.techs > heard.techs) { sfx("research"); stinger("discovery"); }
     if (now.launched > heard.launched) sfx("launch");
     if (now.flown > heard.flown) sfx("arrive");
-    if (now.era > heard.era) { stinger("era"); event("era"); }
+    if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "Time speeds up. New things to build and learn.", "blue"); }
     if (now.idle > heard.idle && now.idle > 0) event("idle");
   }
   heard = now;
@@ -573,10 +593,62 @@ function click(e: MouseEvent) {
   hud.refresh();
 }
 
+const ctx = new ContextMenu(document.body);
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-  if (renderer.placing) stopPlacing();
-  else actions.select(null);
+  if (renderer.placing) { stopPlacing(); return; }
+  const w = world(), t = tileFromEvent(e), k = (id: string) => pretty(keyFor(id));
+  const items: MenuItem[] = [];
+  const u = w.unitAt(t.px, t.py), b = w.buildingAt(t.x, t.y), node = w.nodeAt(t.x, t.y);
+  const many = renderer.multi.size > 1 ? [...renderer.multi] : null;
+  if (u) {
+    items.push({ head: `${u.name} · ${u.job ? JOB[u.job].name : "free"}` });
+    items.push({ label: "Select", run: () => actions.select(u) }, { label: "Follow with the camera", keys: k("follow"), run: () => actions.follow(u) });
+    if (u.job) items.push({ label: "Stop work", run: () => actions.setJob(u, null) });
+    items.push({ sep: true });
+    for (const j of w.jobsHere().filter((j) => j.nodes)) items.push({ label: j.verb, dot: j.color, run: () => actions.setJob(u, j.id), disabled: u.job === j.id });
+  } else if (b) {
+    const def = BUILDING[b.kind], cap = def.capacity ?? 0, here = w.workersAt(b.uid).length;
+    items.push({ head: `${def.name}${cap && cap < 99 ? ` · ${here}/${cap}` : ""}` });
+    items.push({ label: "Open", run: () => actions.openBuilding(b) });
+    if (cap && w.jobsAt(b.kind).length) {
+      items.push({ label: "Add the next free person", disabled: here >= cap || !w.workers.some((x) => !x.job), run: () => { const f = w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0]; if (f) actions.assign(f, b); } });
+      items.push({ label: `Fill every ${def.name.toLowerCase()}`, run: () => actions.fillAll(b.kind) });
+      items.push({ label: "Copy staffing", keys: k("copy"), run: () => actions.copyStaff(b) }, { label: "Paste staffing", keys: k("paste"), disabled: !hud.clipboard?.startsWith(b.kind + ":"), run: () => actions.pasteStaff(b) });
+    }
+    items.push({ label: "Look it up", keys: k("codex"), run: () => actions.codex(`bld:${b.kind}`) });
+    if (def.max !== 0) items.push({ sep: true }, { label: "Demolish", keys: k("demolish"), danger: true, run: () => actions.demolish(b) });
+  } else if (node) {
+    const kind = NODE_KIND[node.type], idle = w.workers.filter((x) => !x.job);
+    items.push({ head: `${kind.name} · ${Math.floor(node.amount)} left` });
+    items.push({ label: "Send the next free person", disabled: !idle.length, run: () => { const n = w.send(t.x, t.y); if (n) { w.popup(t.px, t.py - 0.3, n, "#e6e4dc"); sfx("order"); } } });
+    items.push({ label: `Send everyone who's free (${idle.length})`, disabled: idle.length < 1, run: () => sendAll(idle, node, t) });
+    if (many) items.push({ label: `Send the ${many.length} selected`, run: () => sendAll(many, node, t) });
+    items.push({ label: "Look it up", keys: k("codex"), run: () => actions.codex(`node:${node.type}`) });
+  } else {
+    items.push({ head: "Here" });
+    for (const id of hud.hotbarSlots().slice(0, 6)) items.push({ label: `Build ${BUILDING[id].name}`, hint: w.canBuild(id) ? "" : "queues", run: () => { const size = BUILDING[id].size; placeAt(id, t.x - Math.floor((size - 1) / 2), t.y - Math.floor((size - 1) / 2), false); hud.refresh(); } });
+    items.push({ sep: true });
+    if (renderer.selected || renderer.multi.size) items.push({ label: "Clear selection", keys: "Esc", run: () => actions.select(null) });
+    for (let i = 0; i < 4; i++) items.push({ label: `Save this view as bookmark ${i + 1}`, keys: k(`setbm${i + 1}`), run: () => setBookmark(i) });
+    items.push({ label: "Center on camp", keys: k("home"), run: () => renderer.lookAt(w.camp.x + 1, w.camp.y + 1) });
+  }
+  ctx.open(e.clientX, e.clientY, items);
+});
+function sendAll(people: Unit[], node: NonNullable<ReturnType<World["nodeAt"]>>, t: { px: number; py: number }) {
+  const w = world();
+  let n = 0;
+  for (const p of people) { const before = jobState(p); if (w.sendTo(p, node)) { n++; const after = jobState(p); history.push({ label: `${p.name}: ${p.job}`, undo: () => restoreJob(w, p, before), redo: () => restoreJob(w, p, after) }); } }
+  w.popup(t.px, t.py - 0.3, n ? `${n} ${n === 1 ? "person" : "people"} sent` : "They can't work this", n ? "#e6e4dc" : "#e2675c");
+  sfx(n ? "order" : "deny");
+  hud.refresh();
+}
+canvas.addEventListener("dblclick", (e) => {
+  const w = world(), t = tileFromEvent(e);
+  const u = w.unitAt(t.px, t.py);
+  if (u) { actions.follow(u); return; }
+  const node = w.nodeAt(t.x, t.y);
+  if (node && !renderer.placing) { const idle = w.workers.filter((x) => !x.job); if (idle.length) sendAll(idle, node, t); }
 });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -661,6 +733,7 @@ function run(action: string): boolean {
       if (renderer.placing) { stopPlacing(); return true; }
       if (renderer.selected || renderer.multi.size || hud.building) { actions.select(null); return true; }
       if (view !== "earth" && view !== "moon") { setView("earth"); return true; }
+      { const top = [...hud.panels.panels.values()].filter((p) => p.st.open && p.st.dock === "float" && !p.el.hidden).sort((a, b) => Number(b.el.style.zIndex || 0) - Number(a.el.style.zIndex || 0))[0]; if (top) { top.close(); return true; } }
       openMenu("pause"); return true;
     case "help": openMenu("keys"); return true;
     case "undo": undo(); return true;
@@ -675,6 +748,7 @@ function run(action: string): boolean {
     case "speed1": case "speed2": case "speed3": case "speed4": case "speed5": setSpeed(SPEEDS[Number(action.slice(-1)) - 1]); return true;
     case "slower": setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(speed || 1) - 1)]); return true;
     case "faster": setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed || 1) + 1)]); return true;
+    case "follow": if (renderer.selected) actions.follow(renderer.selected); return true;
     case "home": if (surface) { const w = world(); renderer.lookAt(w.camp.x + 1, w.camp.y + 1); } return true;
     case "nextIdle": actions.nextIdle(); return true;
     case "selectIdle": actions.selectIdle(); return true;
@@ -716,7 +790,10 @@ addEventListener("keydown", (e) => {
   if (run(a)) e.preventDefault();
 });
 addEventListener("keyup", (e) => { for (const a of HELD) if (keyFor(a).split("+").pop() === e.code) held.delete(a); });
-addEventListener("blur", () => held.clear());
+addEventListener("blur", () => { held.clear(); altHeld = false; if (settings.pauseOnBlur && started && speed !== 0 && !screens.open) { pausedByMenu = false; setSpeed(0); notes.push("system", "Paused while you were away", when(), undefined, true); } });
+let altHeld = false;
+addEventListener("keydown", (e) => { if (e.key === "Alt") { altHeld = true; e.preventDefault(); } }, true);
+addEventListener("keyup", (e) => { if (e.key === "Alt") { altHeld = false; e.preventDefault(); } }, true);
 
 // ---------- settings take effect ----------
 function applySettings(k?: string) {
@@ -821,6 +898,7 @@ function boot() {
   renderBookmarks();
   fitTop();
 }
+installRipples();
 boot();
 new ResizeObserver(() => { fitTop(); hud.panels.apply(); }).observe(document.querySelector(".topbar")!);
 addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
@@ -842,6 +920,7 @@ function frame(now: number) {
 
   // calendar: seasons, day and night, weather
   env = moment({ t: calT, seed: colony.earth.seed }, settings.dayMinutes * 60, settings.seasonLength);
+  renderer.showNames = settings.showNames || altHeld;
   renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity } : null;
 
   if (surface && !screens.open && !palette.isOpen) {
@@ -869,7 +948,7 @@ function frame(now: number) {
     calT += dt * speed;
     playtime += dt;
     if (game.s.log[0] !== badBefore && game.s.log[0]?.c === "bad") lastBad = game.s.t;
-    if (!hadMoon && colony.moon) { hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
+    if (!hadMoon && colony.moon) { celebrate("A base on the Moon", "Your people live on another world", "green"); hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
     saveT += dt;
     if (settings.autosaveMinutes > 0 && saveT > settings.autosaveMinutes * 60) { saveT = 0; autosave(); }
     workQueue();
@@ -897,7 +976,7 @@ function frame(now: number) {
     renderer.draw(now);
     if (settings.showMinimap) renderer.drawMinimap(mini);
   }
-  if (view === "space") solar.draw(running ? dt : 0, now);
+  if (view === "space") solar.draw(dt, now);
   if (view === "missions") missions.draw(now);
 }
 const WEATHER_ICON: Record<string, string> = { clear: "☀", cloudy: "☁", rain: "☂", storm: "⚡", snow: "❄", fog: "≋" };

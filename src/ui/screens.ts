@@ -7,6 +7,7 @@ import { duration, esc, num, when } from "../core/format";
 import { ACTIONS, chordOf, keyFor, pretty, rebind } from "../core/keys";
 import type { SaveMeta, SaveStore } from "../core/saves";
 import { DEFAULTS, resetSettings, set, setIn, settings, type Settings } from "../core/settings";
+import { MenuSky } from "./fx";
 
 export interface ScreenHooks {
   hasGame: () => boolean;
@@ -51,6 +52,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "showMinimap", label: "Minimap", type: "toggle" },
     { key: "showHotbar", label: "Hotbar", type: "toggle" },
     { key: "showTracker", label: "Tracker", type: "toggle" },
+    { key: "showNames", label: "Always show names over people", type: "toggle", help: "Or hold Alt to see them" },
   ] },
   { id: "audio", label: "Audio", fields: [
     { key: "master", label: "Master volume", type: "range", min: 0, max: 1, step: 0.05, fmt: pct },
@@ -67,6 +69,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "edgeScroll", label: "Move the camera at the screen edge", type: "toggle" },
     { key: "confirmPrompts", label: "Ask before deleting or quitting", type: "toggle" },
     { key: "hints", label: "Show hints", type: "toggle" },
+    { key: "pauseOnBlur", label: "Pause when you switch to another window", type: "toggle" },
     { key: "dayMinutes", label: "Length of a day", type: "range", min: 1, max: 10, step: 1, fmt: (v) => `${v} min` },
     { key: "seasonLength", label: "Days per season", type: "range", min: 2, max: 20, step: 1, fmt: String },
   ] },
@@ -165,6 +168,8 @@ export class Screens {
     const body = this.el.querySelector(".scr-body");
     if (body) body.scrollTop = keepScroll;
     if (this.renaming) { const i = this.el.querySelector<HTMLInputElement>(`[data-rename-input]`); i?.focus(); i?.select(); }
+    const sky = this.el.querySelector<HTMLCanvasElement>(".mm-bg");
+    if (sky) new MenuSky(sky).start();
   }
 
   private page_(title: string, body: string, wide = false) {
@@ -174,7 +179,7 @@ export class Screens {
   private mainMenu() {
     const latest = this.saves.latest();
     const cont = this.h.canContinue();
-    return `<div class="main-menu"><div class="mm-title"><h1>STICKS<span>to</span>STARS</h1><p>From one person with nothing to the stars. v0.05</p></div>
+    return `<canvas class="mm-bg" aria-hidden="true"></canvas><div class="main-menu"><div class="mm-title"><h1>${[..."STICKS"].map((ch, i) => `<b style="--i:${i}">${ch}</b>`).join("")}<span>to</span>${[..."STARS"].map((ch, i) => `<b style="--i:${i + 7}">${ch}</b>`).join("")}</h1><p>From one person with nothing to the stars. v0.06</p></div>
       <nav class="mm-list">
         <button type="button" class="mm-btn primary" data-act="continue" ${cont ? "" : "disabled"}>Continue${latest && cont ? `<small>${esc(latest.name)} · ${esc(latest.era)} · year ${num(latest.year, "full")}</small>` : ""}</button>
         <button type="button" class="mm-btn" data-act="new">New game</button>

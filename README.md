@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.05**: a new interface built to hold everything that comes later. Docked panels you can drag, resize, collapse and save as layouts; a real main menu, pause menu, settings, saves and statistics pages; an encyclopedia with recipe lookup both ways; seasons with snow, falling leaves, rain, fog, storms and nights; and lots of quality of life.
+This is **v0.06**: the solar system map now runs in real time at real scale, with true JPL orbits for every planet, Pluto, Ceres, Vesta, Psyche and Halley's Comet, the real Moon and the major moons, an asteroid belt, time warp from real time to a year per second, and true-size bodies. Menus come alive with a moving starfield, animated title and buttons, click ripples, view fades and celebration banners. New quality of life: right-click menus on people, buildings, resources and ground; a follow camera (F); double-click to follow someone or send every free person to a resource; repeated alerts stack with a counter; fill every building of a kind in one click; cameras and the open view are saved.
+
+v0.05 was a new interface built to hold everything that comes later. Docked panels you can drag, resize, collapse and save as layouts; a real main menu, pause menu, settings, saves and statistics pages; an encyclopedia with recipe lookup both ways; seasons with snow, falling leaves, rain, fog, storms and nights; and lots of quality of life.
 
 ## How to play
 

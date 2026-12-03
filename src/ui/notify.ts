@@ -15,7 +15,7 @@ export const CATEGORIES: { id: Category; label: string; icon: string }[] = [
 ];
 
 export interface Jump { view?: string; surface?: "earth" | "moon"; x?: number; y?: number }
-export interface Note { id: number; cat: Category; text: string; when: string; at: number; read: boolean; jump?: Jump }
+export interface Note { id: number; cat: Category; text: string; when: string; at: number; read: boolean; jump?: Jump; count?: number }
 
 export class Notifier {
   list: Note[] = [];
@@ -40,6 +40,15 @@ export class Notifier {
   }
 
   push(cat: Category, text: string, when: string, jump?: Jump, toast = true) {
+    // the same thing again within a few seconds: count it instead of stacking another toast
+    const top = this.list[0];
+    if (top && top.text === text && top.cat === cat && Date.now() - top.at < 15000) {
+      top.count = (top.count ?? 1) + 1; top.at = Date.now(); top.read = false;
+      const el = this.toasts.querySelector<HTMLElement>(`[data-note="${top.id}"] .tt`);
+      if (el) el.textContent = `${text} ×${top.count}`;
+      this.onChange();
+      return top;
+    }
     const n: Note = { id: this.next++, cat, text, when, at: Date.now(), read: false, jump };
     this.list.unshift(n);
     if (this.list.length > 400) this.list.length = 400;
@@ -77,7 +86,7 @@ export class Notifier {
   /** The notification center's contents. */
   render(box: HTMLElement) {
     const rows = this.visible().slice(0, 200);
-    const key = rows.map((r) => r.id + (r.read ? "r" : "")).join(",") + JSON.stringify(this.filter) + JSON.stringify(this.muted);
+    const key = rows.map((r) => r.id + (r.read ? "r" : "") + (r.count ?? "")).join(",") + JSON.stringify(this.filter) + JSON.stringify(this.muted);
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const chips = CATEGORIES.map((c) => `<button type="button" class="chip ${this.filter[c.id] ? "on" : ""}" data-filter="${c.id}" data-tip="text:Show only ${c.label.toLowerCase()} (click several to combine)"><span class="ci c-${c.id}">${c.icon}</span>${c.label}</button>`).join("");
@@ -87,7 +96,7 @@ export class Notifier {
     box.innerHTML = `<div class="n-tools"><input type="search" class="n-search" placeholder="Search notifications" value="${esc(this.search)}"><button type="button" data-readall="1">Mark all read</button></div>
       <div class="chips">${chips}</div>
       <details class="n-mutes"><summary>Pop-ups on screen for…</summary><div class="mutes">${mutes}</div></details>
-      <div class="n-list">${rows.map((n) => `<button type="button" class="n-row c-${n.cat} ${n.read ? "" : "unread"}" data-jumpnote="${n.id}" ${n.jump ? "" : "data-nojump"}><span class="ci">${CATEGORIES.find((c) => c.id === n.cat)!.icon}</span><span class="nt">${esc(n.text)}</span><span class="nw">${esc(n.when)}</span></button>`).join("") || `<p class="hint">Nothing here yet.</p>`}</div>`;
+      <div class="n-list">${rows.map((n) => `<button type="button" class="n-row c-${n.cat} ${n.read ? "" : "unread"}" data-jumpnote="${n.id}" ${n.jump ? "" : "data-nojump"}><span class="ci">${CATEGORIES.find((c) => c.id === n.cat)!.icon}</span><span class="nt">${esc(n.text)}${n.count ? ` <b class="cnt">×${n.count}</b>` : ""}</span><span class="nw">${esc(n.when)}</span></button>`).join("") || `<p class="hint">Nothing here yet.</p>`}</div>`;
     if (hadFocus) { const s = box.querySelector<HTMLInputElement>(".n-search")!; s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
   }
 

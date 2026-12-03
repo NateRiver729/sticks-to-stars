@@ -11,7 +11,7 @@
 <canvas id="world"></canvas>
 
 <header class="topbar ui">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.05</span></div>
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.06</span></div>
   <nav class="views" role="tablist" aria-label="Views">
     <button type="button" class="view on" data-view="earth" id="vt-earth" data-tip="text:Earth (G)">Earth <span class="badge" id="earthbadge"></span></button>
     <button type="button" class="view" data-view="moon" id="vt-moon" hidden data-tip="text:The Moon base (M)">Moon <span class="badge" id="moonbadge"></span></button>
@@ -60,7 +60,30 @@
 
 <section class="view-pane" id="view-space" hidden>
   <canvas id="solar"></canvas>
-  <div class="solar-bar"><span id="solardate"></span><span id="solarspeed"><button type="button" data-spd="0">Pause</button><button type="button" data-spd="1" class="on">1×</button><button type="button" data-spd="10">10×</button><button type="button" data-spd="100">100×</button></span><span class="hint">Drag to pan · scroll to zoom · click a planet, moon or comet</span></div>
+  <div class="solar-bar">
+    <div class="sb-time"><span id="solardate"></span><span id="solarlive" class="live"></span></div>
+    <div class="sb-row" id="solarspeed">
+      <button type="button" data-spd="0" data-tip="text:Pause the solar system clock">❚❚</button>
+      <button type="button" data-spd="1" class="on" data-tip="text:Real time: one second per second">Real time</button>
+      <button type="button" data-spd="60" data-tip="text:One minute per second">1 min/s</button>
+      <button type="button" data-spd="3600" data-tip="text:One hour per second">1 h/s</button>
+      <button type="button" data-spd="86400" data-tip="text:One day per second">1 day/s</button>
+      <button type="button" data-spd="604800" data-tip="text:One week per second">1 wk/s</button>
+      <button type="button" data-spd="2629800" data-tip="text:One month per second">1 mo/s</button>
+      <button type="button" data-spd="31557600" data-tip="text:One year per second">1 yr/s</button>
+      <button type="button" data-now="1" data-tip="text:Back to today, right now">Now</button>
+    </div>
+    <div class="sb-row">
+      <button type="button" data-fit="inner" data-tip="text:Sun to Mars">Inner</button>
+      <button type="button" data-fit="belt" data-tip="text:Out to the asteroid belt and Jupiter">Belt</button>
+      <button type="button" data-fit="outer" data-tip="text:The whole planetary system">Outer</button>
+      <button type="button" data-fit="all" data-tip="text:Out to Pluto and Halley's Comet">All</button>
+      <label class="tgl" data-tip="text:Draw planets at their true size. Off: small worlds get a dot you can see"><input type="checkbox" id="truesize"> True size</label>
+      <label class="tgl"><input type="checkbox" id="showorbits" checked> Orbits</label>
+      <label class="tgl"><input type="checkbox" id="showlabels" checked> Names</label>
+      <span class="scalebar" id="scalebar"><i></i><span></span></span>
+    </div>
+  </div>
   <aside class="solar-panel" id="solarpanel"></aside>
 </section>
 

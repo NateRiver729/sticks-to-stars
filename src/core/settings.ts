@@ -29,6 +29,7 @@ export interface Settings {
   showMinimap: boolean;
   showHotbar: boolean;
   showTracker: boolean;
+  showNames: boolean;
   // audio
   master: number;
   music: number;
@@ -45,6 +46,7 @@ export interface Settings {
   edgeScroll: boolean;
   confirmPrompts: boolean;
   hints: boolean;
+  pauseOnBlur: boolean;
   seasonLength: number;
   dayMinutes: number;
   // controls
@@ -80,6 +82,7 @@ export const DEFAULTS: Settings = {
   showMinimap: true,
   showHotbar: true,
   showTracker: true,
+  showNames: false,
   master: 0.8,
   music: 0.5,
   effects: 0.8,
@@ -94,6 +97,7 @@ export const DEFAULTS: Settings = {
   edgeScroll: false,
   confirmPrompts: true,
   hints: true,
+  pauseOnBlur: false,
   seasonLength: 6,
   dayMinutes: 2,
   panSpeed: 1,

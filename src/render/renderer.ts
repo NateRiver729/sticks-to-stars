@@ -45,6 +45,9 @@ export class Renderer {
   /** camera glides here (centering on someone, bookmarks) */
   private glide: { x: number; y: number } | null = null;
   vel = { x: 0, y: 0 };
+  /** the camera keeps this person in view until you move it */
+  followUnit: Unit | null = null;
+  showNames = false;
   private parts: Particle[] = [];
   private flash = 0;
   private softs = new Map<World, HTMLCanvasElement>();
@@ -100,7 +103,11 @@ export class Renderer {
   update(dt: number, dragging: boolean) {
     const k = 1 - Math.exp(-dt * 14);
     this.stepZoom(k);
-    if (this.glide) {
+    if (this.followUnit) {
+      const u = this.followUnit;
+      if (!this.world.units.includes(u)) this.followUnit = null;
+      else { this.cam.x += (u.x * T - this.cam.x) * k * 0.6; this.cam.y += (u.y * T - this.cam.y) * k * 0.6; this.clampCamera(); }
+    } else if (this.glide) {
       this.cam.x += (this.glide.x - this.cam.x) * k * 0.7; this.cam.y += (this.glide.y - this.cam.y) * k * 0.7;
       if (Math.hypot(this.glide.x - this.cam.x, this.glide.y - this.cam.y) < 1) this.glide = null;
       this.clampCamera();
@@ -111,7 +118,10 @@ export class Renderer {
     }
   }
   /** Stop gliding when the player takes over. */
-  hold() { this.glide = null; this.vel = { x: 0, y: 0 }; }
+  hold() { this.glide = null; this.vel = { x: 0, y: 0 }; this.followUnit = null; }
+  /** Cameras for saving: one per surface. */
+  camsOut(): Record<string, Camera> { const o: Record<string, Camera> = {}; for (const [w, c] of this.cams) o[w.surface] = { ...c }; return o; }
+  camIn(w: World, c?: Camera) { if (!c) return; const cam = this.camFor(w); Object.assign(cam, c); if (w === this.world) this.clampCamera(); }
 
   private camFor(w: World) {
     let c = this.cams.get(w);
@@ -334,6 +344,16 @@ export class Renderer {
     }
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
+    if (this.showNames || this.followUnit) {
+      c.textAlign = "center"; c.font = "600 8px 'IBM Plex Sans', sans-serif";
+      for (const u of w.units) {
+        if (!this.showNames && u !== this.followUnit) continue;
+        if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue;
+        const tw = c.measureText(u.name).width;
+        c.fillStyle = "rgba(10,12,18,.7)"; c.fillRect(u.x * T - tw / 2 - 3, u.y * T - 30, tw + 6, 11);
+        c.fillStyle = u.job ? "#e8e6df" : "#e9a23b"; c.fillText(u.name, u.x * T, u.y * T - 21.5);
+      }
+    }
 
     if (this.selectedBuilding && w.buildings.includes(this.selectedBuilding)) {
       const b = this.selectedBuilding, size = BUILDING[b.kind].size;

@@ -53,6 +53,7 @@ export interface HudActions {
   demolish(b: PlacedBuilding): void;
   copyStaff(b: PlacedBuilding): void;
   pasteStaff(b: PlacedBuilding): void;
+  fillAll(kind: string): void;
   lookAt(x: number, y: number): void;
   nextIdle(): void;
   selectIdle(): void;
@@ -190,6 +191,7 @@ export class Hud {
     } else if (b && d.bact === "demolish") this.act.demolish(b);
     else if (b && d.bact === "copy") this.act.copyStaff(b);
     else if (b && d.bact === "paste") this.act.pasteStaff(b);
+    else if (b && d.bact === "fillall") this.act.fillAll(b.kind);
     else if (d.b) this.act.place(d.b);
     this.refresh();
   }
@@ -443,7 +445,7 @@ export class Hud {
     } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
-      <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
+      <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
   }
 
   renderInfo() {

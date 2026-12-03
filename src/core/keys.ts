@@ -33,6 +33,7 @@ export const ACTIONS: Action[] = [
   { id: "zoomIn", label: "Zoom in", group: "Camera", key: "KeyE" },
   { id: "zoomOut", label: "Zoom out", group: "Camera", key: "KeyQ" },
   { id: "home", label: "Center on camp", group: "Camera", key: "KeyH" },
+  { id: "follow", label: "Follow the selected person", group: "Camera", key: "KeyF" },
   { id: "bm1", label: "Go to bookmark 1", group: "Camera", key: "F1" },
   { id: "bm2", label: "Go to bookmark 2", group: "Camera", key: "F2" },
   { id: "bm3", label: "Go to bookmark 3", group: "Camera", key: "F3" },
