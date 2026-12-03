@@ -2,6 +2,8 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { oreGradeText, KIND_NAME } from "../science/rocks";
+import { MINERAL } from "../science/minerals";
 import { BUILDING, BUILDINGS } from "../data/buildings";
 import { NODE_KIND } from "../data/nodes";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
@@ -559,11 +561,17 @@ export class Hud {
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
-        html = `<b>${k.name}</b>: ${Math.floor(n.amount)} ${lower(k.gives)} left${need}`;
+        const ore = n.grade != null ? ` · ${MINERAL[n.mineral!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, n.grade)}` : "";
+        const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}` : "";
+        html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;
         html = `<b>${def.name}</b>${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
+      } else if (this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h) {
+        const rk = w.rockAt(h.x, h.y);
+        const searched = w.surveyed.has(w.cellOf(h.x, h.y));
+        html = `<b>${rk.name}</b> · ${KIND_NAME[rk.kind].toLowerCase()} · ${searched ? "searched by a prospector" : "not searched yet"}`;
       }
     }
     const el = $("hoverinfo");

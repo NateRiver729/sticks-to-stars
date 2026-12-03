@@ -21,9 +21,10 @@ import { PROCESSES, PROCESS } from "../science/processes";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
 import { temp } from "../core/format";
+import { ROCKS, ROCK, KIND_NAME, ORE_TYPE, ORE_NODE_OF, oreGradeText } from "../science/rocks";
 
-export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body" | "min" | "el" | "proc";
-export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system", min: "Minerals", el: "Elements", proc: "Chemistry" };
+export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body" | "min" | "el" | "proc" | "rock";
+export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system", min: "Minerals", el: "Elements", proc: "Chemistry", rock: "Rocks" };
 /** Entries you have to discover before you can read them. */
 export const LOCKABLE = new Set<EntryKind>(["min", "el"]);
 const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
@@ -43,6 +44,7 @@ export const ENTRIES: Entry[] = [
   ...MINERALS.map((m) => ({ kind: "min" as const, id: m.id, name: m.name, summary: `${m.formula}. ${m.facts}` })),
   ...ELEMENTS.map((e) => ({ kind: "el" as const, id: e.symbol, name: e.name, summary: `${e.symbol}, element ${e.z}. ${CATEGORY_NAME[e.category]}.` })),
   ...PROCESSES.map((p) => ({ kind: "proc" as const, id: p.id, name: p.name, summary: `${p.equation}. ${p.facts}` })),
+  ...ROCKS.map((r) => ({ kind: "rock" as const, id: r.id, name: r.name, summary: `${KIND_NAME[r.kind]} rock. ${r.facts}` })),
 ];
 export const ENTRY = new Map(ENTRIES.map((e) => [`${e.kind}:${e.id}`, e]));
 
@@ -182,9 +184,22 @@ export function article(kind: EntryKind, id: string, g: Game): string {
       const facts = [`${p.mass} t`, p.fuel ? `${p.fuel} t of fuel` : "", p.thrust ? `${p.thrust} t of thrust` : "", p.seats ? `${p.seats} seats` : "", p.lands ? "Landing legs" : "", p.shield ? "Heat shield" : "", p.power ? "Power" : "", p.cargo ? "Cargo" : "", p.habitat ? "Habitat" : "", p.ion ? "Ion drive" : "", p.solid ? "Solid fuel" : ""].filter(Boolean);
       return `${head}<p>${esc(p.description)}</p><div class="cx-facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div><h4>Cost</h4><p>${amounts(p.cost)}</p><h4>Unlocked by</h4><p>${techName(p.requires)}</p>`;
     }
+    case "rock": {
+      const r = ROCK[id];
+      return `${head}<div class="cx-kind">${KIND_NAME[r.kind]}</div><p>${esc(r.facts)}</p>
+        <div class="cx-facts"><span>Density ${r.density} g/cm³</span></div>
+        <h4>What it's made of, by volume</h4><div class="cx-rockbar">${r.minerals.map(([m, p]) => `<span style="width:${p}%;background:${MINERAL[m].swatch}" data-tip="min:${m}"></span>`).join("")}</div>
+        <table class="cx-table">${r.minerals.map(([m, p]) => `<tr><td>${link("min", m)}</td><td>${p}%</td></tr>`).join("")}</table>
+        ${list("Ore deposits that form in it", r.ores.map((o) => link("node", o)))}
+        <p class="hint">Press V on the map to see where each rock lies.</p>${src(r.source)}`;
+    }
     case "node": {
       const n = NODE_KIND[id as keyof typeof NODE_KIND];
+      const ore = ORE_TYPE[id];
+      const hosts = ROCKS.filter((r) => r.ores.includes(n.id));
       return `${head}<p>Gives ${link("res", n.gives)} on ${n.surface === "moon" ? "the Moon" : "Earth"}. Starts with ${n.amount}${n.regrow ? " and grows back slowly" : " and runs out"}.</p>
+        ${ore ? `<p>Ore here is ${Math.round(ore.grade[0] * 100)}–${Math.round(ore.grade[1] * 100)}% ${link("el", ore.metal, ELEMENT[ore.metal].name.toLowerCase())} by mass after hand-sorting. Richer ore gives more metal from the same work and fuel. Buried deposits that a ${link("job", "prospector")} finds are richer still.</p>${list("The ore minerals", ore.minerals.map(([m]) => link("min", m)))}` : ""}
+        ${list("Found in", hosts.map((r) => link("rock", r.id)))}
         ${list("Worked by", JOBS.filter((j) => j.nodes?.includes(n.id)).map((j) => link("job", j.id)))}
         ${n.requires ? `<h4>Needs</h4><p>${techName(n.requires)}</p>` : ""}${n.revealedBy ? `<h4>Found with</h4><p>${techName(n.revealedBy)}</p>` : ""}`;
     }
@@ -212,6 +227,7 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
     return `${head}<div class="tip-row"><span>Have</span><b>${num(g.s.r[r] ?? 0)}${Number.isFinite(g.cap(r)) ? ` of ${num(g.cap(r))} storage` : ""}</b></div>
       <div class="tip-row"><span>From</span><b>${esc(from.join(", ") || "nothing yet")}</b></div>
       <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>
+      ${g.s.grade[r] != null && ORE_NODE_OF[r] && (g.s.r[r] ?? 0) > 0.5 ? `<div class="tip-row"><span>Grade</span><b>${oreGradeText(g.has("fire_assay"), ORE_NODE_OF[r], g.s.grade[r])}</b></div>` : ""}
       ${MATERIAL[r]?.kgPerUnit ? `<div class="tip-row"><span>Really</span><b>${esc(MATERIAL[r].material)}, ${massText(g, (g.s.r[r] ?? 0) * MATERIAL[r].kgPerUnit)}</b></div>${detail ? `<div class="tip-text">${esc(MATERIAL[r].facts)}</div>` : ""}` : ""}`;
   }
   if (kind === "bld") {

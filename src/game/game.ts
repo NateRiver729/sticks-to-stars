@@ -10,6 +10,7 @@ import { MATERIAL } from "../science/materials";
 import { MINERAL, MINERALS } from "../science/minerals";
 import { ELEMENTS } from "../science/elements";
 import { parseFormula } from "../science/chem";
+import { REF_GRADE } from "../science/rocks";
 
 export const FOOD_PER_PERSON = 0.12;
 export const EARTH_RECOVERY = 0.02;
@@ -68,12 +69,19 @@ export interface GameState {
   known: Record<string, number>;
   /** a naturalist's progress on the current sample, game minutes of work */
   study: number;
+  /** average grade (mass fraction of metal) of each ore in storage */
+  grade: Record<string, number>;
 }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
   r.food = 30;
-  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0 };
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0, grade: {} };
+}
+
+/** How much metal a smelter gets from ore of the grade in store, relative to the recipe's normal ore. */
+export function gradeFactor(s: GameState, ore: string) {
+  return Math.max(0.2, Math.min(2.5, (s.grade[ore] ?? REF_GRADE[ore] ?? 1) / (REF_GRADE[ore] ?? 1)));
 }
 
 export function migrate(saved: Partial<GameState>): GameState {
@@ -150,11 +158,16 @@ export class Game {
   /** Most this colony can hold of a resource (knowledge is never limited). */
   cap(res: ResourceId) { return storageCapFor(res, this.s.builds); }
   /** Add to the stockpile, up to what storage holds. Returns what was actually stored. */
-  add(res: ResourceId, amount: number, raw = false) {
+  add(res: ResourceId, amount: number, raw = false, grade?: number) {
     if (!raw && res === "knowledge") amount *= this.knowledgeMultiplier;
     if (!raw && res === "food") amount *= this.foodFactor;
     const room = Math.max(0, this.cap(res) - this.s.r[res]);
     if (amount > room) { amount = room; this.full[res] = this.s.t; }
+    if (grade != null && amount > 0) {
+      // mix this load's grade into what's already in store, by mass
+      const have = Math.max(0, this.s.r[res]), old = this.s.grade[res] ?? grade;
+      this.s.grade[res] = (old * have + grade * amount) / (have + amount);
+    }
     this.s.r[res] += amount;
     return amount;
   }

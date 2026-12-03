@@ -9,7 +9,7 @@ export const RESOURCES: Resource[] = [
   { id: "wood", name: "Wood" },
   { id: "clay", name: "Clay" },
   { id: "bricks", name: "Bricks" },
-  { id: "ore", name: "Ore" },
+  { id: "ore", name: "Iron ore" },
   { id: "metal", name: "Metal" },
   { id: "coal", name: "Coal" },
   { id: "steel", name: "Steel" },
@@ -23,6 +23,9 @@ export const RESOURCES: Resource[] = [
   { id: "oxygen", name: "Oxygen" },
   { id: "water", name: "Water" },
   { id: "helium3", name: "Helium-3" },
+  { id: "copperore", name: "Copper ore" },
+  { id: "tinore", name: "Tin ore" },
+  { id: "leadore", name: "Lead ore" },
 ];
 
 export const RESOURCE_NAME = Object.fromEntries(RESOURCES.map((r) => [r.id, r.name])) as Record<ResourceId, string>;

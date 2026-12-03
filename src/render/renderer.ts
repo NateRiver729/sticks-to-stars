@@ -1,6 +1,7 @@
 // Draws the world onto the main canvas each frame.
+import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
-import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS } from "../world/world";
+import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL } from "../world/world";
 import { Tile } from "../world/map";
 import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
 import { dpr, motionOK, settings } from "../core/settings";
@@ -180,6 +181,25 @@ export class Renderer {
     this.canvas.height = Math.round(r.height * dpr());
   }
 
+  /** show the rock map instead of the soil (V) */
+  geology = false;
+  private geos = new Map<World, HTMLCanvasElement>();
+  /** Rock types as flat colors with soft edges. Painted once per world. */
+  private geologyFor(w: World) {
+    let cv = this.geos.get(w);
+    if (cv) return cv;
+    const W = w.w, H = w.h;
+    const small = document.createElement("canvas"); small.width = W; small.height = H;
+    const sc = small.getContext("2d")!, img = sc.createImageData(W, H);
+    const rgb = ROCKS.map((r) => [1, 3, 5].map((i) => parseInt(r.color.slice(i, i + 2), 16)));
+    for (let i = 0; i < W * H; i++) { const [r, g, b] = rgb[w.rock[i]] ?? [128, 128, 128]; img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255; }
+    sc.putImageData(img, 0, 0);
+    cv = document.createElement("canvas"); cv.width = W * TP; cv.height = H * TP;
+    const c = cv.getContext("2d")!; c.imageSmoothingEnabled = true; c.drawImage(small, 0, 0, W * TP, H * TP);
+    this.geos.set(w, cv);
+    return cv;
+  }
+
   /** Snow cover for winter: white with drifts, icy water. Painted once per world. */
   private snowFor(w: World) {
     let cv = this.snows.get(w);
@@ -302,6 +322,20 @@ export class Renderer {
       }
     }
 
+    // geology view: what rock lies under the soil
+    if (this.geology && !moon) {
+      c.globalAlpha = 0.62;
+      c.drawImage(this.geologyFor(w), x0 * TP, y0 * TP, (x1 - x0) * TP, (y1 - y0) * TP, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+      c.globalAlpha = 1;
+      // squares prospectors have searched
+      c.strokeStyle = "rgba(255,240,200,.35)"; c.lineWidth = 1; c.setLineDash([4, 4]);
+      for (const cell of w.surveyed) {
+        const cc = w.cellCenter(cell), half = SURVEY_CELL / 2;
+        c.strokeRect((cc.x - half) * T + 1, (cc.y - half) * T + 1, SURVEY_CELL * T - 2, SURVEY_CELL * T - 2);
+      }
+      c.setLineDash([]);
+    }
+
     // build queue ghosts
     for (const q of this.queued) {
       const size = BUILDING[q.kind].size;
@@ -326,7 +360,7 @@ export class Renderer {
     for (const n of w.nodes) {
       if (n.x < x0 || n.x >= x1 || n.y < y0 || n.y >= y1 || n.amount < 1 || !w.isRevealed(n)) continue;
       const px = (n.x + 0.5 + n.ox) * T, py = (n.y + 0.9 + n.oy) * T;
-      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id)) });
+      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : undefined) });
     }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
     const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);
@@ -448,7 +482,7 @@ export class Renderer {
   private drawSky(env: Env, W: number, H: number, z: number, x0: number, y0: number, x1: number, y1: number, time: number) {
     const c = this.ctx, w = this.world, cam = this.cam;
     // a full moon high in the sky lights the night a little (silvery, not warm)
-    const dark = settings.dayNight ? (1 - env.light) * (1 - 0.28 * (env.moon ?? 0)) : 0;
+    const dark = settings.dayNight && !this.geology ? (1 - env.light) * (1 - 0.28 * (env.moon ?? 0)) : 0;
     const wx = settings.weather;
     const dt = Math.min(0.05, (time - (this.lastSky || time)) / 1000);
     this.lastSky = time;

@@ -4,12 +4,13 @@ import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, ResourceId, Surface } from "../data/types";
-import type { Game } from "../game/game";
+import { gradeFactor, type Game } from "../game/game";
 import { generateMap, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
 import { DAY } from "../core/calendar";
 import { findPath } from "./path";
+import { ROCKS, type Rock } from "../science/rocks";
 
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
@@ -20,8 +21,14 @@ export const HAUL_LOAD = 15; // what one person carries in a trip
 /** Ideas, not things: these skip the output pile and storage. */
 const ABSTRACT = new Set<string>(["knowledge"]);
 
-export type UnitState = "idle" | "walk" | "work" | "station" | "hold" | "sleep";
-export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup" | "sleep";
+export type UnitState = "idle" | "walk" | "work" | "station" | "hold" | "sleep" | "survey";
+export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup" | "sleep" | "survey";
+/** prospectors search the land in squares this many tiles across */
+export const SURVEY_CELL = 6;
+/** game minutes to search one square */
+export const SURVEY_TIME = 120;
+/** how far from camp prospectors go, in tiles */
+export const SURVEY_RANGE = 44;
 
 /** Survival tuning, in game minutes (one simulated second is one game minute). */
 export const NEEDS = {
@@ -45,7 +52,7 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
-export const DANGER: Record<string, number> = { gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -61,7 +68,9 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
-  carry?: { res: ResourceId; amt: number; hauled?: boolean };
+  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number };
+  /** the square a prospector is searching */
+  survey?: number;
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
@@ -98,6 +107,10 @@ export interface WorldSave {
   nextId: number;
   /** finished goods waiting at buildings: [building uid, amounts] */
   piles?: [number, Partial<Record<ResourceId, number>>][];
+  /** buried deposits found by prospectors (node ids) */
+  found?: number[];
+  /** squares prospectors have searched */
+  surveyed?: number[];
 }
 
 export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
@@ -109,6 +122,14 @@ export class World {
   h: number;
   tiles: Uint8Array;
   shade: Float32Array;
+  /** rock type under each tile (index into ROCKS) */
+  rock: Uint8Array;
+  /** buried deposits that have been found */
+  found = new Set<number>();
+  /** squares that have been searched */
+  surveyed = new Set<number>();
+  /** someone found a buried deposit */
+  onFind: (u: Unit, n: ResourceNode) => void = () => {};
   blocks: (t: number) => boolean;
   nodes: ResourceNode[];
   nodeById = new Map<number, ResourceNode>();
@@ -148,6 +169,7 @@ export class World {
     this.w = map.w; this.h = map.h;
     this.tiles = map.tiles;
     this.shade = map.shade;
+    this.rock = map.rock;
     this.blocks = map.blocks;
     this.nodes = map.nodes;
     this.camp = map.camp;
@@ -156,6 +178,8 @@ export class World {
       this.buildings = save.buildings;
       this.nextId = save.nextId;
       for (const [uid, a] of save.piles ?? []) this.piles.set(uid, { ...a });
+      for (const id of save.found ?? []) this.found.add(id);
+      for (const c of save.surveyed ?? []) this.surveyed.add(c);
       for (const u of save.units) this.units.push({ hp: 100, rest: 1, warm: 1, ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
     } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
@@ -175,6 +199,8 @@ export class World {
       units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined })),
       nextId: this.nextId,
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
+      found: this.found.size ? [...this.found] : undefined,
+      surveyed: this.surveyed.size ? [...this.surveyed] : undefined,
     };
   }
 
@@ -217,7 +243,9 @@ export class World {
   }
 
   // ---------- queries ----------
-  isRevealed(n: ResourceNode) { return this.game.has(NODE_KIND[n.type].revealedBy); }
+  isRevealed(n: ResourceNode) { return this.game.has(NODE_KIND[n.type].revealedBy) && (!n.hidden || this.found.has(n.id)); }
+  /** the rock under a tile */
+  rockAt(x: number, y: number): Rock { return ROCKS[this.rock[Math.floor(y) * this.w + Math.floor(x)]] ?? ROCKS[0]; }
   canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires); }
   tileAt(x: number, y: number) { return this.tiles[y * this.w + x]; }
   center(b: PlacedBuilding) { const s = BUILDING[b.kind].size; return { x: b.x + s / 2, y: b.y + s / 2 }; }
@@ -345,6 +373,7 @@ export class World {
     u.node = undefined;
     u.building = undefined;
     u.haulFrom = undefined;
+    u.survey = undefined;
     u.waiting = undefined;
     u.stranded = false;
     u.state = "idle";
@@ -556,15 +585,71 @@ export class World {
   private maybeSample(u: Unit, node: ResourceNode) {
     const g = this.game;
     if (!g.has("natural_history") || g.random() >= SAMPLE_CHANCE) return;
-    const pool = MINERALS.filter((m) => m.found.includes(node.type));
+    // loose rocks are whatever the ground is made of; an ore deposit is mostly its ore mineral
+    const rock = this.surface === "earth" && (node.type === "rock" || node.type === "placer") ? this.rockAt(node.x, node.y) : undefined;
+    const pct = new Map<string, number>(rock ? rock.minerals : node.mineral ? [[node.mineral, 20]] : []);
+    const pool = rock ? MINERALS.filter((m) => pct.has(m.id)) : MINERALS.filter((m) => m.found.includes(node.type) || m.id === node.mineral);
     if (!pool.length) return;
-    const weight = (m: typeof pool[0]) => m.common * (g.knows(`min:${m.id}`) ? 1 : 4);
+    const weight = (m: typeof pool[0]) => (pct.get(m.id) ?? m.common) * (g.knows(`min:${m.id}`) ? 1 : 4);
     let r = g.random() * pool.reduce((a, m) => a + weight(m), 0);
     let pick = pool[0];
     for (const m of pool) { r -= weight(m); if (r <= 0) { pick = m; break; } }
     g.addSample(pick.id);
     this.popup(u.x, u.y - 1.3, "Found a sample", "#6fb58a");
     this.onSample(u, pick.id);
+  }
+
+  // ---------- prospecting ----------
+  private get cellsW() { return Math.ceil(this.w / SURVEY_CELL); }
+  cellOf(x: number, y: number) { return Math.floor(y / SURVEY_CELL) * this.cellsW + Math.floor(x / SURVEY_CELL); }
+  cellCenter(cell: number) {
+    const cx = cell % this.cellsW, cy = Math.floor(cell / this.cellsW);
+    return { x: Math.min(this.w - 2, cx * SURVEY_CELL + SURVEY_CELL / 2), y: Math.min(this.h - 2, cy * SURVEY_CELL + SURVEY_CELL / 2) };
+  }
+  /** The nearest square nobody has searched or is searching, favouring hills where ore hides. */
+  private pickSurvey(u: Unit) {
+    const taken = new Set(this.units.filter((o) => o !== u && o.survey != null).map((o) => o.survey!));
+    const cw = this.cellsW, ch = Math.ceil(this.h / SURVEY_CELL);
+    let best: number | undefined, bd = Infinity;
+    for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+      const cell = cy * cw + cx;
+      if (this.surveyed.has(cell) || taken.has(cell)) continue;
+      const c = this.cellCenter(cell);
+      if (Math.hypot(c.x - this.camp.x, c.y - this.camp.y) > SURVEY_RANGE) continue;
+      const t = this.tileAt(Math.floor(c.x), Math.floor(c.y));
+      if (this.blocks(t)) continue;
+      const d = Math.hypot(c.x - u.x, c.y - u.y) - (t === 4 ? 10 : 0);
+      if (d < bd) { bd = d; best = cell; }
+    }
+    return best;
+  }
+  /** Finish searching a square: any buried deposit in it is found. */
+  finishSurvey(u: Unit, cell: number) {
+    const g = this.game;
+    this.surveyed.add(cell);
+    const c = this.cellCenter(cell);
+    const rock = this.rockAt(c.x, c.y);
+    g.add("knowledge", 2);
+    this.track("knowledge", 2);
+    let found = 0;
+    for (const n of this.nodes) {
+      if (!n.hidden || this.found.has(n.id) || this.cellOf(n.x, n.y) !== cell) continue;
+      this.found.add(n.id);
+      found++;
+      g.gainXP(6);
+      this.popup(n.x + 0.5, n.y - 0.5, `Found ${NODE_KIND[n.type].name.toLowerCase()}!`, "#e9c46a");
+      g.log(`${u.name} found a buried ${NODE_KIND[n.type].name.toLowerCase()} in the ${rock.name.toLowerCase()}.`, "good");
+      this.onFind(u, n);
+    }
+    if (!found) this.popup(u.x, u.y - 1, `Nothing in the ${rock.name.toLowerCase()}`, "#a9a69c");
+    // a prospector who knows natural history brings back a rock sample
+    if (g.has("natural_history") && g.random() < 0.5) {
+      const pool = MINERALS.filter((m) => rock.minerals.some(([id]) => id === m.id));
+      const pct = new Map(rock.minerals);
+      let r = g.random() * pool.reduce((a, m) => a + (pct.get(m.id) ?? 1) * (g.knows(`min:${m.id}`) ? 1 : 4), 0);
+      for (const m of pool) { r -= (pct.get(m.id) ?? 1) * (g.knows(`min:${m.id}`) ? 1 : 4); if (r <= 0) { g.addSample(m.id); this.onSample(u, m.id); break; } }
+    }
+    if (found) this.game.onStructureChange();
   }
 
   track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
@@ -593,9 +678,10 @@ export class World {
 
   private deliver(u: Unit) {
     if (!u.carry) return;
-    const got = this.game.add(u.carry.res, u.carry.amt, !!u.carry.hauled);
+    const got = this.game.add(u.carry.res, u.carry.amt, !!u.carry.hauled, u.carry.grade);
     if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
-    if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
+    if (got + 0.01 < u.carry.amt && u.carry.res === "slag" as ResourceId) { /* slag that doesn't fit is dumped */ }
+    else if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
     else this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
     u.carry = undefined;
     u.haulFrom = undefined;
@@ -712,6 +798,18 @@ export class World {
       case "hold":
         return;
 
+      case "survey": { // a prospector reading the rocks of one square
+        if (!job?.prospects || u.survey == null) { u.state = "idle"; return; }
+        u.timer += dt * eff * outdoors * tired;
+        if (u.timer < SURVEY_TIME) return;
+        this.accident(u, job, SURVEY_TIME);
+        if (u.hp <= 0) return;
+        this.finishSurvey(u, u.survey);
+        u.survey = undefined;
+        u.state = "idle"; u.timer = 0;
+        return;
+      }
+
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
@@ -725,7 +823,7 @@ export class World {
           const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
-          u.carry = { res, amt: take };
+          u.carry = { res, amt: take, grade: n.grade ?? (n.type === "ilmenite" ? 0.3 : undefined) };
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);
           this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");
@@ -752,9 +850,11 @@ export class World {
         if (f <= 0) return;
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
         let made = 0;
+        // ore quality: richer ore gives more metal for the same work and fuel
+        const rich = job.inputs?.ore && job.outputs.metal ? gradeFactor(g.s, "ore") : 1;
         for (const [k, v] of Object.entries(job.outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === "metal" ? rich : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           this.track(k as ResourceId, amt); made += amt;
         }
@@ -776,6 +876,14 @@ export class World {
           u.haulFrom = b.uid;
           const size = BUILDING[b.kind].size;
           this.walk(u, b.x + size / 2 + (this.game.random() - 0.5) * 0.6, b.y + size + 0.2, "pickup");
+          return;
+        }
+        if (job.prospects) {
+          const cell = this.pickSurvey(u);
+          if (cell == null) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
+          u.survey = cell;
+          const c = this.cellCenter(cell);
+          this.walk(u, c.x + 0.5, c.y + 0.5, "survey");
           return;
         }
         if (job.nodes) {

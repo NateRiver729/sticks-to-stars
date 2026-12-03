@@ -11,7 +11,7 @@
 <canvas id="world"></canvas>
 
 <header class="topbar ui">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.08</span></div>
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.09</span></div>
   <nav class="views" role="tablist" aria-label="Views">
     <button type="button" class="view on" data-view="earth" id="vt-earth" data-tip="text:Earth (G)">Earth <span class="badge" id="earthbadge"></span></button>
     <button type="button" class="view" data-view="moon" id="vt-moon" hidden data-tip="text:The Moon base (M)">Moon <span class="badge" id="moonbadge"></span></button>
@@ -36,6 +36,7 @@
     <button type="button" class="icon" id="redobtn" data-tip="text:Redo">↷</button>
     <button type="button" class="icon" id="bellbtn" data-tip="text:Notifications (N)">🔔<span class="badge dot-badge" id="bellbadge"></span></button>
     <button type="button" class="icon" id="almanacbtn" data-tip="text:Almanac: calendar, forecast and the night sky (C)">☾</button>
+    <button type="button" class="icon" id="geobtn" data-tip="text:Geology view: the rocks under the map (V)">⛰</button>
     <button type="button" class="icon" id="ptablebtn" data-tip="text:Periodic table (Y)">▦</button>
     <button type="button" class="icon" id="codexbtn" data-tip="text:Encyclopedia (J)">?</button>
     <button type="button" class="icon" id="palbtn" data-tip="text:Search everything (Ctrl K)">⌕</button>
@@ -57,6 +58,7 @@
 </div>
 <div class="toasts ui" id="toasts" aria-live="polite"></div>
 <div class="hintbox ui" id="hintbox" hidden></div>
+<div class="geolegend ui" id="geolegend" hidden></div>
 <div class="caption" id="caption" aria-live="polite"></div>
 <div class="pausedtag ui" id="pausedtag" hidden>Paused</div>
 <div class="perf ui" id="perf" hidden></div>

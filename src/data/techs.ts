@@ -39,6 +39,9 @@ export const TECHS: Tech[] = [
   { id: "root_cellars", name: "Root cellars", era: 1, requires: ["shelter", "preserving"], cost: { knowledge: 25, wood: 20 }, description: "Cool storage dug into the ground. Food spoils half as fast." },
   { id: "fire_assay", name: "Fire assay", era: 2, requires: ["smelting", "balance_scale"], cost: { knowledge: 100, ore: 30 }, description: "Melt a weighed sample to see how much metal is in it. Shows ore grades and mineral makeup. Smelters +10%.", jobBoost: { smelter: 0.1 } },
   { id: "thermometer", name: "Thermometer", era: 2, requires: ["smelting", "mathematics"], cost: { knowledge: 120, metal: 10 }, description: "A sealed glass tube of liquid on a scale. Exact temperatures instead of \"cold\" and \"hot\"." },
+  // ---- v0.09: rocks and ores ----
+  { id: "prospecting", name: "Prospecting", era: 1, requires: ["natural_history", "stone_tools"], cost: { knowledge: 25, stones: 40 }, description: "Prospectors walk the land reading the rocks, and find buried ore deposits richer than the outcrops." },
+  { id: "panning", name: "Panning", era: 1, requires: ["prospecting", "pottery"], cost: { knowledge: 40, wood: 30 }, description: "Swirl river gravel in a shallow pan until only the heavy grains are left. Panners collect tin ore from river gravel." },
   // ---- v0.04: a wider tree. Most of these make particular jobs faster. ----
   { id: "foraging_lore", name: "Foraging lore", era: 0, requires: ["language"], cost: { food: 20, fiber: 15 }, description: "Foragers +30%.", jobBoost: { forager: 0.3 } },
   { id: "cordage", name: "Cordage", era: 0, requires: ["stone_tools"], cost: { fiber: 30, sticks: 20 }, description: "Twisted fiber rope. Gatherers +25%.", jobBoost: { gatherer: 0.25 } },

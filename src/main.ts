@@ -1,5 +1,6 @@
 import "./style.css";
 import "./ui.css";
+import { ROCKS, KIND_NAME } from "./science/rocks";
 import { BUILDING, BUILDINGS } from "./data/buildings";
 import { MISSION, MISSIONS } from "./data/missions";
 import { ERAS, RESOURCES } from "./data/resources";
@@ -137,6 +138,7 @@ function wireSurvival(w: World) {
   w.onDeath = (u, cause) => { before(u, cause); sfx("alarm"); notes.push("people", `${u.name} died of ${cause}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("death", `${u.name} died`); };
   w.onInjury = (u) => { notes.push("people", `${u.name} was hurt and needs rest.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("injury", `${u.name} was hurt`); };
   w.onSample = () => sfx("coin", 0.4);
+  w.onFind = (u, n) => { sfx("coin", 0.7); notes.push("discovery", `${u.name} found a buried ${NODE_KIND[n.type].name.toLowerCase()}.`, when(), { surface: w.surface, x: n.x, y: n.y }); event("find", `${u.name} found ore`); };
 }
 function gameOver() {
   setSpeed(0);
@@ -387,10 +389,19 @@ function setSpeed(s: number) {
   document.body.classList.toggle("paused", speed === 0);
   uiSound("toggle");
 }
+/** Show or hide the rock map and its legend. */
+function toggleGeology() {
+  renderer.geology = !renderer.geology;
+  const el = $("geolegend");
+  el.hidden = !renderer.geology;
+  $("geobtn").classList.toggle("on", renderer.geology);
+  if (renderer.geology) el.innerHTML = `<b>Geology</b>${ROCKS.map((r) => `<a class="gl-row" data-cx="rock:${r.id}" data-tip="rock:${r.id}"><i style="background:${r.color}"></i>${r.name}<small>${KIND_NAME[r.kind]}</small></a>`).join("")}<span class="hint">V to close</span>`;
+}
+
 function togglePause() { setSpeed(speed === 0 ? lastSpeed || 1 : 0); }
 /** Something happened that the player may want to stop for. */
-type EventKind = "disaster" | "arrival" | "era" | "idle" | "death" | "injury" | "hungry" | "cold" | "storage" | "sample" | "dawn";
-const EVENT_WHY: Record<EventKind, string> = { disaster: "a disaster", arrival: "a mission arrived", era: "a new era", idle: "someone is idle", death: "someone died", injury: "someone was hurt", hungry: "food is running out", cold: "people are freezing", storage: "storage is full", sample: "a sample was identified", dawn: "morning" };
+type EventKind = "disaster" | "arrival" | "era" | "idle" | "death" | "injury" | "hungry" | "cold" | "storage" | "sample" | "dawn" | "find";
+const EVENT_WHY: Record<EventKind, string> = { disaster: "a disaster", arrival: "a mission arrived", era: "a new era", idle: "someone is idle", death: "someone died", injury: "someone was hurt", hungry: "food is running out", cold: "people are freezing", storage: "storage is full", sample: "a sample was identified", dawn: "morning", find: "a prospector found ore" };
 /** Why fast time stopped, newest first (shown in the Calendar window). */
 const warpLog: { when: string; why: string }[] = [];
 let warpTagT = 0;
@@ -545,6 +556,7 @@ const palette = new Palette($("palette-root"), () => {
   scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
   scr("Almanac: calendar, forecast and sky", () => hud.almanacP.open(), k("almanac"));
   scr("Periodic table", () => hud.tableP.open(), k("ptable"));
+  scr("Geology view", () => toggleGeology(), k("geology"));
   scr("Notifications", () => hud.alertsP.open(), k("notifications"));
   scr("Settings", () => openMenu("settings"), k("settings"));
   scr("Save game", () => openMenu("save"));
@@ -785,6 +797,7 @@ $("codexbtn").onclick = () => hud.codexP.toggle();
 $("almanacbtn").onclick = () => hud.almanacP.toggle();
 $("clock").onclick = () => hud.almanacP.toggle();
 $("ptablebtn").onclick = () => hud.tableP.toggle();
+$("geobtn").onclick = () => toggleGeology();
 $("palbtn").onclick = () => palette.open();
 $("menubtn").onclick = () => openMenu("pause");
 $("flights").addEventListener("click", () => setView("missions"));
@@ -827,6 +840,7 @@ function run(action: string): boolean {
     case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
     case "almanac": hud.almanacP.toggle(); return true;
     case "ptable": hud.tableP.toggle(); return true;
+    case "geology": toggleGeology(); return true;
     case "stats": openMenu("stats"); return true;
     case "pause": togglePause(); return true;
     case "speed1": case "speed2": case "speed3": case "speed4": case "speed5": setSpeed(SPEEDS[Number(action.slice(-1)) - 1]); return true;

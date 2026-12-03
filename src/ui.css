@@ -629,3 +629,14 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .need i { display: block; height: 6px; background: var(--panel-3); border-radius: 3px; overflow: hidden; }
 .need i b { display: block; height: 100%; transition: width .4s; }
 .need.bad { display: block; color: var(--bad); }
+
+/* ---------- v0.09: geology ---------- */
+.geolegend { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; max-width: min(760px, 92vw); padding: 8px 14px; border-radius: 10px; background: var(--panel, rgba(20,22,30,.92)); border: 1px solid var(--line, rgba(255,255,255,.1)); z-index: 6; font-size: .86em; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.geolegend b { font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; margin-right: 4px; }
+.geolegend .gl-row { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: inherit; text-decoration: none; }
+.geolegend .gl-row i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.35); }
+.geolegend .gl-row small { opacity: .6; }
+.geolegend .hint { opacity: .55; margin-left: auto; }
+#geobtn.on { color: var(--ember); }
+.cx-rockbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
+.cx-rockbar span { display: block; height: 100%; }

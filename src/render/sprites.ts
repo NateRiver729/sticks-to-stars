@@ -10,7 +10,14 @@ const shadow = (c: C, x: number, y: number, rx: number, ry = rx * 0.35) => {
 const circle = (c: C, x: number, y: number, r: number, fill: string) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
 // ---------- resource nodes (x, y = bottom centre of the tile) ----------
-export function drawNode(c: C, type: string, x: number, y: number, scale: number, frac: number, t: number, busy: boolean) {
+/** mix two #rrggbb colors */
+const mix = (a: string, b: string, f: number) => {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(",")})`;
+};
+
+export function drawNode(c: C, type: string, x: number, y: number, scale: number, frac: number, t: number, busy: boolean, tint?: string) {
   const s = scale;
   switch (type) {
     case "tree": {
@@ -39,9 +46,9 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
     case "rock": {
       const k = s * (0.6 + 0.4 * frac);
       shadow(c, x, y - 3, 12 * k);
-      c.fillStyle = "#7d7f84";
+      c.fillStyle = tint ? mix("#7d7f84", tint, 0.55) : "#7d7f84";
       c.beginPath(); c.moveTo(x - 12 * k, y - 3); c.lineTo(x - 9 * k, y - 12 * k); c.lineTo(x - 1 * k, y - 15 * k); c.lineTo(x + 8 * k, y - 11 * k); c.lineTo(x + 12 * k, y - 3); c.closePath(); c.fill();
-      c.fillStyle = "#9a9ca1";
+      c.fillStyle = tint ? mix("#9a9ca1", tint, 0.45) : "#9a9ca1";
       c.beginPath(); c.moveTo(x - 8 * k, y - 11 * k); c.lineTo(x - 1 * k, y - 14 * k); c.lineTo(x + 4 * k, y - 11 * k); c.lineTo(x - 3 * k, y - 8 * k); c.closePath(); c.fill();
       circle(c, x + 9 * k, y - 4, 3.5 * k, "#6c6e73");
       return;
@@ -80,6 +87,51 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       c.beginPath(); c.moveTo(x - 13 * k, y - 3); c.lineTo(x - 8 * k, y - 16 * k); c.lineTo(x + 3 * k, y - 19 * k); c.lineTo(x + 12 * k, y - 10 * k); c.lineTo(x + 13 * k, y - 3); c.closePath(); c.fill();
       for (const [a, b] of [[-5, -10], [2, -14], [6, -7], [-8, -6], [0, -6]]) circle(c, x + a * k, y + b * k, 1.9 * k, "#d27a3a");
       if (busy) circle(c, x + 2 * k, y - 14 * k, 2.5 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
+      return;
+    }
+    case "coppervein": {
+      const k = s * (0.65 + 0.35 * frac);
+      shadow(c, x, y - 3, 13 * k);
+      c.fillStyle = "#6a5a4c";
+      c.beginPath(); c.moveTo(x - 13 * k, y - 3); c.lineTo(x - 9 * k, y - 15 * k); c.lineTo(x + 2 * k, y - 18 * k); c.lineTo(x + 12 * k, y - 11 * k); c.lineTo(x + 13 * k, y - 3); c.closePath(); c.fill();
+      c.fillStyle = "#3f9e7a"; // malachite green
+      c.beginPath(); c.moveTo(x - 7 * k, y - 12 * k); c.lineTo(x + 1 * k, y - 15 * k); c.lineTo(x + 5 * k, y - 9 * k); c.lineTo(x - 3 * k, y - 7 * k); c.closePath(); c.fill();
+      for (const [a, b] of [[7, -6], [-9, -6], [3, -5]]) circle(c, x + a * k, y + b * k, 1.8 * k, "#2f6fb5"); // azurite blue
+      circle(c, x + 8 * k, y - 11 * k, 1.5 * k, "#c8743a");
+      if (busy) circle(c, x + 1 * k, y - 14 * k, 2.5 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
+      return;
+    }
+    case "galena": {
+      const k = s * (0.65 + 0.35 * frac);
+      shadow(c, x, y - 3, 12 * k);
+      c.fillStyle = "#cfcabb"; // limestone host
+      c.beginPath(); c.moveTo(x - 12 * k, y - 3); c.lineTo(x - 10 * k, y - 13 * k); c.lineTo(x + 3 * k, y - 16 * k); c.lineTo(x + 12 * k, y - 9 * k); c.lineTo(x + 12 * k, y - 3); c.closePath(); c.fill();
+      c.fillStyle = "#6c7480";
+      for (const [a, b, r] of [[-4, -10, 3.2], [3, -12, 2.6], [5, -6, 2.4], [-7, -6, 2]]) c.fillRect(x + (a - r / 2) * k, y + (b - r / 2) * k, r * k, r * k);
+      c.fillStyle = "#c6ccd6";
+      for (const [a, b] of [[-5, -11], [2.5, -13], [4.5, -7]]) c.fillRect(x + a * k, y + b * k, 1.1 * k, 1.1 * k);
+      if (busy) circle(c, x, y - 12 * k, 2.4 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
+      return;
+    }
+    case "tinlode": {
+      const k = s * (0.65 + 0.35 * frac);
+      shadow(c, x, y - 3, 12 * k);
+      c.fillStyle = "#b9a3a0"; // granite host
+      c.beginPath(); c.moveTo(x - 12 * k, y - 3); c.lineTo(x - 8 * k, y - 14 * k); c.lineTo(x + 4 * k, y - 17 * k); c.lineTo(x + 12 * k, y - 8 * k); c.lineTo(x + 12 * k, y - 3); c.closePath(); c.fill();
+      c.strokeStyle = "#e9e4d8"; c.lineWidth = 2 * k; // a quartz vein with cassiterite
+      c.beginPath(); c.moveTo(x - 9 * k, y - 5 * k); c.lineTo(x + 8 * k, y - 13 * k); c.stroke();
+      for (const [a, b] of [[-5, -7], [0, -9], [5, -11.5]]) circle(c, x + a * k, y + b * k, 1.7 * k, "#2a2220");
+      if (busy) circle(c, x, y - 10 * k, 2.4 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
+      return;
+    }
+    case "placer": {
+      const k = s * (0.7 + 0.3 * frac);
+      c.fillStyle = "rgba(170,150,110,.85)";
+      c.beginPath(); c.ellipse(x, y - 5, 13 * k, 5 * k, 0, 0, 7); c.fill();
+      for (const [a, b, r, col] of [[-7, -5, 2.2, "#8d8a80"], [-2, -7, 1.8, "#a59e8c"], [4, -4, 2.4, "#7c7a74"], [8, -6, 1.5, "#9b968a"], [1, -3, 1.4, "#2b2624"], [-4, -3, 1.1, "#2b2624"]] as [number, number, number, string][]) circle(c, x + a * k, y + b * k, r * k, col);
+      const glint = 0.5 + 0.5 * Math.sin(t * 3 + x);
+      circle(c, x + 5 * k, y - 7 * k, 0.9 * k, `rgba(255,224,130,${0.4 + glint * 0.5})`);
+      if (busy) { c.strokeStyle = "rgba(200,230,255,.7)"; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y - 5, 6 * k + Math.sin(t * 6) * 2, 2.5 * k, 0, 0, 7); c.stroke(); }
       return;
     }
     case "coal": {
@@ -420,4 +472,5 @@ export const RESOURCE_COLOR: Record<string, string> = {
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
   steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
+  copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
 };

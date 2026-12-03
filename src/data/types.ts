@@ -4,7 +4,8 @@
 export type ResourceId =
   | "sticks" | "stones" | "fiber" | "food" | "knowledge" | "wood" | "clay" | "bricks"
   | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts"
-  | "regolith" | "ice" | "oxygen" | "water" | "helium3";
+  | "regolith" | "ice" | "oxygen" | "water" | "helium3"
+  | "copperore" | "tinore" | "leadore";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -21,7 +22,8 @@ export interface Era {
 
 export type NodeType =
   | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
-  | "regolith" | "ice" | "ilmenite" | "helium3";
+  | "regolith" | "ice" | "ilmenite" | "helium3"
+  | "coppervein" | "galena" | "tinlode" | "placer";
 
 export interface NodeKind {
   id: NodeType;
@@ -52,6 +54,8 @@ export interface Job {
   stations?: string[];
   /** Haulers carry finished goods from buildings to storage. */
   hauls?: boolean;
+  /** Prospectors walk the land searching for buried ore. */
+  prospects?: boolean;
   /** Shirt color for workers with this job. */
   color: string;
   /** Consumed per worker per second. */

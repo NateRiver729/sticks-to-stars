@@ -1,6 +1,9 @@
 // Procedural terrain and resource placement. Same seed, same world.
 import type { NodeType, Surface } from "../data/types";
 import { NODE_KIND } from "../data/nodes";
+import { ORE_TYPE, ROCKS, ROCK_INDEX } from "../science/rocks";
+import { MINERAL } from "../science/minerals";
+import { massPercent } from "../science/chem";
 
 export const MAP_SIZE: Record<Surface, { w: number; h: number }> = {
   earth: { w: 150, h: 110 },
@@ -21,6 +24,11 @@ export interface ResourceNode {
   ox: number;
   oy: number;
   scale: number;
+  /** ore deposits: the main ore mineral and the grade (mass fraction of metal in sorted ore) */
+  mineral?: string;
+  grade?: number;
+  /** buried: only a prospector can find it */
+  hidden?: boolean;
 }
 
 export function rng(seed: number) {
@@ -55,6 +63,8 @@ export interface MapData {
   tiles: Uint8Array;
   /** 0..1 per tile, for subtle color variation */
   shade: Float32Array;
+  /** rock type under each tile (index into ROCKS) */
+  rock: Uint8Array;
   nodes: ResourceNode[];
   camp: { x: number; y: number };
   /** Water tiles block walking on Earth. On the Moon nothing blocks. */
@@ -66,6 +76,7 @@ export function generateMap(seed: number, surface: Surface = "earth"): MapData {
   const r = rng(seed * 7 + 3);
   const tiles = new Uint8Array(w * h);
   const shade = new Float32Array(w * h);
+  const elev = new Float32Array(w * h);
   const cx = w / 2, cy = h / 2;
   const n1 = valueNoise(seed + 1, 16, w, h), n2 = valueNoise(seed + 2, 6, w, h), n3 = valueNoise(seed + 3, 3, w, h);
   const m1 = valueNoise(seed + 4, 12, w, h), m2 = valueNoise(seed + 5, 4, w, h);
@@ -85,6 +96,7 @@ export function generateMap(seed: number, surface: Surface = "earth"): MapData {
       else if (m > 0.56 && d > 4) t = Tile.Forest;
       else t = Tile.Grass;
       tiles[y * w + x] = t;
+      elev[y * w + x] = e;
       shade[y * w + x] = n3(x, y) * 0.5 + r() * 0.5;
     }
   } else {
@@ -108,18 +120,19 @@ export function generateMap(seed: number, surface: Surface = "earth"): MapData {
   }
 
   const camp = { x: Math.round(cx) - 1, y: Math.round(cy) - 1 };
+  const rock = new Uint8Array(w * h).fill(ROCK_INDEX.basalt);
   const nodes: ResourceNode[] = [];
   const taken = new Set<number>();
   for (let y = camp.y - 2; y <= camp.y + 3; y++) for (let x = camp.x - 2; x <= camp.x + 3; x++) taken.add(y * w + x);
   const blocks = surface === "earth" ? (t: number) => t === Tile.Water : () => false;
 
-  const place = (type: NodeType, x: number, y: number) => {
+  const place = (type: NodeType, x: number, y: number, rand = r) => {
     const k = y * w + x;
     if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || taken.has(k) || blocks(tiles[k])) return false;
     taken.add(k);
     const kind = NODE_KIND[type];
-    const amount = Math.round(kind.amount * (0.8 + r() * 0.4));
-    nodes.push({ id: nodes.length + 1, type, x, y, amount, max: amount, ox: (r() - 0.5) * 0.3, oy: (r() - 0.5) * 0.3, scale: 0.85 + r() * 0.3 });
+    const amount = Math.round(kind.amount * (0.8 + rand() * 0.4));
+    nodes.push({ id: nodes.length + 1, type, x, y, amount, max: amount, ox: (rand() - 0.5) * 0.3, oy: (rand() - 0.5) * 0.3, scale: 0.85 + rand() * 0.3 });
     return true;
   };
   const nearWater = (x: number, y: number) => {
@@ -145,12 +158,13 @@ export function generateMap(seed: number, surface: Surface = "earth"): MapData {
   }
 
   // Make sure what the early game needs is within walking distance of camp.
-  const ensure = (type: NodeType, count: number, minR: number, maxR: number) => {
+  const ensure = (type: NodeType, count: number, minR: number, maxR: number, rand = r, ok: (x: number, y: number) => boolean = () => true) => {
     const ccx = camp.x + 0.5, ccy = camp.y + 0.5;
-    let have = nodes.filter((n) => n.type === type && Math.hypot(n.x - ccx, n.y - ccy) <= maxR).length;
+    let have = nodes.filter((n) => n.type === type && !n.hidden && Math.hypot(n.x - ccx, n.y - ccy) <= maxR).length;
     for (let tries = 0; have < count && tries < 4000; tries++) {
-      const a = r() * Math.PI * 2, d = minR + r() * (maxR - minR);
-      if (place(type, Math.round(ccx + Math.cos(a) * d), Math.round(ccy + Math.sin(a) * d))) have++;
+      const a = rand() * Math.PI * 2, d = minR + rand() * (maxR - minR);
+      const x = Math.round(ccx + Math.cos(a) * d), y = Math.round(ccy + Math.sin(a) * d);
+      if ((tries > 3000 || ok(x, y)) && place(type, x, y, rand)) have++;
     }
   };
   if (surface === "earth") {
@@ -163,11 +177,71 @@ export function generateMap(seed: number, surface: Surface = "earth"): MapData {
     ensure("ore", 6, 10, 20);
     ensure("coal", 6, 12, 22);
     ensure("oil", 4, 14, 24);
+    // ---- v0.09: geology, ore types and grades. A separate random stream keeps every node above
+    // exactly where older versions put it, so old saves still line up. ----
+    const rg = rng(seed * 13 + 5);
+    geology(w, h, tiles, elev, rock, seed);
+    const rockAt = (x: number, y: number) => ROCKS[rock[y * w + x]].id;
+    const pick = <T,>(opts: [T, number][]) => { let t = rg() * opts.reduce((a, [, p]) => a + p, 0); for (const [v, p] of opts) { t -= p; if (t <= 0) return v; } return opts[0][0]; };
+    for (const n of nodes) {
+      if (n.type !== "ore") continue;
+      const rk = rockAt(n.x, n.y);
+      const type: NodeType = rk === "granite" ? pick([["coppervein", 5], ["tinlode", 2], ["ore", 3]]) : rk === "basalt" ? pick([["coppervein", 1], ["ore", 1]]) : rk === "gneiss" ? pick([["ore", 7], ["coppervein", 3]]) : ["limestone", "marble", "slate"].includes(rk) ? pick([["galena", 3], ["ore", 2]]) : "ore";
+      if (type !== n.type) { n.type = type; n.amount = n.max = Math.round(NODE_KIND[type].amount * (0.8 + rg() * 0.4)); }
+    }
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const t = tiles[y * w + x], rk = rockAt(x, y), p = rg();
+      if (t === Tile.Sand && p < 0.07 && nearWater(x, y)) place("placer", x, y, rg);
+      else if ((rk === "limestone" || rk === "marble") && t !== Tile.Water && p < 0.003) place("galena", x, y, rg);
+    }
+    const sandy = (x: number, y: number) => tiles[y * w + x] === Tile.Sand || (tiles[y * w + x] !== Tile.Water && nearWater(x, y));
+    const hilly = (x: number, y: number) => tiles[y * w + x] === Tile.Hill;
+    ensure("ore", 4, 10, 20, rg, hilly);
+    ensure("coppervein", 3, 10, 22, rg, hilly);
+    ensure("galena", 2, 12, 24, rg);
+    ensure("tinlode", 1, 14, 26, rg, hilly);
+    ensure("placer", 3, 6, 24, rg, sandy);
+    // buried deposits, richer than the outcrops, for prospectors to find
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const t = tiles[y * w + x], p = rg();
+      if (t === Tile.Water || p > (t === Tile.Hill ? 0.03 : 0.006)) continue;
+      const ores = ROCKS[rock[y * w + x]].ores.filter((o) => o !== "placer");
+      if (!ores.length) continue;
+      if (place(ores[Math.floor(rg() * ores.length)], x, y, rg)) { const n = nodes[nodes.length - 1]; n.hidden = true; n.amount = n.max = n.max * 2; }
+    }
+    for (const n of nodes) {
+      const o = ORE_TYPE[n.type];
+      if (!o) continue;
+      n.mineral = pick(o.minerals);
+      const g = o.grade[0] + rg() * (o.grade[1] - o.grade[0]);
+      // never richer than the pure mineral itself
+      const pure = (massPercent(MINERAL[n.mineral].formula)[o.metal] ?? 100) / 100;
+      n.grade = Math.round(Math.min(o.grade[1] * 1.3, pure * 0.95, g * (n.hidden ? 1.3 : 1)) * 1000) / 1000;
+    }
   } else {
     ensure("regolith", 6, 3, 10);
     ensure("ilmenite", 4, 5, 14);
     ensure("ice", 5, 8, 22);
     ensure("helium3", 4, 8, 20);
   }
-  return { w, h, tiles, shade, nodes, camp, blocks };
+  return { w, h, tiles, shade, rock, nodes, camp, blocks };
+}
+
+/** What the ground is made of: hard igneous and metamorphic rock in the hills, layered sediments in
+ * the lowlands (baked to slate and marble near the hills), and river sand and gravel by the water. */
+function geology(w: number, h: number, tiles: Uint8Array, elev: Float32Array, rock: Uint8Array, seed: number) {
+  const prov = valueNoise(seed + 21, 22, w, h), sed = valueNoise(seed + 22, 14, w, h), flow = valueNoise(seed + 23, 18, w, h);
+  const R = ROCK_INDEX;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, t = tiles[i], e = elev[i], p = prov(x, y), s = sed(x, y);
+    let k: number;
+    if (t === Tile.Water || t === Tile.Sand) k = R.alluvium;
+    else if (t === Tile.Hill) k = p < 0.45 ? R.granite : p < 0.62 ? R.gneiss : R.basalt;
+    else if (flow(x, y) > 0.74) k = R.basalt; // an old lava flow
+    else {
+      k = s < 0.38 ? R.shale : s < 0.62 ? R.sandstone : R.limestone;
+      if (e > 0.6) k = k === R.shale ? R.slate : k === R.limestone ? R.marble : k;
+    }
+    rock[i] = k;
+  }
 }
