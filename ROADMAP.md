@@ -841,6 +841,63 @@ Superheavy elements in a hypothetical "island of stability", which would last mu
 - **Choosing where to settle:** each world's signature resources make it worth settling for different reasons.
 - **Trade routes:** shipping signature resources between worlds is one of the main reasons space logistics exists.
 
+## The real solar system, object by object
+
+### Every known object
+
+- **Planets and moons:** all eight planets and every moon in the official catalogs. That includes Jupiter's 90-plus and Saturn's 270-plus known moons, plus every moon of Uranus, Neptune, Mars, Pluto and the other dwarf planets. New discoveries get added as they're announced.
+- **Asteroids and comets:** every catalogued asteroid and comet, from public catalogs like NASA JPL's Small-Body Database, which lists over a million asteroids and thousands of comets with real orbits.
+- **Every family:** near-Earth asteroids, the main belt with its real Kirkwood gaps and collision families, Hildas, Jupiter's and Neptune's Trojans, Centaurs, Kuiper belt objects, scattered disk objects and far-out bodies like Sedna.
+- **Rings and dust:** Saturn's rings with their real gaps, like the Cassini Division, the faint rings of Jupiter, Uranus and Neptune, and the dust belts.
+
+### Every object is real and landable
+
+- **Real shapes where they're known:** asteroids and moons visited by spacecraft use their measured shape models, like Bennu, Ryugu, Eros, Itokawa, Vesta, Ceres, Arrokoth and the moons of Mars. The rest are generated from their catalog size, spin, brightness and spectral class.
+- **Land on anything solid:** even a 500 m rubble pile like Bennu, where gravity is so weak that you anchor down instead of landing, and a hard jump would launch you into orbit.
+- **Real properties:** each object has its real size, spin period, spectral class and estimated composition, with a confidence level shown.
+
+### Real positions, tracked over time
+
+- **Real ephemerides:** planet and moon positions come from real ephemerides like JPL's, and small bodies follow their catalogued orbits with perturbations from the planets.
+- **A real calendar:** start from a chosen real date and every object is exactly where it really is. Fast-forward and the positions stay correct.
+- **Real events:** eclipses, transits, close approaches of asteroids to Earth, oppositions and comets returning on schedule.
+
+### The solar system map
+
+- **Two views:** true scale, where you see just how empty space is, and a readable view with logarithmic zoom that still keeps the right order and relative positions.
+- **Seamless zoom:** from the whole solar system down to a single asteroid or moon system, with orbits, labels, the real lighting from the Sun, and shadows.
+- **Filters and search:** sort by type, size, spectral class, resources, explored or settled, or owned by you. Search any object by name or number.
+- **A time slider:** drag time forward or back to see where everything was or will be.
+- **Mission planning on the map:** porkchop plots, transfer windows, delta-v costs, flight times and light-time delays.
+- **Your stuff:** every ship, station, satellite, base and cargo route, with live positions and trajectories.
+- **Points of interest:** Lagrange points, sunlight and shadow, radiation belts and planned close encounters.
+
+### The star map
+
+- **Real stars:** every star from real catalogs like Gaia and Hipparcos, out to thousands of light years, in true 3D, colored by spectral type.
+- **Real exoplanets:** every confirmed exoplanet from NASA's Exoplanet Archive, attached to its real star.
+- **Moving stars:** stars move over time with their real motions, so in a long game the constellations slowly change.
+- **Real constellations:** seen from Earth, with lines that stretch and fall apart as you travel away from the Sun.
+- **Filters:** by distance, star type, habitable-zone planets, light-travel time and how reachable each star is with your best ship.
+- **Beyond:** the star map zooms out into the generated galaxy and then into the universe.
+
+### A much slower clock
+
+Time slows way down, and time warp is in your hands.
+
+| Speed | One real second equals | Used for |
+| --- | --- | --- |
+| 1× | About 1 game minute (a day takes about 24 real minutes) | Watching people work, building, landing |
+| 10× | About 10 game minutes | Running the colony |
+| 100× | About 2 game hours | Long production runs |
+| 1,000× | About 17 game hours | Waiting for harvests and seasons |
+| 100,000× and up | Months to years | Long space transfers, interstellar voyages and deep time |
+
+- **Warp stops for you:** warp drops back to 1× automatically when something needs you, like an arrival, a breakdown, an emergency or a launch window.
+- **Real durations:** a trip to Mars really takes months, seasons last as long as real ones, crops grow on real schedules, and people age at real speed.
+- **Progress comes from you:** the calendar no longer races through whole eras. You advance as fast as your research and industry let you.
+- **Deep time stays possible:** the extreme warp levels for the Sun's future, galactic events and the far future only unlock late, when your civilization can survive that long.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
