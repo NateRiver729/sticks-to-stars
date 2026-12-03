@@ -40,6 +40,12 @@ export const WIND = {
 /** bar: boiler pressure, absolute. Every engine here condenses its steam: the condenser sits near 40 °C with cold water, or near 60 °C on warm tank water. */
 export interface EngineKind { id: string; name: string; tech: string; kW: number; eff: number; boilerRisk: number; bar: number; note: string }
 export const CONDENSER_K = { cold: 313, warm: 333 };
+/** Parsons-type turbo-generator station, about 1900: 300 kW at 16% of the coal's heat; it needs two engine men */
+export const TURBINE = { kW: 300, eff: 0.16, bar: 14, steamC: 300 };
+/** a lead-acid battery house: about 3 t of cells */
+export const BATTERY = { kWh: 100, kW: 25, eff: 0.8 };
+/** minutes the grid stays down after it trips */
+export const BLACKOUT_MIN = 30;
 /** pumping stations: the standpipe the mains feed, m, and metres of pipe per tile */
 export const MAINS = { head: 20, tileM: 10, pumpEff: 0.5 };
 /** best engine you know wins */

@@ -17,8 +17,11 @@ import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
-import { CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
+import { BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { carnot, pipeFlow, satT } from "../science/heat";
+import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
+/** buildings that give power */
+const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
@@ -113,7 +116,8 @@ export interface PlacedBuilding { uid: number; kind: string; x: number; y: numbe
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
   /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
   /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>>;
-  /** a machine: the part in each slot, how worn each is, and a part being fitted */ machine?: MachineState }
+  /** a machine: the part in each slot, how worn each is, and a part being fitted */ machine?: MachineState;
+  /** a battery bank: kWh stored */ charge?: number }
 export interface MachineState { parts: Record<string, string>; cond: Record<string, number>; fit?: { slot: string; option: string; work: number; need: number; paid: boolean } }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
@@ -968,6 +972,7 @@ export class World {
     if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
     if (b.kind === "windmill") return this.windPower(this.windAt(b), this.furlAt(b));
     if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
+    if (b.kind === "powerstation") return this.game.has("electricity") && this.engineFuel() ? TURBINE.kW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;
     return 0;
   }
   /** kW a building's machines want now: only while someone works there (mine pumps run anyway) */
@@ -997,41 +1002,89 @@ export class World {
   }
   /** Share out what the wheels, mills and engines give, nearest first; engines burn fuel for what they give. */
   private updatePower(dt: number) {
-    this.powerIn.clear(); this.powerAvail.clear(); this.powerUsed.clear();
-    const sources = this.buildings.filter((b) => b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine");
-    if (!sources.length) return;
+    this.powerIn.clear(); this.powerAvail.clear(); this.powerUsed.clear(); this.wiredIn.clear(); this.wireLost = 0;
+    const sources = this.buildings.filter((b) => PRIME.has(b.kind));
+    const g = this.game, elec = g.has("electricity"), out = g.s.t < this.blackoutUntil;
+    const banks = elec ? this.buildings.filter((b) => b.kind === "batteries") : [];
+    if (!sources.length && !banks.length) return;
     for (const s of sources) this.powerAvail.set(s.uid, this.primePower(s));
+    const short = new Map<PlacedBuilding, number>();
+    let wiredWant = 0, wiredGot = 0;
     for (const c of this.buildings) {
       let need = this.powerDemand(c);
       if (need <= 0) continue;
-      const reach = this.powerReach(c);
-      const near = sources.filter((s) => this.gap(s, c) <= reach).sort((a, b) => this.gap(a, c) - this.gap(b, c));
-      let got = 0;
+      const mech = this.mechReach(c);
+      // shafts and belts from anything close by; with electricity, wires from anywhere (nearest first)
+      const near = sources.filter((s) => s.kind !== "powerstation" && this.gap(s, c) <= mech || elec).sort((a, b) => this.gap(a, c) - this.gap(b, c));
+      let got = 0, wired = 0;
       for (const s of near) {
+        const byWire = s.kind === "powerstation" || this.gap(s, c) > mech;
+        if (byWire && out) continue;
         const left = (this.powerAvail.get(s.uid) ?? 0) - (this.powerUsed.get(s.uid) ?? 0);
         if (left <= 0) continue;
-        const take = Math.min(left, need);
+        const k = byWire ? this.wireEff(s, c, need) : 1;
+        const take = Math.min(left, need / k);
         this.powerUsed.set(s.uid, (this.powerUsed.get(s.uid) ?? 0) + take);
-        got += take; need -= take;
-        if (need <= 0) break;
+        got += take * k; need -= take * k;
+        if (byWire) { wired += take * k; this.wireLost += take * (1 - k); }
+        if (need <= 1e-9) break;
       }
+      if (elec && need > 1e-9) { short.set(c, need); wiredWant += need; }
+      if (wired > 0) { this.wiredIn.set(c.uid, wired); wiredWant += wired; wiredGot += wired; }
       if (got > 0) this.powerIn.set(c.uid, got);
     }
+    // batteries make up what's short, then soak up what's spare
+    if (banks.length && !out) {
+      const h = dt / 60;
+      let gap = [...short.values()].reduce((a, b) => a + b, 0), give = 0;
+      for (const b of banks) { const kw = Math.min(BATTERY.kW, ((b.charge ?? 0) / h), gap - give); if (kw <= 0) continue; b.charge = (b.charge ?? 0) - kw * h; give += kw; }
+      if (give > 0) for (const [c, n] of short) { const add = (give * n) / gap; this.powerIn.set(c.uid, (this.powerIn.get(c.uid) ?? 0) + add); this.wiredIn.set(c.uid, (this.wiredIn.get(c.uid) ?? 0) + add); wiredGot += add; }
+      for (const b of banks) {
+        let room = Math.min(BATTERY.kW, (BATTERY.kWh - (b.charge ?? 0)) / (h * BATTERY.eff));
+        for (const s of sources) {
+          if (room <= 0) break;
+          const left = (this.powerAvail.get(s.uid) ?? 0) - (this.powerUsed.get(s.uid) ?? 0);
+          if (left <= 0) continue;
+          const take = Math.min(left, room);
+          this.powerUsed.set(s.uid, (this.powerUsed.get(s.uid) ?? 0) + take);
+          b.charge = Math.min(BATTERY.kWh, (b.charge ?? 0) + take * h * BATTERY.eff); room -= take;
+        }
+      }
+      gap = 0;
+    }
+    // when the wires are asked for far more than the generators give, the grid trips
+    if (elec && !out && wiredWant > 5 && wiredGot < 0.7 * wiredWant) {
+      this.blackoutUntil = g.s.t + BLACKOUT_MIN;
+      g.log(`Blackout: the machines asked for ${Math.round(wiredWant)} kW and the generators could give ${Math.round(wiredGot)}. The grid is down for half an hour. Build more generators or batteries, or put fewer people on powered work.`, "bad");
+    }
     // engines burn fuel for the work they do: kg = energy / (efficiency × heat of the fuel)
-    const g = this.game;
     for (const s of sources) {
-      if (s.kind !== "steamengine") continue;
+      if (s.kind !== "steamengine" && s.kind !== "powerstation") continue;
       const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel();
       if (used <= 0 || !fuel) continue;
       const kg = (used * 1000 * 60 * dt) / (this.engineEff(s) * FUEL_MJ[fuel] * 1e6);
       g.s.r[fuel] = Math.max(0, g.s.r[fuel] - kg); this.track(fuel, -kg);
-      if (g.random() < (this.boilerRisk(s) * dt) / DAY) this.boilerBurst(s);
+      if (s.kind === "steamengine" && g.random() < (this.boilerRisk(s) * dt) / DAY) this.boilerBurst(s);
     }
+  }
+  /** kW each building gets by wire this minute, and what the wires lose in all */
+  wiredIn = new Map<number, number>();
+  wireLost = 0;
+  /** the grid is down until this game time */
+  blackoutUntil = 0;
+  /** how far shafts and belts carry power, tiles */
+  mechReach(to: PlacedBuilding) { return to.kind === "mineshaft" && this.game.has("flat_rods") ? REACH.rods : REACH.shaft; }
+  /** the voltage you know how to send power at */
+  gridKind(): Grid { let k = GRIDS[0]; for (const x of GRIDS) if (this.game.has(x.tech)) k = x; return k; }
+  /** share of the power that arrives when sent by wire from s to c: dynamo and motor, and the line's resistance */
+  wireEff(s: PlacedBuilding, c: PlacedBuilding, kW: number) {
+    const k = this.gridKind();
+    return MACHINE_EFF * MACHINE_EFF * (1 - lineLoss(kW, k.volts, Math.max(1, this.gap(s, c)) * MAINS.tileM, k.area));
   }
   /** fuel an engine burns a day at full power, kg */
   engineBurn(fuel = this.engineFuel() ?? "coal", b?: PlacedBuilding) { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (this.engineEff(b) * FUEL_MJ[fuel] * 1e6); }
   /** how much of the fuel's heat this engine turns into work */
-  engineEff(b?: PlacedBuilding) { return this.engineKind().eff * (b ? this.designMult(b, "eff") * this.coolingFactor(b) : 1) * (this.game.has("thermodynamics") ? 1.1 : 1); }
+  engineEff(b?: PlacedBuilding): number { if (b?.kind === "powerstation") return this.turbineEff(b); return this.engineKind().eff * (b ? this.designMult(b, "eff") * this.coolingFactor(b) : 1) * (this.game.has("thermodynamics") ? 1.1 : 1); }
   /** cold condenser water: a river or lake, a well or a cooling tower close by */
   coolingWater(b: PlacedBuilding) { return this.distToWater(b.x, b.y) <= 3 || this.buildings.some((o) => (o.kind === "well" || o.kind === "coolingtower") && this.gap(o, b) <= 3); }
   /** the condenser's temperature, K: warm tank water costs efficiency by Carnot */
@@ -1063,6 +1116,8 @@ export class World {
     this.game.openInquiry("boiler", "Boiler explosion at the engine house");
     this.onBlast(b);
   }
+  /** a power station's turbine: much bigger and more efficient than any piston engine */
+  turbineEff(b: PlacedBuilding) { return TURBINE.eff * this.coolingFactor(b) * (this.game.has("thermodynamics") ? 1.1 : 1); }
   /** what the colony's prime movers give and what's asked of them, kW */
   powerTotals() {
     let avail = 0, used = 0, want = 0;
@@ -1657,7 +1712,7 @@ export class World {
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
         const use = POWER_USE[b.kind];
-        if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b);
+        if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b) * (g.has("electric_motors") ? 4 / 3 : 1);
         if (b.machine && job.id !== "shaftminer") {
           if (b.machine.fit || this.brokenSlot(b)) { this.fitWork(u, b, f); this.accident(u, job, dt); return; }
           f *= this.designMult(b, "speed");

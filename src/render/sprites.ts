@@ -305,6 +305,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${170 + Math.sin(t * 8) * 40},80,1)` : "#2a1a14"; c.beginPath(); c.arc(cx, by - 8, 4, Math.PI, 0); c.fill();
       c.fillStyle = "rgba(143,209,216,0.9)"; c.fillRect(cx + 7, by - 9, 3, 5);
       return;
+    case "powerstation":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a5a44"; c.fillRect(x + 6, by - 30, w * 0.62, 26); // turbine hall
+      c.fillStyle = "#6a4434"; c.beginPath(); c.moveTo(x + 4, by - 30); c.lineTo(x + 6 + w * 0.31, by - 40); c.lineTo(x + 8 + w * 0.62, by - 30); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,220,140,.8)"; for (let i = 0; i < 4; i++) c.fillRect(x + 12 + i * 9, by - 22, 4, 7);
+      c.fillStyle = "#5a5a58"; c.fillRect(x + w - 20, by - 60, 8, 56); c.fillRect(x + w - 32, by - 52, 7, 48); // chimneys
+      if (busy) for (let i = 0; i < 4; i++) { const k = (t * 0.35 + i / 4) % 1; c.fillStyle = `rgba(150,145,140,${0.5 * (1 - k)})`; c.beginPath(); c.arc(x + w - 16 + k * 8, by - 62 - k * 20, 3 + k * 7, 0, 7); c.fill(); }
+      return;
+    case "batteries":
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#7a5a48"; c.fillRect(cx - 12, by - 20, 24, 16); c.fillStyle = "#5a4034"; c.fillRect(cx - 13, by - 22, 26, 3);
+      c.fillStyle = "#3a3a40"; for (let i = 0; i < 4; i++) c.fillRect(cx - 9 + i * 5, by - 14, 3, 8);
+      c.fillStyle = busy ? "#f2d36b" : "#6a6a5a"; c.fillRect(cx - 2, by - 29, 4, 7); c.beginPath(); c.moveTo(cx + 3, by - 29); c.lineTo(cx - 1, by - 24); c.lineTo(cx + 1, by - 24); c.lineTo(cx - 2, by - 20); c.fill();
+      return;
     case "waterworks":
       shadow(c, cx, by - 4, 12);
       c.fillStyle = "#9a6a50"; c.fillRect(cx - 11, by - 22, 16, 18); c.fillStyle = "#7a4a38"; c.beginPath(); c.moveTo(cx - 13, by - 22); c.lineTo(cx - 3, by - 30); c.lineTo(cx + 7, by - 22); c.closePath(); c.fill();

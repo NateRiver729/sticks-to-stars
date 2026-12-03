@@ -113,9 +113,10 @@ describe("full playthrough", () => {
   it.each([1, 2, 3])("a simple player reaches Mars (seed %i)", (seed) => {
     const { g, minutes } = play(seed);
     expect(g.s.won).toBe(true);
-    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 8);
+    // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry)
+    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 10);
     expect(minutes).toBeGreaterThan(150); // the game should take a while
-    expect(minutes).toBeLessThan(1200); // v0.10: metals from charcoal made the game longer
+    expect(minutes).toBeLessThan(1600); // v0.10: metals from charcoal made the game longer; v0.22: the bot researches every cheap tech on the way
   });
 });
 

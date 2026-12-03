@@ -27,6 +27,7 @@ import { MATERIAL } from "../science/materials";
 import { PROCESSES, PROCESS } from "../science/processes";
 import { dG, K, onsetT, reactionData } from "../science/thermo";
 import { carnot, satT, pipeFlow, evaporation } from "../science/heat";
+import { GRIDS, lineLoss, MACHINE_EFF } from "../science/electric";
 import { A1, EUTECTOID, EUTECTIC, EUTECTIC_T, C_MAX_AUSTENITE, FE_MELT, CARBON, a3, acm, liquidus, solidus, ironName, quenchHardness, temperedHardness, annealedHardness } from "../science/steel";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
@@ -101,6 +102,10 @@ function fluidsHTML(id: string) {
   if (id === "waterworks") {
     const rows = DESIGNS.waterworks[0].options.map((o) => { const p = o.pipe!; return `<tr><td>${esc(o.name)}</td><td>${p.d * 100} cm</td><td>${p.eps * 1000} mm</td><td>${Math.round(p.maxHead / 10.2)} bar</td><td>${Math.round(pipeFlow(15, 0.5, 20, 1000, p.d, p.eps, p.maxHead) * 86400).toLocaleString("en-US")} m³/day</td></tr>`; }).join("");
     return `<h4>Pipes: Darcy–Weisbach</h4><table class="cx-table"><tr><th></th><th>Bore</th><th>Roughness</th><th>Stands</th><th>15 kW, 1 km</th></tr>${rows}</table><p class="hint">Friction head hf = f·(L/D)·v²/2g, with f from the Swamee–Jain fit to Colebrook (Moody, 1944). Each person needs 20 litres a day.</p>`;
+  }
+  if (id === "powerstation" || id === "batteries") {
+    const rows = GRIDS.map((k) => `<tr><td data-tip="text:${esc(k.note)}">${esc(k.name)}</td>${[100, 500, 2000].map((m) => `<td>${Math.round((1 - MACHINE_EFF * MACHINE_EFF * (1 - lineLoss(50, k.volts, m, k.area))) * 100)}%</td>`).join("")}</tr>`).join("");
+    return `<h4>Sending 50 kW by wire</h4><table class="cx-table"><tr><th></th><th>100 m</th><th>500 m</th><th>2 km</th></tr>${rows}</table><p class="hint">Share lost on the way: the generator and motor keep about ${Math.round(MACHINE_EFF * 100)}% each, and the line loses P·R/V² with R = 2ρL/A for copper (ρ = 1.68 × 10⁻⁸ Ω·m). Ten times the voltage, a hundredth the loss.</p>`;
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";

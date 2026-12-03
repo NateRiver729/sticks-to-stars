@@ -36,7 +36,7 @@ export const JOBS: Job[] = [
       { id: "iron", name: "Bloomery iron", requires: "iron_smelting", inputs: { ore: 0.8, charcoal: 0.2 }, outputs: { metal: 0.216, slag: 0.5 }, fuel: "charcoal", minTemp: 1200, ore: "ore", process: ["bloomery", "charcoal"] },
     ] },
   { id: "coalminer", name: "Coal miner", verb: "Mine coal", surface: "earth", color: "#4a4d55", requires: "coal", nodes: ["coal"], outputs: { coal: 1 }, pollution: 0.03 },
-  { id: "engineman", name: "Engine man", verb: "Fire the boiler and mind the engine", surface: "earth", color: "#a0603a", requires: "steam_power", stations: ["steamengine"], outputs: { knowledge: 0.005 }, pollution: 0.03 },
+  { id: "engineman", name: "Engine man", verb: "Fire the boiler and mind the engine", surface: "earth", color: "#a0603a", requires: "steam_power", stations: ["steamengine", "powerstation"], outputs: { knowledge: 0.005 }, pollution: 0.03 },
   { id: "smith", name: "Smith", verb: "Make spare parts at the workshop", surface: "earth", color: "#7a6a5a", requires: "metal_tools", stations: ["workshop"], inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
   { id: "saltboiler", name: "Salt boiler", verb: "Boil salt from brine", surface: "earth", color: "#e8e8e0", requires: "salt_making", stations: ["saltern"], inputs: { wood: 0.35 }, outputs: { salt: 0.1 } },
   { id: "sanddigger", name: "Sand digger", verb: "Dig quartz sand", surface: "earth", color: "#e0cf9a", requires: "glassmaking", nodes: ["rock"], rocks: ["sandstone", "alluvium"], takes: "sand", outputs: { sand: 1.2 } },
