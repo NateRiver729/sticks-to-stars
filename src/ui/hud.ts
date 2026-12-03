@@ -8,6 +8,7 @@ import { BUILDING, BUILDINGS } from "../data/buildings";
 import { NODE_KIND } from "../data/nodes";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
 import { TECHS } from "../data/techs";
+import { ROAD_BY_KEY } from "../data/roads";
 import type { Amounts, Job, ResourceId } from "../data/types";
 const TECH_NAME = Object.fromEntries(TECHS.map((t) => [t.id, t.name.toLowerCase()])) as Record<string, string>;
 import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
@@ -65,6 +66,8 @@ export interface HudActions {
   selectMany(us: Unit[]): void;
   openBuilding(b: PlacedBuilding): void;
   place(kind: string): void;
+  /** start laying roads ("gravel", "paved") or digging them up ("remove"); null stops */
+  road(kind: string | null): void;
   setJob(u: Unit, job: string | null): void;
   assign(u: Unit, b: PlacedBuilding): void;
   demolish(b: PlacedBuilding): void;
@@ -247,6 +250,7 @@ export class Hud {
     else if (b && d.bact === "copy") this.act.copyStaff(b);
     else if (b && d.bact === "paste") this.act.pasteStaff(b);
     else if (b && d.bact === "fillall") this.act.fillAll(b.kind);
+    else if (d.road) { this.act.road(this.r.road === d.road ? null : d.road); this.rebuild(); return; }
     else if (b && d.recipe !== undefined) { b.recipe = d.recipe || undefined; w.autoPick.delete(b.uid); }
     else if (d.b) this.act.place(d.b);
     this.refresh();
@@ -277,12 +281,24 @@ export class Hud {
     $("builds").innerHTML = BUILDINGS.filter((b) => b.max !== 0 && b.surface === w.surface && g.has(b.requires) && (!q || b.name.toLowerCase().includes(q) || b.description.toLowerCase().includes(q)))
       .map((b) => `<button type="button" class="card" data-b="${b.id}" id="b-${b.id}"><div class="row"><b data-tip="bld:${b.id}">${b.name}</b><span class="row-gap"><span class="owned" id="bo-${b.id}"></span><span class="star ${this.favorites.includes(b.id) ? "on" : ""}" role="button" data-fav="${b.id}" data-tip="text:${this.favorites.includes(b.id) ? "Remove from" : "Add to"} the hotbar">${this.favorites.includes(b.id) ? "★" : "☆"}</span></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
       .join("") || `<div class="hint">Nothing to build here yet.</div>`;
+    if (w.surface === "earth" && (!q || "road".includes(q) || q.includes("road"))) $("builds").insertAdjacentHTML("afterbegin", this.roadsHTML());
     $("vt-moon").hidden = !this.c.moon;
     $("vt-missions").hidden = !g.has("rocketry");
     this.keys = {};
     this.renderLog();
     this.renderHotbar();
     this.refresh();
+  }
+
+  /** Road tools at the top of the Build tab. */
+  private roadsHTML() {
+    const g = this.g;
+    const btn = (key: string, label: string, sub: string, ok: boolean, tip: string) => `<button type="button" class="card road ${this.r.road === key ? "active" : ""}" data-road="${key}" ${ok ? "" : "disabled"} data-tip="text:${tip}"><div class="row"><b>${label}</b></div><div class="cost">${sub}</div></button>`;
+    return `<div class="roads"><div class="row-between"><b>Roads</b><span class="hint">Click or drag on the map. Right-click to stop.</span></div><div class="roadbtns">
+      ${btn("gravel", "Gravel road", g.has("road_building") ? "4 stones (or slag) a tile · 35% faster" : "needs road building", g.has("road_building"), ROAD_BY_KEY.gravel.description)}
+      ${btn("paved", "Paved road", g.has("paving") ? "4 stones, 2 bricks a tile · 50% faster" : "needs paving", g.has("paving"), ROAD_BY_KEY.paved.description)}
+      ${btn("remove", "Dig up", "half the stone back", true, "Remove roads and worn paths")}</div>
+      <div class="hint">Footpaths wear in by themselves where people walk most. Rain turns open ground and footpaths to mud; roads stay firm.</div></div>`;
   }
 
   /** Called every few seconds: remember stock levels for trends and graphs. */
@@ -339,6 +355,7 @@ export class Hud {
     const hurt = w.workers.filter((u) => (u.injured ?? 0) > 0).length;
     if (hurt) warn.push(`${hurt} hurt and resting.`);
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
+    if (this.w.surface === "earth" && this.w.mud > 0.5) warn.push("The ground is muddy: people are slower off the roads.");
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE * 60).toFixed(2)}%/h, it heals ${(EARTH_RECOVERY * 60).toFixed(1)}%/h).`);
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
     const wt = warn.join(" ");
@@ -588,6 +605,9 @@ export class Hud {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;
         html = `<b>${def.name}</b>${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
+      } else if (!this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h && w.roads[h.y * w.w + h.x]) {
+        const rd = w.roadAt(h.x, h.y);
+        html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}`;
       } else if (this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h) {
         const rk = w.rockAt(h.x, h.y);
         const searched = w.surveyed.has(w.cellOf(h.x, h.y));

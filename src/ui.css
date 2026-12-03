@@ -649,3 +649,10 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .recipes .rec.on { outline: 2px solid var(--ember); outline-offset: -2px; }
 .recipes .rec.now:not(.on) { box-shadow: inset 3px 0 0 var(--ember); }
 .recipes .rec:disabled { opacity: .45; }
+
+/* ---------- v0.11: roads ---------- */
+.roads { padding: 6px 2px 10px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); margin-bottom: 8px; }
+.roads .roadbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+.roads .card.road { padding: 6px 8px; }
+.roads .card.road.active { outline: 2px solid var(--ember); outline-offset: -2px; }
+.roads .card.road:disabled { opacity: .45; }

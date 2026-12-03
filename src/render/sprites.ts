@@ -480,6 +480,36 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   }
 }
 
+/** A handcart or an ox cart with its load, drawn ahead of the person pushing or leading it. */
+export function drawCart(c: C, x: number, y: number, facing: number, kind: "handcart" | "oxcart", load: string, anim: number, moving: boolean) {
+  const f = facing, roll = moving ? anim * 8 : 0;
+  const wheel = (wx: number, wy: number, r: number) => {
+    c.strokeStyle = "#4a3624"; c.lineWidth = 1.4; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(wx + Math.cos(roll) * r, wy + Math.sin(roll) * r); c.lineTo(wx - Math.cos(roll) * r, wy - Math.sin(roll) * r); c.stroke();
+  };
+  if (kind === "handcart") {
+    const cx = x + 10 * f;
+    shadow(c, cx, y, 7, 2.2);
+    c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + 3 * f, y - 9); c.lineTo(cx - 4 * f, y - 7); c.stroke();
+    c.fillStyle = "#8a6440"; c.fillRect(cx - 6, y - 10, 12, 5);
+    c.fillStyle = load; c.beginPath(); c.roundRect(cx - 5, y - 14, 10, 5, 2); c.fill();
+    wheel(cx, y - 3, 3);
+    return;
+  }
+  // ox cart: the ox walks ahead, the cart between it and the driver
+  const cx = x + 11 * f, ox = x + 25 * f, step = moving ? Math.sin(anim * 7) : 0;
+  shadow(c, cx, y, 9, 2.6); shadow(c, ox, y, 9, 2.6);
+  c.fillStyle = "#8a6440"; c.fillRect(cx - 8, y - 12, 16, 6);
+  c.fillStyle = load; c.beginPath(); c.roundRect(cx - 7, y - 17, 14, 6, 2); c.fill();
+  wheel(cx - 4, y - 4, 4); wheel(cx + 4, y - 4, 4);
+  c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(cx + 8 * f, y - 9); c.lineTo(ox - 6 * f, y - 10); c.stroke();
+  c.strokeStyle = "#5a4232"; c.lineWidth = 2;
+  for (const lx of [-5, -2, 3, 6]) { c.beginPath(); c.moveTo(ox + lx, y - 8); c.lineTo(ox + lx + (lx < 0 ? step : -step) * 1.5, y - 1); c.stroke(); }
+  c.fillStyle = "#8b6a4f"; c.beginPath(); c.ellipse(ox, y - 11, 8, 4.5, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(ox + 8 * f, y - 13, 3.2, 2.6, 0, 0, 7); c.fill();
+  c.strokeStyle = "#e9e1cf"; c.lineWidth = 1; c.beginPath(); c.moveTo(ox + 7 * f, y - 15); c.lineTo(ox + 5 * f, y - 18); c.moveTo(ox + 9 * f, y - 15); c.lineTo(ox + 11 * f, y - 18); c.stroke();
+}
+
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",

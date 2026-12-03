@@ -3,7 +3,8 @@ import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
 import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL } from "../world/world";
 import { Tile } from "../world/map";
-import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
+import { drawBuilding, drawCart, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
+import { ROADS } from "../data/roads";
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
@@ -31,6 +32,8 @@ export class Renderer {
   ctx: CanvasRenderingContext2D;
   hoverTile: { x: number; y: number } | null = null;
   placing: string | null = null;
+  /** road tool: "gravel", "paved" or "remove" */
+  road: string | null = null;
   selected: Unit | null = null;
   selectedBuilding: PlacedBuilding | null = null;
   /** people picked with drag-select */
@@ -181,6 +184,28 @@ export class Renderer {
     this.canvas.height = Math.round(r.height * dpr());
   }
 
+  /** Roads and worn paths, joined to their neighbours. */
+  private drawRoads(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number) {
+    const W = w.w, R = w.roads;
+    for (let pass = 0; pass < 2; pass++) for (let y = Math.max(0, y0); y < Math.min(w.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+      const r = R[y * W + x];
+      if (!r) continue;
+      const k = ROADS[r], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
+      const half = (r === 1 ? 0.22 : 0.34) * T + (pass === 0 ? 2 : 0);
+      c.fillStyle = pass === 0 ? k.edge : k.color;
+      c.beginPath(); c.arc(cx, cy, half, 0, 7); c.fill();
+      // join to roads beside and diagonal
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx]) continue;
+        c.strokeStyle = pass === 0 ? k.edge : k.color; c.lineWidth = half * 2; c.lineCap = "round";
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + dx * T, cy + dy * T); c.stroke();
+      }
+      if (pass === 1 && r === 3) { c.fillStyle = "rgba(90,80,70,.25)"; c.fillRect(cx - 4, cy - 1, 3, 2); c.fillRect(cx + 1, cy + 2, 3, 2); }
+    }
+    c.lineCap = "butt";
+  }
+
   /** show the rock map instead of the soil (V) */
   geology = false;
   private geos = new Map<World, HTMLCanvasElement>();
@@ -322,6 +347,10 @@ export class Renderer {
       }
     }
 
+    // mud after rain darkens open ground; roads and paths on top
+    if (!moon && w.mud > 0.04) { c.fillStyle = `rgba(84,62,36,${Math.min(0.22, w.mud * 0.22)})`; c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
+    if (!moon) this.drawRoads(c, w, x0, y0, x1, y1);
+
     // geology view: what rock lies under the soil
     if (this.geology && !moon) {
       c.globalAlpha = 0.62;
@@ -427,6 +456,12 @@ export class Renderer {
     }
 
     // placement ghost
+    if (this.road && this.hoverTile && !moon) {
+      const { x: tx, y: ty } = this.hoverTile;
+      const ok = this.road === "remove" ? w.roads[ty * w.w + tx] > 0 : w.canRoad(this.road, tx, ty);
+      c.fillStyle = ok ? "rgba(120,220,140,.35)" : "rgba(230,90,80,.35)";
+      c.fillRect(tx * T + 2, ty * T + 2, T - 4, T - 4);
+    }
     if (this.placing && this.hoverTile) {
       const b = BUILDING[this.placing], size = b.size;
       const tx = this.hoverTile.x - Math.floor((size - 1) / 2), ty = this.hoverTile.y - Math.floor((size - 1) / 2);
@@ -638,8 +673,10 @@ export class Renderer {
 
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
-    const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice"].includes(n)) ? "pick" : "none";
+    const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
     const working = u.state === "work" || (u.state === "station" && u.timer > 0);
+    const cart = this.world.cartOf(u);
+    if (cart !== "none") drawCart(this.ctx, u.x * T, u.y * T, u.facing, cart, RESOURCE_COLOR[u.carry!.res] ?? "#ccc", u.anim, u.state === "walk");
     drawGuy(this.ctx, u.x * T, u.y * T, {
       shirt: job?.color ?? "#9a9488",
       skin: SKIN[u.id % SKIN.length],
@@ -648,7 +685,7 @@ export class Renderer {
       working,
       anim: u.anim,
       facing: u.facing,
-      carry: u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined,
+      carry: u.carry && cart === "none" ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined,
       tool,
       selected: this.selected === u || this.multi.has(u),
       suit: this.world.surface === "moon",

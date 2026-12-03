@@ -14,7 +14,7 @@ import { rng } from "../src/world/map";
 import type { World } from "../src/world/world";
 
 // What the bot wants each worker doing, in priority order after food.
-const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
+const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "miner", "smelter", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
 const STATION_BUILDING: Record<string, string> = { collier: "clamp", farmer: "farm", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];

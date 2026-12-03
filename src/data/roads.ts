@@ -1,0 +1,42 @@
+// Roads and carts. Walking speeds follow Tobler's hiking function (Tobler 1993): travel off a path is
+// about 3/5 the speed of travel on one, and mud halves it again. Loads follow pre-industrial
+// figures: a person carries about 15–25 kg, a handcart 50–100 kg, an ox cart 500 kg or more at
+// about 3 km/h instead of a walker's 5 km/h (Lay, Ways of the World: A History of the World's Roads
+// and of the Vehicles that Used Them, 1992).
+import type { Amounts } from "./types";
+
+export interface RoadKind {
+  id: number;
+  key: string;
+  name: string;
+  description: string;
+  /** walking speed compared with open ground */
+  speed: number;
+  /** how much of the mud slowdown still applies (0 = none: a drained road) */
+  mud: number;
+  /** cost per tile */
+  cost: Amounts;
+  requires?: string;
+  /** made by feet, not by hand */
+  worn?: boolean;
+  color: string;
+  edge: string;
+}
+
+export const ROADS: RoadKind[] = [
+  { id: 0, key: "none", name: "Open ground", description: "", speed: 1, mud: 1, cost: {}, color: "", edge: "" },
+  { id: 1, key: "path", name: "Footpath", description: "Worn into the ground by feet wherever people walk a lot. A little faster than open ground, but it turns to mud in the rain.", speed: 1.15, mud: 0.8, cost: {}, worn: true, color: "rgba(150,120,80,.55)", edge: "rgba(110,86,56,.35)" },
+  { id: 2, key: "gravel", name: "Gravel road", description: "A raised bed of packed stones and gravel with ditches on both sides, so it drains. 35% faster than open ground and never muddy. Crushed slag works as well as stone.", speed: 1.35, mud: 0, cost: { stones: 4 }, requires: "road_building", color: "#9a9384", edge: "#6f6a5e" },
+  { id: 3, key: "paved", name: "Paved road", description: "Fitted stone and brick over a gravel bed, like a Roman road. 50% faster than open ground and never muddy.", speed: 1.5, mud: 0, cost: { stones: 4, bricks: 2 }, requires: "paving", color: "#b3a89a", edge: "#7d7468" },
+];
+export const ROAD_BY_KEY = Object.fromEntries(ROADS.map((r) => [r.key, r])) as Record<string, RoadKind>;
+
+/** footsteps on one tile before it wears into a path */
+export const WEAR_TO_PATH = 60;
+
+/** What a hauler can move in one trip, kg, and how fast they go doing it. */
+export const CARTS = {
+  none: { load: 15, speed: 1, mud: 0, name: "by hand" },
+  handcart: { load: 60, speed: 0.95, mud: 0.3, name: "with a handcart" },
+  oxcart: { load: 160, speed: 0.6, mud: 0.2, name: "with an ox cart" },
+};

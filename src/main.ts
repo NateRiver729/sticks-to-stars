@@ -229,6 +229,11 @@ const actions = {
     renderer.selected = null; renderer.multi.clear(); renderer.selectedBuilding = b; hud.building = b;
     hud.selP.open(); uiSound("open"); hud.refresh();
   },
+  road(kind: string | null) {
+    renderer.road = kind;
+    if (kind) { stopPlacing(); canvas.classList.add("placing"); uiSound("toggle"); }
+    else canvas.classList.remove("placing");
+  },
   place(kind: string) {
     const w = world();
     if (BUILDING[kind].size === 0) {
@@ -601,9 +606,21 @@ function tileFromEvent(e: { clientX: number; clientY: number }) {
   return { x: Math.floor(p.x / T), y: Math.floor(p.y / T), px: p.x / T, py: p.y / T };
 }
 
+/** road tool: lay or dig up roads under the cursor while the button is held */
+let roadStroke: { last: number; laid: number } | null = null;
+function roadAt(e: MouseEvent) {
+  const w = world(), t = tileFromEvent(e), kind = renderer.road;
+  if (!kind || !roadStroke || t.x < 0 || t.y < 0 || t.x >= w.w || t.y >= w.h) return;
+  const i = t.y * w.w + t.x;
+  if (i === roadStroke.last) return;
+  roadStroke.last = i;
+  const ok = kind === "remove" ? w.removeRoad(t.x, t.y) : w.buildRoad(kind, t.x, t.y);
+  if (ok) { roadStroke.laid++; if (roadStroke.laid % 3 === 1) sfx("order", 0.4); }
+}
 canvas.addEventListener("mousedown", (e) => {
   if (e.button !== 0 && e.button !== 1) return;
   e.preventDefault();
+  if (renderer.road && e.button === 0) { roadStroke = { last: -1, laid: 0 }; roadAt(e); return; }
   renderer.hold();
   down = { x: e.clientX, y: e.clientY, cx: renderer.cam.x, cy: renderer.cam.y, t: performance.now(), select: e.shiftKey && e.button === 0 && !renderer.placing, button: e.button };
   dragged = false;
@@ -611,7 +628,8 @@ canvas.addEventListener("mousedown", (e) => {
 });
 addEventListener("mousemove", (e) => {
   mouse = { x: e.clientX, y: e.clientY, inside: e.target === canvas };
-  if (down) {
+  if (roadStroke) roadAt(e);
+  else if (down) {
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!dragged && Math.hypot(dx, dy) > 5) { dragged = true; if (!down.select) canvas.classList.add("dragging"); }
     if (dragged && down.select) renderer.dragBox = { x0: down.x, y0: down.y, x1: e.clientX, y1: e.clientY };
@@ -626,6 +644,12 @@ addEventListener("mousemove", (e) => {
   else renderer.hoverTile = null;
 });
 addEventListener("mouseup", (e) => {
+  if (roadStroke) {
+    const w = world(), n = roadStroke.laid; roadStroke = null;
+    if (!n && renderer.road !== "remove") { const t = tileFromEvent(e); w.popup(t.px, t.py - 0.3, "Can't build a road here", "#e2675c"); sfx("deny"); }
+    hud.refresh();
+    return;
+  }
   if (!down) return;
   const wasDrag = dragged, d = down;
   down = null; dragged = false; canvas.classList.remove("dragging");
@@ -688,6 +712,7 @@ const ctx = new ContextMenu(document.body);
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   if (renderer.placing) { stopPlacing(); return; }
+  if (renderer.road) { actions.road(null); hud.rebuild(); return; }
   const w = world(), t = tileFromEvent(e), k = (id: string) => pretty(keyFor(id));
   const items: MenuItem[] = [];
   const u = w.unitAt(t.px, t.py), b = w.buildingAt(t.x, t.y), node = w.nodeAt(t.x, t.y);
@@ -826,6 +851,7 @@ function run(action: string): boolean {
     case "palette": palette.open(); return true;
     case "menu":
       if (renderer.placing) { stopPlacing(); return true; }
+      if (renderer.road) { actions.road(null); hud.rebuild(); return true; }
       if (renderer.selected || renderer.multi.size || hud.building) { actions.select(null); return true; }
       if (view !== "earth" && view !== "moon") { setView("earth"); return true; }
       { const top = [...hud.panels.panels.values()].filter((p) => p.st.open && p.st.dock === "float" && !p.el.hidden).sort((a, b) => Number(b.el.style.zIndex || 0) - Number(a.el.style.zIndex || 0))[0]; if (top) { top.close(); return true; } }

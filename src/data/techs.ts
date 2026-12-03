@@ -45,7 +45,10 @@ export const TECHS: Tech[] = [
   // ---- v0.04: a wider tree. Most of these make particular jobs faster. ----
   { id: "foraging_lore", name: "Foraging lore", era: 0, requires: ["language"], cost: { food: 20, fiber: 15 }, description: "Foragers +30%.", jobBoost: { forager: 0.3 } },
   { id: "cordage", name: "Cordage", era: 0, requires: ["stone_tools"], cost: { fiber: 30, sticks: 20 }, description: "Twisted fiber rope. Gatherers +25%.", jobBoost: { gatherer: 0.25 } },
-  { id: "the_wheel", name: "The wheel", era: 1, requires: ["pottery"], cost: { knowledge: 60, wood: 40 }, description: "Carts and potter's wheels. All workers +10%.", workBoost: 0.1 },
+  { id: "the_wheel", name: "The wheel", era: 1, requires: ["pottery"], cost: { knowledge: 60, wood: 40 }, description: "Potter's wheels and handcarts. Haulers carry 60 kg a trip instead of 15, and workers carrying their own goods take more. All workers +10%.", workBoost: 0.1 },
+  { id: "road_building", name: "Road building", era: 1, requires: ["the_wheel"], cost: { knowledge: 50, stones: 80 }, description: "Gravel roads: raised, drained and 35% faster than open ground, rain or shine." },
+  { id: "ox_carts", name: "Ox carts", era: 1, requires: ["the_wheel", "animal_husbandry"], cost: { knowledge: 90, wood: 60, food: 60 }, description: "Haulers drive ox carts: 160 kg a trip, but at an ox's walking pace." },
+  { id: "paving", name: "Paving", era: 1, requires: ["road_building", "masonry"], cost: { knowledge: 90, bricks: 40, stones: 60 }, description: "Paved roads, 50% faster than open ground." },
   { id: "irrigation", name: "Irrigation", era: 1, requires: ["farming"], cost: { knowledge: 60, stones: 60 }, description: "Ditches from the river. Farmers +30%.", jobBoost: { farmer: 0.3 } },
   { id: "animal_husbandry", name: "Animal husbandry", era: 1, requires: ["farming"], cost: { knowledge: 80, food: 60 }, description: "Herds and milk. Farmers and foragers +20%.", jobBoost: { farmer: 0.2, forager: 0.2 } },
   { id: "mathematics", name: "Mathematics", era: 1, requires: ["writing"], cost: { knowledge: 140, clay: 40 }, description: "Numbers on clay tablets. Thinkers and scholars +25%.", jobBoost: { thinker: 0.25, scholar: 0.25 } },

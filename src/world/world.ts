@@ -11,6 +11,7 @@ import { MINERALS } from "../science/minerals";
 import { DAY } from "../core/calendar";
 import { findPath } from "./path";
 import { ROCKS, type Rock } from "../science/rocks";
+import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
@@ -113,6 +114,8 @@ export interface WorldSave {
   found?: number[];
   /** squares prospectors have searched */
   surveyed?: number[];
+  /** roads and worn paths: [tile index, road id] */
+  roads?: [number, number][];
 }
 
 export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
@@ -132,6 +135,14 @@ export class World {
   surveyed = new Set<number>();
   /** someone found a buried deposit */
   onFind: (u: Unit, n: ResourceNode) => void = () => {};
+  /** road on each tile (index into ROADS; 0 = open ground) */
+  roads: Uint8Array;
+  /** footsteps per tile, wearing paths into the ground */
+  wear: Float32Array;
+  /** how muddy open ground is after rain, 0..1 */
+  mud = 0;
+  /** bumps whenever a road changes, so the renderer can redraw */
+  roadVersion = 0;
   blocks: (t: number) => boolean;
   nodes: ResourceNode[];
   nodeById = new Map<number, ResourceNode>();
@@ -172,6 +183,8 @@ export class World {
     this.tiles = map.tiles;
     this.shade = map.shade;
     this.rock = map.rock;
+    this.roads = new Uint8Array(this.w * this.h);
+    this.wear = new Float32Array(this.w * this.h);
     this.blocks = map.blocks;
     this.nodes = map.nodes;
     this.camp = map.camp;
@@ -182,6 +195,7 @@ export class World {
       for (const [uid, a] of save.piles ?? []) this.piles.set(uid, { ...a });
       for (const id of save.found ?? []) this.found.add(id);
       for (const c of save.surveyed ?? []) this.surveyed.add(c);
+      for (const [i, r] of save.roads ?? []) if (i >= 0 && i < this.roads.length) this.roads[i] = r;
       for (const u of save.units) this.units.push({ hp: 100, rest: 1, warm: 1, ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
     } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
@@ -203,6 +217,7 @@ export class World {
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
       found: this.found.size ? [...this.found] : undefined,
       surveyed: this.surveyed.size ? [...this.surveyed] : undefined,
+      roads: this.roadList(),
     };
   }
 
@@ -430,7 +445,7 @@ export class World {
   }
 
   private walk(u: Unit, x: number, y: number, then: Then) {
-    const p = findPath(this.tiles, this.w, this.h, this.blocks, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5);
+    const p = findPath(this.tiles, this.w, this.h, this.blocks, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5, this.roadCost);
     u.path = p ? p.map(([px, py]) => [px + 0.5, py + 0.5] as [number, number]) : [];
     if (u.path.length) u.path[u.path.length - 1] = [x, y];
     u.state = "walk";
@@ -470,6 +485,7 @@ export class World {
   }
 
   tick(dt: number) {
+    if (this.surface === "earth") this.updateMud(dt);
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -601,6 +617,90 @@ export class World {
     this.onSample(u, pick.id);
   }
 
+  // ---------- roads, mud and carts ----------
+  roadAt(x: number, y: number) { return ROADS[this.roads[y * this.w + x]] ?? ROADS[0]; }
+  /** How fast people walk on a tile: roads help, mud slows open ground and footpaths. */
+  groundSpeed(x: number, y: number) {
+    if (this.surface !== "earth" || x < 0 || y < 0 || x >= this.w || y >= this.h) return 1;
+    const r = ROADS[this.roads[y * this.w + x]];
+    return r.speed * (1 - 0.45 * this.mud * r.mud);
+  }
+  /** for the pathfinder: time to cross a tile, relative to open dry ground */
+  roadCost = (i: number) => {
+    const r = this.roads[i];
+    if (!r && this.mud < 0.05) return 1;
+    return 1 / (ROADS[r].speed * (1 - 0.45 * this.mud * ROADS[r].mud));
+  };
+  /** The cart a hauler pushes or drives, if any. */
+  cartOf(u: Unit): keyof typeof CARTS {
+    if (this.surface !== "earth" || !u.carry?.hauled) return "none";
+    const hauler = !!(u.job && JOB[u.job].hauls);
+    if (hauler && this.game.has("ox_carts")) return "oxcart";
+    if (this.game.has("the_wheel")) return "handcart";
+    return "none";
+  }
+  private cartSpeed(u: Unit) {
+    const c = CARTS[this.cartOf(u)];
+    const onRoad = this.roads[Math.floor(u.y) * this.w + Math.floor(u.x)] >= 2;
+    return c.speed * (onRoad ? 1 : 1 - c.mud * this.mud);
+  }
+  /** What one trip carries: by hand, or more with a cart. Station workers carrying their own goods take a handcart's worth at most. */
+  haulLoad(u: Unit) {
+    if (this.surface !== "earth") return HAUL_LOAD;
+    const hauler = !!(u.job && JOB[u.job].hauls);
+    if (hauler && this.game.has("ox_carts")) return CARTS.oxcart.load;
+    if (this.game.has("the_wheel")) return hauler ? CARTS.handcart.load : 30;
+    return CARTS.none.load;
+  }
+  private footstep(i: number) {
+    if (this.roads[i] || this.blocks(this.tiles[i])) return;
+    this.wear[i] += 1;
+    if (this.wear[i] >= WEAR_TO_PATH && !this.buildingAt(i % this.w, Math.floor(i / this.w))) { this.roads[i] = 1; this.roadVersion++; }
+  }
+  /** Rain soaks open ground; sun and wind dry it; frozen ground is hard. */
+  private updateMud(dt: number) {
+    const e = this.env;
+    if (!e) return;
+    const c = this.airC;
+    if (e.weather === "rain" || e.weather === "storm") this.mud = Math.min(1, this.mud + (dt * (0.4 + e.intensity)) / 240);
+    else this.mud = Math.max(0, this.mud - (dt / (1.5 * DAY)) * Math.max(0.2, Math.min(1.5, c / 18)));
+    if (c < -2) this.mud = Math.max(0, this.mud - dt / 120);
+  }
+  canRoad(key: string, x: number, y: number) {
+    const r = ROAD_BY_KEY[key];
+    if (!r || r.worn || this.surface !== "earth" || !this.game.has(r.requires)) return false;
+    if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1 || this.blocks(this.tileAt(x, y))) return false;
+    if (this.roads[y * this.w + x] === r.id || this.buildingAt(x, y)) return false;
+    if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
+    return this.game.canAfford(r.cost);
+  }
+  /** Lay a road on one tile (paid for straight away). */
+  buildRoad(key: string, x: number, y: number) {
+    if (!this.canRoad(key, x, y)) return false;
+    const r = ROAD_BY_KEY[key];
+    // slag does the job of stone in a road bed
+    const cost = { ...r.cost };
+    if (cost.stones && this.game.s.r.slag >= cost.stones) { this.game.s.r.slag -= cost.stones; delete cost.stones; }
+    this.game.pay(cost);
+    this.roads[y * this.w + x] = r.id;
+    this.roadVersion++;
+    return true;
+  }
+  /** Dig up a road. Half the stone comes back. */
+  removeRoad(x: number, y: number) {
+    const i = y * this.w + x, r = ROADS[this.roads[i]];
+    if (!r || !r.id) return false;
+    for (const [k, v] of Object.entries(r.cost)) this.game.s.r[k as ResourceId] += v! * 0.5;
+    this.roads[i] = 0; this.wear[i] = 0;
+    this.roadVersion++;
+    return true;
+  }
+  private roadList(): [number, number][] | undefined {
+    const out: [number, number][] = [];
+    for (let i = 0; i < this.roads.length; i++) if (this.roads[i]) out.push([i, this.roads[i]]);
+    return out.length ? out : undefined;
+  }
+
   // ---------- recipes ----------
   /** automatic furnaces: what each is making now, and since when */
   autoPick = new Map<number, { id: string; t: number }>();
@@ -704,12 +804,17 @@ export class World {
   }
 
   private move(u: Unit, dt: number) {
-    let left = WALK_SPEED * dt * (this.surface === "moon" ? 0.8 : 1);
+    const base = WALK_SPEED * dt * (this.surface === "moon" ? 0.8 : this.cartSpeed(u));
+    let left = base * this.groundSpeed(Math.floor(u.x), Math.floor(u.y));
     while (left > 0 && u.path.length) {
       const [tx, ty] = u.path[0];
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
       if (Math.abs(dx) > 0.01) u.facing = dx > 0 ? 1 : -1;
-      if (d <= left) { u.x = tx; u.y = ty; u.path.shift(); left -= d; }
+      if (d <= left) {
+        u.x = tx; u.y = ty; u.path.shift(); left -= d;
+        // feet wear paths into the ground where people walk most
+        if (this.surface === "earth") this.footstep(Math.floor(ty) * this.w + Math.floor(tx));
+      }
       else { u.x += (dx / d) * left; u.y += (dy / d) * left; left = 0; }
     }
     return u.path.length === 0;
@@ -788,7 +893,7 @@ export class World {
     let best: ResourceId | undefined, amt = 0;
     for (const [k, v] of Object.entries(pile)) if (v! > amt) { amt = v!; best = k as ResourceId; }
     if (!best || amt < 0.5) return false;
-    const take = Math.min(amt, HAUL_LOAD);
+    const take = Math.min(amt, this.haulLoad(u));
     pile[best] = amt - take;
     u.carry = { res: best, amt: take, hauled: true };
     const s = this.nearestStorage(u), c = this.center(s);
