@@ -91,10 +91,10 @@ Already done: v0.01 to v0.04.
 | v0.28 | A whole planet | Zoom from your map out to the whole globe, regions with different geology and climate, oceans, expanding into new regions |
 | v0.29 | Climate and ecology | A real carbon cycle and climate feedbacks, every byproduct tracked, food webs, overhunting and overfishing collapses |
 | v0.30 | Weather and disasters | Seasons, storms, droughts, earthquakes, tsunamis, eruptions at real frequencies, buildings designed to survive them |
-| v0.31 | Electronics and computers | Relays, vacuum tubes and radio, then logic gates and a working computer built from parts |
+| v0.31 | Electronics and computers | Relays, vacuum tubes and radio, then transistors and the first computers, made in factories and used as compute |
 | v0.32 | Advanced materials | Aluminium (Bayer and Hall–Héroult), titanium (Kroll), rare-earth magnets, composites, ceramics, purity grades |
 | v0.33 | Sand to chips | Purifying silicon, growing crystals, lithography, circuit generations up to microprocessors |
-| v0.34 | High voltage and automation (tier T5) | Turbines and arc furnaces, assembly lines, robots, programmable factories and AI helpers |
+| v0.34 | High voltage and automation (tier T5) | Turbines and arc furnaces, assembly lines, robots, automated factories set up from menus, and AI helpers |
 | v0.35 | Nuclear power (tier T6) | The uranium fuel chain, real isotopes and decay, reactors, reprocessing and waste |
 | v0.36 | Knowledge and genetics | Libraries and universities, knowledge that can be lost, selective breeding, and a gene editing lab |
 | v0.37 | Flight | Balloons, airships, planes and helicopters, designed from parts |
@@ -265,8 +265,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v1.55 | Fluid networks in full | Compressible flow, water hammer, pump curves, gas pipelines, district heating |
 | v1.56 | Structures | Load paths, beams, trusses and shells, wind and earthquake loads, skyscrapers, dams and bridges designed and checked |
 | v1.57 | Buildings and climate control | Heat loss, ventilation, air quality and building energy use |
-| v1.58 | Control systems | Sensors, actuators, PID loops and PLC ladder logic you write yourself |
-| v1.59 | Programmable computers | CPUs you design, an assembly language, then higher-level languages that run inside the game to automate your factories |
+| v1.58 | Instruments and alarms | Gauges and sensors on every process variable, alarms, and controllers set with menus and sliders (no code) |
+| v1.59 | Compute as a resource | Data centers built from your own chips. Compute speeds up research, runs AI helpers and plans logistics (no CPU design) |
 | v1.60 | Networks | Telegraph, telephone, radio links and packet networks, an in-game internet linking your settlements, with real latency and bandwidth |
 | v1.61 | Software and AI | Operating systems, databases and machine learning trained on your own game data. AI that runs factories needs compute you built |
 | v1.62 | Robotics in depth | Kinematics, grippers, mobile robots, swarms, maintenance robots |
@@ -334,7 +334,7 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v2.04 | Solid and hybrid motors | Grain geometry and burn rates |
 | v2.05 | Ascent and aerodynamics | Drag, heating and trajectory optimization |
 | v2.06 | Rocket structures | Tanks, pressurization, buckling and mass fraction |
-| v2.07 | Guidance, navigation and control | Star trackers, gyroscopes and flight software you write |
+| v2.07 | Guidance, navigation and control | Star trackers, gyroscopes and flight computers configured from menus |
 | v2.08 | Reentry and heat shields | Ablators, tiles, plasma blackout and entry corridors at every world with air |
 | v2.09 | Spacecraft systems | Power, thermal, communications, propulsion and data handling, each designed and sized |
 | v2.10 | Life support at component level | CO₂ scrubbers, oxygen generators and water recovery units, each of which fails and needs spares |
@@ -516,7 +516,7 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v5.13 | 40 orders of magnitude | Level of detail from a single grain of ore to the observable universe |
 | v5.14 | Billions of entities | Saves and memory that handle billions of people, machines and objects, streamed from disk |
 | v5.15 | Deterministic replays | Rewind and replay any game exactly |
-| v5.16 | In-game scripting | A full automation language with access to every system |
+| v5.16 | Blueprints | Save, share and stamp down whole factories, ships and colonies as blueprints, with automatic material lists |
 | v5.17 | In-game data analysis | Charts, queries and exports for every number in the simulation |
 | v5.18 | Mod SDK in full | Tools for adding whole new systems, not just data |
 | v5.19 | Co-op | Several players sharing one civilization |

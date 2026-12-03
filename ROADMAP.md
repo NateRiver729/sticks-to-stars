@@ -57,7 +57,7 @@ You can only reach a tier with materials made in the tier below it. Each machine
 5. **Fluids, gases and heat.** Pipes carry real pressure, flow and temperature, and heat exchangers move heat around. Cryogenic liquids boil off, and vessels burst if they go over their pressure rating.
 6. **Wear, maintenance and accidents.** Tools dull, furnace linings erode and bearings wear out, so maintenance crews need spare parts. Boilers explode, mines collapse, refineries catch fire and reactors leak. Each accident gets an investigation that shows the cause.
 7. **Isotopes and nuclear chains.** Real isotope tables, decay chains and half-lives. Enrichment cascades, spent-fuel reprocessing and medical isotopes.
-8. **Automation and logic.** Work moves from people to conveyors, then relay logic, then programmable controllers, and finally a simple built-in language for programming factories and ships.
+8. **Automation.** Work moves from people to conveyors, then automatic controls and machine settings you pick from menus, then robots and AI helpers. You never have to design computers or write code.
 9. **A quest atlas.** A goal book with thousands of entries leads you through every tier. Each entry is tied to a real milestone, like the first bronze, the first steam engine or the first transistor, and the atlas doubles as the encyclopedia.
 10. **Every byproduct goes somewhere.** SO2 falls as acid rain, tailings leach heavy metals, CO2 builds up and radioactive waste accumulates. You have to capture, store or deal with all of it.
 
@@ -413,8 +413,8 @@ The full tree is planned at more than 1,000 techs. Each one is a real invention,
 ## Electronics you build
 
 - **Components:** wires, switches, relays, resistors, capacitors, coils and magnets, then vacuum tubes, transistors and chips.
-- **Logic:** build gates, adders, memory and finally a working computer out of parts.
-- **Control systems:** thermostats, governors, PLCs and flight computers that control your factories and ships.
+- **Computers as products:** factories make computers from your own chips, and they act as a resource (compute) for research, AI helpers and flight control. You never design a CPU or write code.
+- **Control systems:** thermostats, governors and controllers set up with menus and sliders to run your factories and ships.
 - **Sensors and comms:** thermometers, pressure gauges, radar, radios and telescope cameras.
 
 ## Farming in depth
@@ -904,11 +904,11 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 
 ### The eleven parts
 
-1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, programmable computers), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
+1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
 3. **The stars (v3.01 to v4.0).** A real stellar evolution and nucleosynthesis engine, planets formed from protoplanetary disks, the full Gaia catalog, and a civilization across many star systems under light lag, with colonies that run themselves.
 4. **The galaxy, the universe and deep time (v4.01 to v5.0).** Galactic dynamics and chemical evolution, the Local Group and the cosmic web, travel limited by the dark energy horizon, and time warp all the way to heat death.
-5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes.
+5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, blueprints, co-op and shared universes.
 6. **Inhumane scale (v5.23 to v6.0).** Every system and progression made absurdly large. See below.
 7. **An infinite universe (v6.01 to v6.12).** See below.
 8. **Engineering planets and stars (v6.13 to v6.27).** See below.
@@ -959,7 +959,7 @@ After the frontier, every system and progression in the game is made absurdly la
 | Colonies | many systems | Millions across the galaxy |
 | 100% | every major goal | Every element, mineral, catalogued object and star type |
 
-The only thing that makes this playable is automation you build yourself: planning tools, programmable factories, AI helpers and standardized designs. The scale is meant to force you to build those, not to make you click more.
+The only thing that makes this playable is automation you build yourself: planning tools, blueprints, automatic machine settings, AI helpers and standardized designs. The scale is meant to force you to build those, not to make you click more.
 
 ### An infinite universe
 
