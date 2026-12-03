@@ -738,6 +738,58 @@ The Milky Way is still eating smaller galaxies. The Sagittarius dwarf galaxy is 
 
 The "nuclear pasta" inside neutron star crusts, quark stars, strange matter and dark matter particles. Some of these are real. Others are open hypotheses, and the game treats them as unsolved research questions rather than inventing answers.
 
+## Landable worlds with correct chemistry
+
+Every world with a surface can be landed on and colonized, everywhere in the universe. Every world's chemistry is correct. Where something has been measured, the game uses the real data. Where nothing has been measured, the chemistry is worked out from real physics.
+
+### What you can land on
+
+- **Rocky planets, moons, dwarf planets, asteroids and comets:** you can land on all of them and colonize all of them, from tiny rubble-pile asteroids to super-Earths with crushing gravity.
+- **Gas and ice giants:** they have no surface to land on, so you build floating stations in their atmospheres and settle their moons.
+- **Stars, neutron stars and black holes:** no landing. You work them from orbit.
+- **The cost of landing depends on the world:** gravity, air, temperature and terrain all decide what lander you need and how hard it is to get back off.
+
+### Real worlds use real measurements
+
+For the solar system, compositions come from real measurements: Apollo and Luna samples, Mars rovers and orbiters, the Venera landers, Cassini–Huygens, Galileo, Dawn, New Horizons and meteorite studies. Each value is linked to its source in the encyclopedia.
+
+| World | Atmosphere | Surface and crust | Gravity |
+| --- | --- | --- | --- |
+| Moon | Practically none, just a trace exosphere | Anorthosite highlands, basalt seas rich in ilmenite, polar ice | 0.17 g |
+| Mars | About 95% CO₂, about 3% nitrogen, about 2% argon, about 0.6% of Earth's pressure | Basalt, iron oxides, sulfates, clays, toxic perchlorates, polar CO₂ and water ice | 0.38 g |
+| Venus | About 96.5% CO₂, 3.5% nitrogen, sulfuric acid clouds, about 92 times Earth's pressure | Basalt plains and volcanoes, about 465 °C | 0.90 g |
+| Mercury | Practically none | Low-iron, sulfur-rich crust over a huge iron core, ice in shadowed polar craters | 0.38 g |
+| Titan | Mostly nitrogen with a few percent methane, about 1.5 times Earth's pressure | Water-ice bedrock, organic dunes, lakes of methane and ethane | 0.14 g |
+| Europa | A trace of oxygen | Water ice with salts, over a salty ocean | 0.13 g |
+| Io | A trace of sulfur dioxide | Sulfur, sulfur dioxide frost, silicate lava | 0.18 g |
+| Ceres | None | Clays, carbonates, ammonia-bearing minerals, salt deposits | 0.03 g |
+| Pluto | A thin nitrogen atmosphere with methane and carbon monoxide | Nitrogen ice glaciers, water ice mountains | 0.06 g |
+
+### Generated worlds follow real physics
+
+Planets around generated stars, and the unknown details of real exoplanets, get their chemistry from the same physics that builds real planets.
+
+1. **Star composition:** each star gets element abundances scaled from the Sun's by its metallicity. Stars in the inner galaxy are richer in heavy elements.
+2. **What condenses where:** close to the star only metals and rock condense. Past the snow line, water, ammonia and methane ices join in. That sets what each planet is built from.
+3. **Mass and radius:** a planet's size and mass decide how much iron, rock, water and gas it holds, using real mass–radius relations.
+4. **Layers:** planets separate into an iron core, a rocky mantle and a crust, and the crust minerals follow from the chemistry.
+5. **Atmosphere:** gases come from volcanoes and impacts. Light gases escape from small or hot worlds, and the star's wind strips air from planets without a magnetic field.
+6. **Climate:** the temperature comes from the star's brightness, the planet's distance, how much light it reflects and its greenhouse gases.
+7. **Ore deposits:** volcanism, water and plate tectonics decide whether a world has concentrated ores or only scattered traces.
+
+### Checking that it's right
+
+- **Automated tests:** every composition adds up to 100%, the mass of each element is conserved, and the real worlds match measured data within the stated uncertainty.
+- **Plausible generated worlds:** a generated world can never have chemistry physics wouldn't allow, like free oxygen with no source, or a light atmosphere on a hot, tiny world.
+- **Honest confidence:** each world shows how certain its data is: measured, inferred from telescope observations, or modeled.
+
+### What colonizing each world takes
+
+- **Habitability profile:** gravity, pressure, temperature, radiation, magnetic field, day length, water and toxins (perchlorates, sulfuric acid, cyanide compounds) for every world.
+- **Many ways to settle:** domes, underground bases and lava tubes, floating cities, rotating habitats in orbit, and ice-shell bases above hidden oceans.
+- **Local resources:** what a colony can make on the spot comes straight from its real chemistry, like oxygen from lunar ilmenite, methane on Mars, or hydrocarbons on Titan.
+- **Terraforming potential:** how far a world could be pushed toward Earth-like conditions, and how many centuries it would take.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
