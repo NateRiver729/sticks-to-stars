@@ -62,7 +62,7 @@ export const FUEL_ORDER = ["gas", "fueloil", "coal", "charcoal", "wood"] as cons
 export const FUEL_TECH: Partial<Record<string, string>> = { gas: "natural_gas", fueloil: "diesel_engine" };
 
 /** Machines in buildings that take power: how many kW they need and which job they speed up when they have it. */
-export interface PowerUse { kW: number; job: string; boost: number; what: string }
+export interface PowerUse { kW: number; job: string; boost: number; what: string; /** works only as fast as the power it gets */ needs?: boolean }
 export const POWER_USE: Record<string, PowerUse> = {
   furnace: { kW: 3, job: "smelter", boost: 0.35, what: "Water-driven bellows and trip hammers" },
   kiln: { kW: 1.5, job: "brickmaker", boost: 0.2, what: "A pug mill to mix the clay" },
@@ -72,6 +72,8 @@ export const POWER_USE: Record<string, PowerUse> = {
   waterworks: { kW: 15, job: "waterman", boost: 0, what: "Pumps lifting river water into the mains" },
   steelmill: { kW: 15, job: "steelworker", boost: 0.3, what: "Rolling mills and blowing engines" },
   refinery: { kW: 10, job: "refiner", boost: 0.2, what: "Pumps and stills" },
+  cellhouse: { kW: 40, job: "cellman", boost: 0, what: "Direct current through the cells", needs: true },
+  ammoniaplant: { kW: 30, job: "synthesist", boost: 0, what: "Compressors squeezing the gas to 200 bar", needs: true },
   chipfab: { kW: 10, job: "engineer", boost: 0.2, what: "Clean-room fans and furnaces" },
   launchpad: { kW: 20, job: "rocketeer", boost: 0.15, what: "Cranes and machine tools" },
 };

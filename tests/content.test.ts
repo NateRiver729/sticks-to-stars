@@ -117,7 +117,7 @@ describe("content: recipes", () => {
     for (const j of JOBS) for (const r of j.recipes ?? []) {
       if (r.requires) expect(TECH.has(r.requires), r.id).toBe(true);
       for (const p of r.process ?? []) expect(PROCESS[p], `${r.id}: ${p}`).toBeTruthy();
-      const inMass = Object.entries(r.inputs).filter(([k]) => k !== "charcoal" && k !== "wood").reduce((a, [, v]) => a + v!, 0);
+      const inMass = Object.entries(r.inputs).filter(([k]) => k !== "charcoal" && k !== "wood").reduce((a, [, v]) => a + v!, 0) + (r.air ?? 0);
       const outMass = Object.values(r.outputs).reduce((a, v) => a + v!, 0);
       // smelting can't make more metal and slag than the ore it started with
       expect(outMass, r.id).toBeLessThanOrEqual(inMass + 1e-9);

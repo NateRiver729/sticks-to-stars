@@ -1,8 +1,11 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { VEHICLES } from "../data/vehicles";
+import { CRR, fuelKg, topSpeed } from "../science/vehicles";
+import { AMMONIA_GJ, CELL_KWH, HABER, chlorAlkali } from "../science/industrial";
 import { BEARING, BUILD_MATERIALS, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
-import { ENGINES, POWER_USE, WHEELS, WIND } from "../data/power";
+import { ENGINES, FUEL_MJ, POWER_USE, WHEELS, WIND } from "../data/power";
 import { DESIGNS } from "../data/machines";
 import { AQUIFER } from "../data/water";
 import { CROP, CROPS, EDIBLE, SOIL } from "../data/crops";
@@ -25,7 +28,7 @@ import { ELEMENTS, ELEMENT, CATEGORY_NAME, ELEMENT_SOURCE } from "../science/ele
 import { MINERALS, MINERAL } from "../science/minerals";
 import { MATERIAL } from "../science/materials";
 import { PROCESSES, PROCESS } from "../science/processes";
-import { dG, K, onsetT, reactionData } from "../science/thermo";
+import { dG, equilibriumFraction, K, onsetT, reactionData } from "../science/thermo";
 import { carnot, satT, pipeFlow, evaporation } from "../science/heat";
 import { GRIDS, lineLoss, MACHINE_EFF } from "../science/electric";
 import { CRUDES, LOCATION_CRUDE, specificGravity, PETRO_MJ } from "../science/petroleum";
@@ -112,6 +115,33 @@ function fluidsHTML(id: string) {
   return "";
 }
 
+/** Vehicles: speed from power against rolling resistance, and fuel per tonne moved. */
+function vehicleHTML(id: string) {
+  if (id !== "garage" && id !== "engineshed") return "";
+  const surfaces: [string, string][] = id === "garage" ? [["none", "open ground"], ["gravel", "gravel"], ["paved", "paving"]] : [["rail", "rail"]];
+  const list = VEHICLES.filter((v) => (id === "garage" ? !v.rail : v.rail));
+  const rows = list.map((v) => {
+    const sp = (k: string) => v.animal ? v.animal.pace : Math.min(v.cap, topSpeed(v.kW, v.mass + v.payload, CRR[k]));
+    const perTkm = v.fuel ? (fuelKg(v.mass + v.payload, CRR[surfaces[surfaces.length - 1][0]], 1000, v.eff!, FUEL_MJ[v.fuel] ?? 43.4) / (v.payload / 1000)) * 1000 : 0;
+    return `<tr><td data-tip="text:${esc(v.note)}">${esc(v.name)}</td><td>${num(v.payload / 1000)} t</td>${surfaces.map(([k]) => `<td>${Math.round(sp(k) * 3.6)} km/h</td>`).join("")}<td>${v.fuel ? `${perTkm.toFixed(0)} g` : "hay"}</td></tr>`;
+  }).join("");
+  return `<h4>What it can haul</h4><table class="cx-table"><tr><th></th><th>Load</th>${surfaces.map(([, n]) => `<th>${n}</th>`).join("")}<th>Fuel per t·km</th></tr>${rows}</table><p class="hint">Top speed loaded, where engine power meets the road load Crr·m·g + ½ρCdA·v², capped by law or the track. Rolling resistance: steel on rail ${CRR.rail}, paving ${CRR.paved}, gravel ${CRR.gravel}, open ground ${CRR.none}, and up to three times that in mud (Gillespie, 1992). ${id === "garage" ? "These are the standard lorry; the garage's engine, body and tyres change them." : "Wagons drawn by a horse need only a wagonway."}</p>`;
+}
+
+/** Heavy-chemical plants: the ammonia equilibrium, and what a cell house's power buys. */
+function chemPlantHTML(id: string) {
+  if (id === "ammoniaplant") {
+    const ps = [50, 100, 200, 300], ts = [350, 400, 450, 500, 550];
+    const rows = ts.map((t) => `<tr${t === HABER.C ? ' class="on"' : ""}><td>${t} °C</td>${ps.map((p) => `<td>${Math.round((equilibriumFraction("N2 + 3 H2 -> 2 NH3", t + 273.15, p, "NH3") ?? 0) * 100)}%</td>`).join("")}</tr>`).join("");
+    return `<h4>Ammonia at equilibrium</h4><table class="cx-table"><tr><th></th>${ps.map((p) => `<th>${p} bar</th>`).join("")}</tr>${rows}</table><p class="hint">Share of the gas that is ammonia once N₂ + 3 H₂ ⇌ 2 NH₃ settles, worked out from ΔG = ΔH − TΔS (ideal gases). Colder and higher pressure give more, but below about 400 °C even an iron catalyst is too slow. This plant runs at ${HABER.bar} bar and ${HABER.C} °C and sends the unreacted gas round again. Feed: about ${AMMONIA_GJ.gas} GJ of natural gas or ${AMMONIA_GJ.coal} GJ of coal for each tonne.</p>`;
+  }
+  if (id === "cellhouse") {
+    const m = chlorAlkali(1000);
+    return `<h4>Brine electrolysis</h4><p>A tonne of salt gives ${Math.round(m.chlorine)} kg of chlorine, ${Math.round(m.caustic)} kg of caustic soda and ${Math.round(m.hydrogen)} kg of hydrogen. Each tonne of chlorine takes about ${CELL_KWH.mercury.toLocaleString("en-US")} kWh in mercury cells and ${CELL_KWH.membrane.toLocaleString("en-US")} kWh in membrane cells. With less than the full 40 kW the cells work only as fast as the current allows.</p>`;
+  }
+  return "";
+}
+
 /** Crude oils of the world: gravity, sulfur and what distilling them gives. */
 function crudeHTML(g: Game) {
   const here = LOCATION_CRUDE[g.s.loc];
@@ -126,6 +156,7 @@ function powerHTML(id: string) {
   if (id === "windmill") return `<h4>Power: P = ½·ρ·A·v³·Cp</h4><p>Sails sweep ${WIND.area} m² and turn ${Math.round(WIND.cp * 100)}% of the wind's power into work (the Betz limit is 59%). They start at ${WIND.cutIn} m/s, reach ${WIND.rated} kW around 9 m/s and are furled above ${WIND.furl} m/s.</p><table class="cx-table"><tr><th>Wind</th>${[4, 6, 8, 10].map((v) => `<th>${v} m/s</th>`).join("")}</tr><tr><td>Power</td>${[4, 6, 8, 10].map((v) => `<td>${Math.min(WIND.rated, (0.5 * 1.225 * WIND.area * v ** 3 * WIND.cp) / 1000).toFixed(1)} kW</td>`).join("")}</tr></table>`;
   if (id === "steamengine") return `<h4>Engines</h4><table class="cx-table"><tr><th></th><th>Power</th><th>Efficiency</th><th>Coal a day</th><th>Steam</th><th>Carnot</th></tr>${ENGINES.map((e) => `<tr><td data-tip="text:${esc(e.note)}">${esc(e.name)}</td><td>${e.kW} kW</td><td>${(e.eff * 100).toFixed(1)}%</td><td>${Math.round((e.kW * 86400) / (e.eff * 29000)).toLocaleString("en-US")} kg</td><td>${e.bar} bar, ${Math.round(satT(e.bar))} °C</td><td>${Math.round(carnot(satT(e.bar) + 273.15, 313) * 100)}%</td></tr>`).join("")}</table><p class="hint">Carnot limit: 1 − Tcold/Thot, with steam at the boiler's boiling point (Antoine equation) and the condenser at 40 °C. Real engines got a tenth of it or less; the rest left as waste heat.</p><p class="hint">Coal gives about 29 MJ a kilogram, dry wood about 15 (von Tunzelmann, Steam Power and British Industrialization, 1978).</p>`;
   const u = POWER_USE[id];
+  if (u?.needs) return `<h4>Power</h4><p>${esc(u.what)}: ${u.kW} kW while worked. It makes nothing without power, and with less than full power ${esc(JOB[u.job]?.name.toLowerCase() ?? u.job)}s work only as fast as the power allows. It needs an electric grid.</p>`;
   return u ? `<h4>Power</h4><p>${esc(u.what)}: ${u.kW} kW while worked. With full power, ${esc(JOB[u.job]?.name.toLowerCase() ?? u.job)}s here work ${Math.round(u.boost * 100)}% faster. Power comes from a water wheel, windmill or steam engine within 3 tiles, or any distance on an electric grid.</p>` : "";
 }
 
@@ -223,7 +254,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}${fluidsHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

@@ -1,5 +1,9 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { aAn } from "../core/format";
+import { VEHICLE, VEHICLES, type Vehicle } from "../data/vehicles";
+import { CRR, MUD_CRR, TILE_M, WALK_MS, fuelKg, topSpeed } from "../science/vehicles";
+import { FERTILIZERS, N_SHARE, fertilizerKg } from "../science/industrial";
 import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
@@ -12,7 +16,7 @@ import { DAY } from "../core/calendar";
 import { findPath } from "./path";
 import { ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
-import { CROP } from "../data/crops";
+import { CROP, FIELD_HA } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
@@ -20,7 +24,7 @@ import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOpti
 import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { carnot, pipeFlow, satT } from "../science/heat";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
-import { CRUDES, GAS_OIL_RATIO, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
+import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
@@ -66,7 +70,7 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
-export const DANGER: Record<string, number> = { furnaceman: 0.008, coker: 0.004, chemist: 0.008, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -88,7 +92,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting" | "power";
   timer: number;
   /** animation clock */
   anim: number;
@@ -111,6 +115,11 @@ export interface Unit {
   ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty" | "scurvy" | "sick";
   /** what last hurt them, for the cause of death */
   hurtBy?: string;
+  /** the vehicle a hauler is driving, and the shed or garage it belongs to */
+  vehicle?: string;
+  shed?: number;
+  /** the rails back after a train delivers */
+  railBack?: [number, number][];
 }
 
 export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
@@ -123,7 +132,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
@@ -329,6 +338,7 @@ export class World {
       const t = this.tileAt(x, y);
       if (this.blocks(t) || (this.surface === "moon" && t === 0)) return false; // no building in water or in a crater
       if (this.buildingAt(x, y)) return false;
+      if (ROADS[this.roads[y * this.w + x]]?.rail) return false; // never across a railway
       if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     }
     if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
@@ -376,7 +386,7 @@ export class World {
     this.buildings.push(pb);
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
     this.game.gainXP(3);
-    this.game.log(`Built a ${b.name.toLowerCase()}${this.surface === "moon" ? " on the Moon" : ""}.`);
+    this.game.log(`Built ${aAn(b.name)} ${b.name.toLowerCase()}${this.surface === "moon" ? " on the Moon" : ""}.`);
     this.popup(tx + b.size / 2, ty, b.name, "#e6e4dc");
     this.game.onStructureChange();
     return true;
@@ -449,6 +459,7 @@ export class World {
   setJob(u: Unit, jobId: string | null) {
     if (u.carry) this.deliver(u);
     u.job = jobId;
+    u.vehicle = undefined; u.shed = undefined; u.railBack = undefined;
     u.orderNode = undefined;
     u.node = undefined;
     u.building = undefined;
@@ -719,6 +730,19 @@ export class World {
     }
   }
   onField: (b: PlacedBuilding, what: "ripe" | "frost" | "harvest") => void = () => {};
+  /** Spread nitrogen fertilizer from the store to bring a field up to this many kg of N a hectare. */
+  fertilize(fd: { n: number }, toN: number) {
+    const g = this.game;
+    let want = Math.max(0, toN - fd.n) * FIELD_HA;
+    for (const res of FERTILIZERS) {
+      if (want <= 0) break;
+      const kg = Math.min(g.s.r[res], fertilizerKg(want, res));
+      if (kg <= 0) continue;
+      g.s.r[res] -= kg; this.track(res, -kg);
+      const n = kg * N_SHARE[res];
+      fd.n += n / FIELD_HA; want -= n;
+    }
+  }
   /** A farmer's minutes at a field: till and sow, weed, or reap. */
   private farmWork(u: Unit, b: PlacedBuilding, f: number) {
     const fd = this.fieldOf(b), g = this.game;
@@ -732,7 +756,7 @@ export class World {
       // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
-      if (g.has("fertilizer")) { fd.n = Math.max(fd.n, c.need.n * 1.2); fd.p = Math.max(fd.p, c.need.p * 1.2); }
+      if (g.has("fertilizer")) this.fertilize(fd, c.need.n * 1.2);
       fd.stage = "growing"; fd.gdd = 0; fd.weeds = 0; fd.work = 0;
       this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
       return;
@@ -1200,7 +1224,7 @@ export class World {
       if (!m) continue;
       const crew = this.units.filter((u) => u.building === b.uid && u.state === "station");
       if (m.fit || this.brokenSlot(b)) { if (!crew.length) this.fitWork(undefined, b, dt * 0.5); continue; }
-      const working = crew.some((u) => u.timer > 0) || (this.powerUsed.get(b.uid) ?? 0) > 0 || (b.kind === "waterwheel" || b.kind === "windmill") && (this.powerAvail.get(b.uid) ?? 0) > 0;
+      const working = crew.some((u) => u.timer > 0) || (b.kind === "garage" && this.units.some((u) => u.shed === b.uid && u.state === "walk")) || (this.powerUsed.get(b.uid) ?? 0) > 0 || (b.kind === "waterwheel" || b.kind === "windmill") && (this.powerAvail.get(b.uid) ?? 0) > 0;
       if (!working) continue;
       for (const [slot, id] of Object.entries(m.parts)) {
         const o = partOf(b.kind, slot, id);
@@ -1337,7 +1361,8 @@ export class World {
     return 1 / (ROADS[r].speed * (1 - 0.45 * this.mud * ROADS[r].mud));
   };
   /** The cart a hauler pushes or drives, if any. */
-  cartOf(u: Unit): keyof typeof CARTS {
+  cartOf(u: Unit): string {
+    if (u.vehicle) return u.vehicle;
     if (this.surface !== "earth" || !u.carry?.hauled) return "none";
     const hauler = !!(u.job && JOB[u.job].hauls);
     if (hauler && this.game.has("ox_carts")) return "oxcart";
@@ -1345,13 +1370,14 @@ export class World {
     return "none";
   }
   private cartSpeed(u: Unit) {
-    const c = CARTS[this.cartOf(u)];
+    const c = CARTS[this.cartOf(u) as keyof typeof CARTS] ?? CARTS.none;
     const onRoad = this.roads[Math.floor(u.y) * this.w + Math.floor(u.x)] >= 2;
     return c.speed * (onRoad ? 1 : 1 - c.mud * this.mud);
   }
   /** What one trip carries: by hand, or more with a cart. Station workers carrying their own goods take a handcart's worth at most. */
   haulLoad(u: Unit) {
     if (this.surface !== "earth") return HAUL_LOAD;
+    if (u.vehicle) return this.vehicleStats(u.vehicle, u.shed).payload;
     const hauler = !!(u.job && JOB[u.job].hauls);
     if (hauler && this.game.has("ox_carts")) return CARTS.oxcart.load;
     if (this.game.has("the_wheel")) return hauler ? CARTS.handcart.load : 30;
@@ -1392,6 +1418,129 @@ export class World {
     this.roads[y * this.w + x] = r.id;
     this.roadVersion++;
     return true;
+  }
+  // ---------- vehicles: wagons, trains and lorries ----------
+  /** what a vehicle can do: a lorry takes its engine, body and tyres from its garage's design */
+  vehicleStats(id: string, shed?: number) {
+    const v = VEHICLE[id];
+    const s = { kW: v.kW, eff: v.eff ?? 0, fuel: v.fuel, mass: v.mass, payload: v.payload, cap: v.cap, crr: 1 };
+    const b = shed !== undefined ? this.buildings.find((x) => x.uid === shed) : undefined;
+    if (id === "lorry" && b?.machine) {
+      s.mass = 0;
+      for (const o of this.partsOf(b)) {
+        const p = o.veh; if (!p) continue;
+        if (p.kW) { s.kW = p.kW; s.eff = p.eff ?? s.eff; s.fuel = p.fuel ?? s.fuel; }
+        if (p.mass) s.mass += p.mass;
+        if (p.payload) s.payload = p.payload;
+        if (p.crr) s.crr = p.crr;
+        if (p.cap) s.cap = p.cap;
+      }
+    }
+    return s;
+  }
+  /** rolling resistance under a vehicle on this tile */
+  private crrAt(x: number, y: number, tyre = 1) {
+    const r = this.roadAt(x, y);
+    if (r.rail) return r.rail === "wood" ? 0.006 : CRR.rail;
+    const base = CRR[r.key] ?? CRR.none;
+    return base * tyre * (r.mud ? 1 + (MUD_CRR - 1) * this.mud * r.mud : 1);
+  }
+  /** m/s a vehicle makes on a tile, loaded or empty */
+  speedOn(id: string, shed: number | undefined, x: number, y: number, load: number) {
+    const v = VEHICLE[id], s = this.vehicleStats(id, shed);
+    if (v.animal) return v.animal.pace;
+    return Math.min(s.cap, topSpeed(s.kW, s.mass + load, this.crrAt(x, y, s.crr)));
+  }
+  private vehicleSpeed(u: Unit) { return this.speedOn(u.vehicle!, u.shed, Math.floor(u.x), Math.floor(u.y), u.carry?.amt ?? 0); }
+  /** sheds and garages with a vehicle free */
+  private freeShed(v: Vehicle) {
+    if (!v.shed) return -1;
+    for (const b of this.buildings) {
+      if (b.kind !== v.shed.kind || !this.machineRunning(b)) continue;
+      if (this.units.filter((u) => u.shed === b.uid).length < v.shed.per) return b.uid;
+    }
+    return undefined;
+  }
+  /** tiles that rails of this kind cover, as a map the pathfinder reads (0 = rail, 1 = not) */
+  private railCache = new Map<string, { v: number; tiles: Uint8Array }>();
+  private railTiles(kind: "any" | "steel") {
+    const c = this.railCache.get(kind);
+    if (c && c.v === this.roadVersion) return c.tiles;
+    const t = new Uint8Array(this.w * this.h).fill(1);
+    for (let i = 0; i < t.length; i++) { const r = ROADS[this.roads[i]]; if (r?.rail && (kind === "any" || r.rail === "steel")) t[i] = 0; }
+    this.railCache.set(kind, { v: this.roadVersion, tiles: t });
+    return t;
+  }
+  /** the tiles just outside a building's footprint */
+  private ring(b: PlacedBuilding) {
+    const s = BUILDING[b.kind].size, out: number[] = [];
+    for (let y = b.y - 1; y <= b.y + s; y++) for (let x = b.x - 1; x <= b.x + s; x++) {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue;
+      if (x >= b.x && x < b.x + s && y >= b.y && y < b.y + s) continue;
+      out.push(y * this.w + x);
+    }
+    return out;
+  }
+  /** The rails from beside a building to beside any store, shortest first (breadth-first over rail tiles). */
+  railRoute(from: PlacedBuilding, kind: "any" | "steel"): [number, number][] | undefined {
+    const t = this.railTiles(kind), W = this.w;
+    const goal = new Set<number>();
+    for (const s of this.storages()) for (const i of this.ring(s)) if (!t[i]) goal.add(i);
+    if (!goal.size) return undefined;
+    const prev = new Int32Array(t.length).fill(-2), q: number[] = [];
+    for (const i of this.ring(from)) if (!t[i]) { prev[i] = -1; q.push(i); }
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h];
+      if (goal.has(i)) {
+        const path: [number, number][] = [];
+        for (let k = i; k >= 0; k = prev[k]) path.push([k % W, Math.floor(k / W)]);
+        return path.reverse();
+      }
+      const x = i % W, y = Math.floor(i / W);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= this.h) continue;
+        const j = ny * W + nx;
+        if (t[j] || prev[j] !== -2) continue;
+        prev[j] = i; q.push(j);
+      }
+    }
+    return undefined;
+  }
+  /** fuel for a round trip of this many metres, kg */
+  tripFuel(id: string, shed: number | undefined, metres: number, load: number, crr: number) {
+    const s = this.vehicleStats(id, shed);
+    if (!s.fuel) return 0;
+    return fuelKg(s.mass + load / 2, crr * s.crr, metres, s.eff, FUEL_MJ[s.fuel] ?? PETRO_MJ.fuel);
+  }
+  /** Pick the best vehicle for a load: a train if rails join this building to a store, else a lorry, else a cart. Pays the fuel. Returns the rail route for a train. */
+  private chooseVehicle(u: Unit, b: PlacedBuilding, amt: number): [number, number][] | undefined {
+    const g = this.game;
+    u.vehicle = undefined; u.shed = undefined; u.railBack = undefined;
+    if (amt < 20) return undefined;
+    for (const v of VEHICLES) {
+      if (!g.has(v.requires)) continue;
+      const shed = this.freeShed(v);
+      if (shed === undefined) continue;
+      const sid = shed >= 0 ? shed : undefined;
+      if (v.rail) {
+        const route = this.railRoute(b, v.rail);
+        if (!route || route.length < 3) continue;
+        const fuel = this.tripFuel(v.id, sid, route.length * 2 * TILE_M, Math.min(amt, v.payload), CRR.rail);
+        if (v.fuel && g.s.r[v.fuel] < fuel) continue;
+        if (v.fuel) { g.s.r[v.fuel] -= fuel; this.track(v.fuel, -fuel); }
+        u.vehicle = v.id; u.shed = sid;
+        return route;
+      }
+      const s = this.vehicleStats(v.id, sid);
+      const st = this.center(this.nearestStorage(u)), metres = Math.hypot(st.x - u.x, st.y - u.y) * 1.3 * 2 * TILE_M;
+      const fuel = this.tripFuel(v.id, sid, metres, Math.min(amt, s.payload), this.crrAt(Math.floor(u.x), Math.floor(u.y)));
+      if (s.fuel && g.s.r[s.fuel] < fuel) continue;
+      if (s.fuel) { g.s.r[s.fuel] -= fuel; this.track(s.fuel, -fuel); }
+      u.vehicle = v.id; u.shed = sid;
+      return undefined;
+    }
+    return undefined;
   }
   /** Dig up a road. Half the stone comes back. */
   removeRoad(x: number, y: number) {
@@ -1517,7 +1666,7 @@ export class World {
 
   private move(u: Unit, dt: number) {
     const base = WALK_SPEED * dt * (this.surface === "moon" ? 0.8 : this.cartSpeed(u));
-    let left = base * this.groundSpeed(Math.floor(u.x), Math.floor(u.y));
+    let left = u.vehicle ? WALK_SPEED * dt * (this.vehicleSpeed(u) / WALK_MS) : base * this.groundSpeed(Math.floor(u.x), Math.floor(u.y));
     while (left > 0 && u.path.length) {
       const [tx, ty] = u.path[0];
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
@@ -1525,7 +1674,7 @@ export class World {
       if (d <= left) {
         u.x = tx; u.y = ty; u.path.shift(); left -= d;
         // feet wear paths into the ground where people walk most
-        if (this.surface === "earth") this.footstep(Math.floor(ty) * this.w + Math.floor(tx));
+        if (this.surface === "earth" && !u.vehicle) this.footstep(Math.floor(ty) * this.w + Math.floor(tx));
       }
       else { u.x += (dx / d) * left; u.y += (dy / d) * left; left = 0; }
     }
@@ -1608,9 +1757,13 @@ export class World {
     let best: ResourceId | undefined, amt = 0;
     for (const [k, v] of Object.entries(pile)) if (v! > amt) { amt = v!; best = k as ResourceId; }
     if (!best || amt < 0.5) return false;
-    const take = Math.min(amt, this.haulLoad(u));
+    const rail = this.surface === "earth" && u.job && JOB[u.job].hauls ? this.chooseVehicle(u, b, amt) : undefined;
+    // a wagon or lorry takes no more than the store has room for
+    const take = Math.min(amt, this.haulLoad(u), u.vehicle ? Math.max(HAUL_LOAD, this.game.cap(best) - this.game.s.r[best]) : Infinity);
     pile[best] = amt - take;
     u.carry = { res: best, amt: take, hauled: true };
+    if (rail) { u.path = rail.map(([x, y]) => [x + 0.5, y + 0.5] as [number, number]); [u.x, u.y] = u.path[0]; // the wagons wait on the siding beside the works
+      u.railBack = [...u.path].reverse(); u.state = "walk"; u.then = "deliver"; u.timer = 0; return true; }
     const s = this.nearestStorage(u), c = this.center(s);
     this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");
     return true;
@@ -1653,7 +1806,12 @@ export class World {
       case "walk":
         if (this.move(u, dt)) {
           u.timer = 0;
-          if (u.then === "deliver") { const self = u.carry?.hauled && !!(u.job && JOB[u.job].stations); this.deliver(u); u.state = "idle"; u.timer = self ? 0 : -(1 + this.game.random() * 2); }
+          if (u.then === "deliver") {
+            const self = u.carry?.hauled && !!(u.job && JOB[u.job].stations); this.deliver(u); u.state = "idle"; u.timer = self ? 0 : -(1 + this.game.random() * 2);
+            // a train runs back down the line empty
+            if (u.railBack?.length) { u.path = u.railBack; u.railBack = undefined; u.state = "walk"; u.then = "idle"; }
+          }
+          else if (u.then === "idle" && u.vehicle && VEHICLE[u.vehicle]?.rail) { u.vehicle = undefined; u.shed = undefined; u.state = "idle"; u.timer = -1; }
           else if (u.then === "pickup") this.pickup(u);
           else if (u.then === "idle") { u.state = "idle"; u.timer = -(1 + this.game.random() * 3); }
           else u.state = u.then;
@@ -1720,6 +1878,12 @@ export class World {
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
         const use = POWER_USE[b.kind];
         if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b) * (g.has("electric_motors") ? 4 / 3 : 1);
+        if (use?.needs && use.job === job.id) {
+          // electrolysis and compressors: no current, no product
+          const share = this.powerShare(b);
+          if (share <= 0) { u.timer = 0; u.waiting = "power"; return; }
+          f *= share;
+        }
         if (b.machine && job.id !== "shaftminer") {
           if (b.machine.fit || this.brokenSlot(b)) { this.fitWork(u, b, f); this.accident(u, job, dt); return; }
           f *= this.designMult(b, "speed");

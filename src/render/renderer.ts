@@ -202,13 +202,27 @@ export class Renderer {
         else { c.fillRect(x * T, y * T + 3, T, 2); c.fillRect(x * T, y * T + T - 5, T, 2); for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x * T + i * T / 3, y * T + 5); c.lineTo(x * T + (i + 1) * T / 3, y * T + T - 5); c.lineWidth = 1.5; c.strokeStyle = k.edge; c.stroke(); } }
         continue;
       }
+      if (k.rail) {
+        // ballast, then sleepers and two rails toward each rail neighbour
+        const nb = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < W && ny < w.h && ROADS[R[ny * W + nx]]?.rail; });
+        const dirs = nb.length ? nb : [[1, 0]];
+        for (const [dx, dy] of dirs) {
+          const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux, ex = cx + dx * T / 2, ey = cy + dy * T / 2;
+          if (pass === 0) { c.strokeStyle = k.rail === "steel" ? "#7a766c" : "#6e624e"; c.lineWidth = T * 0.5; c.lineCap = "round"; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke(); continue; }
+          c.strokeStyle = "#5a3e28"; c.lineWidth = 2.5; c.lineCap = "butt";
+          for (let s = 0.15; s < 0.55 * len; s += 0.3) { const sx = cx + ux * s * T, sy = cy + uy * s * T; c.beginPath(); c.moveTo(sx - px * T * 0.2, sy - py * T * 0.2); c.lineTo(sx + px * T * 0.2, sy + py * T * 0.2); c.stroke(); }
+          c.strokeStyle = k.rail === "steel" ? "#c8ccd4" : "#9a7a52"; c.lineWidth = 1.4;
+          for (const o of [-0.12, 0.12]) { c.beginPath(); c.moveTo(cx + px * T * o, cy + py * T * o); c.lineTo(ex + px * T * o, ey + py * T * o); c.stroke(); }
+        }
+        continue;
+      }
       const half = (r === 1 ? 0.22 : 0.34) * T + (pass === 0 ? 2 : 0);
       c.fillStyle = pass === 0 ? k.edge : k.color;
       c.beginPath(); c.arc(cx, cy, half, 0, 7); c.fill();
       // join to roads beside and diagonal
       for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx] || ROADS[R[ny * W + nx]].bridge) continue;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx] || ROADS[R[ny * W + nx]].bridge || ROADS[R[ny * W + nx]].rail) continue;
         c.strokeStyle = pass === 0 ? k.edge : k.color; c.lineWidth = half * 2; c.lineCap = "round";
         c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + dx * T, cy + dy * T); c.stroke();
       }
@@ -694,7 +708,7 @@ export class Renderer {
     const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
     const working = u.state === "work" || (u.state === "station" && u.timer > 0);
     const cart = this.world.cartOf(u);
-    if (cart !== "none") drawCart(this.ctx, u.x * T, u.y * T, u.facing, cart, RESOURCE_COLOR[u.carry!.res] ?? "#ccc", u.anim, u.state === "walk");
+    if (cart !== "none") drawCart(this.ctx, u.x * T, u.y * T, u.facing, cart, u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined, u.anim, u.state === "walk");
     drawGuy(this.ctx, u.x * T, u.y * T, {
       shirt: job?.color ?? "#9a9488",
       skin: SKIN[u.id % SKIN.length],

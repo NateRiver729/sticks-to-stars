@@ -49,6 +49,11 @@ export const THERMO: Record<string, Species> = {
   NaHCO3: { h: -950.8, s: 101.7, name: "baking soda" },
   NH4Cl: { h: -314.4, s: 94.6, name: "ammonium chloride" },
   K2CO3: { h: -1151.0, s: 155.5, name: "potash" },
+  Cl2: { h: 0, s: 223.08, gas: true, name: "chlorine" },
+  NaOH: { h: -425.8, s: 64.4, name: "caustic soda" },
+  HNO3: { h: -174.1, s: 155.6, name: "nitric acid (liquid)" },
+  NH4NO3: { h: -365.6, s: 151.1, name: "ammonium nitrate" },
+  "(NH4)2SO4": { h: -1180.9, s: 220.1, name: "ammonium sulfate" },
 };
 
 /** ΔH (kJ) and ΔS (J/K) of a reaction, or undefined if a species has no data */

@@ -47,18 +47,21 @@ export const JOBS: Job[] = [
       { id: "forest", name: "Forest glass", inputs: { sand: 0.1, potash: 0.025, lime: 0.01, wood: 0.3 }, outputs: { glass: 0.13 }, fuel: "wood", minTemp: 800, process: ["glass_potash"] },
       { id: "soda", name: "Soda glass", requires: "leblanc_process", inputs: { sand: 0.36, sodaash: 0.11, lime: 0.05, charcoal: 0.15 }, outputs: { glass: 0.48 }, fuel: "charcoal", minTemp: 1100, process: ["glass_soda"] },
     ] },
-  { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17 }, pollution: 0.01,
+  { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17, fertilizer: 0.25, nitrate: 0.15 }, pollution: 0.01,
     // galena about 86% PbS: 0.4 kg gives about 0.14 kg H2SO4 and 0.2 kg lead; 2 NaCl (117 g) -> Na2CO3 (106 g)
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       { id: "leblanc", name: "Leblanc soda", requires: "leblanc_process", inputs: { salt: 0.23, acid: 0.19, limestone: 0.2, coal: 0.06 }, outputs: { sodaash: 0.17 }, fuel: "charcoal", minTemp: 900, process: ["leblanc_saltcake", "leblanc_black_ash"], pollution: 0.06 },
+      // 2 NH3 (34 g) + H2SO4 (98 g) -> (NH4)2SO4 (132 g); 2 NH3 -> NH4NO3 (80 g), one through nitric acid
+      { id: "sulfate", name: "Ammonium sulfate", requires: "fertilizer", inputs: { ammonia: 0.068, acid: 0.196 }, outputs: { fertilizer: 0.25 }, process: ["ammonium_sulfate"] },
+      { id: "nitrate", name: "Ammonium nitrate", requires: "ostwald_process", inputs: { ammonia: 0.068 }, air: 0.09, outputs: { nitrate: 0.15 }, process: ["ostwald", "ammonium_nitrate"], pollution: 0.01 },
       { id: "solvay", name: "Solvay soda", requires: "solvay_process", inputs: { salt: 0.25, limestone: 0.22, coal: 0.05 }, outputs: { sodaash: 0.2 }, fuel: "charcoal", minTemp: 900, process: ["solvay"], pollution: 0.005 },
     ] },
   // beehive ovens give about 60% of the coal as coke; by-product ovens about 70%, plus 3-4% tar
   { id: "waterman", name: "Waterman", verb: "Run the pumping station", surface: "earth", color: "#5a9de0", requires: "water_mains", stations: ["waterworks"], outputs: { knowledge: 0.002 } },
   { id: "coker", name: "Coker", verb: "Bake coal into coke", surface: "earth", color: "#5a5a60", requires: "coke_making", stations: ["cokeoven"], outputs: { coke: 0.3, tar: 0.018 },
     recipes: [
-      { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018 }, process: ["coking"], pollution: 0.005 },
+      { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018, ammonia: 0.0014 }, process: ["coking"], pollution: 0.005 },
       { id: "beehive", name: "Beehive ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.3 }, process: ["coking"], pollution: 0.04 },
     ] },
   // hematite ore at the reference grade is about 55% iron; pig iron is about 94% iron
@@ -76,6 +79,18 @@ export const JOBS: Job[] = [
       { id: "crucible", name: "Crucible steel", inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, process: ["charcoal"] },
       { id: "puddling", name: "Puddled iron", requires: "puddling", inputs: { pigiron: 0.4, coal: 0.3 }, outputs: { metal: 0.36, slag: 0.04 }, process: ["puddling"] },
     ] },
+  // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
+  { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
+    recipes: [
+      { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { salt: 0.32 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21 }, process: ["chlor_alkali"] },
+      { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155 }, process: ["chlor_alkali"], pollution: 0.01 },
+    ] },
+  // 29 GJ of gas (0.58 kg) or 45 GJ of coal (1.55 kg) for each kg of ammonia
+  { id: "synthesist", name: "Ammonia operator", verb: "Run the ammonia plant", surface: "earth", color: "#a8c8f0", requires: "haber_bosch", stations: ["ammoniaplant"], outputs: { ammonia: 0.13 },
+    recipes: [
+      { id: "reforming", name: "From natural gas", requires: "steam_reforming", inputs: { gas: 0.1 }, air: 0.14, outputs: { ammonia: 0.17 }, process: ["steam_reforming", "haber"], pollution: 0.005 },
+      { id: "coal", name: "From coal", inputs: { coal: 0.2 }, outputs: { ammonia: 0.13 }, process: ["coal_gasification", "haber"], pollution: 0.02 },
+    ] },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.14, gas: 0.01, plastic: 0.25 }, pollution: 0.08,
     // per operator-minute; straight-run yields follow the local crude (science/petroleum)
@@ -83,6 +98,8 @@ export const JOBS: Job[] = [
       { id: "catcrack", name: "Catalytic cracking", requires: "catalytic_cracking", inputs: { diesel: 0.3 }, outputs: { fuel: 0.17, gas: 0.04, fueloil: 0.07 }, process: ["cracking"], pollution: 0.01 },
       { id: "crack", name: "Thermal cracking", requires: "thermal_cracking", inputs: { diesel: 0.3, fueloil: 0.02 }, outputs: { fuel: 0.1, gas: 0.03, fueloil: 0.17 }, process: ["cracking"], pollution: 0.03 },
       { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1375, gas: 0.0125 }, assay: true },
+      // vinyl chloride C2H3Cl is 57% chlorine by mass
+      { id: "pvc", name: "PVC", requires: "pvc", inputs: { gas: 0.05, chlorine: 0.06 }, outputs: { plastic: 0.105 }, process: ["vinyl_chloride"], pollution: 0.01 },
       { id: "petrochem", name: "Polyethylene", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },
     ] },
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },

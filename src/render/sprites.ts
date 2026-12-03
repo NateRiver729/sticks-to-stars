@@ -354,6 +354,38 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "garage":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a6c58"; c.fillRect(x + 6, by - 28, w - 12, 24);
+      c.fillStyle = "#6a5040"; c.fillRect(x + 4, by - 31, w - 8, 4);
+      c.fillStyle = "#3a3a40"; for (let i = 0; i < 3; i++) c.fillRect(x + 10 + i * ((w - 26) / 2), by - 22, (w - 34) / 3, 18); // three doors
+      c.fillStyle = "#c84030"; c.fillRect(cx - 3, by - 40, 6, 9); c.fillStyle = "#e8e0d0"; c.fillRect(cx - 2, by - 38, 4, 2); // fuel pump
+      return;
+    case "engineshed":
+      shadow(c, cx, by - 3, w / 2 - 2);
+      c.fillStyle = "#7a4e3a"; c.fillRect(x + 4, by - 30, w - 8, 26);
+      c.fillStyle = "#5a382a"; c.beginPath(); c.moveTo(x + 2, by - 30); c.lineTo(cx, by - 40); c.lineTo(x + w - 2, by - 30); c.closePath(); c.fill();
+      c.fillStyle = "#2a2420"; for (const dx of [-12, 4]) { c.beginPath(); c.moveTo(cx + dx, by - 4); c.lineTo(cx + dx, by - 18); c.arc(cx + dx + 4, by - 18, 4, Math.PI, 0); c.lineTo(cx + dx + 8, by - 4); c.fill(); } // arched doors
+      c.fillStyle = "#4a6a8a"; c.fillRect(x + w - 14, by - 46, 10, 8); c.fillStyle = "#3a3a3a"; c.fillRect(x + w - 13, by - 38, 2, 8); c.fillRect(x + w - 7, by - 38, 2, 8); // water tank
+      if (busy) for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(200,200,205,${0.4 * (1 - k)})`; c.beginPath(); c.arc(cx - 6 + k * 4, by - 42 - k * 14, 3 + k * 5, 0, 7); c.fill(); }
+      return;
+    case "cellhouse":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a6a58"; c.fillRect(x + 4, by - 26, w - 8, 22); // the long hall
+      c.fillStyle = "#6a4c40"; c.beginPath(); c.moveTo(x + 2, by - 26); c.lineTo(cx, by - 36); c.lineTo(x + w - 2, by - 26); c.closePath(); c.fill();
+      c.fillStyle = busy ? "rgba(190,240,120,.85)" : "#4a4a44"; for (let i = 0; i < 5; i++) c.fillRect(x + 9 + i * ((w - 22) / 4), by - 18, 4, 8); // cell windows
+      c.strokeStyle = "#c08a40"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 6, by - 30); c.lineTo(x + 6, by - 44); c.lineTo(x - 2, by - 44); c.stroke(); // busbar in
+      if (busy) for (let i = 0; i < 2; i++) { const k = (t * 0.3 + i / 2) % 1; c.fillStyle = `rgba(200,230,140,${0.35 * (1 - k)})`; c.beginPath(); c.arc(x + w - 10 + k * 5, by - 38 - k * 14, 2 + k * 5, 0, 7); c.fill(); }
+      return;
+    case "ammoniaplant":
+      shadow(c, cx, by - 3, w / 2 - 2);
+      c.fillStyle = "#7a7e88"; c.fillRect(x + 6, by - 20, w * 0.4, 16); // compressor house
+      c.fillStyle = "#b8bcc6"; c.fillRect(x + w * 0.55, by - 50, 10, 46); c.fillStyle = "#d0d4dc"; c.beginPath(); c.ellipse(x + w * 0.55 + 5, by - 50, 5, 2.5, 0, 0, 7); c.fill(); // converter
+      c.fillStyle = "#9aa0aa"; c.beginPath(); c.arc(x + w - 12, by - 12, 8, 0, 7); c.fill(); // ammonia sphere
+      c.strokeStyle = "#5a5e66"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 6 + w * 0.4, by - 14); c.lineTo(x + w * 0.55, by - 14); c.moveTo(x + w * 0.55 + 10, by - 30); c.lineTo(x + w - 12, by - 30); c.lineTo(x + w - 12, by - 20); c.stroke();
+      c.fillStyle = "#5a5a58"; c.fillRect(x + 10, by - 44, 6, 24); // stack
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(230,230,235,${0.5 * (1 - k)})`; c.beginPath(); c.arc(x + 13 + k * 6, by - 46 - k * 16, 3 + k * 5, 0, 7); c.fill(); }
+      return;
     case "chemworks":
       shadow(c, cx, by - 3, w / 2 - 4);
       c.fillStyle = "#7a7064"; c.fillRect(x + 6, by - 24, w * 0.55, 20); // lead chambers
@@ -652,12 +684,54 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
 }
 
 /** A handcart or an ox cart with its load, drawn ahead of the person pushing or leading it. */
-export function drawCart(c: C, x: number, y: number, facing: number, kind: "handcart" | "oxcart", load: string, anim: number, moving: boolean) {
+export function drawCart(c: C, x: number, y: number, facing: number, kind: string, load: string | undefined, anim: number, moving: boolean) {
   const f = facing, roll = moving ? anim * 8 : 0;
   const wheel = (wx: number, wy: number, r: number) => {
     c.strokeStyle = "#4a3624"; c.lineWidth = 1.4; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke();
     c.beginPath(); c.moveTo(wx + Math.cos(roll) * r, wy + Math.sin(roll) * r); c.lineTo(wx - Math.cos(roll) * r, wy - Math.sin(roll) * r); c.stroke();
   };
+  const disc = (wx: number, wy: number, r: number) => { c.fillStyle = "#26262a"; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.fill(); c.fillStyle = "#8a8a90"; c.beginPath(); c.arc(wx, wy, r * 0.4, 0, 7); c.fill(); };
+  if (kind === "lorry") {
+    // cab in front, bed behind, the driver inside
+    const cx = x + 4 * f;
+    shadow(c, cx, y, 16, 3);
+    c.fillStyle = "#3d5a7a"; c.fillRect(cx + (f > 0 ? 6 : -16), y - 17, 10, 11); // cab
+    c.fillStyle = "#bcd8ec"; c.fillRect(cx + (f > 0 ? 11 : -15), y - 15, 4, 4); // windscreen
+    c.fillStyle = "#6a5440"; c.fillRect(cx - (f > 0 ? 16 : -6), y - 12, 22, 6); // bed
+    if (load) { c.fillStyle = load; c.beginPath(); c.roundRect(cx - (f > 0 ? 15 : -7), y - 17, 20, 6, 2); c.fill(); }
+    disc(cx - 9 * f, y - 4, 3.5); disc(cx + 10 * f, y - 4, 3.5);
+    return;
+  }
+  if (kind === "steam_loco" || kind === "diesel_loco" || kind === "wagonway") {
+    // the engine (or horse) ahead, a wagon behind
+    const wx = x - 6 * f, ex = x + 14 * f;
+    shadow(c, x + 4 * f, y, 22, 3);
+    c.fillStyle = "#5a4a3a"; c.fillRect(wx - 9, y - 12, 18, 7); // wagon
+    if (load) { c.fillStyle = load; c.beginPath(); c.roundRect(wx - 8, y - 16, 16, 5, 2); c.fill(); }
+    wheel(wx - 5, y - 4, 3); wheel(wx + 5, y - 4, 3);
+    if (kind === "wagonway") {
+      const step = moving ? Math.sin(anim * 7) : 0;
+      c.strokeStyle = "#5a4232"; c.lineWidth = 2;
+      for (const lx of [-5, -2, 3, 6]) { c.beginPath(); c.moveTo(ex + lx, y - 8); c.lineTo(ex + lx + (lx < 0 ? step : -step) * 1.5, y - 1); c.stroke(); }
+      c.fillStyle = "#6e4a30"; c.beginPath(); c.ellipse(ex, y - 11, 8, 4.5, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(ex + 8 * f, y - 14, 3, 2.4, 0, 0, 7); c.fill();
+      return;
+    }
+    if (kind === "steam_loco") {
+      c.fillStyle = "#2a2c30"; c.fillRect(ex - 10, y - 15, 16, 9); // boiler
+      c.fillStyle = "#3a3d44"; c.fillRect(ex - (f > 0 ? 12 : -6), y - 20, 6, 14); // cab
+      c.fillStyle = "#1e1e22"; c.fillRect(ex + 3 * f - 1.5, y - 21, 3, 6); // chimney
+      if (moving) for (let i = 0; i < 3; i++) { const k = (anim * 0.9 + i / 3) % 1; c.fillStyle = `rgba(220,220,225,${0.5 * (1 - k)})`; c.beginPath(); c.arc(ex + 3 * f - k * 8 * f, y - 23 - k * 8, 2 + k * 3, 0, 7); c.fill(); }
+      c.fillStyle = "#b8402a"; c.fillRect(ex - 10, y - 7, 16, 2);
+    } else {
+      c.fillStyle = "#c8a032"; c.fillRect(ex - 11, y - 17, 20, 11); // hood
+      c.fillStyle = "#2a2c30"; c.fillRect(ex - 11, y - 9, 20, 2);
+      c.fillStyle = "#bcd8ec"; c.fillRect(ex + (f > 0 ? 3 : -8), y - 15, 4, 3);
+    }
+    disc(ex - 6, y - 4, 3); disc(ex + 4, y - 4, 3);
+    return;
+  }
+  load = load ?? "#ccc";
   if (kind === "handcart") {
     const cx = x + 10 * f;
     shadow(c, cx, y, 7, 2.2);

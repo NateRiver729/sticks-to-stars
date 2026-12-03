@@ -21,6 +21,8 @@ export interface RoadKind {
   worn?: boolean;
   /** laid over water instead of land */
   bridge?: boolean;
+  /** rails: wagons and locomotives run on it */
+  rail?: "wood" | "steel";
   color: string;
   edge: string;
 }
@@ -32,6 +34,8 @@ export const ROADS: RoadKind[] = [
   { id: 4, key: "bridge_timber", name: "Timber bridge", description: "Oak beams on posts driven into the riverbed. Reaches 3 tiles out from a bank. A big flood can carry it away.", speed: 1.2, mud: 0, cost: { wood: 12 }, requires: "timber_bridges", bridge: true, color: "#8a6a42", edge: "#5a4228" },
   { id: 5, key: "bridge_stone", name: "Stone arch bridge", description: "Voussoirs in lime mortar: every stone in compression, the way Roman bridges still stand. Reaches 6 tiles from a bank.", speed: 1.3, mud: 0, cost: { stones: 12, lime: 3 }, requires: "stone_arches", bridge: true, color: "#b8b0a2", edge: "#7a7266" },
   { id: 6, key: "bridge_steel", name: "Steel truss bridge", description: "Riveted steel trusses that can cross any river.", speed: 1.4, mud: 0, cost: { steel: 5 }, requires: "steel_bridges", bridge: true, color: "#7c8794", edge: "#4a535e" },
+  { id: 7, key: "wagonway", name: "Wagonway", description: "Oak rails pinned to sleepers, as in the Newcastle coal country from the 1600s. A horse pulls two and a half tonnes on it. About 300 kg of timber for each 10 m.", speed: 1, mud: 0.5, cost: { wood: 300 }, requires: "wagonways", rail: "wood", color: "#7a6448", edge: "#5a4632" },
+  { id: 8, key: "rail", name: "Railway", description: "Two lines of 15 kg/m steel rail on timber sleepers and stone ballast. Locomotives need it; horse wagons run on it too. About 300 kg of steel and 100 kg of timber for each 10 m.", speed: 1, mud: 0.5, cost: { steel: 300, wood: 100, stones: 50 }, requires: "railways", rail: "steel", color: "#8a8478", edge: "#5e5a52" },
   { id: 3, key: "paved", name: "Paved road", description: "Fitted stone and brick over a gravel bed, like a Roman road. 50% faster than open ground and never muddy.", speed: 1.5, mud: 0, cost: { stones: 4, bricks: 2 }, requires: "paving", color: "#b3a89a", edge: "#7d7468" },
 ];
 ROADS.sort((a, b) => a.id - b.id);

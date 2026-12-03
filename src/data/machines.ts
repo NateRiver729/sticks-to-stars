@@ -14,7 +14,7 @@
 //   sails (1807) reefed from the ground. Lee's fantail (1745) keeps the sails square to the wind.
 // - Water wheels: wooden wheels; Smeaton's cast-iron axles and wheels (1769–) wasted less water.
 // - Mine winding: hand windlass; horse whim; steam winding engine (1780s).
-import type { Amounts } from "./types";
+import type { Amounts, ResourceId } from "./types";
 import type { PipeKind } from "../science/heat";
 
 export interface PartOption {
@@ -45,6 +45,8 @@ export interface PartOption {
   furl?: number;
   /** multiplier on mine timber */
   timber?: number;
+  /** a lorry part: engine power, efficiency and fuel; weight; payload; tyre rolling resistance and speed limit */
+  veh?: { kW?: number; eff?: number; fuel?: ResourceId; mass?: number; payload?: number; crr?: number; cap?: number };
   note: string;
 }
 export interface Slot { id: string; name: string; options: PartOption[] }
@@ -62,6 +64,24 @@ export const DESIGNS: Record<string, Slot[]> = {
     { id: "pump", name: "Pump", options: [
       { id: "bucket", name: "Bucket pump", cost: {}, life: 200, spares: 1, note: "A piston in a barrel worked from the engine beam, about 50% efficient." },
       { id: "centrifugal", name: "Centrifugal pump", requires: "high_pressure_steam", cost: { metal: 40, copper: 10 }, life: 400, spares: 2, eff: 1.4, note: "Appold's curved-vane impeller (1851): about 70%." },
+    ] },
+  ],
+  // Lorries: the 1910s petrol lorry (30 kW, 3 t), the Sentinel steam waggon (1906; heavy, coal-fired),
+  // the 1930s diesel (75 kW, a third of its fuel turned to work). Solid rubber tyres were limited to
+  // 12 mph (Motor Car Act 1903); pneumatic tyres roll easier and allowed 30 mph.
+  garage: [
+    { id: "engine", name: "Engine", options: [
+      { id: "petrol", name: "Petrol engine", cost: { steel: 40, copper: 10 }, life: 200, spares: 2, veh: { kW: 30, eff: 0.18, fuel: "fuel", mass: 600 }, note: "Four cylinders, 40 horsepower, spark ignition. Burns light fuel." },
+      { id: "steam", name: "Steam waggon", requires: "high_pressure_steam", cost: { steel: 80, copper: 20 }, life: 300, spares: 2, veh: { kW: 45, eff: 0.08, fuel: "coal", mass: 2500 }, note: "A vertical boiler and a two-cylinder engine under the cab (Sentinel, 1906). Strong and runs on coal, but heavy and wasteful." },
+      { id: "diesel", name: "Diesel engine", requires: "diesel_engine", cost: { steel: 60, copper: 10 }, life: 400, spares: 2, veh: { kW: 75, eff: 0.3, fuel: "diesel", mass: 900 }, note: "Compression ignition: twice the petrol engine's efficiency on cheaper fuel." },
+    ] },
+    { id: "body", name: "Body", options: [
+      { id: "timber", name: "Timber body", cost: { wood: 80 }, life: 9999, spares: 0, veh: { mass: 2400, payload: 3000 }, note: "An ash frame and planked bed on a riveted chassis: three tonnes." },
+      { id: "steel", name: "Steel body", requires: "bessemer", cost: { steel: 80 }, life: 9999, spares: 0, veh: { mass: 2600, payload: 5000 }, note: "Pressed-steel frame and tipping bed: five tonnes for not much more weight." },
+    ] },
+    { id: "tyres", name: "Tyres", options: [
+      { id: "solid", name: "Solid rubber tyres", cost: {}, life: 120, spares: 1, veh: { crr: 1.3, cap: 5.4 }, note: "Hard-wearing, but they shake the load and the road, so the law kept them to 12 mph." },
+      { id: "pneumatic", name: "Pneumatic tyres", requires: "pneumatic_tyres", cost: { copper: 5 }, life: 80, spares: 1, veh: { crr: 1, cap: 13.4 }, note: "Air-filled tyres (Dunlop, 1888; for lorries from the 1920s): roll easier and allowed 30 mph." },
     ] },
   ],
   // Blast furnaces: cold blast; Neilson's hot blast (1828) cut coal per tonne of iron by about a

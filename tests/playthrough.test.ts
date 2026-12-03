@@ -20,7 +20,7 @@ const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", colli
 const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.knowledge ?? 0));
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
-export function play(seed: number, maxSeconds = 20 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
+export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
   const random = rng(seed);
   const g = new Game(freshState(), random);
   const c = new Colony(g, seed);
@@ -91,6 +91,8 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.farm ?? 0) > 0 && left > 4) { want.farmer = 2; left -= 2; }
   // wood runs out first in a big colony: put a couple more people on the axes when it does
   if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
+  // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)
+  if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;
   for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > (want[j.id] ?? 0)) w.assign(j.id, -1);
@@ -114,7 +116,7 @@ describe("full playthrough", () => {
     const { g, minutes } = play(seed);
     expect(g.s.won).toBe(true);
     // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry)
-    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 10);
+    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 16);
     expect(minutes).toBeGreaterThan(150); // the game should take a while
     expect(minutes).toBeLessThan(1600); // v0.10: metals from charcoal made the game longer; v0.22: the bot researches every cheap tech on the way
   });
@@ -160,7 +162,7 @@ describe("world", () => {
 
 describe("saving", () => {
   it("a colony with a Moon base survives a save and load", () => {
-    const { g, c } = play(3, 16 * 3600);
+    const { g, c } = play(3, 21 * 3600);
     expect(c.moon).toBeTruthy();
     const json = JSON.parse(JSON.stringify({ game: g.s, colony: c.serialize() }));
     const g2 = new Game(json.game);

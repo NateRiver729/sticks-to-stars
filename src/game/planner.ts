@@ -132,6 +132,7 @@ export function bottlenecks(w: World): Bottleneck[] {
     else if (e.reason === "heat") out.push({ what: `${who} can't get the furnace hot enough`, why: "The recipe needs more heat than the fuel gives.", fix: "Charcoal instead of wood, Bellows, or a firebrick lining.", people: e.n, severity: e.n * 2 });
     else if (e.reason === "flooded") out.push({ what: `${who} bailing a flooded mine`, why: "Water comes in faster than it's pumped out.", fix: "Horse gin pumps, or a wheel or engine within reach.", people: e.n, severity: e.n * 2 });
     else if (e.reason === "fitting") out.push({ what: `${who} fitting machine parts`, why: "A part wore out or is being changed.", fix: "Spare parts from a workshop halve the time.", people: e.n, severity: e.n });
+    else if (e.reason === "power") out.push({ what: `${who} idle for want of power`, why: "Their machines run only on electricity.", fix: "More generators, a battery house, or a better grid.", people: e.n, severity: e.n * 3 });
     else if (e.reason === "exhausted") out.push({ what: `${who} at a worked-out mine`, why: "The deep reserve is gone.", fix: "Move them to another deposit.", people: e.n, severity: e.n * 3 });
   }
   const idle = w.workers.filter((u) => !u.job).length;

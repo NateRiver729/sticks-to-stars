@@ -2,6 +2,8 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { VEHICLE, VEHICLES } from "../data/vehicles";
+import { CRR, topSpeed } from "../science/vehicles";
 import { MINING } from "../data/mining";
 import { BATTERY, POWER_USE, REACH } from "../data/power";
 import { DESIGNS, LESSON, WORN, partOf } from "../data/machines";
@@ -24,7 +26,7 @@ import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
 import { JOB, BUFFER, type PlacedBuilding, type Unit } from "../world/world";
-import { esc, num, rate } from "../core/format";
+import { aAn, esc, num, rate } from "../core/format";
 import { keyFor, pretty } from "../core/keys";
 import { settings } from "../core/settings";
 import { VirtualTable } from "../core/table";
@@ -58,7 +60,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.waiting === "power" ? "No power for the machines" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -612,7 +614,7 @@ export class Hud {
       return `<button type="button" class="rec ${b.recipe === r.id ? "on" : ""} ${making === r.id ? "now" : ""}" data-recipe="${r.id}" ${known && warm ? "" : "disabled"} data-tip="text:${io} a minute each${r.minTemp ? `. Needs ${r.minTemp} °C` : ""}"><b>${r.name}</b><small>${why || (making === r.id ? "making now" : r.minTemp ? `${r.minTemp} °C` : "")}</small></button>`;
     }).join("");
     const t = hot("charcoal");
-    return `<div class="recipes"><div class="row-between"><b>Makes</b><span class="tag" data-tip="text:Wood fire about 850 °C, charcoal about 1,150 °C. Bellows add 150 °C.">${g.s.r.charcoal > 0 || g.has("charcoal_burning") ? `${t.toLocaleString("en-US")} °C with charcoal` : `${hot("wood")} °C with wood`}</span></div>
+    return `<div class="recipes"><div class="row-between"><b>Makes</b>${job.recipes!.some((r) => r.minTemp) ? `<span class="tag" data-tip="text:Wood fire about 850 °C, charcoal about 1,150 °C. Bellows add 150 °C.">${g.s.r.charcoal > 0 || g.has("charcoal_burning") ? `${t.toLocaleString("en-US")} °C with charcoal` : `${hot("wood")} °C with wood`}</span>` : ""}</div>
       <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
   }
 
@@ -656,7 +658,7 @@ export class Hud {
         <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
         <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
         ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
-    } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
+    } else body = `<div class="hint">Nobody works in ${aAn(def.name)} ${def.name.toLowerCase()}.</div>`;
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
@@ -688,7 +690,13 @@ export class Hud {
     const use = POWER_USE[b.kind];
     if (use && w.surface === "earth" && this.g.has("water_wheel")) {
       const got = w.powerIn.get(b.uid) ?? 0, share = w.powerShare(b), want = w.powerDemand(b);
-      body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${use.kW} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}${(w.wiredIn.get(b.uid) ?? 0) > 0 ? `<span data-tip="text:Power from further away comes by wire: the dynamo, the motor and the line's resistance each take a share">${(w.wiredIn.get(b.uid) ?? 0).toFixed(1)} kW by wire</span>` : ""}</div>` + body;
+      body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${use.kW} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${use.needs ? `${JOB[use.job]?.name ?? use.job}s at ${Math.round(share * 100)}%: nothing without power` : `${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)`}</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}${(w.wiredIn.get(b.uid) ?? 0) > 0 ? `<span data-tip="text:Power from further away comes by wire: the dynamo, the motor and the line's resistance each take a share">${(w.wiredIn.get(b.uid) ?? 0).toFixed(1)} kW by wire</span>` : ""}</div>` + body;
+    }
+    if (b.kind === "garage" || b.kind === "engineshed") {
+      const ids = b.kind === "garage" ? ["lorry"] : VEHICLES.filter((v) => v.shed?.kind === "engineshed" && this.g.has(v.requires)).map((v) => v.id);
+      const out = w.units.filter((u) => u.shed === b.uid).length;
+      const rows = ids.map((id) => { const s = w.vehicleStats(id, b.uid), kmh = (key: string) => Math.round(Math.min(s.cap, topSpeed(s.kW, s.mass + s.payload, (CRR[key] ?? CRR.none) * s.crr)) * 3.6); return `<div class="row-between"><b>${esc(VEHICLE[id].name)}</b><span class="tag">${num(s.payload / 1000)} t · ${s.kW} kW</span></div><div class="hint">${b.kind === "garage" ? `Loaded: ${kmh("none")} km/h on open ground, ${kmh("gravel")} on gravel, ${kmh("paved")} on paving${kmh("paved") >= Math.round(s.cap * 3.6) ? ` (the tyres' limit is ${Math.round(s.cap * 3.6)} km/h)` : ""}.` : `Loaded: ${kmh("rail")} km/h on the rails.`} Burns ${lower(s.fuel ?? "coal")} at ${Math.round(s.eff * 100)}% efficiency.</div>`; }).join("");
+      body = `<div class="recipes">${rows || `<div class="hint">No locomotives known yet.</div>`}<div class="hint">${out} of ${VEHICLE[ids[0] ?? "steam_loco"].shed!.per} out on the road${b.kind === "engineshed" ? " or the rails" : ""}.</div></div>` + body;
     }
     if (b.kind === "batteries") { const ch = b.charge ?? 0; body = `<div class="recipes"><div class="row-between"><b>${ch.toFixed(0)} of ${BATTERY.kWh} kWh</b><span class="tag">up to ${BATTERY.kW} kW</span></div><div class="pbar"><i style="width:${(ch / BATTERY.kWh) * 100}%"></i></div><div class="hint">Charges from whatever the generators have spare, and gives it back (about ${Math.round(BATTERY.eff * 100)}%) when they fall short. Lead-acid cells hold about 35 Wh per kg.</div></div>` + body; }
     if (b.kind === "waterworks") { const q = w.waterworksFlow(b); body = `<div class="recipes"><div class="row-between"><b>Water for ${num(w.waterworksServes(b))} people</b><span class="tag">${num(q)} m³/day</span></div><div class="hint">${q > 0 ? `The pump pushes water ${num(Math.hypot(b.x - w.camp.x, b.y - w.camp.y) * 10)} m down the main to a standpipe 20 m up. Friction in the pipe takes more power the faster the water runs: a wider, smoother main gets more through.` : "No power: put a steam engine, water wheel or windmill within reach, and a waterman inside."}</div><div class="hint">All water: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
