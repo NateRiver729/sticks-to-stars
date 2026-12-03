@@ -56,7 +56,7 @@ export class Tooltips {
     const r = this.resolvers[kind];
     const html = r?.(kind, arg, this.detail);
     if (!html) return null;
-    return html + (this.detail ? "" : `<div class="tip-foot">Hold Shift for more · click to open in the encyclopedia</div>`);
+    return html + (this.detail ? "" : `<div class="tip-foot">Hold Shift for more · J opens the encyclopedia</div>`);
   }
 
   private show() {

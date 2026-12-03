@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,52 +10,53 @@
 <body>
 <canvas id="world"></canvas>
 
-<header class="top">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.04</span></div>
+<header class="topbar ui">
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.05</span></div>
   <nav class="views" role="tablist" aria-label="Views">
-    <button type="button" class="view on" data-view="earth" id="vt-earth">Earth <span class="badge" id="earthbadge"></span></button>
-    <button type="button" class="view" data-view="moon" id="vt-moon" hidden>Moon <span class="badge" id="moonbadge"></span></button>
-    <button type="button" class="view" data-view="space" id="vt-space" hidden>Solar system</button>
-    <button type="button" class="view" data-view="missions" id="vt-missions" hidden>Missions <span class="badge" id="missionbadge"></span></button>
-    <button type="button" class="view" data-view="tech" id="vt-tech">Tech tree <span class="badge" id="techbadge"></span></button>
+    <button type="button" class="view on" data-view="earth" id="vt-earth" data-tip="text:Earth (G)">Earth <span class="badge" id="earthbadge"></span></button>
+    <button type="button" class="view" data-view="moon" id="vt-moon" hidden data-tip="text:The Moon base (M)">Moon <span class="badge" id="moonbadge"></span></button>
+    <button type="button" class="view" data-view="space" id="vt-space" data-tip="text:Solar system (O)">Solar system</button>
+    <button type="button" class="view" data-view="missions" id="vt-missions" hidden data-tip="text:Mission control (L)">Missions <span class="badge" id="missionbadge"></span></button>
+    <button type="button" class="view" data-view="tech" id="vt-tech" data-tip="text:Tech tree (T)">Tech tree <span class="badge" id="techbadge"></span></button>
   </nav>
+  <div class="timebar" role="group" aria-label="Time">
+    <button type="button" class="icon tbtn" id="pausebtn" data-tip="text:Pause or resume (Space). You can still give orders while paused.">❚❚</button>
+    <span class="speeds" id="speeds"><button type="button" data-speed="1">1×</button><button type="button" data-speed="2">2×</button><button type="button" data-speed="3">3×</button><button type="button" data-speed="5">5×</button><button type="button" data-speed="10">10×</button></span>
+    <span class="clock" id="clock" data-tip="text:Season, day, time and weather"></span>
+  </div>
   <div class="stats">
-    <div class="stat"><span class="k">Year</span><span class="v" id="year">0</span></div>
+    <div class="stat" data-tip="text:Game year. Time runs faster in later eras."><span class="k">Year</span><span class="v" id="year">0</span></div>
     <div class="stat"><span class="k">Era</span><span class="v" id="band">Survival</span></div>
-    <div class="stat"><span class="k">Time</span><span class="v" id="scale"></span></div>
-    <div class="stat"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
+    <div class="stat" data-tip="text:A new person joins at every level"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
     <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
-    <div class="stat"><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
-    <div class="controls">
-      <button id="sound" type="button" title="Sound effects">Sound</button>
-      <button id="music" type="button" title="Music">Music</button>
-      <button id="fast" type="button" title="Run the simulation 10 times faster">Speed ×10</button>
-      <button id="reset" type="button">New game</button>
-    </div>
+    <div class="stat" data-tip="text:Earth's health. Industry hurts it; it slowly heals."><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
+  </div>
+  <div class="tools">
+    <button type="button" class="icon" id="undobtn" data-tip="text:Undo">↶</button>
+    <button type="button" class="icon" id="redobtn" data-tip="text:Redo">↷</button>
+    <button type="button" class="icon" id="bellbtn" data-tip="text:Notifications (N)">🔔<span class="badge dot-badge" id="bellbadge"></span></button>
+    <button type="button" class="icon" id="codexbtn" data-tip="text:Encyclopedia (J)">?</button>
+    <button type="button" class="icon" id="palbtn" data-tip="text:Search everything (Ctrl K)">⌕</button>
+    <button type="button" class="icon" id="menubtn" data-tip="text:Menu (Esc)">☰</button>
   </div>
 </header>
 
-<aside class="side" id="side">
-  <section class="stock" id="res"></section>
-  <nav class="tabs" role="tablist">
-    <button type="button" class="tab on" data-tab="people">People <span id="idlebadge" class="badge"></span></button>
-    <button type="button" class="tab" data-tab="build">Build</button>
-  </nav>
-  <section class="pane" id="pane-people">
-    <div class="warn" id="warn"></div>
-    <div class="selected" id="selected"></div>
-    <div class="roster" id="roster"></div>
-  </section>
-  <section class="pane" id="pane-build" hidden>
-    <p class="hint">Pick a building, then click the map to place it. Hold Shift to place several. Right-click or Esc cancels.</p>
-    <div class="list" id="builds"></div>
-  </section>
-</aside>
+<div class="dock left ui" id="dock-left"></div>
+<div class="dock right ui" id="dock-right"></div>
+<div class="floating ui" id="floating"></div>
+<div class="dock-preview" id="dock-preview" hidden></div>
 
-<div class="flights" id="flights"></div>
-<div class="info" id="info"></div>
-<div class="chron" id="log"></div>
-<div class="help" id="help">Click a resource to send the next free person · click a building to choose who works there · drag to move, scroll to zoom</div>
+<div class="flights ui" id="flights"></div>
+<div class="hoverinfo ui" id="hoverinfo"></div>
+<div class="hotbar ui" id="hotbar"></div>
+<div class="minimap ui" id="minimapbox">
+  <canvas id="minimap" width="360" height="360" aria-label="Minimap: click to move the camera"></canvas>
+  <div class="bookmarks" id="bookmarks"></div>
+</div>
+<div class="toasts ui" id="toasts" aria-live="polite"></div>
+<div class="hintbox ui" id="hintbox" hidden></div>
+<div class="caption" id="caption" aria-live="polite"></div>
+<div class="pausedtag ui" id="pausedtag" hidden>Paused</div>
 
 <section class="view-pane" id="view-space" hidden>
   <canvas id="solar"></canvas>
@@ -73,7 +74,9 @@
 
 <section class="view-pane" id="view-tech" hidden></section>
 
-<div class="overlay" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
+<div class="overlay ui" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
+<div class="screen ui" id="screen" hidden></div>
+<div class="ui palette-root" id="palette-root"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

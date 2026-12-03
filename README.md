@@ -2,21 +2,18 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.04**. You give the orders instead of walking around yourself. There are 59 technologies on the tech tree, a solar system you can explore from the very first minute, a hangar where you build each spacecraft from parts, and sound effects and music, all made in code.
+This is **v0.05**: a new interface built to hold everything that comes later. Docked panels you can drag, resize, collapse and save as layouts; a real main menu, pause menu, settings, saves and statistics pages; an encyclopedia with recipe lookup both ways; seasons with snow, falling leaves, rain, fog, storms and nights; and lots of quality of life.
 
 ## How to play
 
 - **Click a resource** (a branch, rock, tree, berry bush, ore, ...) and the nearest free person walks over and starts working it.
-- **Click a building** to open its panel: see who works there, remove people, add the next free person, or pick someone by name.
-- **Click a person** (on the map or in the People list) to give them a job with one of their Work buttons.
-- Every level brings one more person. People only work when you send them.
-- **Build** tab: pick a building, then click the map to place it. Hold Shift to place several. Right-click or Esc cancels.
-- The tabs along the top switch views while the colony keeps running:
-  - **Earth** and **Moon**: the two surfaces. The Moon opens after the first crewed landing; its crew needs oxygen and water.
-  - **Solar system**: drag, zoom and click planets, moons, the asteroid belt and Halley's Comet. Open from the start.
-  - **Missions**: press **Design craft** to open the hangar. Add tanks, engines, boosters, a capsule, a lander and more, and check range, liftoff thrust and seats before you launch. In flight you see the picture, the telemetry, a flight log, and a cutaway of the craft with fuel draining and the crew inside.
-  - **Tech tree**: the whole research tree. Click a technology to see what it unlocks and research it.
-- **Sound** and **Music** buttons in the top bar turn them on and off.
+- **Click a building** to open its panel: see who works there, add or remove people, copy and paste staffing, or demolish it.
+- **Click a person** (on the map or in the People table) to give them a job. **Shift + drag** selects several people; click a resource to send them all.
+- **Build**: pick a building in the Build tab or the hotbar (Shift 1–8), then click the map. Shift keeps placing. If you can't afford it yet it joins the **build queue** and goes up when the materials arrive.
+- **Time**: Space pauses (you can still give orders), 1–5 set the speed. Fast time stops by itself for things you choose in Settings › Gameplay.
+- **Ctrl K** searches everything. **J** opens the encyclopedia (on whatever you hover). **Ctrl Z / Ctrl Y** undo and redo. **F5 / F9** quick save and load. **?** shows every shortcut; all of them can be changed in Settings › Controls.
+- Pin resources, buildings or technologies to the **tracker** with ◇. The **minimap** moves the camera; bookmarks 1–4 save camera spots (Ctrl F1–F4, then F1–F4).
+- The tabs along the top switch views while the colony keeps running: **Earth**, **Moon**, **Solar system**, **Missions** and **Tech tree**.
 
 ## Play
 
@@ -24,7 +21,7 @@ Download the latest Windows installer from the **Actions** tab: open the newest 
 
 - **Windows:** run the `.exe` or `.msi`. SmartScreen may warn about an unknown publisher; choose "More info", then "Run anyway".
 
-Tip: "Speed ×10" in the top bar runs the simulation ten times faster.
+Saves live inside the game, with rotating autosaves. Use Export on the saves page to keep a copy as a file. Old v0.04 colonies are imported automatically.
 
 ## Develop
 

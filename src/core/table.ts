@@ -65,7 +65,7 @@ export class VirtualTable<R> {
   private rowsEl: HTMLElement;
   private input: HTMLInputElement;
   private countEl: HTMLElement;
-  private idx = new Uint32Array();
+  private idx: Uint32Array = new Uint32Array();
   private sortKey: string | null = null;
   private dir: 1 | -1 = 1;
   private lastKey = "";
@@ -103,6 +103,15 @@ export class VirtualTable<R> {
   }
 
   setRows(rows: R[]) { this.rows = rows; this.requery(); }
+  /** For live data: re-sort and re-filter, but only touch the page if visible cells changed. */
+  setRowsIfChanged(rows: R[]) {
+    this.rows = rows;
+    this.idx = query(this.rows, this.cols, this.input.value, this.sortKey, this.dir);
+    const c = `${this.idx.length.toLocaleString("en-US")} of ${this.rows.length.toLocaleString("en-US")}`;
+    if (this.countEl.textContent !== c) this.countEl.textContent = c;
+    this.spacer.style.height = this.idx.length * this.rowHeight + "px";
+    this.paint(false);
+  }
 
   requery() {
     this.idx = query(this.rows, this.cols, this.input.value, this.sortKey, this.dir);

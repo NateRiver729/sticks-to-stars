@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window. The game needs no system access yet.",
+  "description": "The main window. Window controls for the fullscreen, window size and quit settings.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-set-fullscreen", "core:window:allow-set-size", "core:window:allow-close", "core:window:allow-center"]
 }

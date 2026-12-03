@@ -3,6 +3,12 @@ import { BUILDING } from "../data/buildings";
 import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS } from "../world/world";
 import { Tile } from "../world/map";
 import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
+import { dpr, motionOK, settings } from "../core/settings";
+
+/** What the sky is doing, from the calendar. */
+export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number }
+export interface Queued { kind: string; x: number; y: number }
+interface Particle { x: number; y: number; vx: number; vy: number; r: number; s: number; c: number }
 
 export interface Camera { x: number; y: number; zoom: number }
 
@@ -26,6 +32,23 @@ export class Renderer {
   placing: string | null = null;
   selected: Unit | null = null;
   selectedBuilding: PlacedBuilding | null = null;
+  /** people picked with drag-select */
+  multi = new Set<Unit>();
+  /** selection rectangle in screen px while dragging */
+  dragBox: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** buildings waiting in the build queue */
+  queued: Queued[] = [];
+  env: Env | null = null;
+  /** zoom eases toward this, keeping the point under the cursor still */
+  private zoomGoal = 0;
+  private zoomAnchor = { x: 0, y: 0 };
+  /** camera glides here (centering on someone, bookmarks) */
+  private glide: { x: number; y: number } | null = null;
+  vel = { x: 0, y: 0 };
+  private parts: Particle[] = [];
+  private flash = 0;
+  private softs = new Map<World, HTMLCanvasElement>();
+  private snows = new Map<World, HTMLCanvasElement>();
 
   private cams = new Map<World, Camera>();
   private terrains = new Map<World, HTMLCanvasElement>();
@@ -47,7 +70,48 @@ export class Renderer {
     this.placing = null;
     this.selected = null;
     this.selectedBuilding = null;
+    this.multi.clear();
+    this.zoomGoal = 0; this.glide = null; this.vel = { x: 0, y: 0 };
   }
+
+  /** Zoom toward a screen point, eased. */
+  zoomAt(sx: number, sy: number, factor: number) {
+    const base = this.zoomGoal || this.cam.zoom;
+    this.zoomGoal = Math.max(0.6, Math.min(3, base * factor));
+    this.zoomAnchor = { x: sx, y: sy };
+    if (!motionOK()) this.stepZoom(1);
+  }
+  /** Move the camera smoothly to a tile position. */
+  lookAt(tx: number, ty: number) {
+    this.glide = { x: tx * T, y: ty * T };
+    this.vel = { x: 0, y: 0 };
+    if (!motionOK()) { this.cam.x = this.glide.x; this.cam.y = this.glide.y; this.glide = null; this.clampCamera(); }
+  }
+  private stepZoom(k: number) {
+    if (!this.zoomGoal) return;
+    const before = this.toWorld(this.zoomAnchor.x, this.zoomAnchor.y);
+    this.cam.zoom += (this.zoomGoal - this.cam.zoom) * k;
+    if (Math.abs(this.cam.zoom - this.zoomGoal) < 0.002) { this.cam.zoom = this.zoomGoal; this.zoomGoal = 0; }
+    const after = this.toWorld(this.zoomAnchor.x, this.zoomAnchor.y);
+    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y;
+    this.clampCamera();
+  }
+  /** Eased zoom, glide and pan inertia. Call once a frame. */
+  update(dt: number, dragging: boolean) {
+    const k = 1 - Math.exp(-dt * 14);
+    this.stepZoom(k);
+    if (this.glide) {
+      this.cam.x += (this.glide.x - this.cam.x) * k * 0.7; this.cam.y += (this.glide.y - this.cam.y) * k * 0.7;
+      if (Math.hypot(this.glide.x - this.cam.x, this.glide.y - this.cam.y) < 1) this.glide = null;
+      this.clampCamera();
+    } else if (!dragging && motionOK() && Math.hypot(this.vel.x, this.vel.y) > 1) {
+      this.cam.x += this.vel.x * dt; this.cam.y += this.vel.y * dt;
+      const f = Math.exp(-dt * 5); this.vel.x *= f; this.vel.y *= f;
+      this.clampCamera();
+    }
+  }
+  /** Stop gliding when the player takes over. */
+  hold() { this.glide = null; this.vel = { x: 0, y: 0 }; }
 
   private camFor(w: World) {
     let c = this.cams.get(w);
@@ -73,6 +137,7 @@ export class Renderer {
       img.data[i * 4] = r * k; img.data[i * 4 + 1] = g * k; img.data[i * 4 + 2] = b * k; img.data[i * 4 + 3] = 255;
     }
     sc.putImageData(img, 0, 0);
+    this.softs.set(w, soft);
     const cv = document.createElement("canvas");
     cv.width = W * TP; cv.height = H * TP;
     const c = cv.getContext("2d")!;
@@ -101,14 +166,78 @@ export class Renderer {
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
-    this.canvas.width = Math.round(r.width * devicePixelRatio);
-    this.canvas.height = Math.round(r.height * devicePixelRatio);
+    this.canvas.width = Math.round(r.width * dpr());
+    this.canvas.height = Math.round(r.height * dpr());
+  }
+
+  /** Snow cover for winter: white with drifts, icy water. Painted once per world. */
+  private snowFor(w: World) {
+    let cv = this.snows.get(w);
+    if (cv) return cv;
+    const S = 1, W = w.w, H = w.h;
+    cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S;
+    const c = cv.getContext("2d")!;
+    const img = c.createImageData(W * S, H * S), rand = mulberry(w.seed ^ 0x5eed);
+    for (let y = 0; y < H * S; y++) for (let x = 0; x < W * S; x++) {
+      const t = w.tiles[Math.floor(y / S) * W + Math.floor(x / S)], i = (y * W * S + x) * 4;
+      const water = t === Tile.Water;
+      const drift = 0.75 + 0.25 * Math.sin(x * 0.5 + Math.sin(y * 0.3) * 2) * Math.cos(y * 0.4) + rand() * 0.05;
+      img.data[i] = water ? 200 : 240; img.data[i + 1] = water ? 225 : 244; img.data[i + 2] = water ? 240 : 250;
+      img.data[i + 3] = Math.round(255 * (water ? 0.6 : Math.min(1, 0.82 + (drift - 0.75) * 0.5)));
+    }
+    c.putImageData(img, 0, 0);
+    const big = document.createElement("canvas"); big.width = W * TP; big.height = H * TP;
+    const bc = big.getContext("2d")!; bc.imageSmoothingEnabled = true; bc.drawImage(cv, 0, 0, W * TP, H * TP);
+    this.snows.set(w, big);
+    return big;
+  }
+
+  /** How much snow lies on the ground, 0..1, from the season. */
+  snowCover() {
+    const e = this.env;
+    if (!e || this.world.surface !== "earth") return 0;
+    if (e.season === 3) return Math.min(1, e.seasonProgress * 4) * (e.seasonProgress > 0.85 ? (1 - e.seasonProgress) / 0.15 * 0.6 + 0.4 : 1);
+    if (e.season === 0 && e.seasonProgress < 0.12) return 0.4 * (1 - e.seasonProgress / 0.12);
+    return 0;
+  }
+
+  /** The small overview map. Returns nothing; clicks are mapped with minimapToWorld. */
+  drawMinimap(cv: HTMLCanvasElement) {
+    const w = this.world, soft = this.softs.get(w);
+    const c = cv.getContext("2d")!, W = cv.width, H = cv.height;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = "#0b0d14"; c.fillRect(0, 0, W, H);
+    if (soft) { c.imageSmoothingEnabled = true; c.drawImage(soft, 0, 0, W, H); }
+    const sx = W / w.w, sy = H / w.h;
+    const snow = this.snowCover();
+    if (snow > 0) { c.globalAlpha = snow * 0.6; c.fillStyle = "#eef2f8"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect(b.x * sx, b.y * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
+    for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect(u.x * sx - 1, u.y * sy - 1, 2.5, 2.5); }
+    const r = this.canvas.getBoundingClientRect(), z = this.cam.zoom;
+    const vw = r.width / z / T, vh = r.height / z / T;
+    c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1;
+    c.strokeRect((this.cam.x / T - vw / 2) * sx, (this.cam.y / T - vh / 2) * sy, vw * sx, vh * sy);
+  }
+  minimapToWorld(cv: HTMLCanvasElement, mx: number, my: number) {
+    const r = cv.getBoundingClientRect();
+    return { x: ((mx - r.left) / r.width) * this.world.w, y: ((my - r.top) / r.height) * this.world.h };
+  }
+
+  /** A small picture of the current view for the saves page. */
+  thumbnail() {
+    try {
+      const cv = document.createElement("canvas"); cv.width = 192; cv.height = 112;
+      const c = cv.getContext("2d")!;
+      const W = this.canvas.width, H = this.canvas.height, k = Math.min(W / 192, H / 112);
+      c.drawImage(this.canvas, (W - 192 * k) / 2, (H - 112 * k) / 2, 192 * k, 112 * k, 0, 0, 192, 112);
+      return cv.toDataURL("image/jpeg", 0.7);
+    } catch { return undefined; }
   }
 
   /** screen px (CSS) -> world px */
   toWorld(sx: number, sy: number) {
-    const z = this.cam.zoom;
-    const w = this.canvas.width / devicePixelRatio, h = this.canvas.height / devicePixelRatio;
+    const z = this.cam.zoom, d = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width) || dpr();
+    const w = this.canvas.width / d, h = this.canvas.height / d;
     return { x: (sx - w / 2) / z + this.cam.x, y: (sy - h / 2) / z + this.cam.y };
   }
 
@@ -121,7 +250,7 @@ export class Renderer {
   draw(time: number) {
     const c = this.ctx, w = this.world, g = w.game, cam = this.cam;
     const t = time / 1000;
-    const dpr = devicePixelRatio;
+    const dpr = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width) || 1;
     const W = this.canvas.width, H = this.canvas.height;
     c.setTransform(1, 0, 0, 1, 0, 0);
     const moon = w.surface === "moon";
@@ -148,6 +277,26 @@ export class Renderer {
     // a dying Earth browns the land
     const decay = moon ? 0 : 1 - g.s.health / 100;
     if (decay > 0.02) { c.fillStyle = `rgba(120,86,40,${decay * 0.45})`; c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
+
+    // seasons: fresh green spring, golden summer, orange autumn, snow in winter
+    const env = this.env;
+    if (!moon && env) {
+      const tint = SEASON_TINT[env.season];
+      if (tint) { c.fillStyle = tint; c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
+      const snow = this.snowCover();
+      if (snow > 0.01) {
+        c.globalAlpha = snow * 0.85;
+        c.drawImage(this.snowFor(w), x0 * TP, y0 * TP, (x1 - x0) * TP, (y1 - y0) * TP, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+        c.globalAlpha = 1;
+      }
+    }
+
+    // build queue ghosts
+    for (const q of this.queued) {
+      const size = BUILDING[q.kind].size;
+      c.globalAlpha = 0.35; drawBuilding(c, q.kind, q.x * T, q.y * T, size, t, false, {}); c.globalAlpha = 1;
+      c.strokeStyle = "rgba(121,180,221,.8)"; c.setLineDash([4, 4]); c.lineWidth = 1.5; c.strokeRect(q.x * T, q.y * T, size * T, size * T); c.setLineDash([]);
+    }
 
     // build area while placing
     if (this.placing) {
@@ -178,6 +327,10 @@ export class Renderer {
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
       items.push({ y: u.y * T, draw: () => this.drawUnit(u) });
+    }
+    for (const u of this.multi) {
+      if (!w.units.includes(u)) { this.multi.delete(u); continue; }
+      c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(u.x * T, u.y * T + 1, 9, 4, 0, 0, 7); c.stroke();
     }
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
@@ -243,6 +396,82 @@ export class Renderer {
       c.fillStyle = `rgba(110,100,80,${Math.min(0.25, w.pollution * 0.08 + Math.max(0, decay - 0.4) * 0.3)})`;
       c.fillRect(0, 0, W, H);
     }
+    if (!moon && env) this.drawSky(env, W, H, z, x0, y0, x1, y1, time);
+    if (this.dragBox) {
+      const b = this.dragBox;
+      c.fillStyle = "rgba(121,180,221,.12)"; c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1 * dpr;
+      const rx = Math.min(b.x0, b.x1) * dpr, ry = Math.min(b.y0, b.y1) * dpr, rw = Math.abs(b.x1 - b.x0) * dpr, rh = Math.abs(b.y1 - b.y0) * dpr;
+      c.fillRect(rx, ry, rw, rh); c.strokeRect(rx, ry, rw, rh);
+    }
+  }
+
+  /** Night, weather and falling things, drawn over the whole screen. */
+  private drawSky(env: Env, W: number, H: number, z: number, x0: number, y0: number, x1: number, y1: number, time: number) {
+    const c = this.ctx, w = this.world, cam = this.cam;
+    const dark = settings.dayNight ? (1 - env.light) : 0;
+    const wx = settings.weather;
+    const dt = Math.min(0.05, (time - (this.lastSky || time)) / 1000);
+    this.lastSky = time;
+    // cloud cover and fog dim the day
+    if (wx && (env.weather === "cloudy" || env.weather === "rain" || env.weather === "storm" || env.weather === "snow")) {
+      c.fillStyle = `rgba(60,70,90,${0.12 + env.intensity * 0.12})`; c.fillRect(0, 0, W, H);
+    }
+    if (dark > 0.02) {
+      c.fillStyle = `rgba(8,12,34,${dark * 0.62})`; c.fillRect(0, 0, W, H);
+      // warm light from buildings and the fire at night
+      c.globalCompositeOperation = "lighter";
+      const toScreen = (px: number, py: number) => ({ x: W / 2 + (px - cam.x) * z, y: H / 2 + (py - cam.y) * z });
+      for (const b of w.buildings) {
+        const size = BUILDING[b.kind].size;
+        if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1) continue;
+        const p = toScreen((b.x + size / 2) * T, (b.y + size / 2) * T);
+        const r = (b.kind === "campfire" ? 110 : 40 + size * 22) * z * (b.kind === "campfire" ? 1 + Math.sin(time / 90) * 0.04 : 1);
+        const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        g.addColorStop(0, `rgba(255,170,80,${0.28 * dark})`); g.addColorStop(1, "rgba(255,170,80,0)");
+        c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+      c.globalCompositeOperation = "source-over";
+    }
+    if (!wx) return;
+    if (env.weather === "fog" && env.intensity > 0.02) { c.fillStyle = `rgba(200,205,215,${env.intensity * 0.42})`; c.fillRect(0, 0, W, H); }
+    // particles live in screen space
+    const q = settings.quality === "low" ? 0.35 : settings.quality === "medium" ? 0.7 : 1;
+    const motion = motionOK();
+    let want = 0, kind = 0; // 1 rain, 2 snow, 3 leaves
+    if ((env.weather === "rain" || env.weather === "storm") && env.intensity > 0.05) { kind = 1; want = Math.round((env.weather === "storm" ? 420 : 240) * env.intensity * q); }
+    else if (env.weather === "snow" && env.intensity > 0.05) { kind = 2; want = Math.round(260 * env.intensity * q); }
+    else if (env.season === 2) { kind = 3; want = Math.round(26 * q); }
+    else if (env.season === 0 && env.light > 0.5) { kind = 4; want = Math.round(14 * q); } // drifting blossom
+    if (!motion) want = Math.min(want, 40);
+    const ps = this.parts;
+    while (ps.length < want) ps.push(this.spawn(kind, W, H, true));
+    if (ps.length > want) ps.length = want;
+    const d = W / Math.max(1, this.canvas.getBoundingClientRect().width);
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p.c !== kind) { ps[i] = this.spawn(kind, W, H, true); continue; }
+      if (motion) { p.x += p.vx * dt * d; p.y += p.vy * dt * d; if (kind >= 2) p.x += Math.sin(time / 700 + p.s) * 12 * dt * d; }
+      if (p.y > H + 10 || p.x < -20 || p.x > W + 20) { ps[i] = this.spawn(kind, W, H, false); continue; }
+      if (kind === 1) { c.strokeStyle = "rgba(190,210,235,.45)"; c.lineWidth = d; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.02 * d, p.y - p.vy * 0.02 * d); c.stroke(); }
+      else if (kind === 2) { c.fillStyle = "rgba(250,252,255,.85)"; c.beginPath(); c.arc(p.x, p.y, p.r * d, 0, 7); c.fill(); }
+      else {
+        c.save(); c.translate(p.x, p.y); c.rotate(time / 500 + p.s);
+        c.fillStyle = kind === 3 ? LEAF[Math.floor(p.s * 10) % LEAF.length] : "rgba(255,214,228,.9)";
+        c.fillRect(-p.r * d, -p.r * 0.5 * d, p.r * 2 * d, p.r * d); c.restore();
+      }
+    }
+    if (env.weather === "storm" && env.intensity > 0.4 && motion) {
+      if (this.flash <= 0 && Math.random() < dt * 0.08) this.flash = 0.25;
+      if (this.flash > 0) { this.flash -= dt; c.fillStyle = `rgba(230,235,255,${Math.max(0, this.flash) * 1.4})`; c.fillRect(0, 0, W, H); }
+    }
+  }
+  private lastSky = 0;
+  private spawn(kind: number, W: number, H: number, anywhere: boolean): Particle {
+    const r = Math.random;
+    const y = anywhere ? r() * H : -10;
+    if (kind === 1) return { x: r() * (W + 100), y, vx: -60, vy: 700 + r() * 300, r: 1, s: r(), c: kind };
+    if (kind === 2) return { x: r() * W, y, vx: -8 + r() * 16, vy: 30 + r() * 40, r: 0.8 + r() * 1.8, s: r() * 6, c: kind };
+    return { x: r() * W, y, vx: -20 + r() * 50, vy: 25 + r() * 25, r: 2 + r() * 2.5, s: r() * 6, c: kind };
   }
 
   private drawUnit(u: Unit) {
@@ -259,12 +488,15 @@ export class Renderer {
       facing: u.facing,
       carry: u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined,
       tool,
-      selected: this.selected === u,
+      selected: this.selected === u || this.multi.has(u),
       suit: this.world.surface === "moon",
       sitting: (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
     });
   }
 }
+
+const SEASON_TINT = ["rgba(150,220,110,.07)", "rgba(240,210,110,.08)", "rgba(210,110,30,.2)", "rgba(180,200,230,.12)"];
+const LEAF = ["#d9772b", "#c4482a", "#e3a93a", "#b9662a", "#d8b04a"];
 
 function mulberry(a: number) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

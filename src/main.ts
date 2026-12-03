@@ -1,67 +1,149 @@
 import "./style.css";
-import { BUILDING } from "./data/buildings";
-import { MISSION } from "./data/missions";
+import "./ui.css";
+import { BUILDING, BUILDINGS } from "./data/buildings";
+import { MISSION, MISSIONS } from "./data/missions";
+import { ERAS, RESOURCES } from "./data/resources";
+import { TECHS } from "./data/techs";
+import { BODIES } from "./data/bodies";
+import type { ResourceId } from "./data/types";
 import { Game, freshState, migrate, type GameState } from "./game/game";
 import { Renderer } from "./render/renderer";
 import { T } from "./render/sprites";
-import { Hud } from "./ui/hud";
+import { Hud, type QueueItem } from "./ui/hud";
 import { MissionsView } from "./ui/missions";
 import { SolarView } from "./ui/solar";
 import { TechTree } from "./ui/techtree";
+import { Notifier, type Category } from "./ui/notify";
+import { Palette, type PaletteItem } from "./ui/palette";
+import { Tooltips } from "./ui/tooltip";
+import { Screens } from "./ui/screens";
+import { tip as codexTip, ENTRIES, KIND_LABEL } from "./ui/codex";
 import { Colony, type ColonySave } from "./world/colony";
-import type { PlacedBuilding, Unit } from "./world/world";
-import { musicOn, setMusicMood, sfx, soundOn, toggleMusic, toggleSound, unlockAudio } from "./audio/audio";
+import { JOB, type PlacedBuilding, type Unit, type World } from "./world/world";
+import { sfx, ui as uiSound, unlockAudio, setCaptionHandler, setMusicContext, stinger, setAmbience, applyVolumes } from "./audio/audio";
+import type { Situation } from "./audio/tracks";
+import { History } from "./core/undo";
+import { SaveStore, type SaveInfo } from "./core/saves";
+import { moment, clockText, SEASONS, WEATHER_NAME, type Moment } from "./core/calendar";
+import { settings, onSettings, set, status } from "./core/settings";
+import { actionFor, chordOf, keyFor, pretty } from "./core/keys";
+import { duration, esc, num, temp } from "./core/format";
 
-const SAVE_KEY = "sticks-to-stars-v004";
 const canvas = document.getElementById("world") as HTMLCanvasElement;
 const $ = (id: string) => document.getElementById(id)!;
-
 type View = "earth" | "moon" | "space" | "missions" | "tech";
+type Bookmark = { x: number; y: number; zoom: number } | null;
 
-function load(): { game: GameState; colony: ColonySave } | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    return s?.game && s?.colony ? { game: migrate(s.game), colony: s.colony } : null;
-  } catch { return null; }
-}
+interface Payload { game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number }
+
+// ---------- shared pieces that live for the whole session ----------
+const saves = new SaveStore();
+const history = new History(200);
+const notes = new Notifier($("toasts"));
+const tips = new Tooltips(document.body);
 
 let game!: Game, colony!: Colony, renderer!: Renderer, hud!: Hud, solar!: SolarView, missions!: MissionsView, tree!: TechTree;
 let view: View = "earth";
+let speed = 1, lastSpeed = 1;
+let calT = 0, playtime = 0;
+let bookmarks: Record<string, Bookmark[]> = { earth: [null, null, null, null], moon: [null, null, null, null] };
+let env: Moment;
+let started = false;
 
-function start(saved: ReturnType<typeof load>) {
-  const fast = hud?.fast ?? false;
-  game = new Game(saved?.game ?? freshState());
+function infoOf(p: Payload): SaveInfo {
+  const g = new Game(migrate(p.game));
+  return { playtime: p.playtime ?? p.game.t ?? 0, year: Math.floor(g.s.year), era: ERAS[g.era].name, people: g.population, techs: Object.keys(g.s.techs).length, level: g.s.level };
+}
+// bring a v0.04 colony into the new save slots once
+saves.importLegacy((d) => { const p = d as Payload; return p?.game && p?.colony ? infoOf(p) : null; });
+
+function payload(): Payload {
+  return { game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime };
+}
+function info(): SaveInfo { return { ...infoOf(payload()), thumb: view === "earth" || view === "moon" ? renderer.thumbnail() : undefined }; }
+
+function start(saved: Payload | null) {
+  game = new Game(saved?.game ? migrate(saved.game) : freshState());
   colony = new Colony(game, saved?.colony.earth.seed ?? Math.floor(Math.random() * 1e9), saved?.colony);
-  renderer = new Renderer(canvas, colony.earth);
-  hud = new Hud(colony, renderer);
-  hud.fast = fast;
+  calT = saved?.cal ?? 0;
+  playtime = saved?.playtime ?? game.s.t ?? 0;
+  bookmarks = saved?.bookmarks ?? { earth: [null, null, null, null], moon: [null, null, null, null] };
+  history.clear();
+  if (!renderer) renderer = new Renderer(canvas, colony.earth);
+  else { renderer = new Renderer(canvas, colony.earth); }
+  if (!hud) hud = new Hud(colony, renderer, actions, notes);
+  else rebindHud();
+  hud.queue = (saved?.queue ?? []).filter((q) => BUILDING[q.kind]);
   solar = new SolarView($("solar") as HTMLCanvasElement, $("solarpanel"), colony);
   solar.onVisit = (s) => setView(s);
   solar.onOpenMission = () => setView("missions");
   solar.onDesign = (id) => { missions.openBuilder(id); setView("missions"); };
   missions = new MissionsView($("flightcam") as HTMLCanvasElement, colony);
+  $("view-tech").innerHTML = "";
   tree = new TechTree($("view-tech"), game);
   game.onStructureChange = () => hud.rebuild();
-  game.onLog = () => hud.renderLog();
+  game.onLog = onLog;
   colony.onWin = () => hud.showWin();
-  colony.onMission = (msg) => { toast(msg); if (msg.endsWith("complete")) missions.done.push({ name: msg.replace(/ complete$/, ""), text: "arrived" }); };
+  colony.onMission = (msg) => {
+    const done = msg.endsWith("complete");
+    notes.push("missions", msg, when(), { view: "missions" });
+    if (done) { missions.done.push({ name: msg.replace(/ complete$/, ""), text: "arrived" }); event("arrival"); stinger("arrive"); }
+  };
+  heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0 };
+  started = true;
   view = "earth";
   setView("earth");
+  renderer.resize();
 }
 
-function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game: game.s, colony: colony.serialize() })); } catch { /* storage blocked: keep playing */ }
+/** The HUD object outlives games; point it at the new colony. */
+function rebindHud() {
+  const h = hud as unknown as { c: Colony; r: Renderer };
+  h.c = colony; h.r = renderer;
+  hud.building = null;
+  hud.rebuild();
 }
 
+function when() { return `Year ${Math.floor(game.s.year).toLocaleString("en-US")}`; }
+
+// ---------- saving ----------
+let saveT = 0;
+function autosave() {
+  if (!started) return;
+  try { saves.autosave(payload(), info(), settings.autosaveSlots); } catch { notes.push("warning", "Couldn't autosave: storage is full. Delete some old saves.", when()); }
+}
+function quicksave() {
+  try { saves.quicksave(payload(), info()); notes.push("system", "Quick saved", when(), undefined, true); sfx("coin"); }
+  catch { notes.push("warning", "Couldn't save: storage is full.", when()); }
+}
+function quickload() {
+  const q = saves.quick();
+  if (!q) { notes.push("system", `No quicksave yet. Press ${pretty(keyFor("quicksave"))} to make one.`, when()); return; }
+  loadSave(q.id);
+}
+function loadSave(id: string) {
+  const p = saves.read<Payload>(id);
+  if (!p?.game || !p.colony) { notes.push("warning", "That save couldn't be read.", when()); return; }
+  start(p);
+  notes.push("system", `Loaded “${saves.get(id)?.name ?? "save"}”`, when());
+}
+function saveAs(name: string) {
+  try { saves.write(null, name, "manual", payload(), info()); notes.push("system", `Saved “${name}”`, when()); }
+  catch { notes.push("warning", "Couldn't save: storage is full. Delete some old saves.", when()); }
+}
+
+// ---------- views ----------
 function setView(v: View) {
   if (v === "moon" && !colony.moon) v = "earth";
+  if (v === "missions" && !game.has("rocketry")) v = "earth";
+  const was = view;
   view = v;
   document.querySelectorAll<HTMLButtonElement>(".view").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   const surface = v === "earth" || v === "moon";
-  for (const id of ["side", "info", "log", "flights"]) $(id).hidden = !surface;
-  $("help").hidden = !surface;
+  document.body.classList.toggle("surface", surface);
+  hud.panels.suppressed = !surface;
+  hud.panels.apply();
+  $("flights").hidden = !surface; $("hotbar").hidden = !surface || !settings.showHotbar; $("minimapbox").hidden = !surface || !settings.showMinimap; $("hoverinfo").hidden = !surface;
   $("view-space").hidden = v !== "space";
   $("view-missions").hidden = v !== "missions";
   $("view-tech").hidden = v !== "tech";
@@ -69,191 +151,231 @@ function setView(v: View) {
   if (v === "space") { solar.resize(); solar.refreshPanel(true); }
   if (v === "missions") { missions.resize(); missions.refresh(); }
   if (v === "tech") tree.focus();
+  if (was !== v) uiSound("click");
   hud.rebuild();
   fitTop();
 }
-
-let toastT = 0;
-function toast(msg: string) {
-  const el = $("help");
-  el.textContent = msg; el.style.opacity = "1"; toastT = 4;
+function fitTop() {
+  const top = document.querySelector(".topbar")!.getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty("--top", Math.ceil(top + 8) + "px");
 }
 
-start(load());
-function fitTop() { document.documentElement.style.setProperty("--top", Math.ceil(document.querySelector(".top")!.getBoundingClientRect().bottom + 8) + "px"); }
-fitTop();
-addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); });
-
-document.querySelector(".views")!.addEventListener("click", (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
-  if (el?.dataset.view) setView(el.dataset.view as View);
-});
-
-// ---------- mouse on the surface: drag to pan, click to select / command / place ----------
-let down: { x: number; y: number; cx: number; cy: number } | null = null;
-let dragged = false;
+// ---------- orders (everything that changes the colony goes through here, so it can be undone) ----------
 const world = () => renderer.current;
+function surfaceOf(w: World) { return w.surface as "earth" | "moon"; }
 
-function tileFromEvent(e: MouseEvent) {
-  const p = renderer.toWorld(e.clientX, e.clientY);
-  return { x: Math.floor(p.x / T), y: Math.floor(p.y / T), px: p.x / T, py: p.y / T };
+function jobState(u: Unit) { return { job: u.job, building: u.building }; }
+function restoreJob(w: World, u: Unit, st: { job: string | null; building?: number }) {
+  if (!w.units.includes(u)) return false;
+  const b = st.building != null ? w.buildings.find((x) => x.uid === st.building) : undefined;
+  if (b && st.job) return w.assignTo(u, b, st.job) || (w.setJob(u, st.job), true);
+  w.setJob(u, st.job);
+  return true;
 }
 
-canvas.addEventListener("mousedown", (e) => {
-  if (e.button !== 0) return;
-  down = { x: e.clientX, y: e.clientY, cx: renderer.cam.x, cy: renderer.cam.y };
-  dragged = false;
-});
-addEventListener("mousemove", (e) => {
-  if (down) {
-    const dx = e.clientX - down.x, dy = e.clientY - down.y;
-    if (!dragged && Math.hypot(dx, dy) > 5) { dragged = true; canvas.classList.add("dragging"); }
-    if (dragged) { renderer.cam.x = down.cx - dx / renderer.cam.zoom; renderer.cam.y = down.cy - dy / renderer.cam.zoom; renderer.clampCamera(); }
-  }
-  if (e.target === canvas) { const t = tileFromEvent(e); renderer.hoverTile = { x: t.x, y: t.y }; }
-  else renderer.hoverTile = null;
-});
-addEventListener("mouseup", (e) => {
-  if (!down) return;
-  const wasDrag = dragged;
-  down = null; dragged = false; canvas.classList.remove("dragging");
-  if (wasDrag || e.target !== canvas) return;
-  click(e);
-});
-
-function click(e: MouseEvent) {
-  const w = world(), t = tileFromEvent(e);
-  if (renderer.placing) {
-    const kind = renderer.placing, size = BUILDING[kind].size;
-    const tx = t.x - Math.floor((size - 1) / 2), ty = t.y - Math.floor((size - 1) / 2);
-    if (w.place(kind, tx, ty)) { sfx("build"); if (!e.shiftKey || !w.canBuild(kind)) stopPlacing(); }
-    else w.popup(t.px, t.py, w.canBuild(kind) ? "Can't build here" : "Not enough materials", "#e2675c");
+const actions = {
+  select(u: Unit | null) {
+    renderer.selected = u; renderer.selectedBuilding = null; renderer.multi.clear(); hud.building = null;
+    if (u) hud.selP.open(); uiSound("click"); hud.refresh();
+  },
+  selectMany(us: Unit[]) {
+    renderer.multi = new Set(us); renderer.selected = us.length === 1 ? us[0] : null; renderer.selectedBuilding = null; hud.building = null;
+    if (us.length) hud.selP.open(); uiSound("click"); hud.refresh();
+  },
+  openBuilding(b: PlacedBuilding) {
+    renderer.selected = null; renderer.multi.clear(); renderer.selectedBuilding = b; hud.building = b;
+    hud.selP.open(); uiSound("open"); hud.refresh();
+  },
+  place(kind: string) {
+    const w = world();
+    if (BUILDING[kind].size === 0) {
+      if (w.launchSatellite()) { sfx("launch"); stinger("build"); } else { sfx("deny"); }
+      return;
+    }
+    if (renderer.placing === kind) stopPlacing();
+    else { renderer.placing = kind; canvas.classList.add("placing"); uiSound("toggle"); }
     hud.refresh();
+  },
+  setJob(u: Unit, job: string | null) {
+    const w = world(), before = jobState(u);
+    w.setJob(u, job);
+    const after = jobState(u);
+    history.push({ label: job ? `${u.name}: ${JOB[job].name}` : `${u.name} stops work`, undo: () => restoreJob(w, u, before), redo: () => restoreJob(w, u, after) });
+    sfx(job ? "order" : "click");
+  },
+  assign(u: Unit, b: PlacedBuilding) {
+    const w = world(), before = jobState(u);
+    if (w.assignTo(u, b)) {
+      const after = jobState(u);
+      history.push({ label: `${u.name} to the ${BUILDING[b.kind].name.toLowerCase()}`, undo: () => restoreJob(w, u, before), redo: () => restoreJob(w, u, after) });
+      sfx("order");
+    } else sfx("deny");
+  },
+  demolish(b: PlacedBuilding) {
+    const w = world(), def = BUILDING[b.kind];
+    screens.confirm(`Demolish this ${def.name.toLowerCase()}? You get half the materials back.`, "Demolish", () => {
+      const spot = { kind: b.kind, x: b.x, y: b.y };
+      if (!w.remove(b, 0.5)) { notes.push("warning", `You can't demolish your last ${def.name.toLowerCase()}.`, when()); sfx("deny"); return; }
+      sfx("demolish");
+      if (hud.building === b) actions.select(null);
+      let cur: PlacedBuilding | undefined;
+      history.push({
+        label: `Demolish ${def.name.toLowerCase()}`,
+        undo: () => {
+          for (const [k, v] of Object.entries(def.cost)) game.s.r[k as ResourceId] += v! * 0.5;
+          if (w.place(spot.kind, spot.x, spot.y)) { cur = w.buildings[w.buildings.length - 1]; return true; }
+          for (const [k, v] of Object.entries(def.cost)) game.s.r[k as ResourceId] -= v! * 0.5;
+          return false;
+        },
+        redo: () => !!cur && w.remove(cur, 0.5),
+      });
+    });
+  },
+  copyStaff(b: PlacedBuilding) {
+    const n = world().workersAt(b.uid).length;
+    hud.clipboard = `${b.kind}:${n}`;
+    notes.push("system", `Copied: ${n} ${n === 1 ? "person" : "people"} in a ${BUILDING[b.kind].name.toLowerCase()}`, when(), undefined, true);
+    uiSound("toggle"); hud.refresh();
+  },
+  pasteStaff(b: PlacedBuilding) {
+    const clip = hud.clipboard;
+    if (!clip || !clip.startsWith(b.kind + ":")) { sfx("deny"); return; }
+    const want = Number(clip.split(":")[1]), w = world();
+    let have = w.workersAt(b.uid).length, added = 0;
+    const free = w.workers.filter((u) => !u.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y));
+    for (const u of free) { if (have >= want) break; if (w.assignTo(u, b)) { have++; added++; } }
+    sfx(added ? "order" : "deny");
+    if (!added) notes.push("warning", "Nobody is free to paste in.", when());
+  },
+  lookAt(x: number, y: number) { renderer.lookAt(x, y); },
+  nextIdle() {
+    const w = world(), idle = w.workers.filter((u) => !u.job);
+    if (!idle.length) { notes.push("people", "Everyone has a job.", when(), undefined, true); return; }
+    const i = (idle.indexOf(renderer.selected!) + 1) % idle.length;
+    actions.select(idle[i]); renderer.lookAt(idle[i].x, idle[i].y);
+  },
+  selectIdle() {
+    const idle = world().workers.filter((u) => !u.job);
+    actions.selectMany(idle);
+  },
+  codex(key: string) { hud.codexP.open(); hud.codex.show(key); },
+  queueMove(from: number, to: number) {
+    const q = hud.queue, [it] = q.splice(from, 1);
+    q.splice(to, 0, it); syncQueue();
+  },
+  queueRemove(i: number) { hud.queue.splice(i, 1); syncQueue(); uiSound("close"); },
+  queueClear() { hud.queue.length = 0; syncQueue(); },
+};
+function syncQueue() { renderer.queued = hud.queue.filter((q) => q.surface === surfaceOf(world())); hud.renderQueue(); }
+
+function placeAt(kind: string, tx: number, ty: number, keep: boolean) {
+  const w = world();
+  if (w.place(kind, tx, ty)) {
+    const b = w.buildings[w.buildings.length - 1];
+    let cur: PlacedBuilding | undefined = b;
+    history.push({ label: `Build ${BUILDING[kind].name.toLowerCase()}`, undo: () => !!cur && w.remove(cur, 1), redo: () => { if (w.place(kind, tx, ty)) { cur = w.buildings[w.buildings.length - 1]; return true; } return false; } });
+    sfx("build"); stinger("build");
+    if (!keep || !w.canBuild(kind)) stopPlacing();
     return;
   }
-  const u = w.unitAt(t.px, t.py);
-  if (u) { select(u); return; }
-  const b = w.buildingAt(t.x, t.y);
-  if (b) { openBuilding(b); return; }
-  const note = w.send(t.x, t.y);
-  if (note) {
-    const bad = note.startsWith("Needs") || note.startsWith("Nobody");
-    w.popup(t.px, t.py - 0.3, note, bad ? "#e2675c" : "#e6e4dc");
-    sfx(bad ? "deny" : "order");
+  // can't afford it yet: queue it, if the spot is good and the building is unlocked
+  const def = BUILDING[kind];
+  const unlocked = game.has(def.requires) && (!def.max || (game.s.builds[kind] ?? 0) + hud.queue.filter((q) => q.kind === kind).length < def.max);
+  if (w.canPlace(kind, tx, ty) && unlocked && !hud.queue.some((q) => q.x === tx && q.y === ty && q.surface === w.surface)) {
+    const item: QueueItem = { kind, x: tx, y: ty, surface: surfaceOf(w) };
+    hud.queue.push(item);
+    history.push({ label: `Queue ${def.name.toLowerCase()}`, undo: () => { const i = hud.queue.indexOf(item); if (i < 0) return false; hud.queue.splice(i, 1); syncQueue(); return true; }, redo: () => { hud.queue.push(item); syncQueue(); return true; } });
+    syncQueue();
+    w.popup(tx + def.size / 2, ty, "Queued", "#79b4dd");
+    uiSound("toggle");
+    if (!hud.queueP.st.open) hud.queueP.open();
+    if (!keep) stopPlacing();
+  } else {
+    w.popup(tx + 0.5, ty, w.canPlace(kind, tx, ty) ? "Can't build this" : "Can't build here", "#e2675c");
+    sfx("deny");
   }
-  hud.refresh();
 }
 
-function select(u: Unit | null) {
-  renderer.selected = u; renderer.selectedBuilding = null; hud.building = null;
-  showPane("people"); sfx("click"); hud.refresh();
+/** Put up the first queued building that can be afforded. */
+function workQueue() {
+  for (let i = 0; i < hud.queue.length; i++) {
+    const q = hud.queue[i], w = colony.surface(q.surface);
+    if (!w) continue;
+    if (!w.canPlace(q.kind, q.x, q.y)) { hud.queue.splice(i, 1); i--; notes.push("warning", `A queued ${BUILDING[q.kind].name.toLowerCase()} was removed: its spot is blocked.`, when()); continue; }
+    if (w.canBuild(q.kind) && w.place(q.kind, q.x, q.y)) {
+      hud.queue.splice(i, 1);
+      notes.push("construction", `Queued ${BUILDING[q.kind].name.toLowerCase()} built`, when(), { surface: q.surface, x: q.x, y: q.y }, false);
+      if (world() === w) sfx("build", 0.6);
+      syncQueue();
+      return;
+    }
+  }
 }
-function openBuilding(b: PlacedBuilding) {
-  renderer.selected = null; renderer.selectedBuilding = b; hud.building = b;
-  showPane("people"); sfx("click"); hud.refresh();
-}
-function showPane(tab: string) {
-  document.querySelectorAll<HTMLElement>(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
-  for (const p of ["people", "build"]) $("pane-" + p).hidden = p !== tab;
-}
 
-canvas.addEventListener("contextmenu", (e) => {
-  e.preventDefault();
-  if (renderer.placing) stopPlacing();
-  else select(null);
-});
-
-canvas.addEventListener("wheel", (e) => {
-  e.preventDefault();
-  const before = renderer.toWorld(e.clientX, e.clientY);
-  renderer.cam.zoom *= Math.exp(-e.deltaY * 0.0015);
-  renderer.clampCamera();
-  const after = renderer.toWorld(e.clientX, e.clientY);
-  renderer.cam.x += before.x - after.x; renderer.cam.y += before.y - after.y;
-  renderer.clampCamera();
-}, { passive: false });
-
-// ---------- keyboard ----------
-const keys = new Set<string>();
-addEventListener("keydown", (e) => {
-  if (view !== "earth" && view !== "moon") return;
-  keys.add(e.key.toLowerCase());
-  if (e.key === "Escape") { if (renderer.placing) stopPlacing(); else select(null); }
-  if (e.key === " ") { e.preventDefault(); const u = renderer.selected ?? world().workers.find((x) => !x.job) ?? world().workers[0]; if (u) { renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; } }
-});
-addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-addEventListener("blur", () => keys.clear());
-
-// ---------- sidebar ----------
 function stopPlacing() { renderer.placing = null; canvas.classList.remove("placing"); hud.refresh(); }
 
-$("side").addEventListener("click", (e) => {
-  const el = (e.target as HTMLElement).closest("button");
-  if (!el) return;
-  const d = el.dataset, w = world();
-  if (d.tab) { showPane(d.tab); return; }
-  const b = hud.building;
-  if (d.close) { select(null); return; }
-  if (d.u) {
-    const u = w.units.find((x) => x.id === Number(d.u));
-    if (u) { select(u); renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; renderer.clampCamera(); }
-    return;
-  } else if (d.work !== undefined) {
-    const u = renderer.selected;
-    if (u && w.units.includes(u)) { w.setJob(u, d.work || null); sfx(d.work ? "order" : "click"); }
-  } else if (b && d.unassign) {
-    const u = w.units.find((x) => x.id === Number(d.unassign));
-    if (u) { w.setJob(u, null); sfx("click"); }
-  } else if (b && (d.assign || d.addnext)) {
-    const u = d.assign ? w.units.find((x) => x.id === Number(d.assign)) : w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
-    if (u && w.assignTo(u, b)) sfx("order"); else sfx("deny");
-  } else if (d.b) {
-    if (BUILDING[d.b].size === 0) { if (w.launchSatellite()) sfx("launch"); }
-    else if (renderer.placing === d.b) stopPlacing();
-    else { renderer.placing = d.b; canvas.classList.add("placing"); }
-  }
-  hud.refresh();
-});
+function undo() { const c = history.undo(); if (c) { sfx("undo"); notes.push("system", `Undid: ${c.label}`, when(), undefined, true); hud.refresh(); } else uiSound("error"); }
+function redo() { const c = history.redo(); if (c) { sfx("undo"); notes.push("system", `Redid: ${c.label}`, when(), undefined, true); hud.refresh(); } else uiSound("error"); }
 
-$("flights").addEventListener("click", () => setView("missions"));
-function renderFlights() {
-  $("flights").innerHTML = game.s.missions.map((m) => {
-    const def = MISSION[m.id];
-    return `<button type="button" title="Open mission control"><b>${def.name}</b><span class="pbar"><i style="width:${Math.min(100, (m.t / def.duration) * 100).toFixed(1)}%"></i></span><span class="tag">${Math.max(0, Math.ceil(def.duration - m.t))}s to arrival</span></button>`;
-  }).join("");
+// ---------- time ----------
+const SPEEDS = [1, 2, 3, 5, 10];
+function setSpeed(s: number) {
+  if (s > 0) lastSpeed = s;
+  speed = s;
+  document.querySelectorAll<HTMLElement>("#speeds [data-speed]").forEach((b) => b.classList.toggle("on", Number(b.dataset.speed) === speed));
+  $("pausebtn").textContent = speed === 0 ? "▶" : "❚❚";
+  $("pausebtn").classList.toggle("on", speed === 0);
+  $("pausedtag").hidden = speed !== 0;
+  document.body.classList.toggle("paused", speed === 0);
+  uiSound("toggle");
+}
+function togglePause() { setSpeed(speed === 0 ? lastSpeed || 1 : 0); }
+/** Something happened that the player may want to stop for. */
+function event(kind: "disaster" | "arrival" | "era" | "idle") {
+  if (settings.pauseOn[kind] && speed !== 0) { setSpeed(0); notes.push("system", "Paused for you. Press Space to carry on.", when(), undefined, true); }
+  else if (settings.warpStopOn[kind] && speed > 1) setSpeed(1);
 }
 
-$("fast").onclick = () => { hud.fast = !hud.fast; hud.refresh(); };
-
-// ---------- sound ----------
-addEventListener("pointerdown", unlockAudio);
-addEventListener("keydown", unlockAudio);
-function audioButtons() {
-  $("sound").textContent = soundOn() ? "Sound on" : "Sound off"; $("sound").classList.toggle("on", soundOn());
-  $("music").textContent = musicOn() ? "Music on" : "Music off"; $("music").classList.toggle("on", musicOn());
+// ---------- notifications from the game ----------
+let lastLog = "";
+function onLog() {
+  hud.renderLog();
+  const e = game.s.log[0];
+  if (!e || e.m === lastLog) return;
+  lastLog = e.m;
+  let cat: Category = "system";
+  const text = e.m.replace(/<[^>]+>/g, "").replace(/^Y-?[\d,]+\s+/, "");
+  if (e.c === "bad") { cat = "disaster"; event("disaster"); sfx("alarm"); stinger("alarm"); }
+  else if (/discover|learned|researched/i.test(text)) cat = "discovery";
+  else if (/\bbuilt\b|reaches orbit/i.test(text)) cat = "construction";
+  else if (/^level|walks into camp/i.test(text)) cat = "people";
+  else if (/^a new era/i.test(text)) cat = "discovery";
+  else if (e.c === "good") cat = "discovery";
+  if (cat === "construction" || cat === "system") { notes.push(cat, text, when(), undefined, false); return; }
+  notes.push(cat, text, when(), cat === "discovery" ? { view: "tech" } : undefined);
 }
-$("sound").onclick = () => { toggleSound(); audioButtons(); };
-$("music").onclick = () => { toggleMusic(); audioButtons(); };
-audioButtons();
 
-/** Plays a sound when something worth hearing happened since last frame. */
-let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0 };
+/** Sounds, music cues and alerts when something changed since the last frame. */
+let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0 };
 function listen() {
   const s = game.s;
-  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0) };
+  const idle = colony.earth.idleWorkers + (colony.moon?.idleWorkers ?? 0);
+  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle };
   if (heard.level) {
-    if (now.level > heard.level) sfx("level");
-    else if (now.techs > heard.techs) sfx("research");
+    if (now.level > heard.level) { sfx("level"); stinger("worker"); }
+    else if (now.techs > heard.techs) { sfx("research"); stinger("discovery"); }
     if (now.launched > heard.launched) sfx("launch");
     if (now.flown > heard.flown) sfx("arrive");
+    if (now.era > heard.era) { stinger("era"); event("era"); }
+    if (now.idle > heard.idle && now.idle > 0) event("idle");
   }
   heard = now;
 }
-/** Every so often, the sound of someone at work on screen. */
+
 let workT = 0;
 function workSounds(dt: number) {
   workT -= dt;
-  if (workT > 0) return;
+  if (workT > 0 || speed === 0) return;
   workT = 0.35 + Math.random() * 0.5;
   const w = world(), cam = renderer.cam;
   const near = w.units.filter((u) => u.state === "work" && Math.hypot(u.x * T - cam.x, u.y * T - cam.y) < 500 / cam.zoom);
@@ -264,61 +386,522 @@ function workSounds(dt: number) {
   sfx(job === "woodcutter" ? "chop" : ["miner", "coalminer", "moonminer", "iceminer", "gatherer"].includes(job) ? "pick" : "dig", vol);
 }
 
-const resetBtn = $("reset");
-let resetArmed = false;
-resetBtn.onclick = () => {
-  if (!resetArmed) {
-    resetArmed = true;
-    resetBtn.textContent = "Click again to wipe";
-    setTimeout(() => { resetArmed = false; resetBtn.textContent = "New game"; }, 3000);
+// ---------- screens: main menu, pause, settings, saves, stats ----------
+const screens = new Screens($("screen"), saves, {
+  hasGame: () => started,
+  canContinue: () => started || !!saves.latest(),
+  continueGame: () => { started = true; setSpeed(lastSpeed || 1); },
+  newGame: () => { if (started) autosave(); start(null); setSpeed(1); notes.push("system", "A new world. One person, nothing else.", when()); },
+  loadSave: (id) => { loadSave(id); setSpeed(1); },
+  saveAs,
+  resume: () => { if (pausedByMenu) { pausedByMenu = false; setSpeed(lastSpeed || 1); } },
+  quit: async () => {
+    autosave();
+    try { const { getCurrentWindow } = await import("@tauri-apps/api/window"); await getCurrentWindow().close(); }
+    catch { screens.show("main"); }
+  },
+  stats: statsHTML,
+  layouts: {
+    names: () => Object.keys(hud.panels.named()),
+    save: (n) => { hud.panels.saveNamed(n); notes.push("system", `Layout “${n}” saved`, when(), undefined, true); },
+    load: (n) => { hud.panels.loadNamed(n); dispatchEvent(new Event("resize")); },
+    remove: (n) => hud.panels.deleteNamed(n),
+    reset: () => { hud.panels.reset(); dispatchEvent(new Event("resize")); },
+  },
+  resetHints: () => { try { localStorage.removeItem("sts-hints-seen"); } catch { /* ignore */ } hintsSeen = []; set("hints", true); },
+});
+let pausedByMenu = false;
+function openMenu(page: string) {
+  if (speed !== 0 && page !== "main") { pausedByMenu = true; setSpeed(0); }
+  screens.show(page);
+}
+
+function statsHTML() {
+  const s = game.s, g = game;
+  const flown = Object.values(s.flown).reduce((a, b) => a + b, 0);
+  const builds = Object.entries(s.builds).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const stockRows = RESOURCES.filter((r) => s.r[r.id] > 0.05);
+  const spark = (id: ResourceId) => {
+    const h = hud.hist[id]; if (!h || h.length < 2) return "";
+    const max = Math.max(...h), min = Math.min(...h), sp = max - min || 1;
+    return `<svg class="spark big" viewBox="0 0 100 24"><polyline points="${h.map((v, i) => `${(i / (h.length - 1)) * 100},${23 - ((v - min) / sp) * 22}`).join(" ")}"/></svg>`;
+  };
+  return `<div class="stat-grid">
+    ${[["Played", duration(playtime)], ["Year", Math.floor(s.year).toLocaleString("en-US")], ["Era", ERAS[g.era].name], ["Level", s.level], ["People", `${g.population} (${colony.moonPeople} on the Moon)`], ["Beds", g.housing], ["Technologies", `${Object.keys(s.techs).length} of ${TECHS.length}`], ["Missions flown", flown], ["Earth's health", s.health.toFixed(1) + "%"], ["Season", `${SEASONS[env.season]}, day ${env.day + 1}`]].map(([k, v]) => `<div class="sg"><span>${k}</span><b>${v}</b></div>`).join("")}
+  </div>
+  <h3>Stock <small>last 5 minutes</small></h3><div class="stat-stock">${stockRows.map((r) => `<div><span>${r.name}</span><b>${num(s.r[r.id])}</b>${spark(r.id)}</div>`).join("")}</div>
+  <h3>Buildings</h3><div class="stat-stock">${builds.map(([id, n]) => `<div><span>${BUILDING[id]?.name ?? id}</span><b>${n}</b></div>`).join("") || `<p class="hint">None yet.</p>`}</div>
+  <h3>Jobs</h3><div class="stat-stock">${Object.entries([...colony.earth.workers, ...(colony.moon?.workers ?? [])].reduce((m, u) => { const k = u.job ? JOB[u.job].name : "Free"; m[k] = (m[k] ?? 0) + 1; return m; }, {} as Record<string, number>)).map(([k, n]) => `<div><span>${k}</span><b>${n}</b></div>`).join("")}</div>`;
+}
+
+// ---------- command palette ----------
+const palette = new Palette($("palette-root"), () => {
+  const items: PaletteItem[] = [];
+  const k = (id: string) => pretty(keyFor(id));
+  const scr = (label: string, run: () => void, keys?: string, hint?: string) => items.push({ label, group: "Screens", run, keys, hint });
+  const cmd = (label: string, run: () => void, keys?: string, hint?: string) => items.push({ label, group: "Commands", run, keys, hint });
+  scr("Earth", () => setView("earth"), k("viewEarth"));
+  if (colony.moon) scr("Moon base", () => setView("moon"), k("viewMoon"));
+  scr("Solar system", () => setView("space"), k("viewSpace"));
+  if (game.has("rocketry")) scr("Mission control", () => setView("missions"), k("viewMissions"));
+  scr("Tech tree", () => setView("tech"), k("viewTech"));
+  scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
+  scr("Notifications", () => hud.alertsP.open(), k("notifications"));
+  scr("Settings", () => openMenu("settings"), k("settings"));
+  scr("Save game", () => openMenu("save"));
+  scr("Load game", () => openMenu("saves"));
+  scr("Statistics", () => openMenu("stats"), k("stats"));
+  scr("Keyboard shortcuts", () => openMenu("keys"), k("help"));
+  scr("Main menu", () => openMenu("main"));
+  for (const id of ["tracker", "queue", "log", "sel"]) { const p = hud.panels.get(id); scr(`${p.def.title} panel`, () => p.toggle(), undefined, p.st.open ? "open" : "closed"); }
+  cmd("Quick save", quicksave, k("quicksave"));
+  cmd("Quick load", quickload, k("quickload"));
+  cmd(speed === 0 ? "Resume" : "Pause", togglePause, k("pause"));
+  for (const s of SPEEDS) cmd(`Speed ${s}×`, () => setSpeed(s));
+  if (history.canUndo) cmd(`Undo: ${history.peekUndo()}`, undo, k("undo"));
+  if (history.canRedo) cmd(`Redo: ${history.peekRedo()}`, redo, k("redo"));
+  cmd("Next idle worker", actions.nextIdle, k("nextIdle"));
+  cmd("Select all idle workers", actions.selectIdle, k("selectIdle"));
+  cmd("Reset panel layout", () => hud.panels.reset());
+  cmd("Hide or show the interface", toggleUI, k("toggleUI"));
+  const w = world();
+  for (const b of BUILDINGS) if (b.max !== 0 && b.surface === w.surface && game.has(b.requires)) items.push({ label: `Build ${b.name}`, group: "Buildings", hint: w.canBuild(b.id) ? "" : "can't afford yet: queues", run: () => { if (view !== "earth" && view !== "moon") setView(b.surface); actions.place(b.id); } });
+  for (const pb of w.buildings) { const d = BUILDING[pb.kind]; items.push({ label: `${d.name} #${pb.uid}`, group: "On the map", hint: `${w.workersAt(pb.uid).length} working`, run: () => { actions.openBuilding(pb); renderer.lookAt(pb.x + d.size / 2, pb.y + d.size / 2); } }); }
+  for (const u of w.workers) items.push({ label: u.name, group: "People", hint: u.job ? JOB[u.job].name : "free", run: () => { actions.select(u); renderer.lookAt(u.x, u.y); } });
+  for (const e of ENTRIES) items.push({ label: e.name, group: KIND_LABEL[e.kind], hint: "encyclopedia", run: () => actions.codex(`${e.kind}:${e.id}`) });
+  for (const m of MISSIONS) if (game.has(m.requires)) items.push({ label: `Plan ${m.name}`, group: "Missions", run: () => { missions.openBuilder(m.id); setView("missions"); } });
+  for (const b of BODIES) items.push({ label: b.name, group: "Solar system", hint: "open the map", run: () => setView("space") });
+  return items;
+});
+
+// ---------- tooltips that know the game ----------
+for (const kind of ["res", "bld", "job", "tech", "mission", "part", "node", "body"]) tips.resolvers[kind] = (k, id, detail) => codexTip(k, id, detail, game);
+let hoveredTip: string | null = null;
+document.addEventListener("pointerover", (e) => { hoveredTip = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]")?.dataset.tip ?? null; });
+
+// ---------- mouse on the surface ----------
+let down: { x: number; y: number; cx: number; cy: number; t: number; select: boolean; button: number } | null = null;
+let dragged = false;
+let lastMove = { x: 0, y: 0, t: 0 };
+let mouse = { x: -1, y: -1, inside: false };
+
+function tileFromEvent(e: { clientX: number; clientY: number }) {
+  const p = renderer.toWorld(e.clientX, e.clientY);
+  return { x: Math.floor(p.x / T), y: Math.floor(p.y / T), px: p.x / T, py: p.y / T };
+}
+
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 && e.button !== 1) return;
+  e.preventDefault();
+  renderer.hold();
+  down = { x: e.clientX, y: e.clientY, cx: renderer.cam.x, cy: renderer.cam.y, t: performance.now(), select: e.shiftKey && e.button === 0 && !renderer.placing, button: e.button };
+  dragged = false;
+  lastMove = { x: e.clientX, y: e.clientY, t: performance.now() };
+});
+addEventListener("mousemove", (e) => {
+  mouse = { x: e.clientX, y: e.clientY, inside: e.target === canvas };
+  if (down) {
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!dragged && Math.hypot(dx, dy) > 5) { dragged = true; if (!down.select) canvas.classList.add("dragging"); }
+    if (dragged && down.select) renderer.dragBox = { x0: down.x, y0: down.y, x1: e.clientX, y1: e.clientY };
+    else if (dragged) {
+      const now = performance.now(), ddt = Math.max(1, now - lastMove.t) / 1000;
+      renderer.vel = { x: -(e.clientX - lastMove.x) / renderer.cam.zoom / ddt, y: -(e.clientY - lastMove.y) / renderer.cam.zoom / ddt };
+      lastMove = { x: e.clientX, y: e.clientY, t: now };
+      renderer.cam.x = down.cx - dx / renderer.cam.zoom; renderer.cam.y = down.cy - dy / renderer.cam.zoom; renderer.clampCamera();
+    }
+  }
+  if (e.target === canvas) { const t = tileFromEvent(e); renderer.hoverTile = { x: t.x, y: t.y }; }
+  else renderer.hoverTile = null;
+});
+addEventListener("mouseup", (e) => {
+  if (!down) return;
+  const wasDrag = dragged, d = down;
+  down = null; dragged = false; canvas.classList.remove("dragging");
+  if (d.select && wasDrag && renderer.dragBox) {
+    const b = renderer.dragBox; renderer.dragBox = null;
+    const a = renderer.toWorld(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1)), c = renderer.toWorld(Math.max(b.x0, b.x1), Math.max(b.y0, b.y1));
+    const picked = world().units.filter((u) => u.x * T >= a.x && u.x * T <= c.x && u.y * T >= a.y && u.y * T <= c.y);
+    actions.selectMany(picked);
     return;
   }
-  resetArmed = false;
-  resetBtn.textContent = "New game";
-  try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-  $("overlay").hidden = true;
-  start(null);
-};
+  renderer.dragBox = null;
+  if (wasDrag) { if (performance.now() - lastMove.t > 80) renderer.vel = { x: 0, y: 0 }; return; }
+  renderer.vel = { x: 0, y: 0 };
+  if (e.target !== canvas || d.button !== 0) return;
+  click(e);
+});
 
-// handy for poking at the game from the dev tools console
-(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, setView });
+function click(e: MouseEvent) {
+  const w = world(), t = tileFromEvent(e);
+  if (renderer.placing) {
+    const kind = renderer.placing, size = BUILDING[kind].size;
+    placeAt(kind, t.x - Math.floor((size - 1) / 2), t.y - Math.floor((size - 1) / 2), e.shiftKey);
+    hud.refresh();
+    return;
+  }
+  const u = w.unitAt(t.px, t.py);
+  if (u) {
+    if (e.ctrlKey || e.shiftKey) { const m = new Set(renderer.multi); if (renderer.selected) m.add(renderer.selected); if (m.has(u)) m.delete(u); else m.add(u); actions.selectMany([...m]); }
+    else actions.select(u);
+    return;
+  }
+  const b = w.buildingAt(t.x, t.y);
+  if (b) { actions.openBuilding(b); return; }
+  const node = w.nodeAt(t.x, t.y);
+  // with several people selected, send them all to this resource
+  if (node && renderer.multi.size > 1) {
+    let n = 0;
+    for (const p of renderer.multi) { const before = jobState(p); if (w.sendTo(p, node)) { n++; const after = jobState(p); history.push({ label: `${p.name}: ${p.job}`, undo: () => restoreJob(w, p, before), redo: () => restoreJob(w, p, after) }); } }
+    w.popup(t.px, t.py - 0.3, n ? `${n} people sent` : "They can't work this", n ? "#e6e4dc" : "#e2675c");
+    sfx(n ? "order" : "deny");
+    hud.refresh();
+    return;
+  }
+  const free = w.workers.find((x) => !x.job);
+  const before = free ? jobState(free) : null;
+  const note = w.send(t.x, t.y);
+  if (note) {
+    const bad = note.startsWith("Needs") || note.startsWith("Nobody");
+    w.popup(t.px, t.py - 0.3, note, bad ? "#e2675c" : "#e6e4dc");
+    sfx(bad ? "deny" : "order");
+    if (!bad) {
+      const sent = w.workers.find((x) => x.orderNode != null && note.startsWith(x.name + ":"));
+      if (sent) { const b4 = sent === free ? before! : { job: null, building: undefined }; const after = jobState(sent); history.push({ label: note, undo: () => restoreJob(w, sent, b4), redo: () => restoreJob(w, sent, after) }); }
+    }
+  } else if (renderer.selected || renderer.multi.size) actions.select(null);
+  hud.refresh();
+}
+
+canvas.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (renderer.placing) stopPlacing();
+  else actions.select(null);
+});
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const dir = settings.invertZoom ? -1 : 1;
+  renderer.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015 * settings.zoomSpeed * dir));
+}, { passive: false });
+canvas.addEventListener("mouseleave", () => { mouse.inside = false; renderer.hoverTile = null; });
+
+// minimap: click or drag to move the camera
+const mini = $("minimap") as HTMLCanvasElement;
+let miniDown = false;
+const miniMove = (e: PointerEvent) => { const p = renderer.minimapToWorld(mini, e.clientX, e.clientY); renderer.hold(); renderer.cam.x = p.x * T; renderer.cam.y = p.y * T; renderer.clampCamera(); };
+mini.addEventListener("pointerdown", (e) => { miniDown = true; mini.setPointerCapture(e.pointerId); miniMove(e); });
+mini.addEventListener("pointermove", (e) => { if (miniDown) miniMove(e); });
+mini.addEventListener("pointerup", () => { miniDown = false; });
+
+function renderBookmarks() {
+  const bm = bookmarks[surfaceOf(world())] ?? [];
+  $("bookmarks").innerHTML = [0, 1, 2, 3].map((i) => `<button type="button" class="bm ${bm[i] ? "set" : ""}" data-bm="${i}" data-tip="text:${bm[i] ? `Go to bookmark ${i + 1} (${pretty(keyFor(`bm${i + 1}`))})` : `Empty`}. Right-click or ${pretty(keyFor(`setbm${i + 1}`))} to save this view here.">${i + 1}</button>`).join("");
+}
+function gotoBookmark(i: number) {
+  const b = bookmarks[surfaceOf(world())]?.[i];
+  if (!b) { notes.push("system", `Bookmark ${i + 1} is empty. ${pretty(keyFor(`setbm${i + 1}`))} saves the current view.`, when(), undefined, true); return; }
+  renderer.lookAt(b.x / T, b.y / T); renderer.zoomAt(innerWidth / 2, innerHeight / 2, b.zoom / renderer.cam.zoom); uiSound("click");
+}
+function setBookmark(i: number) {
+  const s = surfaceOf(world());
+  (bookmarks[s] ??= [null, null, null, null])[i] = { x: renderer.cam.x, y: renderer.cam.y, zoom: renderer.cam.zoom };
+  renderBookmarks(); uiSound("toggle");
+  notes.push("system", `Bookmark ${i + 1} saved`, when(), undefined, true);
+}
+$("bookmarks").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-bm]"); if (b) gotoBookmark(Number(b.dataset.bm)); });
+$("bookmarks").addEventListener("contextmenu", (e) => { e.preventDefault(); const b = (e.target as HTMLElement).closest<HTMLElement>("[data-bm]"); if (b) setBookmark(Number(b.dataset.bm)); });
+
+// hotbar
+$("hotbar").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.dataset.hot) actions.place(b.dataset.hot);
+  if (b.dataset.hotact === "nextIdle") actions.nextIdle();
+  if (b.dataset.hotact === "codex") hud.codexP.toggle();
+});
+
+// ---------- top bar ----------
+document.querySelector(".views")!.addEventListener("click", (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (el?.dataset.view) setView(el.dataset.view as View);
+});
+$("speeds").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-speed]"); if (b) setSpeed(Number(b.dataset.speed)); });
+$("pausebtn").onclick = togglePause;
+$("undobtn").onclick = undo;
+$("redobtn").onclick = redo;
+$("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
+$("codexbtn").onclick = () => hud.codexP.toggle();
+$("palbtn").onclick = () => palette.open();
+$("menubtn").onclick = () => openMenu("pause");
+$("flights").addEventListener("click", () => setView("missions"));
+function renderFlights() {
+  const html = game.s.missions.map((m) => {
+    const def = MISSION[m.id];
+    const dur = m.duration ?? def.duration;
+    return `<button type="button" data-tip="text:Open mission control"><b>${def.name}</b><span class="pbar"><i style="width:${Math.min(100, (m.t / dur) * 100).toFixed(1)}%"></i></span><span class="tag">${Math.max(0, Math.ceil(dur - m.t))}s to arrival</span></button>`;
+  }).join("");
+  if ($("flights").innerHTML !== html) $("flights").innerHTML = html;
+}
+
+notes.onJump = (j) => {
+  if (j.view) setView(j.view as View);
+  if (j.surface) setView(j.surface);
+  if (j.x != null && j.y != null) renderer.lookAt(j.x, j.y);
+};
+notes.onChange = () => { const n = notes.unread; $("bellbadge").textContent = n ? (n > 99 ? "99+" : String(n)) : ""; };
+
+// ---------- keyboard ----------
+const held = new Set<string>();
+function toggleUI() { document.body.classList.toggle("noui"); }
+function run(action: string): boolean {
+  const surface = view === "earth" || view === "moon";
+  switch (action) {
+    case "palette": palette.open(); return true;
+    case "menu":
+      if (renderer.placing) { stopPlacing(); return true; }
+      if (renderer.selected || renderer.multi.size || hud.building) { actions.select(null); return true; }
+      if (view !== "earth" && view !== "moon") { setView("earth"); return true; }
+      openMenu("pause"); return true;
+    case "help": openMenu("keys"); return true;
+    case "undo": undo(); return true;
+    case "redo": case "redo2": redo(); return true;
+    case "quicksave": quicksave(); return true;
+    case "quickload": quickload(); return true;
+    case "settings": openMenu("settings"); return true;
+    case "codex": { hud.codexP.toggle(); if (hoveredTip && !hoveredTip.startsWith("text:") && hud.codexP.st.open) hud.codex.show(hoveredTip); return true; }
+    case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
+    case "stats": openMenu("stats"); return true;
+    case "pause": togglePause(); return true;
+    case "speed1": case "speed2": case "speed3": case "speed4": case "speed5": setSpeed(SPEEDS[Number(action.slice(-1)) - 1]); return true;
+    case "slower": setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(speed || 1) - 1)]); return true;
+    case "faster": setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed || 1) + 1)]); return true;
+    case "home": if (surface) { const w = world(); renderer.lookAt(w.camp.x + 1, w.camp.y + 1); } return true;
+    case "nextIdle": actions.nextIdle(); return true;
+    case "selectIdle": actions.selectIdle(); return true;
+    case "selectAll": if (surface) actions.selectMany([...world().workers]); return true;
+    case "copy": if (hud.building) actions.copyStaff(hud.building); return true;
+    case "paste": if (hud.building) actions.pasteStaff(hud.building); return true;
+    case "demolish": if (hud.building) actions.demolish(hud.building); return true;
+    case "rotateTab": { const tabs = ["stock", "people", "build"]; hud.colonyP.open(tabs[(tabs.indexOf(hud.colonyP.tab) + 1) % 3]); return true; }
+    case "viewEarth": setView("earth"); return true;
+    case "viewMoon": setView("moon"); return true;
+    case "viewSpace": setView("space"); return true;
+    case "viewMissions": setView("missions"); return true;
+    case "viewTech": setView("tech"); return true;
+    case "panelPeople": hud.colonyP.open("people"); return true;
+    case "panelBuild": hud.colonyP.open("build"); return true;
+    case "panelQueue": hud.queueP.toggle(); return true;
+    case "toggleUI": toggleUI(); return true;
+  }
+  let m = action.match(/^setbm(\d)$/); if (m) { if (surface) setBookmark(Number(m[1]) - 1); return true; }
+  m = action.match(/^bm(\d)$/); if (m) { if (surface) gotoBookmark(Number(m[1]) - 1); return true; }
+  m = action.match(/^hot(\d)$/); if (m) { const id = hud.hotbarSlots()[Number(m[1]) - 1]; if (id && surface) actions.place(id); return true; }
+  return false;
+}
+const HELD = ["panUp", "panDown", "panLeft", "panRight", "zoomIn", "zoomOut"];
+addEventListener("keydown", (e) => {
+  unlockAudio();
+  if (screens.capturing) return;
+  const typing = e.target instanceof Element && e.target.closest("input, textarea, select");
+  if (palette.isOpen) return;
+  if (screens.open) {
+    if (e.key === "Escape") { e.preventDefault(); if (screens.page === "main" && !started) return; screens.back(); }
+    return;
+  }
+  if (typing && e.key !== "Escape") return;
+  const chord = chordOf(e);
+  const a = actionFor(chord);
+  if (!a) return;
+  if (HELD.includes(a)) { held.add(a); e.preventDefault(); return; }
+  if (run(a)) e.preventDefault();
+});
+addEventListener("keyup", (e) => { for (const a of HELD) if (keyFor(a).split("+").pop() === e.code) held.delete(a); });
+addEventListener("blur", () => held.clear());
+
+// ---------- settings take effect ----------
+function applySettings(k?: string) {
+  const root = document.documentElement;
+  root.style.setProperty("--ui", String(settings.uiScale));
+  root.style.setProperty("--fs", settings.textSize + "px");
+  const theme = settings.theme === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : settings.theme;
+  root.dataset.theme = theme;
+  const st = status();
+  root.style.setProperty("--good", st.good); root.style.setProperty("--bad", st.bad); root.style.setProperty("--warn", st.warn); root.style.setProperty("--info", st.info);
+  root.classList.toggle("hc", settings.highContrast);
+  root.classList.toggle("rm", settings.reducedMotion || !settings.animations);
+  root.classList.toggle("bigcursor", settings.bigCursor);
+  if (!k || ["master", "music", "effects", "ui", "ambience", "muteInBackground"].includes(k)) applyVolumes();
+  if (started && (k === "showHotbar" || k === "showMinimap")) setView(view);
+  if (started && (k === "showTracker")) { if (settings.showTracker) hud.trackP.open(); else hud.trackP.close(); }
+  if (k === "renderScale" && started) { renderer.resize(); solar.resize(); missions.resize(); }
+  if (k === "uiScale" || k === "textSize") { hud?.panels.apply(); setTimeout(() => { fitTop(); dispatchEvent(new Event("resize")); }, 0); }
+  if (k === "keys" && started) hud.renderHotbar();
+  if (k === "rateUnit" && started) hud.rebuild();
+  if (k === "fullscreen" || k === "windowSize") void applyWindow(k);
+}
+async function applyWindow(k: string) {
+  try {
+    const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+    const win = getCurrentWindow();
+    if (k === "fullscreen") await win.setFullscreen(settings.fullscreen);
+    else { const [w, h] = settings.windowSize.split("x").map(Number); await win.setSize(new LogicalSize(w, h)); await win.center(); }
+  } catch {
+    if (k === "fullscreen") { if (settings.fullscreen) void document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) void document.exitFullscreen(); }
+  }
+}
+onSettings((k) => applySettings(k));
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applySettings("theme"));
+applySettings();
+setCaptionHandler((text) => {
+  if (!settings.captions) return;
+  const el = $("caption"); el.textContent = text; el.classList.add("on");
+  clearTimeout(captionT); captionT = window.setTimeout(() => el.classList.remove("on"), 2200);
+});
+let captionT = 0;
+
+// ---------- first-run hints ----------
+const HINTS = [
+  "Click a branch, rock or berry bush on the map: the next free person walks over and works it.",
+  "Space pauses. You can still give orders while paused. Keys 1 to 5 set the speed.",
+  "Panels can be dragged anywhere, docked to either edge, resized and collapsed. Settings › Interface saves layouts.",
+  "Ctrl K searches everything: buildings, people, resources, technologies and screens.",
+  "Hover anything to see what it is. Hold Shift for more. J opens it in the encyclopedia.",
+  "Shift + drag on the map selects several people at once. Then click a resource to send them all.",
+  "Can't afford a building yet? Place it anyway: it joins the build queue and goes up when the materials arrive.",
+  "Ctrl Z undoes building, demolishing and job changes. F5 quick saves, F9 quick loads.",
+  "The ◇ next to a resource pins it to the tracker, so you can watch it from anywhere.",
+  "Seasons change the land: snow in winter, falling leaves in autumn. Night comes too.",
+];
+let hintsSeen: number[] = [];
+try { hintsSeen = JSON.parse(localStorage.getItem("sts-hints-seen") ?? "[]"); } catch { /* ignore */ }
+let hintT = 6;
+function nextHint(dt: number) {
+  const box = $("hintbox");
+  if (!settings.hints || screens.open || !box.hidden) return;
+  hintT -= dt;
+  if (hintT > 0) return;
+  const i = HINTS.findIndex((_, k) => !hintsSeen.includes(k));
+  if (i < 0) return;
+  hintT = 50;
+  box.innerHTML = `<span class="hk">Tip ${hintsSeen.length + 1} of ${HINTS.length}</span><p>${esc(HINTS[i])}</p><div class="row-gap"><button type="button" class="primary" data-hint="ok">Got it</button><button type="button" data-hint="off">Turn off tips</button></div>`;
+  box.hidden = false;
+  box.dataset.i = String(i);
+}
+$("hintbox").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-hint]");
+  if (!b) return;
+  hintsSeen.push(Number($("hintbox").dataset.i));
+  try { localStorage.setItem("sts-hints-seen", JSON.stringify(hintsSeen)); } catch { /* ignore */ }
+  if (b.dataset.hint === "off") set("hints", false);
+  $("hintbox").hidden = true; uiSound("close");
+});
+
+// ---------- music and ambience follow what's happening ----------
+function situation(): Situation {
+  if (screens.page === "main") return "menu";
+  if (view === "space" || view === "missions") return game.s.missions.length && view === "missions" ? "launch" : "space";
+  if (view === "moon") return "moon";
+  if (game.s.health < 30 || (game.s.log[0]?.c === "bad" && game.s.t - lastBad < 60)) return "danger";
+  if (world().launches.length) return "launch";
+  if (view === "tech") return "research";
+  if (env.light < 0.25) return "night";
+  if (renderer.placing || hud.queue.length) return "building";
+  return "day";
+}
+let lastBad = -999;
+
+// ---------- boot ----------
+function boot() {
+  const latest = saves.latest();
+  const p = latest ? saves.read<Payload>(latest.id) : null;
+  start(p?.game && p.colony ? p : null);
+  started = false; // nothing is running until the player picks from the main menu
+  setSpeed(0); lastSpeed = 1;
+  screens.show("main");
+  renderBookmarks();
+  fitTop();
+}
+boot();
+new ResizeObserver(() => { fitTop(); hud.panels.apply(); }).observe(document.querySelector(".topbar")!);
+addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
+addEventListener("pointerdown", unlockAudio);
+(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { calT = t; } });
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
-let last = performance.now(), saveT = 0, uiT = 0, helpT = 0;
+let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0;
 function frame(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  requestAnimationFrame(frame);
+  const cap = settings.frameCap;
+  frameAcc += now - last;
+  if (cap > 0 && frameAcc < 1000 / cap - 1) { last = now; return; }
+  const dt = Math.min(0.1, frameAcc / 1000);
+  frameAcc = 0;
   last = now;
   const surface = view === "earth" || view === "moon";
-  if (surface) {
-    const pan = 600 * dt / renderer.cam.zoom;
-    if (keys.has("w") || keys.has("arrowup")) renderer.cam.y -= pan;
-    if (keys.has("s") || keys.has("arrowdown")) renderer.cam.y += pan;
-    if (keys.has("a") || keys.has("arrowleft")) renderer.cam.x -= pan;
-    if (keys.has("d") || keys.has("arrowright")) renderer.cam.x += pan;
+  const running = started && !screens.open && speed > 0;
+
+  // calendar: seasons, day and night, weather
+  env = moment({ t: calT, seed: colony.earth.seed }, settings.dayMinutes * 60, settings.seasonLength);
+  renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity } : null;
+
+  if (surface && !screens.open && !palette.isOpen) {
+    const pan = 600 * dt * settings.panSpeed / renderer.cam.zoom;
+    const go = (x: number, y: number) => { renderer.hold(); renderer.cam.x += x; renderer.cam.y += y; };
+    if (held.has("panUp")) go(0, -pan);
+    if (held.has("panDown")) go(0, pan);
+    if (held.has("panLeft")) go(-pan, 0);
+    if (held.has("panRight")) go(pan, 0);
+    if (held.has("zoomIn")) renderer.zoomAt(innerWidth / 2, innerHeight / 2, 1 + dt * 2 * settings.zoomSpeed);
+    if (held.has("zoomOut")) renderer.zoomAt(innerWidth / 2, innerHeight / 2, 1 / (1 + dt * 2 * settings.zoomSpeed));
+    if (settings.edgeScroll && mouse.inside && !down && document.hasFocus()) {
+      const m = 10;
+      if (mouse.x < m) go(-pan, 0); if (mouse.x > innerWidth - m) go(pan, 0);
+      if (mouse.y < m) go(0, -pan); if (mouse.y > innerHeight - m) go(0, pan);
+    }
     renderer.clampCamera();
+    renderer.update(dt, !!down && dragged);
   }
-  const hadMoon = !!colony.moon;
-  const steps = hud.fast ? 10 : 1;
-  for (let i = 0; i < steps; i++) colony.tick(dt);
-  if (!hadMoon && colony.moon) hud.rebuild();
-  uiT += dt; saveT += dt; helpT += dt;
-  if (uiT > 0.25) {
+
+  if (running) {
+    const hadMoon = !!colony.moon;
+    const badBefore = game.s.log[0];
+    for (let i = 0; i < speed; i++) colony.tick(dt);
+    calT += dt * speed;
+    playtime += dt;
+    if (game.s.log[0] !== badBefore && game.s.log[0]?.c === "bad") lastBad = game.s.t;
+    if (!hadMoon && colony.moon) { hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
+    saveT += dt;
+    if (settings.autosaveMinutes > 0 && saveT > settings.autosaveMinutes * 60) { saveT = 0; autosave(); }
+    workQueue();
+  }
+  uiT += dt; sampleT += dt;
+  if (uiT > 0.25 && started) {
     uiT = 0;
     hud.refresh();
+    tips.refresh();
     if (surface) renderFlights();
     if (view === "space") solar.refreshPanel();
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
+    $("clock").innerHTML = `<b>${SEASONS[env.season]}</b> ${env.day + 1} · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${WEATHER_NAME[env.weather]} · ${temp(env.kelvin)}`;
+    $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;
+    $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;
+    if (surface) renderBookmarks();
   }
-  if (saveT > 5) { saveT = 0; save(); }
-  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("help").style.opacity = "0"; }
-  else if (helpT > 25) $("help").style.opacity = "0";
-  listen();
-  setMusicMood(game.era, view === "earth" ? "earth" : "space");
-  if (surface) { workSounds(dt); renderer.draw(now); }
-  if (view === "space") solar.draw(dt, now);
+  if (sampleT > 5 && running) { sampleT = 0; hud.sample(); }
+  if (started) { listen(); nextHint(dt); }
+  setMusicContext({ situation: situation(), era: game.era, season: env.season });
+  setAmbience({ surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom });
+  if (surface) {
+    if (running) workSounds(dt);
+    renderer.draw(now);
+    if (settings.showMinimap) renderer.drawMinimap(mini);
+  }
+  if (view === "space") solar.draw(running ? dt : 0, now);
   if (view === "missions") missions.draw(now);
-  requestAnimationFrame(frame);
 }
+const WEATHER_ICON: Record<string, string> = { clear: "☀", cloudy: "☁", rain: "☂", storm: "⚡", snow: "❄", fog: "≋" };
 requestAnimationFrame(frame);
-addEventListener("beforeunload", save);
+addEventListener("beforeunload", () => { if (started) autosave(); });
+document.addEventListener("visibilitychange", () => applyVolumes());
+addEventListener("focus", () => applyVolumes());

@@ -209,6 +209,21 @@ export class World {
     return true;
   }
 
+  /** Take a building down. Its workers become free; `refund` is the share of the cost given back. */
+  remove(b: PlacedBuilding, refund = 0.5) {
+    const i = this.buildings.indexOf(b);
+    if (i < 0 || BUILDING[b.kind].max === 0) return false;
+    const def = BUILDING[b.kind];
+    if (def.storage && this.storages().length <= 1) return false; // never remove the last place to drop loads
+    for (const u of this.units) if (u.building === b.uid) this.setJob(u, null);
+    this.buildings.splice(i, 1);
+    this.game.s.builds[b.kind] = Math.max(0, (this.game.s.builds[b.kind] ?? 1) - 1);
+    for (const [k, v] of Object.entries(def.cost)) this.game.s.r[k as ResourceId] += v! * refund;
+    this.popup(b.x + def.size / 2, b.y, refund >= 1 ? "Undone" : "Demolished", "#e2675c");
+    this.game.onStructureChange();
+    return true;
+  }
+
   /** Find a free spot near camp (used by tests). */
   autoPlace(kind: string) {
     if (!this.canBuild(kind)) return false;

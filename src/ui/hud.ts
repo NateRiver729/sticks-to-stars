@@ -1,25 +1,34 @@
-// The panels floating over the surface views. rebuild() redraws lists when unlocks change;
-// refresh() updates numbers and button states a few times a second.
+// The interface over the surface views, built on dockable panels:
+//   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
+// plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
+// numbers a few times a second and only touches the page where something changed.
 import { BUILDING, BUILDINGS } from "../data/buildings";
 import { NODE_KIND } from "../data/nodes";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
 import { TECHS } from "../data/techs";
 import type { Amounts, ResourceId } from "../data/types";
-import { EARTH_RECOVERY, POLLUTION_DAMAGE, formatScale, xpNeed } from "../game/game";
+import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
 import { JOB, type PlacedBuilding, type Unit } from "../world/world";
+import { esc, num, rate } from "../core/format";
+import { keyFor, pretty } from "../core/keys";
+import { settings } from "../core/settings";
+import { VirtualTable } from "../core/table";
+import { PanelManager, type Panel } from "./panels";
+import type { Notifier } from "./notify";
+import { Codex } from "./codex";
 
 const $ = (id: string) => document.getElementById(id)!;
-export const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : n >= 100 ? Math.floor(n).toString() : n.toFixed(1));
+export const fmt = (n: number) => num(n);
 export const fmtYear = (y: number) => Math.floor(y).toLocaleString("en-US");
 const lower = (k: string) => RESOURCE_NAME[k as ResourceId].toLowerCase();
 const perSec = (a: Amounts) => Object.entries(a).map(([k, v]) => `${v} ${lower(k)}`).join(" + ");
 
 export function costHTML(r: Record<ResourceId, number>, c: Amounts) {
   return Object.entries(c)
-    .map(([k, v]) => `<span class="${r[k as ResourceId] >= v! ? "" : "short"}">${RESOURCE_NAME[k as ResourceId]} ${fmt(r[k as ResourceId])}/${v}</span>`)
+    .map(([k, v]) => `<span class="${r[k as ResourceId] >= v! ? "" : "short"}" data-tip="res:${k}">${RESOURCE_NAME[k as ResourceId]} ${num(r[k as ResourceId])}/${num(v!)}</span>`)
     .join(" · ");
 }
 
@@ -27,160 +36,414 @@ export function doing(u: Unit) {
   const job = u.job ? JOB[u.job] : undefined;
   if (!job) return u.state === "walk" ? "Walking" : "Idle";
   if (u.stranded) return `Needs a ${BUILDING[job.stations![0]].name.toLowerCase()}`;
-  if (u.carry) return `Carrying ${fmt(u.carry.amt)} ${lower(u.carry.res)}`;
+  if (u.carry) return `Carrying ${num(u.carry.amt)} ${lower(u.carry.res)}`;
   if (u.state === "work") return "Working";
   if (u.state === "station") return u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
+/** What the HUD asks the game to do. main.ts supplies these so every order can be undone. */
+export interface HudActions {
+  select(u: Unit | null): void;
+  selectMany(us: Unit[]): void;
+  openBuilding(b: PlacedBuilding): void;
+  place(kind: string): void;
+  setJob(u: Unit, job: string | null): void;
+  assign(u: Unit, b: PlacedBuilding): void;
+  demolish(b: PlacedBuilding): void;
+  copyStaff(b: PlacedBuilding): void;
+  pasteStaff(b: PlacedBuilding): void;
+  lookAt(x: number, y: number): void;
+  nextIdle(): void;
+  selectIdle(): void;
+  codex(key: string): void;
+  queueMove(from: number, to: number): void;
+  queueRemove(i: number): void;
+  queueClear(): void;
+}
+
+export interface Pin { kind: "res" | "bld" | "tech"; id: string }
+export interface QueueItem { kind: string; x: number; y: number; surface: "earth" | "moon" }
+
 export class Hud {
-  fast = false;
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
-  private rosterKey = "";
-  constructor(private c: Colony, private r: Renderer) {}
+  panels: PanelManager;
+  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel;
+  codex: Codex;
+  pins: Pin[] = [];
+  favorites: string[] = [];
+  queue: QueueItem[] = [];
+  clipboard: string | null = null;
+  /** resource → samples every few seconds, for trend arrows and small graphs */
+  hist: Partial<Record<ResourceId, number[]>> = {};
+  private people: VirtualTable<Unit>;
+  private keys: Record<string, string> = {};
+  private stockQ = "";
+  private buildQ = "";
+
+  constructor(private c: Colony, private r: Renderer, private act: HudActions, private notes: Notifier) {
+    this.panels = new PanelManager($("dock-left"), $("dock-right"), $("floating"), $("dock-preview"));
+    const P = this.panels;
+    this.colonyP = P.add({ id: "colony", title: "Colony", tabs: [{ id: "stock", label: "Stock" }, { id: "people", label: "People" }, { id: "build", label: "Build" }], initial: { dock: "right", order: 0, weight: 1.6 }, closable: false });
+    this.selP = P.add({ id: "sel", title: "Selected", initial: { dock: "right", order: 1, weight: 1 } });
+    this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 1 } });
+    this.queueP = P.add({ id: "queue", title: "Build queue", initial: { dock: "left", order: 1, weight: 0.8, open: false } });
+    this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "left", order: 2, weight: 0.9 } });
+    this.alertsP = P.add({ id: "alerts", title: "Notifications", initial: { dock: "float", x: 380, y: 70, w: 380, h: 480, open: false } });
+    this.codexP = P.add({ id: "codex", title: "Encyclopedia", initial: { dock: "float", x: 300, y: 80, w: 720, h: 560, open: false }, minW: 480, minH: 320 });
+
+    this.colonyP.body.innerHTML = `<div class="tabpane" data-pane="stock"><div class="pane-tools"><input type="search" class="stock-q" placeholder="Filter resources" aria-label="Filter resources"><span class="tag" data-tip="text:Change this in Settings › Interface">per ${settings.rateUnit === "s" ? "second" : settings.rateUnit === "min" ? "minute" : settings.rateUnit === "h" ? "hour" : "day"}</span></div><div class="warn" id="warn"></div><div class="stock" id="res"></div></div>
+      <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="people-table"></div></div>
+      <div class="tabpane" data-pane="build"><div class="pane-tools"><input type="search" class="build-q" placeholder="Filter buildings" aria-label="Filter buildings"></div><p class="hint">Pick a building, then click the map. Shift keeps placing. If you can't afford it yet, it joins the build queue and goes up when the materials arrive. ☆ adds it to the hotbar.</p><div class="list" id="builds"></div></div>`;
+    this.people = new VirtualTable<Unit>([
+      { key: "name", label: "Name", width: "minmax(0,1fr)", value: (u) => u.name, html: (u) => `<span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span> ${esc(u.name)}` },
+      { key: "job", label: "Job", width: "minmax(0,1fr)", value: (u) => (u.job ? JOB[u.job].name : "Free"), html: (u) => (u.job ? `<span data-tip="job:${u.job}">${JOB[u.job].name}</span>` : `<span class="idle">Free</span>`) },
+      { key: "doing", label: "Doing", width: "minmax(0,1.2fr)", value: (u) => doing(u) },
+    ], [], { placeholder: "Search people", sort: "name" });
+    this.people.rowClass = (u) => (this.r.selected === u || this.r.multi.has(u) ? "on" : "");
+    this.people.onRowClick = (u) => { this.act.select(u); this.act.lookAt(u.x, u.y); };
+    this.colonyP.body.querySelector(".people-table")!.appendChild(this.people.el);
+    this.colonyP.onTab = (t) => this.showTab(t);
+    this.alertsP.body.innerHTML = `<div class="ncenter"></div>`;
+    this.notes.bind(this.alertsP.body.querySelector(".ncenter")!);
+    this.alertsP.onOpen = () => { this.notes.render(this.alertsP.body.querySelector(".ncenter")!); };
+    this.codex = new Codex(this.codexP.body, () => this.c.game);
+    this.logP.body.innerHTML = `<div class="chron" id="log"></div>`;
+    this.queueP.body.innerHTML = `<div class="queue" id="queue"></div>`;
+    this.trackP.body.innerHTML = `<div class="tracker" id="tracker"></div>`;
+    this.selP.body.innerHTML = `<div class="selected" id="selected"></div>`;
+    P.init();
+    this.showTab(this.colonyP.tab);
+    try {
+      const saved = JSON.parse(localStorage.getItem("sts-hud") ?? "{}");
+      this.pins = saved.pins ?? [{ kind: "res", id: "food" }, { kind: "res", id: "knowledge" }];
+      this.favorites = saved.favorites ?? [];
+    } catch { this.pins = []; }
+
+    this.colonyP.body.addEventListener("input", (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.classList.contains("stock-q")) { this.stockQ = t.value; this.keys.res = ""; this.refresh(); }
+      if (t.classList.contains("build-q")) { this.buildQ = t.value; this.rebuild(); }
+    });
+    for (const p of [this.colonyP, this.selP, this.trackP, this.queueP]) p.body.addEventListener("click", (e) => this.click(e));
+    this.codexP.body.addEventListener("click", (e) => { const pin = (e.target as HTMLElement).closest<HTMLElement>("[data-pinkey]"); if (pin) this.togglePin(pin.dataset.pinkey!); });
+    this.dragQueue();
+  }
 
   private get w() { return this.r.current; }
   private get g() { return this.c.game; }
 
+  persist() { try { localStorage.setItem("sts-hud", JSON.stringify({ pins: this.pins, favorites: this.favorites })); } catch { /* ignore */ } }
+
+  private showTab(t: string) {
+    this.colonyP.body.querySelectorAll<HTMLElement>(".tabpane").forEach((p) => (p.hidden = p.dataset.pane !== t));
+    if (t === "people") requestAnimationFrame(() => this.people.requery());
+  }
+
+  togglePin(key: string) {
+    const [kind, id] = key.split(":") as [Pin["kind"], string];
+    const i = this.pins.findIndex((p) => p.kind === kind && p.id === id);
+    if (i >= 0) this.pins.splice(i, 1); else this.pins.push({ kind, id });
+    this.persist(); this.keys.track = ""; this.keys.res = ""; this.refresh();
+  }
+  isPinned(kind: string, id: string) { return this.pins.some((p) => p.kind === kind && p.id === id); }
+  toggleFavorite(id: string) {
+    const i = this.favorites.indexOf(id);
+    if (i >= 0) this.favorites.splice(i, 1); else if (this.favorites.length < 8) this.favorites.push(id);
+    this.persist(); this.rebuild();
+  }
+  /** Hotbar slots: favourites first, then the newest unlocked buildings. */
+  hotbarSlots() {
+    const w = this.w, g = this.g;
+    const ok = (id: string) => { const b = BUILDING[id]; return b && b.max !== 0 && b.surface === w.surface && g.has(b.requires); };
+    const slots = this.favorites.filter(ok);
+    const auto = BUILDINGS.filter((b) => ok(b.id) && !slots.includes(b.id)).reverse();
+    while (slots.length < 8 && auto.length) slots.push(auto.shift()!.id);
+    return slots;
+  }
+
+  private click(e: MouseEvent) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("button, [data-cx]");
+    if (!el) return;
+    const d = el.dataset, w = this.w;
+    if (d.cx) { this.act.codex(d.cx); return; }
+    if (d.pin) { e.stopPropagation(); this.togglePin(d.pin); return; }
+    if (d.fav) { e.stopPropagation(); this.toggleFavorite(d.fav); return; }
+    if (d.act === "nextIdle") return this.act.nextIdle();
+    if (d.act === "selectIdle") return this.act.selectIdle();
+    if (d.act === "qclear") return this.act.queueClear();
+    if (d.qdel) return this.act.queueRemove(Number(d.qdel));
+    if (d.close) { this.act.select(null); return; }
+    if (d.track) { const [k, id] = d.track.split(":"); if (k === "bld") { const b = w.buildings.find((x) => x.kind === id); if (b) { this.act.openBuilding(b); this.act.lookAt(b.x + 1, b.y + 1); } } else this.act.codex(d.track); return; }
+    if (d.u) { const u = w.units.find((x) => x.id === Number(d.u)); if (u) { this.act.select(u); this.act.lookAt(u.x, u.y); } return; }
+    const b = this.building;
+    if (d.work !== undefined) {
+      const many = this.r.multi.size ? [...this.r.multi] : this.r.selected ? [this.r.selected] : [];
+      for (const u of many) if (w.units.includes(u)) this.act.setJob(u, d.work || null);
+    } else if (b && d.unassign) {
+      const u = w.units.find((x) => x.id === Number(d.unassign));
+      if (u) this.act.setJob(u, null);
+    } else if (b && (d.assign || d.addnext)) {
+      const u = d.assign ? w.units.find((x) => x.id === Number(d.assign)) : w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
+      if (u) this.act.assign(u, b);
+    } else if (b && d.bact === "demolish") this.act.demolish(b);
+    else if (b && d.bact === "copy") this.act.copyStaff(b);
+    else if (b && d.bact === "paste") this.act.pasteStaff(b);
+    else if (d.b) this.act.place(d.b);
+    this.refresh();
+  }
+
+  /** Drag rows of the build queue to reorder them. */
+  private dragQueue() {
+    const box = this.queueP.body;
+    let from = -1;
+    box.addEventListener("dragstart", (e) => { const r = (e.target as HTMLElement).closest<HTMLElement>("[data-qi]"); if (r) { from = Number(r.dataset.qi); r.classList.add("dragging"); e.dataTransfer!.effectAllowed = "move"; } });
+    box.addEventListener("dragover", (e) => { if (from >= 0) e.preventDefault(); });
+    box.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const r = (e.target as HTMLElement).closest<HTMLElement>("[data-qi]");
+      if (r && from >= 0) this.act.queueMove(from, Number(r.dataset.qi));
+      from = -1;
+    });
+    box.addEventListener("dragend", () => { from = -1; this.keys.queue = ""; this.renderQueue(); });
+  }
+
   renderLog() {
-    $("log").innerHTML = this.g.s.log.slice(0, 6).reverse().map((e) => `<div class="${e.c}">${e.m}</div>`).join("");
+    const el = document.getElementById("log");
+    if (el) el.innerHTML = this.g.s.log.slice(0, 40).map((e) => `<div class="${e.c}">${e.m}</div>`).join("");
   }
 
   rebuild() {
-    const g = this.g, w = this.w;
-    $("builds").innerHTML = BUILDINGS.filter((b) => b.max !== 0 && b.surface === w.surface && g.has(b.requires))
-      .map((b) => `<button type="button" class="card" data-b="${b.id}" id="b-${b.id}"><div class="row"><b>${b.name}</b><span class="owned" id="bo-${b.id}"></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
+    const g = this.g, w = this.w, q = this.buildQ.toLowerCase();
+    $("builds").innerHTML = BUILDINGS.filter((b) => b.max !== 0 && b.surface === w.surface && g.has(b.requires) && (!q || b.name.toLowerCase().includes(q) || b.description.toLowerCase().includes(q)))
+      .map((b) => `<button type="button" class="card" data-b="${b.id}" id="b-${b.id}"><div class="row"><b data-tip="bld:${b.id}">${b.name}</b><span class="row-gap"><span class="owned" id="bo-${b.id}"></span><span class="star ${this.favorites.includes(b.id) ? "on" : ""}" role="button" data-fav="${b.id}" data-tip="text:${this.favorites.includes(b.id) ? "Remove from" : "Add to"} the hotbar">${this.favorites.includes(b.id) ? "★" : "☆"}</span></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
       .join("") || `<div class="hint">Nothing to build here yet.</div>`;
     $("vt-moon").hidden = !this.c.moon;
-    $("vt-space").hidden = false;
     $("vt-missions").hidden = !g.has("rocketry");
-    this.rosterKey = "";
+    this.keys = {};
     this.renderLog();
+    this.renderHotbar();
     this.refresh();
+  }
+
+  /** Called every few seconds: remember stock levels for trends and graphs. */
+  sample() {
+    for (const x of RESOURCES) {
+      const v = this.g.s.r[x.id];
+      const h = (this.hist[x.id] ??= []);
+      h.push(v);
+      if (h.length > 60) h.shift();
+    }
+  }
+
+  private spark(id: ResourceId) {
+    const h = this.hist[id];
+    if (!h || h.length < 3) return "";
+    const max = Math.max(...h), min = Math.min(...h), span = max - min || 1;
+    const pts = h.map((v, i) => `${(i / (h.length - 1)) * 40},${12 - ((v - min) / span) * 11}`).join(" ");
+    return `<svg class="spark" viewBox="0 0 40 13" aria-hidden="true"><polyline points="${pts}"/></svg>`;
   }
 
   refresh() {
     const w = this.w, g = this.g, s = g.s;
     $("year").textContent = fmtYear(s.year);
     $("band").textContent = ERAS[g.era].name;
-    $("scale").textContent = formatScale(g.yearsPerSecond) + (this.fast ? " ×10" : "");
     $("lvl").textContent = `Level ${s.level}`;
     $("xpbar").style.width = ((100 * s.xp) / xpNeed(s.level)).toFixed(1) + "%";
-    $("pop").textContent = `${g.population} / beds ${g.housing}`;
+    $("pop").textContent = `${g.population} / ${g.housing} beds`;
     $("healthk").textContent = `Earth ${s.health.toFixed(0)}%`;
     const hb = $("healthbar");
     hb.style.width = s.health + "%";
-    hb.style.background = s.health > 50 ? "var(--good)" : s.health > 20 ? "var(--ember)" : "var(--bad)";
+    hb.style.background = s.health > 50 ? "var(--good)" : s.health > 20 ? "var(--warn)" : "var(--bad)";
     const affordable = TECHS.filter((t) => g.techAvailable(t.id) && g.canAfford(t.cost)).length;
     $("techbadge").textContent = affordable ? String(affordable) : "";
     $("missionbadge").textContent = s.missions.length ? String(s.missions.length) : "";
     const idleEarth = this.c.earth.idleWorkers, idleMoon = this.c.moon?.idleWorkers ?? 0;
     $("earthbadge").textContent = idleEarth ? String(idleEarth) : "";
     $("moonbadge").textContent = idleMoon ? String(idleMoon) : "";
-    $("idlebadge").textContent = w.idleWorkers ? `${w.idleWorkers} idle` : "";
+    this.colonyP.badge("people", w.idleWorkers ? String(w.idleWorkers) : "");
+    $("idlecount").textContent = w.idleWorkers ? `${w.idleWorkers} idle` : "everyone is busy";
 
     const warn: string[] = [];
     if (s.r.food <= 0) warn.push("Out of food: everyone works at 60%. Send someone to pick berries or farm.");
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE).toFixed(3)}%/s, it heals ${EARTH_RECOVERY}%/s).`);
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
-    $("warn").textContent = warn.join(" ");
+    const wt = warn.join(" ");
+    if (this.keys.warn !== wt) { this.keys.warn = wt; $("warn").textContent = wt; }
 
+    if (this.colonyP.visible && this.colonyP.tab === "stock") this.renderStock();
+    if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); }
+    if (this.colonyP.visible && this.colonyP.tab === "build") this.renderBuildCosts();
+    if (this.selP.visible) this.renderSelected();
+    if (this.trackP.visible) this.renderTracker();
+    if (this.queueP.st.open) this.renderQueue();
+    if (this.codexP.visible) this.codex.refresh();
+    if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
+    this.renderHotbarState();
+    this.renderInfo();
+  }
+
+  private renderStock() {
+    const w = this.w, s = this.g.s, q = this.stockQ.toLowerCase();
     const moonRes = new Set(["regolith", "ice", "oxygen", "water", "helium3"]);
-    $("res").innerHTML = RESOURCES.filter((x) => (s.r[x.id] > 0.05 || w.rates[x.id]) && (w.surface === "moon" || !moonRes.has(x.id) || s.r[x.id] > 0.05))
-      .map((x) => {
-        const rate = w.rates[x.id] ?? 0;
-        return `<div><span><i class="sw" style="background:${RESOURCE_COLOR[x.id] ?? "#888"}"></i>${x.name}</span><span>${fmt(s.r[x.id])}<span class="rate ${rate < 0 ? "neg" : ""}">${Math.abs(rate) >= 0.05 ? (rate > 0 ? "+" : "") + rate.toFixed(1) : ""}</span></span></div>`;
-      })
-      .join("");
+    const rows = RESOURCES.filter((x) => (s.r[x.id] > 0.05 || w.rates[x.id]) && (w.surface === "moon" || !moonRes.has(x.id) || s.r[x.id] > 0.05) && (!q || x.name.toLowerCase().includes(q)));
+    const key = rows.map((x) => x.id).join() + this.pins.length + settings.rateUnit + settings.numberFormat;
+    if (this.keys.res !== key) {
+      this.keys.res = key;
+      $("res").innerHTML = rows.map((x) => `<div class="srow2" data-tip="res:${x.id}"><i class="sw" style="background:${RESOURCE_COLOR[x.id] ?? "#888"}"></i><a class="nm" data-cx="res:${x.id}">${x.name}</a><span class="amt" id="ra-${x.id}"></span><span class="rate" id="rr-${x.id}"></span><span class="sp" id="rs-${x.id}"></span><button type="button" class="icon pin ${this.isPinned("res", x.id) ? "on" : ""}" data-pin="res:${x.id}" data-tip="text:Pin to the tracker">${this.isPinned("res", x.id) ? "◆" : "◇"}</button></div>`).join("") || `<p class="hint">Nothing in stock yet.</p>`;
+    }
+    for (const x of rows) {
+      const rr = w.rates[x.id] ?? 0;
+      const amt = document.getElementById("ra-" + x.id); if (amt) amt.textContent = num(s.r[x.id]);
+      const re = document.getElementById("rr-" + x.id);
+      if (re) { const tx = Math.abs(rr) >= 0.005 ? (rr > 0 ? "▲ " : "▼ ") + rate(rr) : ""; if (re.textContent !== tx) { re.textContent = tx; re.className = "rate " + (rr < 0 ? "neg" : rr > 0 ? "pos" : ""); } }
+      const sp = document.getElementById("rs-" + x.id); if (sp) { const h = this.spark(x.id); if (sp.dataset.k !== String(this.hist[x.id]?.length) + h.length) { sp.dataset.k = String(this.hist[x.id]?.length) + h.length; sp.innerHTML = h; } }
+    }
+  }
 
-    this.renderRoster();
-    this.renderSelected();
-
+  private renderBuildCosts() {
+    const s = this.g.s, w = this.w;
     for (const b of BUILDINGS) {
       const el = document.getElementById("bc-" + b.id);
       if (!el) continue;
       const n = s.builds[b.id] ?? 0, maxed = !!b.max && n >= b.max;
       const needs = b.needsBuilding && !s.builds[b.needsBuilding] ? `Needs a ${BUILDING[b.needsBuilding].name.toLowerCase()}` : "";
-      el.innerHTML = maxed ? "Built" : needs || costHTML(s.r, b.cost);
+      const html = maxed ? "Built" : needs || costHTML(s.r, b.cost);
+      if (el.innerHTML !== html) el.innerHTML = html;
       $("bo-" + b.id).textContent = n ? `×${n}` : "";
       const card = $("b-" + b.id) as HTMLButtonElement;
-      card.disabled = !w.canBuild(b.id);
+      const can = w.canBuild(b.id);
+      card.classList.toggle("short", !can && !maxed && !needs);
+      card.disabled = maxed || !!needs;
       card.classList.toggle("active", this.r.placing === b.id);
     }
-    $("fast").classList.toggle("on", this.fast);
-    this.renderInfo();
   }
 
-  /** Everyone on this surface by name. Click a name to select them. */
-  private renderRoster() {
-    const w = this.w;
-    const people = w.workers;
-    const key = people.map((u) => `${u.id}:${u.job}`).join(",") + "|" + this.r.selected?.id;
-    if (key !== this.rosterKey) {
-      this.rosterKey = key;
-      $("roster").innerHTML = people.map((u) => {
-        const job = u.job ? JOB[u.job] : undefined;
-        return `<button type="button" class="person ${this.r.selected === u ? "on" : ""}" data-u="${u.id}"><span class="dot" style="background:${job?.color ?? "#5d6070"}"></span><span class="nm">${u.name}</span><span class="jb ${job ? "" : "idle"}">${job?.name ?? "Free"}</span><span class="st" id="st-${u.id}"></span></button>`;
-      }).join("");
+  private renderTracker() {
+    const g = this.g, s = g.s, w = this.w;
+    const key = this.pins.map((p) => p.kind + p.id).join() + settings.rateUnit;
+    const box = $("tracker");
+    if (this.keys.track !== key) {
+      this.keys.track = key;
+      box.innerHTML = this.pins.map((p, i) => {
+        const name = p.kind === "res" ? RESOURCE_NAME[p.id as ResourceId] : p.kind === "bld" ? BUILDING[p.id]?.name : TECHS.find((t) => t.id === p.id)?.name;
+        return `<div class="trow" data-track="${p.kind}:${p.id}" role="button" tabindex="0"><span class="tk">${p.kind === "res" ? `<i class="sw" style="background:${RESOURCE_COLOR[p.id] ?? "#888"}"></i>` : p.kind === "bld" ? "▲" : "✦"}</span><span class="tn">${esc(name ?? p.id)}</span><span class="tv" id="tv-${i}"></span><button type="button" class="icon" data-pin="${p.kind}:${p.id}" aria-label="Unpin">✕</button><span class="tb" id="tb-${i}"></span></div>`;
+      }).join("") || `<p class="hint">Pin resources, buildings or technologies here with ◇ in the stock list, the encyclopedia or the tech tree.</p>`;
     }
-    for (const u of people) { const el = document.getElementById("st-" + u.id); if (el) el.textContent = doing(u); }
+    this.pins.forEach((p, i) => {
+      const v = document.getElementById("tv-" + i), b = document.getElementById("tb-" + i);
+      if (!v || !b) return;
+      if (p.kind === "res") { const rr = w.rates[p.id as ResourceId] ?? 0; v.innerHTML = `${num(s.r[p.id as ResourceId])} <small class="${rr < 0 ? "neg" : "pos"}">${Math.abs(rr) > 0.005 ? rate(rr) : ""}</small>`; b.innerHTML = this.spark(p.id as ResourceId); }
+      else if (p.kind === "bld") { v.textContent = `×${s.builds[p.id] ?? 0}`; b.textContent = ""; }
+      else {
+        const t = TECHS.find((x) => x.id === p.id);
+        if (!t) return;
+        if (p.id in s.techs) { v.textContent = "Done"; b.innerHTML = ""; return; }
+        const parts = Object.entries(t.cost).map(([k, c]) => Math.min(1, s.r[k as ResourceId] / c!));
+        const f = parts.reduce((a, x) => a + x, 0) / parts.length;
+        v.textContent = Math.floor(f * 100) + "%";
+        b.innerHTML = `<span class="pbar"><i style="width:${(f * 100).toFixed(1)}%"></i></span>`;
+      }
+    });
   }
 
-  /** The selected person (with a Work button per job) or the open building panel. */
+  renderQueue() {
+    const q = this.queue;
+    const key = q.map((x) => x.kind + x.x + x.y).join() + JSON.stringify(this.g.s.r).length;
+    const box = $("queue");
+    this.queueP.el.querySelector(".win-title")!.textContent = q.length ? `Build queue (${q.length})` : "Build queue";
+    if (this.keys.queue === key) return;
+    this.keys.queue = key;
+    box.innerHTML = q.length ? `${q.map((it, i) => {
+      const b = BUILDING[it.kind];
+      return `<div class="qrow" draggable="true" data-qi="${i}"><span class="grip">⋮⋮</span><span><b>${b.name}</b>${it.surface === "moon" ? " <small>Moon</small>" : ""}<small class="cost">${costHTML(this.g.s.r, b.cost)}</small></span><button type="button" class="icon" data-qdel="${i}" aria-label="Remove">✕</button></div>`;
+    }).join("")}<button type="button" data-act="qclear">Clear the queue</button>` : `<p class="hint">Place a building you can't afford yet and it waits here. The first one that can be paid for goes up. Drag to reorder.</p>`;
+  }
+
+  renderHotbar() {
+    const slots = this.hotbarSlots();
+    $("hotbar").innerHTML = slots.map((id, i) => `<button type="button" class="hot" data-hot="${id}" data-tip="bld:${id}"><kbd>${pretty(keyFor(`hot${i + 1}`)).replace("Shift ", "⇧")}</kbd><span>${BUILDING[id].name}</span><i class="hcost"></i></button>`).join("") + `<span class="hot-sep"></span><button type="button" class="hot act" data-hotact="nextIdle" data-tip="text:Next idle worker (${pretty(keyFor("nextIdle"))})">☺<span>Idle</span></button><button type="button" class="hot act" data-hotact="codex" data-tip="text:Encyclopedia (${pretty(keyFor("codex"))})">?<span>Codex</span></button>`;
+    this.keys.hot = "";
+  }
+  private renderHotbarState() {
+    const w = this.w;
+    document.querySelectorAll<HTMLElement>("#hotbar [data-hot]").forEach((el) => {
+      const id = el.dataset.hot!;
+      el.classList.toggle("short", !w.canBuild(id));
+      el.classList.toggle("on", this.r.placing === id);
+    });
+  }
+
+  /** The selected person (with a Work button per job), several people, or the open building. */
   private renderSelected() {
     const box = $("selected");
-    if (this.building && this.w.buildings.includes(this.building)) return this.renderBuilding(box, this.building);
+    if (this.building && this.w.buildings.includes(this.building)) { this.selP.el.querySelector(".win-title")!.textContent = BUILDING[this.building.kind].name; return this.renderBuilding(box, this.building); }
     this.building = null;
-    const u = this.r.selected, w = this.w, g = this.g;
-    if (!u || !w.units.includes(u)) {
-      const key = "none";
-      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person goes to work it. Click a building to choose who works there. Click a name below to give that person a job.</div>`; }
+    const w = this.w, g = this.g;
+    const multi = [...this.r.multi].filter((u) => w.units.includes(u));
+    if (multi.length > 1) {
+      this.selP.el.querySelector(".win-title")!.textContent = `${multi.length} people`;
+      const jobs = w.jobsHere();
+      const key = `m${multi.map((u) => u.id + (u.job ?? "")).join()}:${jobs.length}`;
+      if (box.dataset.key !== key) {
+        box.dataset.key = key;
+        box.innerHTML = `<div class="row-between"><span class="sub">Orders go to everyone selected.</span><span class="row-gap"><button type="button" data-work="">Stop all</button><button type="button" data-close="1" class="icon" aria-label="Clear selection">✕</button></span></div>
+          <div class="chips">${multi.map((u) => `<button type="button" class="chip" data-u="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${esc(u.name)}</button>`).join("")}</div>
+          <div class="worklist">${jobs.filter((j) => j.nodes).map((j) => `<button type="button" class="work" data-work="${j.id}" data-tip="job:${j.id}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b></span></button>`).join("")}</div>
+          <p class="hint">To put several people in buildings, open a building and use “Add the next free person”.</p>`;
+      }
       return;
     }
+    const u = this.r.selected;
+    if (!u || !w.units.includes(u)) {
+      this.selP.el.querySelector(".win-title")!.textContent = "Selected";
+      const key = "none";
+      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person goes to work it. Click a building to choose who works there. Click a person to give them a job. Shift + drag selects several people.</div>`; }
+      return;
+    }
+    this.selP.el.querySelector(".win-title")!.textContent = u.name;
     const jobs = w.jobsHere();
     const key = `u${u.id}:${u.job}:${jobs.map((j) => j.id).join(",")}:${Object.values(g.s.builds).join(",")}`;
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       const btn = (id: string) => {
         const j = JOB[id];
-        const where = j.nodes ? j.nodes.map((n) => NODE_KIND[n].name.toLowerCase()).join(", ") : j.stations!.map((s) => BUILDING[s].name.toLowerCase()).join(" or ");
         const noStation = j.stations && !j.stations.some((s) => g.s.builds[s]);
         const what = (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
-        return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} title="${j.name}: ${where}. ${what}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
+        return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} data-tip="job:${id}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
       };
-      box.innerHTML = `<div class="row-between"><h3>${u.name}</h3><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" aria-label="Close">✕</button></span></div>
-        <div class="sub" id="seldo"></div>
+      box.innerHTML = `<div class="row-between"><span class="sub" id="seldo"></span><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" class="icon" aria-label="Close">✕</button></span></div>
         <div class="worklist">${jobs.map((j) => btn(j.id)).join("")}</div>`;
     }
     const job = u.job ? JOB[u.job] : undefined;
-    $("seldo").textContent = (job ? job.name : "Free") + " · " + doing(u);
+    const sd = document.getElementById("seldo"); if (sd) sd.textContent = (job ? job.name : "Free") + " · " + doing(u);
   }
 
-  /** A building's panel: who works here, and buttons to add or remove people. */
+  /** A building's panel: who works here, buttons to add or remove people, copy/paste and demolish. */
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
     const w = this.w, def = BUILDING[b.kind];
     const jobs = w.jobsAt(b.kind);
     const here = w.workersAt(b.uid);
     const cap = def.capacity ?? 0;
     const others = w.workers.filter((u) => !here.includes(u)).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0));
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "")).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}`;
-    if (box.dataset.key !== key) {
-      box.dataset.key = key;
-      const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? "Workers drop their loads here" : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
-      let body = "";
-      if (jobs.length && cap) {
-        const full = here.length >= cap;
-        body = `<div class="row-between"><b>${jobs.map((j) => j.name).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
-          ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)}/s each</div>`}
-          <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
-          <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
-          ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
-      } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
-      box.innerHTML = `<div class="row-between"><h3>${def.name}</h3><button type="button" data-close="1" aria-label="Close">✕</button></div>
-        <div class="sub">${def.description}${facts ? ` ${facts}.` : ""}</div>${body}`;
-    }
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}`;
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? "Workers drop their loads here" : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
+    let body = "";
+    if (jobs.length && cap) {
+      const full = here.length >= cap;
+      body = `<div class="row-between"><b>${jobs.map((j) => `<a data-cx="job:${j.id}" data-tip="job:${j.id}">${j.name}</a>`).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
+        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)}/s each</div>`}
+        <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
+        <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
+        ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
+    } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
+    const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
+    box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
+      <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
   }
 
   renderInfo() {
@@ -201,7 +464,8 @@ export class Hud {
         html = `<b>${def.name}</b>${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
       }
     }
-    $("info").innerHTML = html || (w.surface === "moon" ? "The Moon base. Drag to look around." : "Drag to look around, scroll to zoom.");
+    const el = $("hoverinfo");
+    if (el.innerHTML !== html) { el.innerHTML = html; el.classList.toggle("on", !!html); }
   }
 
   showWin() {
@@ -209,8 +473,8 @@ export class Hud {
     $("overlaybox").innerHTML = `<h2>Year ${fmtYear(s.year)}: Mars</h2>
       <p>The colony ship touches down on Mars. Behind them, Earth is at ${s.health.toFixed(0)}% health and ${this.c.moonPeople} people keep the Moon base running.</p>
       <p>It started with one person picking up sticks. You reached level ${s.level}, discovered ${Object.keys(s.techs).length} technologies and flew ${Object.values(s.flown).reduce((a, b) => a + b, 0)} missions in ${Math.round(s.t / 60)} minutes.</p>
-      <p>This is where v0.04 ends. Mars bases, the outer moons and other stars come next.</p>
-      <button type="button" id="keep">Keep playing</button>`;
+      <p>This is where the game ends for now. Mars bases, the outer moons and other stars come in later updates.</p>
+      <button type="button" class="primary" id="keep">Keep playing</button>`;
     $("overlay").hidden = false;
     $("keep").onclick = () => { $("overlay").hidden = true; };
   }
