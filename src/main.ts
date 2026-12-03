@@ -138,6 +138,7 @@ function wireSurvival(w: World) {
   w.onDeath = (u, cause) => { before(u, cause); sfx("alarm"); notes.push("people", `${u.name} died of ${cause}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("death", `${u.name} died`); };
   w.onSick = (u) => { notes.push("people", `${u.name} has dysentery from dirty water and must rest a few days.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("sick", `${u.name} fell sick`); };
   w.onCollapse = (b) => { sfx("alarm"); notes.push("disaster", `A ${BUILDING[b.kind].name.toLowerCase()} collapsed.`, when(), { surface: w.surface, x: b.x, y: b.y }); event("disaster", "a building collapsed"); };
+  w.onBlast = (b) => { sfx("alarm"); notes.push("disaster", "Firedamp exploded in a coal mine.", when(), { surface: w.surface, x: b.x, y: b.y }); event("disaster", "a mine explosion"); };
   w.onFlood = () => { notes.push("disaster", "The river has flooded the low ground.", when()); event("flood", "the river flooded"); };
   w.onField = (b, what) => { if (what !== "harvest") { notes.push("discovery", what === "ripe" ? "A field is ripe: reap it before the grain sheds." : "Frost killed a crop.", when(), { surface: w.surface, x: b.x + 1, y: b.y + 1 }); event(what === "ripe" ? "ripe" : "disaster", what === "ripe" ? "a field is ripe" : "frost killed a crop"); } };
   w.onInjury = (u) => { notes.push("people", `${u.name} was hurt and needs rest.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("injury", `${u.name} was hurt`); };

@@ -267,6 +267,16 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       }
       return;
     }
+    case "mineshaft":
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#3a3330"; c.fillRect(cx - 8, by - 10, 16, 7);
+      c.strokeStyle = "#7a5a3a"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(cx - 10, by - 4); c.lineTo(cx - 2, by - 34); c.lineTo(cx + 10, by - 4); c.stroke();
+      c.beginPath(); c.moveTo(cx - 6, by - 18); c.lineTo(cx + 6, by - 18); c.stroke();
+      c.fillStyle = "#5a4a3a"; c.beginPath(); c.arc(cx - 2, by - 33, 5, 0, 7); c.fill();
+      c.strokeStyle = "#2a2018"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 2 + Math.cos(t * 2) * 4, by - 33 + Math.sin(t * 2) * 4); c.lineTo(cx - 2, by - 33); c.stroke();
+      c.strokeStyle = "#c9b48a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 3, by - 33); c.lineTo(cx + 3, by - 10); c.stroke();
+      return;
     case "well":
       shadow(c, cx, by - 4, 11);
       c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(cx, by - 8, 11, 6, 0, 0, 7); c.fill();

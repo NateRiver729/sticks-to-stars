@@ -22,6 +22,7 @@ export const JOBS: Job[] = [
   { id: "brickmaker", name: "Brickmaker", verb: "Fire bricks at a kiln", surface: "earth", color: "#b5523c", requires: "kilns", stations: ["kiln"], inputs: { clay: 0.4, wood: 0.1 }, outputs: { bricks: 0.35 } },
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.8 } },
   { id: "miner", name: "Miner", verb: "Mine ore", surface: "earth", color: "#8a8f99", requires: "mining", nodes: ["ore", "coppervein", "galena", "tinlode"], outputs: { ore: 1, copperore: 1, leadore: 1, tinore: 0.8 } },
+  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9 } },
   { id: "prospector", name: "Prospector", verb: "Search the land for buried ore", surface: "earth", color: "#c9a14a", requires: "prospecting", prospects: true, outputs: { knowledge: 0.03 } },
   { id: "panner", name: "Panner", verb: "Pan river gravel for tin", surface: "earth", color: "#7fb0c4", requires: "panning", nodes: ["placer"], outputs: { tinore: 0.35 } },
   { id: "collier", name: "Charcoal burner", verb: "Burn charcoal in a clamp", surface: "earth", color: "#3a3330", requires: "charcoal_burning", stations: ["clamp"], inputs: { wood: 0.8 }, outputs: { charcoal: 0.18 }, pollution: 0.004 },

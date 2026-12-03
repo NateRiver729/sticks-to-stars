@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { MINING } from "../data/mining";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { CROP, CROPS } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
@@ -53,7 +54,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -627,6 +628,12 @@ export class Hud {
       const mat = st.kind === "timber" ? "timber" : st.kind === "steel" ? "steel" : b.mortar ? "lime" : st.kind === "brick" ? "brick" : "drystone";
       body = `<div class="structure"><div class="row-between"><b data-tip="text:${esc(BUILD_MATERIAL[mat].facts)}">${STRUCTURE_NAME[st.kind]}${st.kind === "stone" || st.kind === "brick" ? (b.mortar ? " in lime mortar" : " in mud mortar") : ""}${b.footing ? ` · ${b.footing} footings` : ""}</b><span class="tag ${wear > 0.7 ? "short" : ""}">condition ${Math.round((1 - wear) * 100)}%</span></div>
         <div class="soil"><span data-tip="text:What the ground under it can carry (BS 8004 presumed values), halved by a river or lake close by, more with footings">ground carries ${num(w.bearing(b))} kPa</span><span data-tip="text:What the building presses down with">it presses ${st.load} kPa</span>${ratio > 1 ? `<span class="short">sinking: ${Math.round(ratio * 100)}% of what the ground can take</span>` : ""}<span data-tip="text:At today's rate of wear, without mending">${Number.isFinite(life) ? `stands ~${life > 999 ? "999+" : life} more years` : ""}</span></div></div>` + body;
+    }
+    if (b.mine) {
+      const m = b.mine, inflow = w.mineInflow(b), pump = w.minePumping(), aq = aquiferOf(w.rockAt(b.x, b.y));
+      body = `<div class="recipes"><div class="row-between"><b>${m.depth < 10 ? `Sinking the shaft: ${m.depth.toFixed(1)} of 10 m` : `${Math.round(m.depth)} m deep`}</b><span class="tag">${num(m.reserve)} ${lower(m.res)} left below</span></div>
+        <div class="soil"><span data-tip="text:Water table ${aq.depth} m down in ${esc(w.rockAt(b.x, b.y).name.toLowerCase())}">water in ${inflow.toFixed(1)} m³/day</span><span>pumps ${pump} m³/day</span><span class="${m.water > MINING.floodAt ? "short" : ""}">sump ${m.water.toFixed(1)} of ${MINING.floodAt} m³${m.water > MINING.floodAt ? ": flooded" : ""}</span><span class="${w.mineAir(b) < 1 ? "short" : ""}">${w.mineAir(b) < 1 ? "bad air: half speed" : "air good"}</span>${m.coal ? `<span class="${w.firedampRisk(b) > 0.001 ? "short" : ""}" data-tip="text:Methane from the coal explodes at 5–15% in air. Ventilation and the safety lamp make it rarer.">firedamp ${(w.firedampRisk(b) * 365 * 100).toFixed(0)}% a year</span>` : ""}</div>
+        <div class="hint">Timbering uses ${MINING.timberPerM} wood per metre. ${inflow > pump && !this.g.has("horse_gin") ? "Water is coming in faster than you can pump: miners have to bail." : ""}</div></div>` + body;
     }
     if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");

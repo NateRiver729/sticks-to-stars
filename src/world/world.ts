@@ -15,6 +15,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
+import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
@@ -80,7 +81,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat" | "season" | "growing";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted";
   timer: number;
   /** animation clock */
   anim: number;
@@ -107,9 +108,11 @@ export interface Unit {
 
 export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
+  /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
   /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>> }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120 };
+export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
 
@@ -316,7 +319,19 @@ export class World {
       if (this.buildingAt(x, y)) return false;
       if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     }
+    if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
     return true;
+  }
+  /** An ore or coal deposit next to this tile, for a mine shaft. */
+  depositNear(x: number, y: number) {
+    let best: ResourceNode | undefined, bd = Infinity;
+    for (const n of this.nodes) {
+      if (!SHAFT_DEPOSITS.includes(n.type) || !this.isRevealed(n) || Math.abs(n.x - x) > 1 || Math.abs(n.y - y) > 1) continue;
+      if (this.buildings.some((b) => b.mine?.node === n.id)) continue; // one shaft per deposit
+      const d = Math.hypot(n.x - x, n.y - y);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
   }
 
   place(kind: string, tx: number, ty: number) {
@@ -334,6 +349,10 @@ export class World {
       const cement = b.size * b.size * 4;
       if (g.has("concrete") && g.s.r.cement >= cement && st.load >= 30) { g.s.r.cement -= cement; pb.footing = "concrete"; pb.extra = { ...pb.extra, cement }; }
       else if (g.has("foundations") && st.load >= 15) pb.footing = "stone";
+    }
+    if (kind === "mineshaft") {
+      const n = this.depositNear(tx, ty)!;
+      pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.grade, coal: n.type === "coal" };
     }
     this.buildings.push(pb);
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
@@ -510,7 +529,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateMines(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -809,6 +828,68 @@ export class World {
   }
   onFlood: () => void = () => {};
   onSick: (u: Unit) => void = () => {};
+
+  // ---------- deep mines ----------
+  /** water the mine's pumps lift, m³ a day */
+  minePumping() { return (this.game.has("horse_gin") ? MINING.gin : 0) + (this.game.has("steam_power") ? MINING.steam : 0); }
+  /** water seeping in, m³ a day: more the deeper below the water table, and in water-bearing rock */
+  mineInflow(b: PlacedBuilding) {
+    const m = b.mine!, aq = aquiferOf(this.rockAt(b.x, b.y));
+    return MINING.inflowPerM * (aq.yield / 1000) * Math.max(0, m.depth - aq.depth);
+  }
+  /** 0..1 how breathable the air is down there */
+  mineAir(b: PlacedBuilding) { return b.mine!.depth > MINING.badAir && !this.game.has("ventilation") ? 0.5 : 1; }
+  /** chance a day of a firedamp explosion */
+  firedampRisk(b: PlacedBuilding) {
+    const m = b.mine!;
+    if (!m.coal) return 0;
+    return MINING.firedamp * (m.depth / 100) * (this.game.has("ventilation") ? 0.3 : 1) * (this.game.has("safety_lamp") ? 0.1 : 1);
+  }
+  private updateMines(dt: number) {
+    for (const b of this.buildings) {
+      const m = b.mine;
+      if (!m) continue;
+      m.water = Math.max(0, m.water + ((this.mineInflow(b) - this.minePumping()) * dt) / DAY);
+      const crew = this.units.filter((u) => u.building === b.uid && u.state === "station");
+      if (crew.length && this.game.random() < (this.firedampRisk(b) * dt) / DAY) {
+        for (const u of crew) { u.hp -= 50; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a firedamp explosion"; this.onInjury(u); }
+        this.game.log(`Firedamp exploded in the coal mine ${Math.round(m.depth)} m down. ${crew.length} hurt.`, "bad");
+        this.onBlast(b);
+      }
+    }
+  }
+  onBlast: (b: PlacedBuilding) => void = () => {};
+  /** A shaft miner's minutes: bail out water, sink the shaft, or cut ore. */
+  private mineWork(u: Unit, b: PlacedBuilding, f: number) {
+    const m = b.mine, g = this.game;
+    if (!m) { u.timer = 0; return; }
+    u.timer = 1; u.waiting = undefined;
+    if (m.water > MINING.floodAt) { m.water = Math.max(0, m.water - (f * MINING.bail) / 600); u.waiting = "flooded"; return; }
+    if (m.reserve <= 0) { u.timer = 0; u.waiting = "exhausted"; return; }
+    const timber = (dm: number) => {
+      const need = dm * MINING.timberPerM;
+      if (g.s.r.wood < need) return false;
+      g.s.r.wood -= need; this.track("wood", -need);
+      return true;
+    };
+    if (m.depth < MINING.firstLevel) {
+      const dm = f / MINING.sinkWork;
+      if (!timber(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
+      m.depth = Math.min(MINING.firstLevel, m.depth + dm);
+      if (m.depth >= MINING.firstLevel) g.log(`The shaft reached the ore ${MINING.firstLevel} m down.`, "good");
+      return;
+    }
+    const rate = m.res === "tinore" ? 0.7 : 0.9;
+    const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier);
+    const dm = amt / MINING.orePerM;
+    if (!timber(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
+    m.reserve -= amt; m.depth += dm;
+    const pile = this.pileOf(b.uid);
+    pile[m.res] = (pile[m.res] ?? 0) + amt;
+    this.track(m.res, amt);
+    g.gainXP(amt * 0.2);
+    if (m.reserve <= 0) g.log(`The mine is worked out at ${Math.round(m.depth)} m.`, "bad");
+  }
 
   // ---------- construction: ground, wear, collapse, bridges ----------
   /** What the ground under a building can carry, kPa: the rock, halved when waterlogged, more with footings. */
@@ -1307,6 +1388,7 @@ export class World {
           return;
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
+        if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "herder") f *= Math.max(0.3, this.env ? this.env.growth : 1); // cattle give less on winter hay
         // furnaces: one recipe at a time, picked by the player or by what's shortest
