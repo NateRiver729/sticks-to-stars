@@ -135,6 +135,111 @@ v0.05 changes the ground under your feet from "stone" and "ore" into real geolog
 | v0.23 Alien worlds | Exoplanets built from real planetary science: tidally locked worlds, super-Earths, ocean worlds, and alien biochemistry made of real chemistry | Build a foothold under another sun |
 | v1.0 Sticks to Stars | The full arc tuned, an endless sandbox, legacy stats, difficulty and realism settings | Play the whole dream on real science |
 
+## Space and stars, expanded
+
+Space becomes the biggest part of the game. The plan is to fill it with real places, real physics and real engineering, so that Acts 2 to 4 grow from 13 versions to about 30. The game ends at a scale where you can move stars.
+
+### Every real place in the solar system
+
+- **Planets and dwarf planets:** all eight planets, plus Ceres, Pluto, Eris, Haumea and Makemake. Each one has its real gravity, temperature range, atmosphere, rotation, magnetic field and radiation environment.
+- **Moons:** hundreds of real moons, from big worlds like Ganymede and Titan down to captured rocks a few km across.
+- **Small bodies:** real asteroids taken from catalogs of over a million known bodies, each with its real orbit and spectral class. Also comets, the Kuiper belt, and the far Oort cloud.
+- **Special places:** Lagrange points, polar craters that never see sunlight, lava tubes, and Venus's cloud layer about 50 km up, where the pressure and temperature are close to Earth's.
+
+### What each world is good for
+
+| World | Real resources | Real problems |
+| --- | --- | --- |
+| Moon | Oxygen from ilmenite, polar ice, helium-3, KREEP rocks, solar power at the poles | Abrasive dust, nights 14 days long, no air |
+| Mars | Methane and oxygen from CO₂ and ice, regolith bricks, deuterium | Toxic perchlorates, dust storms, radiation, 0.38 g |
+| Venus | Cloud cities, CO₂, sulfuric acid as a chemical feedstock | 92 bar of pressure and about 465 °C at the surface |
+| Mercury | Constant solar power, metals, ice in polar craters | Brutal heat and cold, a deep gravity well near the Sun |
+| Asteroids | Water and carbon (C-type), silicates (S-type), iron, nickel and platinum metals (M-type) | Microgravity mining, long trips |
+| Ceres | Water, ammonia, salts | Far from everything |
+| Jupiter's moons | Europa's ocean, Ganymede's ice, Io's sulfur | Radiation deadly within days near Jupiter |
+| Titan | Lakes of methane and ethane, nitrogen air, easy flying in thick air | About −180 °C |
+| Gas giants | Hydrogen and helium-3 skimmed from the upper atmosphere | Huge gravity wells, storms |
+| Kuiper belt and comets | Volatiles: water, nitrogen, ammonia, methane | Years of travel, dim sunlight |
+
+### Real orbital mechanics
+
+- Launch sites at real latitudes. Launching from near the equator gives you a free boost from Earth's spin.
+- Hohmann and bi-elliptic transfers, gravity assists, aerobraking and aerocapture, and the Oberth effect.
+- Low-thrust spirals for ion and plasma engines, and porkchop plots for planning launch windows.
+- Halo orbits around Lagrange points, orbital decay and station-keeping.
+- Space debris, including runaway debris cascades (Kessler syndrome) if you get careless in Earth orbit.
+
+### The propulsion ladder
+
+| Engine | Real specific impulse | What it unlocks |
+| --- | --- | --- |
+| Solid rocket | About 250 s | Sounding rockets, boosters |
+| Kerosene and oxygen | About 300 s | Reaching orbit |
+| Methane and oxygen | About 350 s | Reusable rockets, fuel you can make on Mars |
+| Hydrogen and oxygen | About 450 s | Upper stages, the Moon |
+| Nuclear thermal | About 900 s | Fast trips to Mars |
+| Ion and Hall thrusters | 1,500 to 5,000 s | Asteroid and outer planet probes |
+| Magnetoplasma (VASIMR) | Up to about 10,000 s, variable | Crewed cargo runs |
+| Solar and laser sails | No fuel at all | Inner system freight, interstellar probes |
+| Nuclear pulse (Orion) | Thousands to tens of thousands of s | Huge ships, fast |
+| Fusion drive | Tens of thousands of s up to about a million | Outer system in weeks, slow interstellar |
+| Antimatter-catalyzed and beamed sails | Very high | Reaching a few percent of light speed and beyond |
+
+Each engine comes with real costs: waste heat that radiators have to dump, reactor mass, propellant you have to manufacture, and the radiation it gives off.
+
+### Ships as real machines
+
+- **Part-level design:** structural loads, max-Q, staging, thermal protection, and radiators sized to the heat they have to dump.
+- **Power:** solar power falls off with the square of the distance from the Sun, so the outer system needs RTGs running on plutonium-238 or a reactor.
+- **Communications:** signal delay grows with distance, from 1.3 seconds at the Moon to 4 to 24 minutes at Mars. Ground stations around the world, bandwidth limits, and relay satellites.
+- **Crew:** radiation shielding by mass, spin gravity, storm shelters, food, sleep, and how long people can stay sane in a small can.
+- **Assembly in orbit:** docking, refueling, swapping modules, and repairing ships far from home.
+
+### Space infrastructure
+
+- Fuel depots, orbital shipyards and stations at L1 and L2.
+- Cycler orbits that swing between Earth and Mars forever.
+- Mass drivers on the Moon, and rotating skyhooks and tethers.
+- Launch loops, a space elevator (which needs real carbon nanotube cable strength), and orbital rings.
+
+### Hazards and space weather
+
+- Solar flares and coronal mass ejections that force crews into storm shelters, and forecasting them from observatories you build.
+- The Van Allen belts, Jupiter's radiation, micrometeoroids, abrasive dust, and the constant heating and freezing of thermal cycling.
+- Parts that fail over time, so you need spares and repair crews.
+
+### Discovery and astronomy
+
+- Telescopes you build yourself, in optical, radio and infrared, and later in space and on the far side of the Moon.
+- Spectroscopy, which reads what a world is made of from its light.
+- Exoplanets found by the real methods: transits, radial velocity and direct imaging. What you find depends on the instruments you build.
+- Probes sent out to the edge of the heliosphere and into the interstellar medium.
+- The great silence: the galaxy stays quiet and nobody answers. The mystery of why stays open.
+
+### Interstellar, expanded
+
+- **A real neighborhood:** the nearest stars from real catalogs, at their real distances, types and known planets. Stars farther out are generated to match real statistics.
+- **Real stars:** each type has a habitable zone in the right place. M dwarfs flare, binaries complicate orbits, and white dwarfs and brown dwarfs are out there too.
+- **Precursor probes:** Voyager-style probes, then laser-sail probes weighing grams that reach a fifth of light speed and send back pictures years later.
+- **Ships:** generation ships whose crews' genetics and culture drift over time, sleeper ships, and embryo ships raised by machines on arrival.
+- **Relativity:** time dilation, so the crew ages less than the people back home. Dust hits at 0.2c with the force of a bomb, so ships need shielding.
+- **Braking:** you have to slow down at the other end, with magnetic sails or by carrying fuel for the whole stop.
+- **A spread-out civilization:** messages take years, colonies drift apart, and only information is worth trading between stars.
+
+### Megastructures and stellar engineering
+
+- Habitats: O'Neill cylinders, Stanford tori and Bernal spheres.
+- Terraforming on a planetary scale: sunshades for Venus, crashing comets into Mars, moving asteroids.
+- A Dyson swarm measured in the real share of the Sun's output it captures.
+- Star lifting, which mines material straight out of a star.
+- A Shkadov thruster, a giant mirror that slowly moves a whole star.
+
+### The really long game
+
+- Real stellar evolution. The Sun gets about 10% brighter every billion years, which eventually boils Earth's oceans with no help from you, and it becomes a red giant in about 5 billion years. This is the natural death of Earth from the original idea.
+- Von Neumann probes that copy themselves to explore whole regions of the galaxy.
+- A legacy score on the Kardashev scale: Type I uses all the energy of a planet, Type II all the energy of a star, and Type III all the energy of a galaxy.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
