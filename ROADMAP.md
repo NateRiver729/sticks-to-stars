@@ -520,6 +520,92 @@ A rough guess, not a measurement. People usually say a full GTNH run takes a few
 
 That's about 5 to 10 years at 20 hours a week.
 
+## The universe
+
+The game doesn't stop at the next star. It simulates the whole universe on real astrophysics. The nearby stars come from real catalogs, and everything beyond them is generated from one world seed, using real statistics for the distribution of stars, planets and galaxies. Light speed is still the limit, so the farther you go, the more time becomes the real resource.
+
+### The Milky Way
+
+- **The whole galaxy:** a few hundred billion stars, generated on demand. Each region follows its real structure: the thin and thick disk, the spiral arms, the central bulge and the halo.
+- **Star-forming regions:** nebulae like Orion where new stars are being born, plus open clusters and old globular clusters.
+- **The galactic center:** Sagittarius A*, a black hole of about 4 million Suns, surrounded by dense, fast-moving stars and intense radiation.
+- **Galactic year:** the Sun orbits the galaxy once every 230 million years or so. Speed time up far enough and you can watch the arms turn.
+- **Regions that differ:** the inner galaxy is crowded and rich in heavy elements but full of radiation. The outer galaxy is calm, but heavy elements are scarce.
+
+### Every kind of star
+
+| Object | What it's like | Why it matters |
+| --- | --- | --- |
+| Red dwarfs (M) | The most common stars. Dim, long-lived, prone to flares | Habitable zones very close in. Planets tidally locked and blasted by flares |
+| Sun-like stars (G, K) | Stable for billions of years | The best places for Earth-like worlds |
+| Hot blue stars (O, B, A) | Huge and bright, with short lives | Intense ultraviolet, but plenty of power |
+| Giants and supergiants | Old stars that have swollen up | Material to mine through star lifting, unstable environments |
+| Brown dwarfs | Too small to fuse hydrogen | Dark, cold stepping stones between stars |
+| White dwarfs | Dead cores the size of Earth | Can host planets, and cool slowly over trillions of years |
+| Neutron stars and pulsars | City-sized balls of nuclear matter | Precise cosmic clocks for navigation, deadly radiation, planets that orbit pulsars |
+| Magnetars | Neutron stars with the strongest magnetic fields known | Starquakes and bursts that can hurt things light years away |
+| Black holes | Stellar, intermediate and supermassive | Accretion power, extreme time dilation near them, the deepest goals |
+| Binaries and multiple stars | Two or more stars orbiting together | Planets with two suns, tricky orbits |
+| Variable stars (Cepheids) | Stars that pulse in brightness | Measuring cosmic distances, as astronomers really do |
+
+### Planets of every kind
+
+Hot Jupiters, mini-Neptunes, super-Earths, ocean worlds, lava worlds, ice giants, tidally locked eyeball planets, planets with two suns, planets around pulsars, and rogue planets drifting between the stars with no sun at all. Each one follows real planetary science: what it's made of depends on where and around what kind of star it formed.
+
+### Where the elements came from
+
+The periodic table ties into the universe. Hydrogen, helium and some lithium came from the Big Bang. Stars fuse elements up to iron. Supernovae and neutron star collisions make the heaviest elements, like gold, platinum and uranium. The encyclopedia shows each element's real cosmic origin, and some regions of space really are richer in particular elements.
+
+### Cosmic hazards
+
+- **Supernovae:** a nearby one can strip a planet's ozone layer. You can watch for stars about to explode and prepare for them.
+- **Gamma-ray bursts:** the most powerful explosions known. Rare, but a close one would be devastating.
+- **Flare stars and magnetars:** bursts of radiation that can fry unshielded electronics and crews.
+- **Interstellar clouds:** if the solar system drifts into a dense cloud, it can change how much cosmic radiation reaches Earth.
+- **Rogue objects:** wandering planets and stars can pass close enough to disturb comets and orbits.
+
+### Power from the cosmos
+
+- **Accretion disks:** matter falling into a black hole releases a large share of its mass as energy, far more than fusion.
+- **The Penrose process:** pulling energy from a spinning black hole, a real idea from general relativity.
+- **Hawking radiation:** real, but tiny for big black holes. Only very small black holes would give off much.
+- **Bussard ramjets:** collecting interstellar hydrogen for fuel, along with the real problem that the drag from scooping may cancel out the thrust.
+
+### Other galaxies
+
+- **The Local Group:** the Large and Small Magellanic Clouds about 160,000 to 200,000 light years away, Andromeda about 2.5 million light years away, and Triangulum.
+- **Relativistic travel:** a ship that accelerates at 1 g the whole way (flipping halfway to brake) reaches Andromeda in about 28 years of crew time, while about 2.5 million years pass back home. Real special relativity makes intergalactic travel possible for the crew, just not for anyone they leave behind.
+- **Galaxy types:** spirals, ellipticals, irregulars, dwarf galaxies and active galaxies with quasars.
+- **The Andromeda collision:** the Milky Way and Andromeda will merge in roughly 4 to 5 billion years. Speed time up enough and it happens in your game.
+
+### The expanding universe
+
+- **Dark energy:** the expansion of the universe is speeding up. Galaxies beyond a certain distance are moving away so fast that even light-speed travel can never reach them.
+- **A finite reachable universe:** this cosmic horizon makes the reachable universe finite, and reaching it becomes the ultimate goal.
+- **Cosmology research:** observatories for the cosmic microwave background, dark matter maps, gravitational waves from colliding black holes and neutrino telescopes. Some of the deepest questions stay open, just as they are in reality.
+
+### Life out there
+
+- **Real astrobiology:** microbial life might exist on some worlds, depending on chemistry and conditions, and finding it is a major discovery.
+- **The great silence:** as far as anyone knows, the galaxy is quiet. The game keeps it that way by default, so you're the ones who spread out.
+
+### Deep time
+
+Time acceleration goes all the way to billions of years, and the real future of the universe becomes the last challenge.
+
+| When | What happens |
+| --- | --- |
+| About 1 billion years | The Sun is bright enough to boil away Earth's oceans |
+| About 4 to 5 billion years | The Milky Way and Andromeda merge |
+| About 5 billion years | The Sun becomes a red giant, then a white dwarf |
+| About 100 trillion years | The last stars form. Red dwarfs fade and the era of stars ends |
+| Far beyond that | Only dead stars and black holes remain. Your civilization survives by harvesting black holes |
+| The very end | Black holes evaporate. The question is how long your civilization can last |
+
+### The ultimate 100%
+
+The 5,000 to 10,000 hours estimate covers the solar system, the first stars and the megastructures. Past that, the universe is an endless sandbox. Settle the galaxy, reach other galaxies before the cosmic horizon closes them off, and outlast the stars.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
