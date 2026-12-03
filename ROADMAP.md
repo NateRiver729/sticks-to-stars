@@ -240,6 +240,42 @@ Each engine comes with real costs: waste heat that radiators have to dump, react
 - Von Neumann probes that copy themselves to explore whole regions of the galaxy.
 - A legacy score on the Kardashev scale: Type I uses all the energy of a planet, Type II all the energy of a star, and Type III all the energy of a galaxy.
 
+## Full production chains
+
+Every advanced item comes at the end of a real industrial chain. Here are 13 of the hundreds the game will have, each with its real steps and what it leaves behind.
+
+| Chain | Real steps | Byproducts and waste |
+| --- | --- | --- |
+| Iron to steel | Crush and pellet hematite. Bake coal into coke. Smelt in a blast furnace with limestone flux to get pig iron (about 4% carbon). Blow pure oxygen through it to make steel. Add manganese, chromium, nickel, molybdenum or vanadium for alloys. Cast it, then roll it into plate, beams and wire | Slag (goes into cement), coal tar, ammonia, benzene, furnace gas, CO₂ |
+| Sand to chips | Melt quartz with carbon in an arc furnace (98% silicon). Turn it into trichlorosilane and distil. Grow polysilicon in a Siemens reactor, then a single crystal. Slice and polish wafers. Run photolithography (UV, then deep UV, then EUV light from tin plasma), doping with boron, phosphorus and arsenic, etching with fluorine gases, and copper wiring. Test, cut and package the chips, then solder them onto boards | Silicon tetrachloride, used acids, fluorinated gases |
+| Air to rocket fuel | Separate liquid oxygen, nitrogen and argon from air by cryogenic distillation. Make hydrogen from methane or by electrolysis and liquefy it at −253 °C. Get methane from natural gas or the Sabatier reaction. Make RP-1 kerosene from crude by distillation and removing the sulfur | Boil-off losses, CO₂ from reforming |
+| Bauxite to aluminium | Digest bauxite in caustic soda (the Bayer process) to get alumina. Electrolyse it in molten cryolite at about 960 °C (the Hall–Héroult process, about 14 MWh per tonne). Alloy it for airframes and tanks | Red mud, fluorides, burnt carbon anodes |
+| Ilmenite to titanium | Chlorinate ilmenite or rutile into TiCl₄. Reduce it with magnesium (the Kroll process) into titanium sponge. Remelt it in a vacuum arc furnace into the Ti-6Al-4V alloy | Iron chloride, magnesium chloride (recycled) |
+| Uranium to fuel | Mill the ore into yellowcake and convert it to UF₆. Enrich it in centrifuge cascades from 0.7% U-235 to 3–5%. Press it into UO₂ pellets and seal them in zirconium-clad fuel rods. After the reactor, reprocess the spent fuel | Tailings, depleted uranium, plutonium, high-level waste to turn into glass and store |
+| Salt to chemicals | Electrolyse brine (the chlor-alkali process) into chlorine, caustic soda and hydrogen. These go into PVC, bleach, soap, paper and the Bayer process | Mercury or asbestos in old plants |
+| Air to fertilizer | Make ammonia with Haber–Bosch (nitrogen and hydrogen over an iron catalyst at about 450 °C and 200 bar). Turn it into nitric acid (the Ostwald process), then ammonium nitrate and urea. Treat phosphate rock with sulfuric acid, and mine potash | Nitrous oxide, phosphogypsum, runoff that causes algae blooms |
+| Oil to plastics | Distil crude into naphtha. Steam-crack it into ethylene, propylene, butadiene and aromatics. Polymerize those into polyethylene, polypropylene, PVC, polystyrene, nylon, PET and synthetic rubber. Make carbon black for tyres | Plastic waste, microplastics, CO₂ |
+| Rare earths to magnets | Crack bastnäsite or monazite in acid. Separate neighboring elements through hundreds of solvent-extraction stages. Make neodymium and dysprosium into NdFeB magnets for motors and generators | Radioactive thorium waste, acid ponds |
+| Field to table | Grow wheat, then thresh and mill it into flour and bran. Ferment with yeast. Turn milk into cheese, salt and smoke meat, and can food in tinplate. Refrigerate with ammonia, later fluorocarbons | Fluorocarbons damage the ozone layer |
+| Sand to optics | Melt sand, soda ash and limestone into glass. Make lead crystal and borosilicate glass, grind telescope mirrors, and later draw ultra-pure optical fiber doped with germanium | Lead fumes, furnace CO₂ |
+| Plants and mould to medicine | Get salicylic acid from willow bark, later from phenol, and turn it into aspirin. Grow penicillin from Penicillium mould in deep fermentation tanks. Grow vaccines in eggs, then in cell culture | Antibiotic resistance if you overuse them |
+
+## New systems
+
+These are whole new layers on top of the economy. Each one changes how you play rather than just adding more items.
+
+- **Society and government:** you grow from a band to a tribe, a chiefdom and finally a state. Choose laws, taxes and policies like work hours, schooling and safety rules, which cut accidents but slow output. Unrest and strikes, and leaders with their own traits.
+- **Rival civilizations:** other settlements grow up on the same Earth. They trade with you, compete for the best ore deposits, copy your techs or sell you theirs, and race you to orbit. When Earth starts failing, you decide whether to cooperate on the exodus.
+- **A living ecology:** food webs of plants, grazers, predators and fish, with real population dynamics. Overhunting and overfishing cause collapses, invasive species spread, cutting forests causes erosion, and crops depend on pollinators. On terraformed worlds you build the ecosystem one species at a time.
+- **A genetics lab:** domestication, then selective breeding, hybrid crops and gene editing. Breed crops for Martian soil and light, microbes that eat perchlorates, and bacteria that make medicines. Policy choices decide how far you're willing to go.
+- **Knowledge as a real thing:** knowledge starts as oral tradition, then gets written down, kept in libraries (which can burn), printed, taught at universities and published in journals. Individual scientists each have a field. Knowledge can be lost, causing a dark age if libraries burn or the population crashes, and the exodus has to carry it.
+- **Health and population:** lifespans, child mortality, aging, a population pyramid, and pandemics that spread through real contact networks.
+- **Money and markets:** barter, then coins struck from your own gold, silver and copper, then banks and markets. Prices come from supply and demand.
+- **Cities:** zoning, traffic, water supply and sewage with real hydraulics, and power distribution.
+- **Natural disasters:** earthquakes, tsunamis, eruptions and hurricanes at real frequencies, and buildings that are made to survive them.
+- **Culture:** art, music, stories and traditions that lift morale. Colonies grow their own dialects and customs over generations.
+- **Modding:** the whole science database is open, so players can add elements, minerals, recipes, crops, worlds and stars. That's how the content goes from tens of thousands of entries toward millions.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
