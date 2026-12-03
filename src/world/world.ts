@@ -17,9 +17,10 @@ import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
-import { BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
+import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { carnot, pipeFlow, satT } from "../science/heat";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
+import { CRUDES, GAS_OIL_RATIO, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
@@ -122,7 +123,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
@@ -961,7 +962,7 @@ export class World {
   furlAt(b: PlacedBuilding) { let f = WIND.furl; for (const o of this.partsOf(b)) if (o.furl) f = Math.max(f, o.furl); return f; }
   /** the best steam engine you know how to build */
   engineKind(): EngineKind { let e = ENGINES[0]; for (const k of ENGINES) if (this.game.has(k.tech)) e = k; return e; }
-  engineFuel(): (typeof FUEL_ORDER)[number] | undefined { return FUEL_ORDER.find((k) => this.game.s.r[k] > 0.5); }
+  engineFuel(): (typeof FUEL_ORDER)[number] | undefined { return FUEL_ORDER.find((k) => this.game.s.r[k] > 0.5 && this.game.has(FUEL_TECH[k])); }
   engineCrewed(b: PlacedBuilding) { return this.units.some((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured); }
   /** kW this prime mover can give right now */
   primePower(b: PlacedBuilding) {
@@ -1067,6 +1068,10 @@ export class World {
       if (s.kind === "steamengine" && g.random() < (this.boilerRisk(s) * dt) / DAY) this.boilerBurst(s);
     }
   }
+  /** the crude oil under this colony */
+  crude(): Crude { return CRUDES[LOCATION_CRUDE[this.game.s.loc] ?? "brent"] ?? REF_CRUDE; }
+  /** gas burned off at the wells (kg, since the start) */
+  flared = 0;
   /** kW each building gets by wire this minute, and what the wires lose in all */
   wiredIn = new Map<number, number>();
   wireLost = 0;
@@ -1536,6 +1541,8 @@ export class World {
   private deliver(u: Unit) {
     if (!u.carry) return;
     const got = this.game.add(u.carry.res, u.carry.amt, !!u.carry.hauled, u.carry.grade);
+    // oil comes up with gas dissolved in it: saved once there are separators and pipelines, flared before
+    if (u.carry.res === "oil" && !u.carry.hauled) { const gas = got * GAS_OIL_RATIO; if (this.game.has("natural_gas")) this.track("gas", this.game.add("gas", gas)); else this.flared += gas; }
     if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
     if (got + 0.01 < u.carry.amt && u.carry.res === "slag" as ResourceId) { /* slag that doesn't fit is dumped */ }
     else if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
@@ -1737,10 +1744,11 @@ export class World {
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
         const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : "";
+        const crude = rec?.assay ? this.crude() : undefined;
         const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : 1;
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

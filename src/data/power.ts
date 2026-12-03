@@ -55,8 +55,11 @@ export const ENGINES: EngineKind[] = [
   { id: "highpressure", name: "High-pressure engine", tech: "high_pressure_steam", kW: 25, eff: 0.08, boilerRisk: 0.001, bar: 4.5, note: "Steam at several atmospheres pushes the piston itself. Small, strong and thrifty, and boilers can burst." },
 ];
 /** MJ per kg of fuel */
-export const FUEL_MJ: Record<string, number> = { coal: 29, charcoal: 29, wood: 15 };
-export const FUEL_ORDER = ["coal", "charcoal", "wood"] as const;
+export const FUEL_MJ: Record<string, number> = { coal: 29, charcoal: 29, wood: 15, gas: 50.0, fueloil: 40.4, diesel: 42.6 };
+/** what engines burn first: gas and fuel oil once they can, then solid fuel */
+export const FUEL_ORDER = ["gas", "fueloil", "coal", "charcoal", "wood"] as const;
+/** the tech that lets an engine burn each fuel */
+export const FUEL_TECH: Partial<Record<string, string>> = { gas: "natural_gas", fueloil: "diesel_engine" };
 
 /** Machines in buildings that take power: how many kW they need and which job they speed up when they have it. */
 export interface PowerUse { kW: number; job: string; boost: number; what: string }

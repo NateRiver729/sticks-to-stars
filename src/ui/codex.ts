@@ -28,6 +28,7 @@ import { PROCESSES, PROCESS } from "../science/processes";
 import { dG, K, onsetT, reactionData } from "../science/thermo";
 import { carnot, satT, pipeFlow, evaporation } from "../science/heat";
 import { GRIDS, lineLoss, MACHINE_EFF } from "../science/electric";
+import { CRUDES, LOCATION_CRUDE, specificGravity, PETRO_MJ } from "../science/petroleum";
 import { A1, EUTECTOID, EUTECTIC, EUTECTIC_T, C_MAX_AUSTENITE, FE_MELT, CARBON, a3, acm, liquidus, solidus, ironName, quenchHardness, temperedHardness, annealedHardness } from "../science/steel";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
@@ -109,6 +110,14 @@ function fluidsHTML(id: string) {
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";
+}
+
+/** Crude oils of the world: gravity, sulfur and what distilling them gives. */
+function crudeHTML(g: Game) {
+  const here = LOCATION_CRUDE[g.s.loc];
+  const pct = (x: number) => Math.round(x * 100) + "%";
+  const rows = Object.values(CRUDES).map((c) => `<tr${c.id === here ? ' class="on"' : ""}><td data-tip="text:${esc(c.note)}">${esc(c.name)}${c.id === here ? " (yours)" : ""}</td><td>${c.api}° (${specificGravity(c.api).toFixed(3)})</td><td>${c.sulfur}%</td><td>${pct(c.cuts.gas)}</td><td>${pct(c.cuts.fuel)}</td><td>${pct(c.cuts.diesel)}</td><td>${pct(c.cuts.fueloil)}</td></tr>`).join("");
+  return `<h4>Crude oils</h4><table class="cx-table"><tr><th></th><th>API gravity</th><th>Sulfur</th><th>Gas</th><th>Light fuels</th><th>Diesel</th><th>Residue</th></tr>${rows}</table><p class="hint">Straight-run yields by boiling range, rounded from published assays (Speight, 2014). Light crude gives more fuel; heavy crude needs cracking. Heating values: gas ${PETRO_MJ.gas}, light fuel ${PETRO_MJ.fuel}, diesel ${PETRO_MJ.diesel}, fuel oil ${PETRO_MJ.fueloil} MJ/kg.</p>`;
 }
 
 /** Power section of a building's article: what a prime mover gives, or what its machines need. */
@@ -202,7 +211,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${list("Researches", u.techs.map((t) => link("tech", t.id)))}
         ${list("Spacecraft parts", u.parts.map((p) => link("part", p.id)))}
         ${list("Missions", u.missions.map((x) => link("mission", x.id)))}
-        ${materialHTML(r, g)}${r === "steel" || r === "pigiron" ? ironCarbonHTML() : ""}`;
+        ${materialHTML(r, g)}${r === "steel" || r === "pigiron" ? ironCarbonHTML() : ""}${r === "oil" ? crudeHTML(g) : ""}`;
     }
     case "bld": {
       const b = BUILDING[id], jobs = JOBS.filter((j) => j.stations?.includes(id));

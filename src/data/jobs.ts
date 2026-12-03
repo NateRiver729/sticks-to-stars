@@ -77,7 +77,14 @@ export const JOBS: Job[] = [
       { id: "puddling", name: "Puddled iron", requires: "puddling", inputs: { pigiron: 0.4, coal: 0.3 }, outputs: { metal: 0.36, slag: 0.04 }, process: ["puddling"] },
     ] },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
-  { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.4, plastic: 0.3 }, pollution: 0.08 },
+  { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.14, gas: 0.01, plastic: 0.25 }, pollution: 0.08,
+    // per operator-minute; straight-run yields follow the local crude (science/petroleum)
+    recipes: [
+      { id: "catcrack", name: "Catalytic cracking", requires: "catalytic_cracking", inputs: { diesel: 0.3 }, outputs: { fuel: 0.17, gas: 0.04, fueloil: 0.07 }, process: ["cracking"], pollution: 0.01 },
+      { id: "crack", name: "Thermal cracking", requires: "thermal_cracking", inputs: { diesel: 0.3, fueloil: 0.02 }, outputs: { fuel: 0.1, gas: 0.03, fueloil: 0.17 }, process: ["cracking"], pollution: 0.03 },
+      { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1375, gas: 0.0125 }, assay: true },
+      { id: "petrochem", name: "Polyethylene", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },
+    ] },
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
   { id: "researcher", name: "Researcher", verb: "Research at the lab", surface: "earth", color: "#e8e8f0", requires: "computers", stations: ["lab"], outputs: { knowledge: 3.5 } },
   { id: "rocketeer", name: "Rocket builder", verb: "Build rocket parts at the pad", surface: "earth", color: "#e9a23b", requires: "rocketry", stations: ["launchpad"], inputs: { steel: 0.15, fuel: 0.3, chips: 0.08 }, outputs: { parts: 0.1 } },

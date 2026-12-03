@@ -10,7 +10,8 @@ export type ResourceId =
   | "grain" | "pulses" | "milk"
   | "limestone" | "lime" | "cement" | "spares"
   | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid"
-  | "coke" | "pigiron" | "tar";
+  | "coke" | "pigiron" | "tar"
+  | "gas" | "diesel" | "fueloil";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -64,6 +65,8 @@ export interface Recipe {
   process?: string[];
   /** fumes given off while it runs (added to the job's own) */
   pollution?: number;
+  /** outputs scale with the local crude's distillation yields */
+  assay?: boolean;
 }
 
 export interface Job {
