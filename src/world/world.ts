@@ -131,6 +131,9 @@ export interface Unit {
   immune?: Record<string, number>;
   /** disease id -> game minute they were vaccinated */
   vax?: Record<string, number>;
+  /** where they stood before the last simulation step (for drawing between steps) */
+  px?: number;
+  py?: number;
 }
 
 export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;

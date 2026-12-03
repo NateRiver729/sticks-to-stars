@@ -171,13 +171,13 @@ export const musicPlayer = {
 };
 
 // ---------- ambience ----------
-export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number }
+export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0,
   loop(freq: number, type: BiquadFilterType, q: number) {
     const s = ctx!.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const f = ctx!.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
@@ -201,9 +201,27 @@ const ambience = {
     this.hum!.gain.setTargetAtTime(s.surface === "moon" ? 0.12 : 0, t, 1);
     if (!earth) return;
     const quiet = wet > 0.05 || s.season === 3;
+    // the dawn chorus: for an hour or so after sunrise the birds sing far more
+    const chorus = s.sinceDawn !== undefined && s.sinceDawn > -0.3 && s.sinceDawn < 1.2 && s.season !== 3 && wet < 0.05;
     if (t > this.nextBird) {
-      this.nextBird = t + 1.5 + Math.random() * (s.season === 0 ? 3 : 6);
-      if (s.light > 0.6 && !quiet && s.season !== 3) this.bird(t);
+      this.nextBird = t + (chorus ? 0.25 + Math.random() * 0.9 : 1.5 + Math.random() * (s.season === 0 ? 3 : 6));
+      if ((s.light > 0.6 || chorus) && !quiet && s.season !== 3) Math.random() < 0.35 ? this.warbler(t) : this.bird(t);
+    }
+    if (t > this.nextCuckoo) {
+      this.nextCuckoo = t + 25 + Math.random() * 50;
+      if (s.season === 0 && s.light > 0.5 && !quiet) this.cuckoo(t);
+    }
+    if (t > this.nextPecker) {
+      this.nextPecker = t + 18 + Math.random() * 40;
+      if (s.light > 0.5 && !quiet) this.pecker(t);
+    }
+    if (t > this.nextFrog) {
+      this.nextFrog = t + 0.5 + Math.random() * 1.5;
+      if (s.light < 0.35 && (s.season === 0 || s.season === 1)) this.frog(t);
+    }
+    if (t > this.nextRustle) {
+      this.nextRustle = t + 4 + Math.random() * 8;
+      if (s.season !== 3 && wet < 0.05) this.rustle(t, s.season === 2 ? 1.4 : s.weather === "storm" ? 2 : 1);
     }
     if (t > this.nextCricket) {
       this.nextCricket = t + 0.6 + Math.random() * 0.8;
@@ -221,6 +239,32 @@ const ambience = {
   bird(t: number) {
     const base = 2200 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) tone(base * (1 + Math.random() * 0.2), t + i * 0.11, 0.08, { type: "sine", vol: 0.03, bus: ambBus, slide: 1.3 + Math.random() * 0.4, attack: 0.01 });
+  },
+  /** a quick descending trill, like a willow warbler */
+  warbler(t: number) {
+    const base = 3600 + Math.random() * 1200, n = 6 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < n; i++) tone(base * (1 - i * 0.03), t + i * 0.07, 0.06, { type: "sine", vol: 0.022, bus: ambBus, slide: 0.85, attack: 0.008 });
+  },
+  cuckoo(t: number) {
+    for (let k = 0; k < 2; k++) { tone(660, t + k * 1.1, 0.22, { type: "sine", vol: 0.03, bus: ambBus, attack: 0.03, wet: true }); tone(520, t + k * 1.1 + 0.32, 0.32, { type: "sine", vol: 0.03, bus: ambBus, attack: 0.03, wet: true }); }
+  },
+  /** a woodpecker drumming somewhere in the trees */
+  pecker(t: number) {
+    const n = 10 + Math.floor(Math.random() * 8);
+    for (let i = 0; i < n; i++) tone(900 + Math.random() * 80, t + i * 0.05, 0.012, { type: "square", vol: 0.012 * (1 - i / n * 0.5), bus: ambBus, wet: true });
+  },
+  /** frogs croaking by the water on spring and summer nights */
+  frog(t: number) {
+    const f = 180 + Math.random() * 120;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) tone(f, t + i * 0.14, 0.09, { type: "square", vol: 0.008, bus: ambBus, slide: 1.25, attack: 0.01 });
+  },
+  /** a gust through the leaves */
+  rustle(t: number, k: number) {
+    if (!ctx || !noiseBuf) return;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2500 + Math.random() * 2000; f.Q.value = 0.8;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.025 * k, t + 1.2); g.gain.linearRampToValueAtTime(0.0001, t + 3.2);
+    s.connect(f); f.connect(g); g.connect(ambBus); s.start(t, Math.random() * 0.5); s.stop(t + 3.4);
   },
   cricket(t: number) {
     for (let i = 0; i < 3; i++) tone(4400, t + i * 0.045, 0.03, { type: "sine", vol: 0.012, bus: ambBus });

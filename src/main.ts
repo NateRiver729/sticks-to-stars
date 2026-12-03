@@ -1056,6 +1056,8 @@ function situation(): Situation {
   if (view === "tech") return "research";
   if (env.light < 0.25) return "night";
   if (renderer.placing || hud.queue.length) return "building";
+  if (Math.abs(env.timeOfDay - env.sunrise) < 0.04) return "dawn";
+  if (env.weather === "rain" || env.weather === "storm" || env.weather === "fog") return "rain";
   return "day";
 }
 let lastBad = -999;
@@ -1142,11 +1144,13 @@ function frame(now: number) {
     const t0 = performance.now();
     let steps = 0;
     while (simAcc >= step && steps < MAX_STEPS && !game.s.over) {
+      for (const s of [colony.earth, colony.moon]) if (s) for (const u of s.units) { u.px = u.x; u.py = u.y; }
       colony.tick(step); simAcc -= step; steps++;
       if (performance.now() - t0 > SIM_BUDGET_MS) break;
     }
     const behind = simAcc > step * 4;
     if (behind) simAcc = step * 4; // drop what we can't catch up on rather than spiral
+    renderer.alpha = Math.min(1, simAcc / step);
     perf.simMs = perf.simMs * 0.9 + (performance.now() - t0) * 0.1; perf.steps = steps; perf.behind = behind ? perf.behind + 1 : 0;
     playtime += dt;
     if (game.s.log[0] !== badBefore && game.s.log[0]?.c === "bad") lastBad = game.s.t;
@@ -1175,7 +1179,7 @@ function frame(now: number) {
   if (sampleT > 5 && running) { sampleT = 0; hud.sample(); }
   if (started) { listen(); nextHint(dt); }
   setMusicContext({ situation: situation(), era: game.era, season: env.season });
-  setAmbience({ surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom });
+  setAmbience({ surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom, sinceDawn: (env.timeOfDay - env.sunrise) * 24 });
   if (surface) {
     if (running) workSounds(dt);
     const d0 = performance.now();

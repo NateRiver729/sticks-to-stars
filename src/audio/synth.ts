@@ -5,7 +5,7 @@ export interface Out { ctx: AudioContext; dest: AudioNode; wet?: AudioNode; nois
 
 export type Inst =
   | "pluck" | "flute" | "bell" | "piano" | "strings" | "brass" | "organ" | "epiano" | "lead" | "arp"
-  | "pad" | "drone" | "bass" | "sub" | "choir" | "kalimba" | "marimba";
+  | "pad" | "drone" | "bass" | "sub" | "choir" | "kalimba" | "marimba" | "harp" | "cello" | "glass";
 export type Drum = "kick" | "snare" | "hat" | "shaker" | "handdrum" | "tom" | "timpani" | "rim" | "tick" | "clap" | "brush";
 
 function env(g: GainNode, t: number, a: number, peak: number, dur: number, release = 0.08) {
@@ -40,6 +40,30 @@ export function note(o: Out, inst: Inst, f: number, t: number, dur: number, vel 
       lp.connect(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22 * vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + Math.min(2.2, 0.5 + dur));
       finish(o, g, 0.3); break;
+    }
+    case "harp": {
+      // a plucked string: bright at first, warm as it rings, with a little shimmer of its octave
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(f * 12, t); lp.frequency.exponentialRampToValueAtTime(f * 2, t + 1.2);
+      osc(o, "triangle", f, t, end).connect(lp);
+      const h = osc(o, "sine", f * 2, t, end, 3), hg = c.createGain(); hg.gain.setValueAtTime(0.35, t); hg.gain.exponentialRampToValueAtTime(0.01, t + 1); h.connect(hg); hg.connect(lp);
+      lp.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0006, t + Math.min(3.2, 1.2 + dur));
+      finish(o, g, 0.5); break;
+    }
+    case "cello": {
+      // a bowed low string: slow bow, rosin noise, vibrato that comes in late
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(2400, f * 6); lp.Q.value = 1.2;
+      const n = osc(o, "sawtooth", f, t, end), n2 = osc(o, "sawtooth", f, t, end, 6);
+      const lfo = osc(o, "sine", 5.4, t, end), lg = c.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.008, t + 0.6);
+      lfo.connect(lg); lg.connect(n.frequency); lg.connect(n2.frequency);
+      n.connect(lp); n2.connect(lp); lp.connect(g);
+      env(g, t, Math.min(0.5, dur * 0.35), 0.06 * vel, dur, 0.3); finish(o, g, 0.5); break;
+    }
+    case "glass": {
+      // a glass harmonica: pure tones swelling in and out
+      osc(o, "sine", f, t, end).connect(g);
+      const h = osc(o, "sine", f * 2.01, t, end), hg = c.createGain(); hg.gain.value = 0.18; h.connect(hg); hg.connect(g);
+      env(g, t, Math.min(0.9, dur * 0.5), 0.09 * vel, dur, 0.6); finish(o, g, 0.7); break;
     }
     case "marimba": {
       osc(o, "sine", f, t, end).connect(g);

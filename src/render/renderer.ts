@@ -4,7 +4,7 @@ import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
 import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL } from "../world/world";
 import { Tile } from "../world/map";
-import { drawBuilding, drawCart, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
+import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { ROADS } from "../data/roads";
 import { dpr, motionOK, settings } from "../core/settings";
 
@@ -111,7 +111,7 @@ export class Renderer {
     if (this.followUnit) {
       const u = this.followUnit;
       if (!this.world.units.includes(u)) this.followUnit = null;
-      else { this.cam.x += (u.x * T - this.cam.x) * k * 0.6; this.cam.y += (u.y * T - this.cam.y) * k * 0.6; this.clampCamera(); }
+      else { this.cam.x += (this.ux(u) * T - this.cam.x) * k * 0.6; this.cam.y += (this.uy(u) * T - this.cam.y) * k * 0.6; this.clampCamera(); }
     } else if (this.glide) {
       this.cam.x += (this.glide.x - this.cam.x) * k * 0.7; this.cam.y += (this.glide.y - this.cam.y) * k * 0.7;
       if (Math.hypot(this.glide.x - this.cam.x, this.glide.y - this.cam.y) < 1) this.glide = null;
@@ -347,12 +347,30 @@ export class Renderer {
     const y0 = Math.max(0, Math.floor((cam.y - H / 2 / z) / T) - 2), y1 = Math.min(w.h, Math.ceil((cam.y + H / 2 / z) / T) + 3);
     c.drawImage(this.terrain, x0 * TP, y0 * TP, (x1 - x0) * TP, (y1 - y0) * TP, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
 
-    // glinting water
-    c.strokeStyle = "rgba(220,240,255,.22)"; c.lineWidth = 1.2;
-    if (!moon) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      if (w.tiles[y * MW + x] !== Tile.Water) continue;
-      const p = Math.sin(t * 1.5 + x * 1.7 + y * 2.3);
-      if (p > 0.6) { const px = x * T + 8 + Math.sin(x * 3.1) * 6, py = y * T + 12 + Math.cos(y * 2.7) * 6; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8, py); c.stroke(); }
+    // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
+    const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
+    setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);
+    if (!moon) {
+      const frozen = (this.env?.season === 3) && this.snowCover() > 0.6;
+      c.lineWidth = 1.2;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        if (w.tiles[y * MW + x] !== Tile.Water) continue;
+        const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1, hh = h < 0 ? -h : h;
+        if (frozen) continue;
+        for (let k = 0; k < 2; k++) {
+          const p = Math.sin(t * 1.5 + x * 1.7 + y * 2.3 + k * 2.1);
+          if (p > 0.55) {
+            const px = x * T + 6 + ((Math.sin(x * 3.1 + k) * 0.5 + 0.5) * 18 + t * 3 * wind) % 22, py = y * T + 8 + k * 12 + Math.cos(y * 2.7 + k) * 4;
+            c.strokeStyle = `rgba(220,240,255,${(p - 0.55) * 0.6})`; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 6 + wind * 2, py); c.stroke();
+          }
+        }
+        // a fish jumps: a little arc, then rings spreading out
+        if (hh > 0.93) {
+          const ph = (t * 0.11 + hh * 37) % 1, fx = x * T + 16, fy = y * T + 18;
+          if (ph < 0.04) { const a = ph / 0.04; c.fillStyle = "#9fb3c0"; c.beginPath(); c.ellipse(fx - 6 + a * 12, fy - Math.sin(a * Math.PI) * 9, 3, 1.3, (a - 0.5) * 1.6, 0, 7); c.fill(); }
+          else if (ph < 0.3) { const a = (ph - 0.04) / 0.26; for (const s of [1, 0.6]) { c.strokeStyle = `rgba(230,245,255,${(1 - a) * 0.5})`; c.beginPath(); c.ellipse(fx + 6, fy, 3 + a * 12 * s, (3 + a * 12 * s) * 0.45, 0, 0, 7); c.stroke(); } }
+        }
+      }
     }
 
     // a dying Earth browns the land
@@ -428,6 +446,8 @@ export class Renderer {
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
       items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
+    if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
+    for (const k of this.critters) if (k.x >= x0 && k.x < x1 && k.y >= y0 && k.y < y1) items.push({ y: k.y * T, draw: () => drawCritter(c, k.kind, k.x * T, k.y * T, k.f, k.moving, t + k.s, k.s / 10) });
     const sleepers = new Map<string, { x: number; y: number; n: number }>();
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
@@ -435,10 +455,10 @@ export class Renderer {
         // asleep indoors: hidden, with a few Zs drifting up from the roof
         const k = `${Math.round(u.x)},${Math.round(u.y)}`, e = sleepers.get(k);
         if (e) e.n++; else sleepers.set(k, { x: u.x, y: u.y, n: 1 });
-        if (u === this.selected) items.push({ y: u.y * T, draw: () => this.drawUnit(u) });
+        if (u === this.selected) items.push({ y: this.uy(u) * T, draw: () => this.drawUnit(u) });
         continue;
       }
-      items.push({ y: u.y * T, draw: () => this.drawUnit(u) });
+      items.push({ y: this.uy(u) * T, draw: () => this.drawUnit(u) });
     }
     for (const s of sleepers.values()) items.push({ y: s.y * T + 1, draw: () => {
       c.fillStyle = "rgba(230,232,255,.85)"; c.textAlign = "center";
@@ -452,7 +472,7 @@ export class Renderer {
     } });
     for (const u of this.multi) {
       if (!w.units.includes(u)) { this.multi.delete(u); continue; }
-      c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(u.x * T, u.y * T + 1, 9, 4, 0, 0, 7); c.stroke();
+      c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(this.ux(u) * T, this.uy(u) * T + 1, 9, 4, 0, 0, 7); c.stroke();
     }
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
@@ -462,8 +482,8 @@ export class Renderer {
         if (!this.showNames && u !== this.followUnit) continue;
         if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue;
         const tw = c.measureText(u.name).width;
-        c.fillStyle = "rgba(10,12,18,.7)"; c.fillRect(u.x * T - tw / 2 - 3, u.y * T - 30, tw + 6, 11);
-        c.fillStyle = u.job ? "#e8e6df" : "#e9a23b"; c.fillText(u.name, u.x * T, u.y * T - 21.5);
+        c.fillStyle = "rgba(10,12,18,.7)"; c.fillRect(this.ux(u) * T - tw / 2 - 3, this.uy(u) * T - 30, tw + 6, 11);
+        c.fillStyle = u.job ? "#e8e6df" : "#e9a23b"; c.fillText(u.name, this.ux(u) * T, this.uy(u) * T - 21.5);
       }
     }
 
@@ -482,6 +502,33 @@ export class Renderer {
         const k = ((t * 0.5 + i / 5) % 1);
         c.fillStyle = `rgba(70,70,75,${0.35 * (1 - k)})`;
         c.beginPath(); c.arc(sx + Math.sin(k * 5 + i) * 6 + k * 14, sy - k * 50, 4 + k * 10, 0, 7); c.fill();
+      }
+    }
+
+    // smoke curling from chimneys (more in the cold and at mealtimes) and sparks from the campfire
+    if (!moon) {
+      const tod = this.env?.timeOfDay ?? 0.5, meal = Math.max(0, 1 - Math.abs(tod - 0.3) / 0.06) + Math.max(0, 1 - Math.abs(tod - 0.78) / 0.08);
+      const cold = this.env?.season === 3 ? 1 : this.env?.season === 2 || this.env?.season === 0 ? 0.6 : 0.3;
+      const puff = Math.min(1, cold + meal);
+      for (const b of w.buildings) {
+        const size = BUILDING[b.kind].size;
+        if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
+        if (b.kind === "campfire") {
+          c.globalCompositeOperation = "lighter";
+          for (let i = 0; i < 7; i++) {
+            const k = (t * 0.6 + i / 7 + (i * 0.37) % 1) % 1, sx = (b.x + size / 2) * T + Math.sin(k * 9 + i * 2) * 5 + k * wind * 6, sy = (b.y + size) * T - 10 - k * 34;
+            c.fillStyle = `rgba(255,${150 + i * 10},60,${(1 - k) * 0.8})`; c.fillRect(sx, sy, 1.6, 1.6);
+          }
+          c.globalCompositeOperation = "source-over";
+          continue;
+        }
+        if (!["hut", "house"].includes(b.kind) || puff < 0.2) continue;
+        const sx = b.kind === "hut" ? b.x * T + T / 2 : b.x * T + T * 0.7 + 0.5, sy = b.y * T - (b.kind === "hut" ? 3 : 5);
+        for (let i = 0; i < 6; i++) {
+          const k = (t * 0.22 + i / 6 + (b.uid * 0.13) % 1) % 1;
+          c.fillStyle = `rgba(215,215,220,${0.28 * (1 - k) * puff})`;
+          c.beginPath(); c.arc(sx + Math.sin(k * 4 + i + b.uid) * 3 + k * 22 * wind, sy - k * 40, 2 + k * 7, 0, 7); c.fill();
+        }
       }
     }
 
@@ -625,6 +672,44 @@ export class Renderer {
     }
   }
   private lastSky = 0;
+  /** deer, hares and butterflies: they keep their distance from people */
+  critters: { kind: "deer" | "hare" | "butterfly"; x: number; y: number; tx: number; ty: number; f: number; s: number; moving: boolean; t: number }[] = [];
+  private critterT = 0;
+  private updateCritters(w: World, x0: number, y0: number, x1: number, y1: number, t: number) {
+    const dt = Math.min(0.1, Math.max(0, t - (this.critterT || t))); this.critterT = t;
+    const env = this.env, day = (env?.light ?? 1) > 0.35, warm = env ? env.season === 0 || env.season === 1 : true;
+    const want = { deer: 3, hare: 4, butterfly: day && warm && env?.weather !== "rain" && env?.weather !== "storm" ? 8 : 0 };
+    const count = (k: string) => this.critters.filter((c) => c.kind === k).length;
+    const r = Math.random;
+    for (const kind of ["deer", "hare", "butterfly"] as const) {
+      if (count(kind) >= want[kind] || r() > dt * 2) continue;
+      // somewhere just in view, on open land, away from the camp
+      const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), tile = w.tiles[(y | 0) * w.w + (x | 0)];
+      if (tile !== Tile.Grass && tile !== Tile.Forest) continue;
+      if (kind !== "butterfly" && Math.hypot(x - w.camp.x, y - w.camp.y) < 10) continue;
+      this.critters.push({ kind, x, y, tx: x, ty: y, f: 1, s: r() * 10, moving: false, t: 0 });
+    }
+    for (let i = this.critters.length - 1; i >= 0; i--) {
+      const k = this.critters[i];
+      if (k.kind === "butterfly" && want.butterfly === 0) { this.critters.splice(i, 1); continue; }
+      if (k.x < x0 - 8 || k.x > x1 + 8 || k.y < y0 - 8 || k.y > y1 + 8) { this.critters.splice(i, 1); continue; }
+      k.t -= dt;
+      // too close to someone: run
+      const near = k.kind === "butterfly" ? undefined : w.units.find((u) => Math.abs(u.x - k.x) < 3.5 && Math.abs(u.y - k.y) < 3.5);
+      if (near) { const a = Math.atan2(k.y - near.y, k.x - near.x); k.tx = k.x + Math.cos(a) * 6; k.ty = k.y + Math.sin(a) * 6; k.t = 2; }
+      else if (k.t <= 0) {
+        k.t = k.kind === "butterfly" ? 0.6 + r() : 2 + r() * 5;
+        const reach = k.kind === "butterfly" ? 1.5 : k.kind === "hare" ? 2 : 3;
+        if (k.kind === "butterfly" || r() < 0.5) { k.tx = k.x + (r() - 0.5) * reach * 2; k.ty = k.y + (r() - 0.5) * reach * 2; }
+      }
+      const tile = w.tiles[(k.ty | 0) * w.w + (k.tx | 0)];
+      if (k.kind !== "butterfly" && (tile === Tile.Water || tile === undefined || w.buildingAt(k.tx | 0, k.ty | 0))) { k.tx = k.x; k.ty = k.y; }
+      const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
+      const sp = (near ? (k.kind === "hare" ? 6 : 5) : k.kind === "butterfly" ? 1.2 : k.kind === "hare" ? 1.6 : 0.8) * dt;
+      k.moving = d > 0.05;
+      if (k.moving) { const m = Math.min(1, sp / d); k.x += dx * m; k.y += dy * m; if (Math.abs(dx) > 0.01) k.f = dx > 0 ? 1 : -1; }
+    }
+  }
   private birds: { x: number; y: number; vx: number; vy: number; n: number; s: number }[] = [];
   private flies: { x: number; y: number; a: number; s: number }[] = [];
   /** Golden hours, drifting cloud shadows, birds by day and fireflies on warm nights. */
@@ -703,13 +788,18 @@ export class Renderer {
     return { x: r() * W, y, vx: -20 + r() * 50, vy: 25 + r() * 25, r: 2 + r() * 2.5, s: r() * 6, c: kind };
   }
 
+  /** how far between the last two simulation steps this frame falls, so people move smoothly at any refresh rate */
+  alpha = 1;
+  private lerpOk(u: Unit) { return u.px !== undefined && Math.abs(u.x - u.px) + Math.abs(u.y - u.py!) < 1.5; }
+  ux(u: Unit) { return this.lerpOk(u) ? u.px! + (u.x - u.px!) * this.alpha : u.x; }
+  uy(u: Unit) { return this.lerpOk(u) ? u.py! + (u.y - u.py!) * this.alpha : u.y; }
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
     const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
     const working = u.state === "work" || (u.state === "station" && u.timer > 0);
     const cart = this.world.cartOf(u);
-    if (cart !== "none") drawCart(this.ctx, u.x * T, u.y * T, u.facing, cart, u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined, u.anim, u.state === "walk");
-    drawGuy(this.ctx, u.x * T, u.y * T, {
+    if (cart !== "none") drawCart(this.ctx, this.ux(u) * T, this.uy(u) * T, u.facing, cart, u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined, u.anim, u.state === "walk");
+    drawGuy(this.ctx, this.ux(u) * T, this.uy(u) * T, {
       shirt: job?.color ?? "#9a9488",
       skin: SKIN[u.id % SKIN.length],
       hair: HAIR[(u.id * 7) % HAIR.length],

@@ -2,11 +2,18 @@
 // music engine performs live, so each one plays out a little differently every time.
 // There is music for each situation, for each era and for each season.
 
-export type Situation = "menu" | "day" | "night" | "building" | "research" | "danger" | "launch" | "space" | "moon";
-export const SITUATIONS: Situation[] = ["menu", "day", "night", "building", "research", "danger", "launch", "space", "moon"];
+export type Situation = "menu" | "day" | "night" | "building" | "research" | "danger" | "launch" | "space" | "moon" | "dawn" | "rain";
+export const SITUATIONS: Situation[] = ["menu", "day", "night", "building", "research", "danger", "launch", "space", "moon", "dawn", "rain"];
 export const SITUATION_NAME: Record<Situation, string> = {
   menu: "Main menu", day: "Daytime", night: "Night", building: "Building", research: "Research",
-  danger: "Danger", launch: "Launch", space: "Space", moon: "The Moon",
+  danger: "Danger", launch: "Launch", space: "Space", moon: "The Moon", dawn: "Dawn", rain: "Rain",
+};
+/** instruments some situations always use, whatever the era: soft and close for rain and first light */
+export const SITUATION_BAND: Partial<Record<Situation, Partial<Band>>> = {
+  rain: { lead: "piano", pad: "strings", sparkle: "harp", bass: "cello" },
+  dawn: { lead: "flute", pad: "glass", sparkle: "harp" },
+  night: { sparkle: "glass" },
+  menu: { sparkle: "harp" },
 };
 
 /** The instruments for each era, from stone-age flutes to synths. */
@@ -33,8 +40,9 @@ const SEASON_MODES = [["lydian", "ionian", "pentMajor"], ["ionian", "mixolydian"
 const SITUATION_MODES: Partial<Record<Situation, string[]>> = {
   danger: ["phrygian", "aeolian"], night: ["pentMinor", "dorian", "pentMajor"], launch: ["lydian", "mixolydian"],
   space: ["lydian", "pentMajor", "dorian"], moon: ["pentMinor", "dorian"], menu: ["dorian", "lydian"],
+  dawn: ["lydian", "pentMajor", "ionian"], rain: ["dorian", "aeolian", "pentMinor"],
 };
-const BASE_TEMPO: Record<Situation, number> = { menu: 80, day: 92, night: 64, building: 108, research: 82, danger: 132, launch: 116, space: 54, moon: 60 };
+const BASE_TEMPO: Record<Situation, number> = { menu: 80, day: 92, night: 64, building: 108, research: 82, danger: 132, launch: 116, space: 54, moon: 60, dawn: 70, rain: 66 };
 const SEASON_TEMPO = [2, 6, -2, -8];
 export const PROGRESSIONS = [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 4], [5, 3, 0, 4], [0, 2, 5, 4], [0, 3, 0, 4], [0, 6, 5, 4], [0, 4, 2, 3], [3, 4, 0, 0], [0, 1, 3, 4]];
 
@@ -62,6 +70,7 @@ const SIT_WORDS: Record<Situation, string[]> = {
   building: ["Work Song", "Rhythm", "Raising", "Hammers"], research: ["Study", "Inquiry", "Lantern", "Notebook"],
   danger: ["Alarm", "Storm Front", "Peril", "Warning"], launch: ["Ignition", "Ascent", "Liftoff", "Countdown"],
   space: ["Drift", "Weightless", "Long Fall", "Silence"], moon: ["Regolith", "Sea of Tranquility", "Earthrise", "Low Gravity"],
+  dawn: ["First Light", "Daybreak", "Cockcrow", "Waking"], rain: ["Rain", "Puddles", "Under the Eaves", "Grey Morning", "Drizzle"],
 };
 
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
@@ -74,7 +83,7 @@ function make(situation: Situation, era: number, season: number, variant: number
   const tempo = Math.round(BASE_TEMPO[situation] + era * 2 + (season >= 0 ? SEASON_TEMPO[season] : 0) + (r() - 0.5) * 10);
   const root = Math.floor(r() * 12) - 2;
   const prog = pick(r, PROGRESSIONS);
-  const density = Math.min(1, Math.max(0.15, { night: 0.3, space: 0.2, moon: 0.25, research: 0.5, day: 0.6, menu: 0.55, building: 0.8, danger: 0.9, launch: 0.85 }[situation] + (season === 1 ? 0.1 : season === 3 ? -0.1 : 0) + (r() - 0.5) * 0.15));
+  const density = Math.min(1, Math.max(0.15, { night: 0.3, space: 0.2, moon: 0.25, research: 0.5, day: 0.6, menu: 0.55, building: 0.8, danger: 0.9, launch: 0.85, dawn: 0.35, rain: 0.35 }[situation] + (season === 1 ? 0.1 : season === 3 ? -0.1 : 0) + (r() - 0.5) * 0.15));
   const words = [season >= 0 ? pick(r, SEASON_WORDS[season]) : "", situation === "space" || situation === "moon" || situation === "menu" ? "" : pick(r, ERA_WORDS[era]), pick(r, SIT_WORDS[situation])].filter(Boolean);
   const name = situation === "menu" && variant === 0 ? "Sticks to Stars (Main Theme)" : words.join(" ");
   return { id: `${situation}-${era}-${season}-${variant}`, name, situation, era, season, seed, tempo, root, mode, prog, density };
@@ -83,12 +92,15 @@ function make(situation: Situation, era: number, season: number, variant: number
 export function buildCatalog(): Track[] {
   const out: Track[] = [];
   for (const sit of ["day", "night", "building", "research"] as Situation[])
+    for (let era = 0; era < ERA_BANDS.length; era++) for (let season = 0; season < 4; season++) for (let v = 0; v < (sit === "day" || sit === "night" ? 3 : 2); v++) out.push(make(sit, era, season, v));
+  // first light and rainy days: one for each season, two styles per era
+  for (const sit of ["dawn", "rain"] as Situation[])
     for (let era = 0; era < ERA_BANDS.length; era++) for (let season = 0; season < 4; season++) out.push(make(sit, era, season, 0));
   for (const sit of ["danger", "launch"] as Situation[])
     for (let era = 0; era < ERA_BANDS.length; era++) for (let v = 0; v < 2; v++) out.push(make(sit, era, -1, v));
-  for (let v = 0; v < 6; v++) out.push(make("space", 7 + (v % 2), -1, v));
-  for (let v = 0; v < 5; v++) out.push(make("moon", 7, -1, v));
-  for (let v = 0; v < 3; v++) out.push(make("menu", v === 2 ? 6 : 3, -1, v));
+  for (let v = 0; v < 12; v++) out.push(make("space", 7 + (v % 2), -1, v));
+  for (let v = 0; v < 8; v++) out.push(make("moon", 7, -1, v));
+  for (let v = 0; v < 6; v++) out.push(make("menu", [3, 3, 6, 0, 1, 7][v], -1, v));
   // keep names unique so the music player list is readable
   const seen = new Map<string, number>();
   for (const t of out) { const n = (seen.get(t.name) ?? 0) + 1; seen.set(t.name, n); if (n > 1) t.name += ` ${["", "", "II", "III", "IV", "V", "VI"][n] ?? n}`; }
