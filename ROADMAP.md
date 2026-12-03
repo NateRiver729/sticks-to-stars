@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in twelve parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in thirteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The twelve parts
+### The thirteen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -915,7 +915,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 9. **Multiverse seeds (v6.28 to v6.32).** Very far off. See below.
 10. **Megastructures, disasters, disease, relativity and space weather (v6.33 to v6.63).** See below.
 11. **Oceans, accidents, asteroid capture and rogue planets (v6.64 to v6.84).** See below.
-12. **Forever (v6.85 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+12. **Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves (v6.85 to v7.0).** See below.
+13. **Forever (v7.01 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1006,6 +1007,18 @@ Phase 36 completes four more systems:
 - **Accident physics.** Fires that spread by real combustion chemistry (and behave differently in low gravity), explosions, decompression, chain collapses, reactor meltdowns and toxic releases, each traced to its real cause.
 - **Asteroid capture.** Nudging asteroids into stable parking orbits for mining, as new moons, or as rock shielding, with fail-safe trajectories that can never aim one at an inhabited world.
 - **Rogue planet colonies.** Finding starless worlds, heating from radioactive decay and tides, and geothermal settlements used as stepping stones between stars.
+
+### Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves
+
+Phase 37 completes seven more systems and ends in the v7.0 milestone:
+
+- **Spacesuits and spacewalks.** Suits designed layer by layer from real materials, with oxygen, CO₂, water, power and heat limits that run out on real timelines, and suits matched to each world's dust, cold or radiation.
+- **Orbital debris.** Every fragment from every breakup tracked, Kessler cascades that can close an orbit for decades, and real cleanup methods.
+- **Mining every state of matter.** Gas giant atmospheres, comet ices and the solar wind. Neutron star matter is honest: it can be studied but can't exist outside the star.
+- **Antimatter.** Real production efficiencies, magnetic traps, and storage failures with the real annihilation energy.
+- **Cryosleep and generation ships.** Cryosleep at its real current limits, and generation ships with real fertility, aging and genetic diversity over centuries.
+- **Low gravity health.** Bone and muscle loss, vision and heart changes, and countermeasures (spin habitats, exercise, medicine) with real effectiveness.
+- **Wave physics.** Sound in every atmosphere, real optics, and radio link budgets where dish size, power, frequency and distance set your data rate.
 
 ### Rules that hold after 1.0
 

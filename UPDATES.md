@@ -168,7 +168,7 @@ Already done: v0.01 to v0.04.
 
 v1.0 builds every system once, from sticks to the end of the universe. After v1.0 the game goes back through every one of those systems and takes it to full real-world breadth, then raises the scale until nothing is left out. The same rules still apply: real data with sources, no story, every solid world landable with correct chemistry, light speed as the limit, and a full test game plus a Windows build for every update.
 
-Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone release (v2.0, v3.0, v4.0, v5.0, v6.0) that tunes everything in that part together.
+Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone release (v2.0, v3.0, v4.0, v5.0, v6.0, v7.0) that tunes everything in that part together.
 
 | Part | Updates | Milestone | Scope |
 | --- | --- | --- | --- |
@@ -183,7 +183,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | I. Multiverse seeds | v6.28 to v6.32 | none | Very far off and clearly hypothetical: universes with different physical constants |
 | J. Megastructures, disasters, disease, relativity and space weather | v6.33 to v6.63 | none | Megastructures at real material limits, physics-driven disasters, evolving pathogens, time dilation and radiation for every crew |
 | K. Oceans, accidents, asteroid capture and rogue planets | v6.64 to v6.84 | none | Deep-sea mining and undersea habitats, ocean colonies under alien ice, fire and explosion physics, capturing asteroids, starless worlds |
-| L. Forever | v6.85 onward | none | Updates that never stop |
+| M. Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves | v6.85 to v6.99 | v7.0 | Layered spacesuits, Kessler cascades, mining every state of matter, antimatter traps, cryosleep and generation ship biology, low gravity health, real radio link budgets |
+| N. Forever | v7.01 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -717,15 +718,38 @@ These go deeper than the earlier versions (the ocean model in v1.83, icy moons i
 | v6.83 | Liquid water without a star | A thick hydrogen atmosphere could keep surface water liquid on a starless world. Theoretical, and labeled that way |
 | v6.84 | Rogue planet colonies | Geothermal-powered settlements, and rogue planets as stepping stones between stars |
 
-## Phase 37: Forever
+## Phase 37: Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves in full
+
+These go deeper than the earlier versions (suits in v0.40 and v2.11, debris in v0.39 and v2.18, gas giant scooping in v0.55 and v2.32, antimatter in v2.46 and v5.04, starships in v0.67, v3.18 and v3.19, bone and muscle loss in v0.45 and v1.79, and laser communications in v0.56).
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v6.85 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v6.86 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v6.87 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v6.88 | Very long research | Experiments that take decades or centuries of game time |
-| v6.89 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v6.85 | Spacesuits layer by layer | Pressure bladder, restraint layer, insulation, micrometeoroid layer and cooling garment, each made from a material you choose, with the real tradeoff between suit pressure and mobility |
+| v6.86 | Spacewalk limits | Oxygen, CO₂ scrubbing, water, battery and heat rejection that run out on real timelines, plus prebreathing and decompression sickness |
+| v6.87 | Suits for every world | Abrasive lunar dust, Mars dust and perchlorates, Titan's cold, Europa's radiation, and suits matched to each |
+| v6.88 | Debris, fragment by fragment | Real breakup models for collisions and explosions, every fragment tracked, and conjunction alerts for your ships and stations |
+| v6.89 | Kessler cascades and cleanup | Cascades that can close an orbit for decades, and cleanup with nets, lasers, drag sails and design rules |
+| v6.90 | Mining gases, ices and the solar wind | Floating scoops in gas giant atmospheres for hydrogen and helium-3, comet ices, and solar wind gases implanted in regolith or caught directly |
+| v6.91 | Exotic matter, honestly | Neutron star matter can't exist outside the star's gravity, so it can be studied but never hauled away. Plasmas and degenerate matter follow the same honesty |
+| v6.92 | Antimatter production and traps | Real production efficiencies (a tiny fraction of the energy put in comes back as antimatter), and Penning and magnetic traps |
+| v6.93 | Antimatter storage risk | Trap failures with the real annihilation energy calculated, and the safety distances that follow |
+| v6.94 | Cryosleep at real limits | What can actually be preserved today, what's still research, and what happens to a body that's revived |
+| v6.95 | Generation ships, biologically | Fertility, aging, minimum viable population and genetic diversity over centuries on board |
+| v6.96 | Low gravity health | Bone loss of about 1% a month in weightlessness, muscle loss, vision changes, fluid shifts and heart changes, with partial gravity effects on the Moon and Mars |
+| v6.97 | Countermeasures | Spin gravity habitats, exercise regimens, medicines and diet, each with real effectiveness |
+| v6.98 | Sound and light | Sound that travels differently in each atmosphere (and not at all in vacuum), and light, optics and visibility by real physics |
+| v6.99 | Radio and dishes | Real link budgets: transmitter power, dish size, frequency and distance decide your data rate, so a probe at Neptune needs a bigger dish than one at the Moon |
+| v7.0 | Every system in full | Milestone release |
+
+## Phase 38: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.01 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.02 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.03 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.04 | Very long research | Experiments that take decades or centuries of game time |
+| v7.05 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
