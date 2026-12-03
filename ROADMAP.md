@@ -384,13 +384,72 @@ The full tree is planned at more than 1,000 techs. Each one is a real invention,
 - **Seeds:** share a world seed so friends can play the same Earth.
 - **Hardcore realism:** no simplifications at all.
 
-## Stories that write themselves
+## A real chemistry engine
 
-- **A chronicle:** the game keeps a history of your civilization, with its first smith, great discoveries, disasters, famous launches and the people who made them happen.
-- **Your own historical figures:** the scientist who discovered fission in your world gets their name on the element, the engine or the ship.
-- **Places with names:** settlements, mountains and craters take names from your people and events.
-- **Monuments and ruins:** monuments to great achievements, and ruins left by collapses. Old colonies can be rediscovered.
-- **The ending:** your chronicle ends with how far humanity got, and who made it there.
+- **Reaction conditions:** each reaction has real temperature, pressure, catalyst and time requirements. Change the conditions and the yield changes.
+- **Equilibrium:** reactions that don't run to completion. Push them with pressure, temperature or by pulling products out, the way Haber–Bosch trades yield against speed.
+- **Catalysts:** iron for ammonia, platinum and rhodium for nitric acid, nickel for hydrogenation, zeolites for cracking. Catalysts wear out and get poisoned by impurities.
+- **Separation:** distillation columns that split mixtures by real boiling points, plus crystallization, filtration, solvent extraction, membranes and centrifuges.
+- **Mixtures and impurities:** feeds are never pure. Sulfur in crude oil, arsenic in copper ore and water in everything have to be removed, or they wreck the next step.
+- **Hazards:** toxic, corrosive, flammable and explosive chemicals, each with its own storage and handling rules.
+
+## Heat and thermodynamics
+
+- **Waste heat:** every machine makes it, and you have to get rid of it with cooling water, cooling towers or radiators in space.
+- **Efficiency limits:** heat engines can't beat the Carnot limit, so a hotter steam cycle means better efficiency, which needs better materials.
+- **Moving heat:** heat exchangers, heat pumps and recovering heat from one process to feed another.
+- **Cryogenics:** liquefying gases takes real energy, insulation, and dealing with boil-off.
+- **In space:** with no air to carry heat away, you can only radiate it, so big power means huge radiators.
+
+## Materials science
+
+- **Real phase diagrams:** for example iron and carbon. How much carbon and how you cool it decides whether you get soft iron, tough steel or brittle cast iron.
+- **Heat treatment:** quenching, tempering, annealing and case hardening, each changing strength and toughness.
+- **Alloys:** bronze, brass, stainless steel, tool steels, aluminium alloys, titanium alloys, nickel superalloys and magnet alloys, each with real properties.
+- **Ceramics and glass:** firebrick for furnaces, porcelain insulators, silicon carbide, and the tiles on heat shields.
+- **Composites:** fiberglass, carbon fiber and Kevlar, with strength for their weight that changes what you can build.
+- **Failure:** fatigue, creep, corrosion and embrittlement from hydrogen or radiation. Materials fail when you push past their limits.
+
+## Electronics you build
+
+- **Components:** wires, switches, relays, resistors, capacitors, coils and magnets, then vacuum tubes, transistors and chips.
+- **Logic:** build gates, adders, memory and finally a working computer out of parts.
+- **Control systems:** thermostats, governors, PLCs and flight computers that control your factories and ships.
+- **Sensors and comms:** thermometers, pressure gauges, radar, radios and telescope cameras.
+
+## Farming in depth
+
+- **Soil chemistry:** nitrogen, phosphorus, potassium, pH and organic matter. Crops drain the soil, and rotation, manure and legumes restore it.
+- **Real crops:** wheat, rice, maize, potatoes, beans, cassava, sorghum and more, each with its real climate needs, growing season, water use and yield.
+- **Animals:** real feed conversion. Chickens turn feed into meat far more efficiently than cattle.
+- **The green revolution:** irrigation, synthetic fertilizer, pesticides and high-yield varieties, along with their side effects.
+- **Farming without soil:** hydroponics, aeroponics, vertical farms and algae tanks.
+- **Farming in space:** grow lights, the real area each person needs, CO₂ enrichment, low gravity and recycling every nutrient.
+
+## A whole planet
+
+- **A globe:** you start on one small map and zoom out to regions, then continents, then the whole Earth.
+- **Real climate bands:** tropics, deserts, temperate forests, tundra and ice caps, each with the soils, crops and resources that go with it.
+- **Geology by region:** some regions are rich in copper, others in oil, coal, bauxite or uranium, so you have to expand or trade to get everything.
+- **Oceans:** ocean currents, fisheries, offshore oil and seabed mining.
+- **Seasons and day length:** both change with latitude, which matters for farming and solar power.
+
+## A real climate model
+
+- **Energy balance:** sunlight in, heat out, with albedo from ice, clouds, forests and cities.
+- **Greenhouse gases:** CO₂, methane, nitrous oxide and water vapor, tracked by source and sink.
+- **Carbon cycle:** oceans and forests absorb carbon, but the ocean turns more acidic as it does.
+- **Feedbacks:** melting ice makes the planet darker, thawing permafrost releases methane, and warmer air holds more water vapor.
+- **Effects:** ice sheets melt and seas rise, rain patterns shift, and crop yields fall as temperatures go up.
+- **Long natural cycles:** ice ages driven by Earth's orbit, plus volcanic winters.
+
+## Logistics networks
+
+- **Rail:** trains with signals, junctions and timetables. Capacity is limited, so bad networks jam.
+- **Pipelines:** real throughput that depends on pipe size and pump power.
+- **Shipping:** ports, cranes and containers, with ship size limits set by canals and harbors.
+- **Warehouses and inventory:** buffers, just-in-time supply, and what happens when a shipment is late.
+- **Spaceports:** launch scheduling, launch windows, cargo manifests and fuel depots.
 
 ## Built into every version
 
