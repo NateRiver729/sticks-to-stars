@@ -61,7 +61,7 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
-export const DANGER: Record<string, number> = { collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { chemist: 0.008, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -327,6 +327,7 @@ export class World {
     }
     if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
     if (kind === "waterwheel" && !this.onBank(tx, ty)) return false;
+    if (kind === "saltern" && this.rockAt(tx, ty).kind !== "sedimentary") return false;
     return true;
   }
   /** a land tile with river or lake right beside it */
@@ -562,6 +563,7 @@ export class World {
       this.step(u, dt, eff, outdoors);
       const job = u.job ? JOB[u.job] : undefined;
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
+      if (u.state === "station" && u.building != null && job?.recipes) { const rp = this.lastRecipe.get(u.building); if (rp?.pollution) pollution += rp.pollution * (this.game.has("gas_towers") ? 0.1 : 1); }
     }
     for (const [u, cause] of dying) this.die(u, cause);
     this.pollution = pollution;
@@ -1326,6 +1328,8 @@ export class World {
   // ---------- recipes ----------
   /** automatic furnaces: what each is making now, and since when */
   autoPick = new Map<number, { id: string; t: number }>();
+  /** the recipe each building last worked on, for its fumes */
+  lastRecipe = new Map<number, Recipe>();
   /** Recipes this colony can make in this building right now (known, and hot enough). */
   recipesOpen(job: Job, b?: PlacedBuilding) {
     const g = this.game, heat = b ? this.designHeat(b) : 0;
@@ -1646,6 +1650,7 @@ export class World {
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
         u.waiting = f > 0 ? undefined : "inputs";
         if (f <= 0) { if (rec && !b.recipe) this.autoPick.delete(b.uid); return; }
+        if (rec) this.lastRecipe.set(b.uid, rec);
         if (inputs) for (const [k, v] of Object.entries(inputs)) { const n = need(k, v!) * f; g.s.r[k as ResourceId] -= n; this.track(k as ResourceId, -n); }
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel

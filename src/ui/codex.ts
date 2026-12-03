@@ -25,6 +25,7 @@ import { ELEMENTS, ELEMENT, CATEGORY_NAME, ELEMENT_SOURCE } from "../science/ele
 import { MINERALS, MINERAL } from "../science/minerals";
 import { MATERIAL } from "../science/materials";
 import { PROCESSES, PROCESS } from "../science/processes";
+import { dG, K, onsetT, reactionData } from "../science/thermo";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
 import { temp } from "../core/format";
@@ -65,6 +66,16 @@ const amounts = (a: Amounts, per = "") => Object.entries(a).map(([k, v]) => `${n
 const techName = (id?: string) => (id ? link("tech", id) : "nothing");
 
 /** Ways to get a resource. */
+/** Does the reaction go by itself, and how far? ΔH, ΔS, ΔG and K at the working temperature. */
+function thermoHTML(eq: string, tC: number, driven?: string) {
+  const d = reactionData(eq);
+  if (!d) return "";
+  const T = tC + 273.15, g = dG(eq, T)!, k = K(eq, T)!, on = onsetT(eq);
+  const goes = g < 0;
+  const sci = (x: number) => (x > 1e4 || x < 1e-3 ? x.toExponential(1).replace("e+", " × 10^").replace("e-", " × 10^-") : x.toPrecision(3));
+  return `<h4>Thermodynamics</h4><table class="cx-table"><tr><td>Heat of reaction ΔH</td><td>${d.dh.toFixed(1)} kJ (${d.dh < 0 ? "gives off heat" : "takes in heat"})</td></tr><tr><td>Entropy change ΔS</td><td>${d.ds.toFixed(1)} J/K</td></tr><tr><td>ΔG at ${tC.toLocaleString("en-US")} °C</td><td>${g.toFixed(1)} kJ: ${goes ? "goes by itself" : driven ? `uphill, driven by ${esc(driven)}` : "uphill"}</td></tr><tr><td>Equilibrium constant K</td><td>${sci(k)}</td></tr>${on && d.dh > 0 && d.ds > 0 ? `<tr><td>Goes by itself above</td><td>${Math.round(on - 273.15).toLocaleString("en-US")} °C</td></tr>` : on && d.dh < 0 && d.ds < 0 ? `<tr><td>Goes by itself below</td><td>${Math.round(on - 273.15).toLocaleString("en-US")} °C</td></tr>` : ""}</table><p class="hint">ΔG = ΔH − TΔS from standard data (NIST-JANAF, CRC), ignoring heat capacities.</p>`;
+}
+
 /** Power section of a building's article: what a prime mover gives, or what its machines need. */
 function powerHTML(id: string) {
   if (id === "waterwheel") return `<h4>Power: P = ρ·g·Q·h·η</h4><table class="cx-table"><tr><th></th><th>Flow</th><th>Fall</th><th>Efficiency</th><th>Power</th></tr>${Object.values(WHEELS).map((k) => `<tr><td data-tip="text:${esc(k.note)}">${esc(k.name)}</td><td>${k.flow} m³/s</td><td>${k.head} m</td><td>${Math.round(k.eff * 100)}%</td><td>${((1000 * 9.81 * k.flow * k.head * k.eff) / 1000).toFixed(1)} kW</td></tr>`).join("")}</table><p class="hint">Less in the dry months, nothing when the river freezes (Reynolds, Stronger than a Hundred Men, 1983).</p>`;
@@ -139,6 +150,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
       const eq = p.equation.split(/\s*->\s*/).map((side) => side.split(" + ").map((t) => formulaHtml(esc(t))).join(" + ")).join(" → ");
       return `${head}<div class="cx-formula">${eq}</div><p>${esc(p.facts)}</p>
         <div class="cx-facts"><span>${p.tempC[0].toLocaleString("en-US")}–${p.tempC[1].toLocaleString("en-US")} °C</span></div>
+        ${thermoHTML(p.equation, p.tempC[1], p.driven)}
         ${list("Done by", p.jobs.map((j) => link("job", j)))}${src(p.source)}`;
     }
     case "res": {

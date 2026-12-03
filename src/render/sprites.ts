@@ -285,6 +285,34 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 12) * 40},60,1)` : "#2a1a14"; c.fillRect(cx + 3, by - 13, 6, 5); // the forge
       c.fillStyle = "#4a4a4a"; c.fillRect(cx + 6, by - 34, 4, 12);
       return;
+    case "saltern":
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#6a6a70"; c.fillRect(cx - 12, by - 10, 24, 6); // the pan
+      c.fillStyle = "#e8e8e0"; c.fillRect(cx - 10, by - 12, 20, 3);
+      c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 9) * 40},60,1)` : "#2a1a14"; c.fillRect(cx - 6, by - 5, 12, 2);
+      c.fillStyle = "#6e5232"; c.fillRect(cx - 13, by - 26, 3, 16); c.fillRect(cx + 10, by - 26, 3, 16); c.fillRect(cx - 13, by - 27, 26, 3);
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; c.fillStyle = `rgba(240,240,240,${0.5 * (1 - k)})`; c.beginPath(); c.arc(cx - 4 + i * 4, by - 14 - k * 14, 2 + k * 3, 0, 7); c.fill(); }
+      return;
+    case "ashery":
+      shadow(c, cx, by - 4, 11);
+      c.fillStyle = "#5a4a3a"; c.fillRect(cx - 10, by - 16, 9, 12); c.fillStyle = "#3a3a3a"; c.beginPath(); c.ellipse(cx + 5, by - 7, 7, 4, 0, 0, 7); c.fill(); // leach tub and kettle
+      c.fillStyle = "#9a948a"; c.beginPath(); c.ellipse(cx - 5.5, by - 16, 5, 2, 0, 0, 7); c.fill();
+      if (busy) { c.fillStyle = `rgba(255,${140 + Math.sin(t * 10) * 30},60,0.9)`; c.fillRect(cx + 1, by - 4, 8, 2); }
+      return;
+    case "glassworks":
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#9a5e48"; c.beginPath(); c.moveTo(cx - 12, by - 4); c.lineTo(cx - 6, by - 32); c.lineTo(cx + 6, by - 32); c.lineTo(cx + 12, by - 4); c.closePath(); c.fill(); // the cone
+      c.fillStyle = busy ? `rgba(255,${170 + Math.sin(t * 8) * 40},80,1)` : "#2a1a14"; c.beginPath(); c.arc(cx, by - 8, 4, Math.PI, 0); c.fill();
+      c.fillStyle = "rgba(143,209,216,0.9)"; c.fillRect(cx + 7, by - 9, 3, 5);
+      return;
+    case "chemworks":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#7a7064"; c.fillRect(x + 6, by - 24, w * 0.55, 20); // lead chambers
+      c.fillStyle = "#8a8f99"; c.fillRect(x + 8, by - 26, w * 0.55 - 4, 3);
+      c.fillStyle = "#6a3a2a"; c.fillRect(x + w - 18, by - 48, 7, 44); // the stack
+      c.fillStyle = "#5a5a58"; c.beginPath(); c.arc(x + w * 0.72, by - 10, 7, 0, 7); c.fill(); // vat
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(200,210,150,${0.45 * (1 - k)})`; c.beginPath(); c.arc(x + w - 14.5 + k * 8, by - 50 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
+      return;
     case "waterwheel": {
       shadow(c, cx, by - 4, 12);
       c.fillStyle = "#6e5232"; c.fillRect(cx - 12, by - 22, 7, 18); // the mill house

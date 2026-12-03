@@ -8,7 +8,8 @@ export type ResourceId =
   | "copperore" | "tinore" | "leadore"
   | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag"
   | "grain" | "pulses" | "milk"
-  | "limestone" | "lime" | "cement" | "spares";
+  | "limestone" | "lime" | "cement" | "spares"
+  | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -60,6 +61,8 @@ export interface Recipe {
   ore?: ResourceId;
   /** the real chemistry, ids in science/processes */
   process?: string[];
+  /** fumes given off while it runs (added to the job's own) */
+  pollution?: number;
 }
 
 export interface Job {

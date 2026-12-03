@@ -38,6 +38,22 @@ export const JOBS: Job[] = [
   { id: "coalminer", name: "Coal miner", verb: "Mine coal", surface: "earth", color: "#4a4d55", requires: "coal", nodes: ["coal"], outputs: { coal: 1 }, pollution: 0.03 },
   { id: "engineman", name: "Engine man", verb: "Fire the boiler and mind the engine", surface: "earth", color: "#a0603a", requires: "steam_power", stations: ["steamengine"], outputs: { knowledge: 0.005 }, pollution: 0.03 },
   { id: "smith", name: "Smith", verb: "Make spare parts at the workshop", surface: "earth", color: "#7a6a5a", requires: "metal_tools", stations: ["workshop"], inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
+  { id: "saltboiler", name: "Salt boiler", verb: "Boil salt from brine", surface: "earth", color: "#e8e8e0", requires: "salt_making", stations: ["saltern"], inputs: { wood: 0.35 }, outputs: { salt: 0.1 } },
+  { id: "sanddigger", name: "Sand digger", verb: "Dig quartz sand", surface: "earth", color: "#e0cf9a", requires: "glassmaking", nodes: ["rock"], rocks: ["sandstone", "alluvium"], takes: "sand", outputs: { sand: 1.2 } },
+  // a tonne of hardwood leaves about 10 kg of ash, and that about 1.5 kg of potash
+  { id: "asher", name: "Ash burner", verb: "Make potash from wood ash", surface: "earth", color: "#9a948a", requires: "glassmaking", stations: ["ashery"], inputs: { wood: 2 }, outputs: { potash: 0.003 } },
+  { id: "glassmaker", name: "Glassmaker", verb: "Melt glass at the glassworks", surface: "earth", color: "#8fd1d8", requires: "glassmaking", stations: ["glassworks"], outputs: { glass: 0.12 }, pollution: 0.005,
+    recipes: [
+      { id: "forest", name: "Forest glass", inputs: { sand: 0.1, potash: 0.025, lime: 0.01, wood: 0.3 }, outputs: { glass: 0.13 }, fuel: "wood", minTemp: 800, process: ["glass_potash"] },
+      { id: "soda", name: "Soda glass", requires: "leblanc_process", inputs: { sand: 0.36, sodaash: 0.11, lime: 0.05, charcoal: 0.15 }, outputs: { glass: 0.48 }, fuel: "charcoal", minTemp: 1100, process: ["glass_soda"] },
+    ] },
+  { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17 }, pollution: 0.01,
+    // galena about 86% PbS: 0.4 kg gives about 0.14 kg H2SO4 and 0.2 kg lead; 2 NaCl (117 g) -> Na2CO3 (106 g)
+    recipes: [
+      { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
+      { id: "leblanc", name: "Leblanc soda", requires: "leblanc_process", inputs: { salt: 0.23, acid: 0.19, limestone: 0.2, coal: 0.06 }, outputs: { sodaash: 0.17 }, fuel: "charcoal", minTemp: 900, process: ["leblanc_saltcake", "leblanc_black_ash"], pollution: 0.06 },
+      { id: "solvay", name: "Solvay soda", requires: "solvay_process", inputs: { salt: 0.25, limestone: 0.22, coal: 0.05 }, outputs: { sodaash: 0.2 }, fuel: "charcoal", minTemp: 900, process: ["solvay"], pollution: 0.005 },
+    ] },
   { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.2, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05 },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.4, plastic: 0.3 }, pollution: 0.08 },

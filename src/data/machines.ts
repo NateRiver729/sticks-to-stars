@@ -140,13 +140,14 @@ export const LESSONS: Lesson[] = [
   { cause: "furnace", name: "Furnaces and kilns", findings: ["Keep water away from molten metal: it turns to steam and throws metal out.", "Dry new linings slowly before the first heat.", "Leather aprons and boots at the tap hole.", "Check the hearth wall for hot spots each day."] },
   { cause: "boiler", name: "Boilers", findings: ["The safety valve had been tied down. Inspect valves every week.", "Scale inside the boiler let the plates overheat. Blow down the boiler daily.", "Corroded seams: test new and old boilers with water at one and a half times working pressure.", "Low water uncovered the crown of the firebox. Fit a water gauge and fusible plug."] },
   { cause: "collapse", name: "Building collapses", findings: ["Mend roofs before the timbers below rot.", "Check walls for cracks after floods.", "Don't build heavy on soft wet ground without footings.", "Keep people out of buildings near the end of their life."] },
+  { cause: "chemicals", name: "Acids and fumes", findings: ["Pour acid into water, never water into acid.", "Goggles, rubber gloves and an apron for anyone carrying acid.", "Vent the roasting furnaces and keep people upwind of the chambers.", "Keep a tank of clean water by every vat to wash off splashes."] },
   { cause: "work", name: "Workshops and other work", findings: ["Guard moving shafts and belts.", "Keep the floors clear and swept.", "Teach newcomers the job before they work alone.", "Rest the tired: most accidents happen late in a long shift."] },
 ];
 export const LESSON = Object.fromEntries(LESSONS.map((l) => [l.cause, l])) as Record<string, Lesson>;
 /** which kind of accident each job has */
 export const JOB_CAUSE: Record<string, string> = {
   woodcutter: "felling", miner: "mining", shaftminer: "mining", coalminer: "mining", quarrier: "mining", moonminer: "mining",
-  smelter: "furnace", brickmaker: "furnace", limeburner: "furnace", collier: "furnace", steelworker: "furnace", engineman: "boiler",
+  smelter: "furnace", brickmaker: "furnace", glassmaker: "furnace", chemist: "chemicals", limeburner: "furnace", collier: "furnace", steelworker: "furnace", engineman: "boiler",
 };
 /** knowledge an inquiry costs, by how many have been held into that cause before */
 export const INQUIRY_COST = [40, 80, 160, 320];
