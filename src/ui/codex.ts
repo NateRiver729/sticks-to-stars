@@ -2,6 +2,7 @@
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
 import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
+import { MEMORY, SWITCHES, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
 import { VEHICLES } from "../data/vehicles";
 import { CRR, fuelKg, topSpeed } from "../science/vehicles";
 import { AMMONIA_GJ, CELL_KWH, HABER, chlorAlkali } from "../science/industrial";
@@ -114,6 +115,16 @@ function fluidsHTML(id: string) {
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";
+}
+
+/** Computers through history: what each kind of switch gives, and how the program is held. */
+function computerHTML(id: string) {
+  if (id !== "computer") return "";
+  const rows = Object.values(SWITCHES).map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.machine)}</td><td>${s.count.toLocaleString("en-US")}</td><td>${num(s.adds)}</td><td>${s.kW} kW</td><td>${(downtime(s.failsPerDay, s.fixMin) * 100).toFixed(2)}%</td></tr>`).join("");
+  const mem = Object.values(MEMORY).map((m) => `<tr><td>${esc(m.name)}</td><td>${Math.round(m.share * 100)}%</td><td>${m.feed < Infinity ? `${m.feed} a second` : "machine speed"}</td><td>${computeKnowledge(SWITCHES.relay.adds, m.share, m.feed).toFixed(2)}</td><td>${computeKnowledge(SWITCHES.tube.adds, m.share, m.feed).toFixed(2)}</td></tr>`).join("");
+  return `<h4>Switching elements</h4><table class="cx-table"><tr><th></th><th>Like</th><th>Switches</th><th>Additions/s</th><th>Power</th><th>Down</th></tr>${rows}</table>
+    <h4>Programs</h4><table class="cx-table"><tr><th></th><th>Useful time</th><th>Feeds</th><th>Relays</th><th>Tubes</th></tr>${mem}</table>
+    <p class="hint">Knowledge a minute for each operator: 0.8 × log₁₀(1 + additions a second) × useful time, so every tenfold gain in speed adds the same step. A tube machine on paper tape only runs ${effectiveAdds(SWITCHES.tube.adds, MEMORY.tape.feed)} additions a second: the reader can't keep up. Sources: Aiken & Hopper (1946); Weik, BRL Report 971 (1955); IBM 7090 Reference Manual (1961).</p>`;
 }
 
 /** The diseases a colony meets and what medicine does to each. */
@@ -264,7 +275,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}${computerHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

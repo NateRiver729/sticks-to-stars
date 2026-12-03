@@ -167,6 +167,22 @@ export const DESIGNS: Record<string, Slot[]> = {
       { id: "irongear", name: "Iron gearing", requires: "engineering", cost: { metal: 20 }, life: 600, spares: 1, out: 1.08, note: "Cast-iron gears lose less to friction." },
     ] },
   ],
+  // Computers: the switching element sets speed, power and how often it fails (see science/electronics.ts);
+  // the memory sets how much of the time goes on useful work. Tubes that fail are replaced from stock.
+  computer: [
+    { id: "switching", name: "Switching", options: [
+      { id: "relay", name: "Relays", cost: {}, life: 400, spares: 2, note: "3,500 telephone relays clicking open and shut (Harvard Mark I, 1944): three additions a second on about 5 kW. Contacts wear and pit." },
+      { id: "tube", name: "Vacuum tubes", requires: "vacuum_tubes", cost: { tubes: 524, copper: 60 }, life: 9999, spares: 0, note: "17,468 tubes (ENIAC, 1946): 5,000 additions a second, but 150 kW of heaters and a tube burning out every two days. Each is found and swapped from the stock of tubes." },
+      { id: "transistor", name: "Transistors", requires: "transistors", cost: { chips: 25, copper: 20 }, life: 9999, spares: 0, note: "About 50,000 germanium transistors on plug-in cards (IBM 7090, 1959): an addition in 4.4 microseconds on a fifth of ENIAC's power, and they rarely fail." },
+      { id: "ic", name: "Integrated circuits", requires: "computers", cost: { chips: 12 }, life: 9999, spares: 0, note: "A few hundred chips, each holding dozens of transistors (1970s minicomputer): a million additions a second on 2 kW, in a cabinet." },
+    ] },
+    { id: "memory", name: "Program", options: [
+      { id: "tape", name: "Punched paper tape", cost: {}, life: 200, spares: 1, note: "Instructions read from a loop of tape, about twenty a second at best: plenty for relays, but a fast machine waits on the reader. The reader wears." },
+      { id: "plugboard", name: "Plugboards", requires: "vacuum_tubes", cost: { copper: 30 }, life: 9999, spares: 0, note: "The program is wired in with patch cords and switches (ENIAC): runs at full speed, but each new problem takes days of rewiring. Useful work only 40% of the time." },
+      { id: "delayline", name: "Mercury delay lines", requires: "stored_program", cost: { tubes: 30, steel: 30 }, life: 300, spares: 2, note: "Words circulate as sound pulses in tanks of mercury kept at 40 °C (EDSAC, 1949). The program sits in memory; tanks need re-tuning now and then." },
+      { id: "core", name: "Magnetic cores", requires: "core_memory", cost: { copper: 40, steel: 10 }, life: 9999, spares: 0, note: "Thousands of ferrite rings on a grid of wires (Whirlwind, 1953): fast, reliable, and it keeps the program with the power off." },
+    ] },
+  ],
   mineshaft: [
     { id: "winding", name: "Winding", options: [
       { id: "windlass", name: "Hand windlass", cost: {}, life: 9999, spares: 0, note: "Two men on a crank haul the kibble up." },

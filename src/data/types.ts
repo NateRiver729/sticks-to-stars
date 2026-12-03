@@ -13,7 +13,7 @@ export type ResourceId =
   | "coke" | "pigiron" | "tar"
   | "gas" | "diesel" | "fueloil"
   | "ammonia" | "chlorine" | "caustic" | "fertilizer" | "nitrate"
-  | "medicine";
+  | "medicine" | "tubes";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 

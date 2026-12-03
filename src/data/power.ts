@@ -74,6 +74,8 @@ export const POWER_USE: Record<string, PowerUse> = {
   refinery: { kW: 10, job: "refiner", boost: 0.2, what: "Pumps and stills" },
   cellhouse: { kW: 40, job: "cellman", boost: 0, what: "Direct current through the cells", needs: true },
   ammoniaplant: { kW: 30, job: "synthesist", boost: 0, what: "Compressors squeezing the gas to 200 bar", needs: true },
+  valveworks: { kW: 8, job: "tubemaker", boost: 0, what: "Exhaust pumps, glass lathes and spot welders", needs: true },
+  computer: { kW: 5, job: "operator", boost: 0, what: "The machine itself: its power depends on what it is built from", needs: true },
   chipfab: { kW: 10, job: "engineer", boost: 0.2, what: "Clean-room fans and furnaces" },
   launchpad: { kW: 20, job: "rocketeer", boost: 0.15, what: "Cranes and machine tools" },
 };

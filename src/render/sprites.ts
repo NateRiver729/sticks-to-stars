@@ -240,7 +240,7 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -433,6 +433,39 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "valveworks": {
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#9a6450"; c.fillRect(cx - 12, by - 22, 24, 18);
+      c.fillStyle = "#6e4636"; c.beginPath(); c.moveTo(cx - 14, by - 22); c.lineTo(cx - 6, by - 28); c.lineTo(cx + 2, by - 22); c.lineTo(cx + 6, by - 28); c.lineTo(cx + 14, by - 22); c.closePath(); c.fill(); // sawtooth roof
+      c.fillStyle = "#bfe0ea"; c.fillRect(cx - 9, by - 18, 18, 6); // the bench window
+      for (let i = 0; i < 4; i++) { const on = busy && Math.sin(t * 3 + i * 1.7) > -0.3; c.fillStyle = on ? "rgba(255,170,70,.95)" : "#8a8a80"; c.beginPath(); c.ellipse(cx - 6 + i * 4, by - 15, 1.2, 2, 0, 0, 7); c.fill(); } // tubes on the pumps
+      if (busy && Math.sin(t * 9) > 0.85) { c.fillStyle = "rgba(200,230,255,.95)"; c.beginPath(); c.arc(cx + 8, by - 9, 1.5, 0, 7); c.fill(); } // a spot-weld spark
+      c.fillStyle = "#4a4a50"; c.fillRect(cx - 2, by - 10, 5, 6);
+      return;
+    }
+    case "computer": {
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#a07058"; c.fillRect(x + 4, by - 30, w - 8, 26); // brick hall
+      c.fillStyle = "#70483a"; c.fillRect(x + 2, by - 33, w - 4, 4);
+      c.fillStyle = "#cfd8dc"; c.fillRect(x + 8, by - 25, w - 16, 15); // big window onto the machine room
+      const sw = extra.sw ?? "relay", n = sw === "ic" ? 2 : sw === "transistor" ? 4 : 6;
+      for (let i = 0; i < n; i++) {
+        const rx = x + 10 + i * ((w - 22) / n), rw = (w - 22) / n - 2;
+        c.fillStyle = sw === "tube" ? "#3a3a3e" : sw === "relay" ? "#6a6e72" : sw === "transistor" ? "#4a5a70" : "#d8d4c8";
+        c.fillRect(rx, by - 24, rw, 13); // racks and cabinets
+        for (let k = 0; k < 6; k++) {
+          const lx = rx + 1 + (k % 2) * (rw / 2), ly = by - 22 + Math.floor(k / 2) * 4;
+          const blink = busy && Math.sin(t * (sw === "relay" ? 6 : 14) + i * 2.3 + k * 1.9) > (sw === "tube" ? -0.6 : 0.2);
+          c.fillStyle = sw === "tube" ? (busy ? `rgba(255,${140 + (blink ? 50 : 0)},60,.9)` : "#5a4a40") : blink ? (sw === "ic" ? "#ff5050" : "#f2e070") : "#4a4a4a";
+          c.fillRect(lx, ly, 1.5, 1.5);
+        }
+      }
+      if (sw === "transistor" || sw === "ic") { c.fillStyle = "#3a3a40"; c.fillRect(x + w - 16, by - 24, 6, 13); c.fillStyle = "#e0e0e0"; const a = busy ? t * 4 : 0; for (const dy of [-20, -15]) { c.beginPath(); c.arc(x + w - 13, by + dy, 2, a, a + 5); c.lineTo(x + w - 13, by + dy); c.fill(); } } // tape drives
+      c.fillStyle = "#4a3a30"; c.fillRect(cx - 3, by - 10, 6, 6);
+      c.fillStyle = "#5a5a58"; c.fillRect(x + w - 14, by - 42, 6, 10); // a cooling vent
+      if (busy && sw === "tube") for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(230,220,210,${0.35 * (1 - k)})`; c.beginPath(); c.arc(x + w - 11, by - 44 - k * 12, 2 + k * 4, 0, 7); c.fill(); } // heat shimmer from 150 kW
+      return;
+    }
     case "clinic":
       shadow(c, cx, by - 4, 13);
       c.fillStyle = "#e8e2d4"; c.fillRect(cx - 12, by - 20, 24, 16);
@@ -901,7 +934,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

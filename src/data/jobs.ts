@@ -86,6 +86,9 @@ export const JOBS: Job[] = [
       { id: "penicillin", name: "Penicillin", requires: "antibiotics", inputs: { food: 0.2, glass: 0.002 }, outputs: { medicine: 0.004 }, process: ["fermentation"] },
       { id: "vaccine", name: "Vaccines", inputs: { food: 0.05 }, outputs: { medicine: 0.004 }, process: ["fermentation"] },
     ] },
+  // a receiving tube weighs about 30 g, most of it glass; two a minute from a small valve works
+  { id: "tubemaker", name: "Tube maker", verb: "Make vacuum tubes", surface: "earth", color: "#e0b070", requires: "vacuum_tubes", stations: ["valveworks"], inputs: { glass: 0.045, copper: 0.015 }, outputs: { tubes: 0.06 } },
+  { id: "operator", name: "Computer operator", verb: "Run problems on the computer", surface: "earth", color: "#b8d0ff", requires: "relays", stations: ["computer"], outputs: { knowledge: 0.01 } },
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [

@@ -24,6 +24,7 @@ import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
 import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { carnot, pipeFlow, satT } from "../science/heat";
+import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind, type SwitchKind } from "../science/electronics";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
 import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
@@ -95,7 +96,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting" | "power";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting" | "power" | "debugging" | "tubes";
   timer: number;
   /** animation clock */
   anim: number;
@@ -136,7 +137,7 @@ export interface Unit {
   py?: number;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a computer: stopped until this time while a failed part is found and replaced */ down?: number; /** a computer: a tube has failed and there was none in stock */ tubeOut?: boolean; /** a computer: failures so far */ fails?: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
   /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
   /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>>;
@@ -1100,8 +1101,18 @@ export class World {
     const use = POWER_USE[b.kind];
     if (!use) return 0;
     const crewed = this.units.some((u) => u.building === b.uid && u.state === "station");
-    return (crewed ? use.kW : 0) + (b.mine ? this.pumpNeed(b) : 0);
+    return (crewed ? this.useKW(b) : 0) + (b.mine ? this.pumpNeed(b) : 0);
   }
+  /** kW a building's machines take when running: a computer's depends on what it is built from */
+  useKW(b: PlacedBuilding) { return b.kind === "computer" ? this.computerOf(b)?.sw.kW ?? POWER_USE.computer.kW : POWER_USE[b.kind]?.kW ?? 0; }
+  /** a computer's switching elements and how it holds its program */
+  computerOf(b: PlacedBuilding): { sw: SwitchKind; mem: MemoryKind } | undefined {
+    if (b.kind !== "computer" || !b.machine) return undefined;
+    const sw = SWITCHES[b.machine.parts.switching], mem = MEMORY[b.machine.parts.memory];
+    return sw && mem ? { sw, mem } : undefined;
+  }
+  /** knowledge a minute one operator gets from this computer at full power */
+  computerRate(b: PlacedBuilding) { const c = this.computerOf(b); return c ? computeKnowledge(c.sw.adds, c.mem.share, c.mem.feed) * (1 - downtime(c.sw.failsPerDay, c.sw.fixMin)) : 0; }
   /** how far power from a prime mover reaches this building, in tiles */
   powerReach(to: PlacedBuilding) {
     if (this.game.has("electricity")) return Infinity;
@@ -1118,7 +1129,7 @@ export class World {
     const use = POWER_USE[b.kind];
     if (!use) return 0;
     const got = (this.powerIn.get(b.uid) ?? 0) - (b.mine ? this.pumpKW(b) : 0);
-    return Math.max(0, Math.min(1, got / use.kW));
+    return Math.max(0, Math.min(1, got / this.useKW(b)));
   }
   /** Share out what the wheels, mills and engines give, nearest first; engines burn fuel for what they give. */
   private updatePower(dt: number) {
@@ -1331,6 +1342,28 @@ export class World {
     }
   }
   onBreak: (b: PlacedBuilding, o: PartOption) => void = () => {};
+
+  /** An operator's minute at the computer. Parts fail at random, the whole machine stops while the
+   *  failed one is found, and a failed tube needs another from stock. */
+  private computeWork(u: Unit, b: PlacedBuilding, f: number, dt: number) {
+    const g = this.game, c = this.computerOf(b);
+    if (!c) { u.timer = 0; return; }
+    if (b.tubeOut) {
+      if (g.s.r.tubes < TUBE_KG) { u.timer = 0; u.waiting = "tubes"; return; }
+      g.s.r.tubes -= TUBE_KG; this.track("tubes", -TUBE_KG);
+      b.tubeOut = false; b.down = g.s.t + c.sw.fixMin;
+    }
+    if (b.down && g.s.t < b.down) { u.timer = 1; u.waiting = "debugging"; return; }
+    const crew = Math.max(1, this.units.filter((x) => x.building === b.uid && x.state === "station" && x.job === "operator").length);
+    if (g.random() < (c.sw.failsPerDay * dt) / DAY / crew) {
+      b.fails = (b.fails ?? 0) + 1;
+      if (c.sw.id === "tube") b.tubeOut = true; else b.down = g.s.t + c.sw.fixMin;
+      u.timer = 0; u.waiting = "debugging";
+      return;
+    }
+    u.timer = 1; u.waiting = undefined;
+    g.add("knowledge", computeKnowledge(c.sw.adds, c.mem.share, c.mem.feed) * f);
+  }
 
   // ---------- construction: ground, wear, collapse, bridges ----------
   /** What the ground under a building can carry, kPa: the rock, halved when waterlogged, more with footings. */
@@ -1992,6 +2025,7 @@ export class World {
           g.add("knowledge", 0.002 * f);
           return;
         }
+        if (job.id === "operator") { this.computeWork(u, b, f, dt); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }

@@ -3,6 +3,7 @@
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
+import { TUBE_KG, addTime, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
 import { VEHICLE, VEHICLES } from "../data/vehicles";
 import { CRR, topSpeed } from "../science/vehicles";
 import { MINING } from "../data/mining";
@@ -61,7 +62,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.waiting === "power" ? "No power for the machines" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.waiting === "power" ? "No power for the machines" : u.waiting === "debugging" ? "Finding a failed part" : u.waiting === "tubes" ? "A tube failed: none in stock" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -695,13 +696,23 @@ export class Hud {
     const use = POWER_USE[b.kind];
     if (use && w.surface === "earth" && this.g.has("water_wheel")) {
       const got = w.powerIn.get(b.uid) ?? 0, share = w.powerShare(b), want = w.powerDemand(b);
-      body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${use.kW} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${use.needs ? `${JOB[use.job]?.name ?? use.job}s at ${Math.round(share * 100)}%: nothing without power` : `${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)`}</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}${(w.wiredIn.get(b.uid) ?? 0) > 0 ? `<span data-tip="text:Power from further away comes by wire: the dynamo, the motor and the line's resistance each take a share">${(w.wiredIn.get(b.uid) ?? 0).toFixed(1)} kW by wire</span>` : ""}</div>` + body;
+      body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${w.useKW(b)} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${use.needs ? `${JOB[use.job]?.name ?? use.job}s at ${Math.round(share * 100)}%: nothing without power` : `${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)`}</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}${(w.wiredIn.get(b.uid) ?? 0) > 0 ? `<span data-tip="text:Power from further away comes by wire: the dynamo, the motor and the line's resistance each take a share">${(w.wiredIn.get(b.uid) ?? 0).toFixed(1)} kW by wire</span>` : ""}</div>` + body;
     }
     if (b.kind === "clinic") {
       const ill = w.units.filter((u) => u.disease), nursed = ill.filter((u) => u.treated).length, room = Math.max(0, w.careRoom());
       const vs = DISEASES.filter((d) => d.vaccine && this.g.has(d.vaccine.tech));
       const vaxed = vs.map((d) => `${w.units.filter((u) => u.vax?.[d.id] !== undefined).length} against ${d.name.toLowerCase()}`).join(", ");
       body = `<div class="recipes"><div class="row-between"><b>${nursed} nursed</b><span class="tag">room for ${room} more</span></div><div class="hint">${ill.length ? `Sick now: ${ill.map((u) => `${esc(u.name)} (${DISEASE[u.disease!].name.toLowerCase()}${u.treated ? "" : ", not nursed"})`).join(", ")}.` : "Nobody is sick."}${vs.length ? ` Vaccinated: ${vaxed}. Each jab takes ${VACCINATE_MIN} minutes and ${DOSE.vaccine * 1000} g of medicine.` : ""}${this.g.has("antibiotics") ? ` Antibiotic resistance: ${Math.round((this.g.s.resistance ?? 0) * 100)}%.` : ""}</div></div>` + body;
+    }
+    if (b.kind === "computer" && w.computerOf(b)) {
+      const { sw, mem } = w.computerOf(b)!, real = effectiveAdds(sw.adds, mem.feed), t = addTime(real);
+      const ops = w.units.filter((u) => u.building === b.uid && u.state === "station").length;
+      const dn = downtime(sw.failsPerDay, sw.fixMin), state = b.tubeOut ? "a tube has failed: none in stock" : b.down && this.g.s.t < b.down ? "finding a failed part" : ops ? "running" : "idle";
+      const speed = t >= 1 ? `${t.toFixed(1)} s` : t >= 1e-3 ? `${(t * 1e3).toFixed(1)} ms` : `${(t * 1e6).toFixed(1)} µs`;
+      body = `<div class="recipes"><div class="row-between"><b>${esc(sw.name)}, ${esc(mem.name.toLowerCase())}</b><span class="tag ${b.tubeOut ? "short" : ""}">${state}</span></div>
+        <div class="soil"><span data-tip="text:Like the ${esc(sw.machine)}">${sw.count.toLocaleString("en-US")} switches</span><span>${real.toLocaleString("en-US")} additions a second${real < sw.adds ? ` (the ${esc(mem.name.toLowerCase())} can't feed more)` : ""}</span><span>one addition in ${speed}</span><span>${sw.kW} kW</span></div>
+        <div class="soil"><span>a part fails every ${sw.failsPerDay >= 1 ? `${(24 / sw.failsPerDay).toFixed(1)} hours` : `${(1 / sw.failsPerDay).toFixed(0)} days`}, ${sw.fixMin} min to find</span><span>down ${(dn * 100).toFixed(2)}% of the time</span><span>useful ${Math.round(mem.share * 100)}% of the time</span></div>
+        <div class="hint">Each operator gets ${computeKnowledge(sw.adds, mem.share, mem.feed).toFixed(2)} knowledge a minute at full power. ${b.fails ?? 0} failures so far.${sw.id === "tube" ? ` Failed tubes are replaced from stock (${num(this.g.s.r.tubes / TUBE_KG)} tubes, ${num(this.g.s.r.tubes)} kg).` : ""}</div></div>` + body;
     }
     if (b.kind === "garage" || b.kind === "engineshed") {
       const ids = b.kind === "garage" ? ["lorry"] : VEHICLES.filter((v) => v.shed?.kind === "engineshed" && this.g.has(v.requires)).map((v) => v.id);
