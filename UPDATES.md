@@ -182,7 +182,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | H. Engineering planets and stars | v6.13 to v6.27 | none | Moving planets and moons, building atmospheres, taking worlds apart, turning a gas giant into a star, star lifting, stellar engines, black hole engineering |
 | I. Multiverse seeds | v6.28 to v6.32 | none | Very far off and clearly hypothetical: universes with different physical constants |
 | J. Megastructures, disasters, disease, relativity and space weather | v6.33 to v6.63 | none | Megastructures at real material limits, physics-driven disasters, evolving pathogens, time dilation and radiation for every crew |
-| K. Forever | v6.64 onward | none | Updates that never stop |
+| K. Oceans, accidents, asteroid capture and rogue planets | v6.64 to v6.84 | none | Deep-sea mining and undersea habitats, ocean colonies under alien ice, fire and explosion physics, capturing asteroids, starless worlds |
+| L. Forever | v6.85 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -688,15 +689,43 @@ These go deeper than the earlier versions of each (megastructures in v0.56, v0.5
 | v6.62 | Other stars' weather | Flare stars, stellar winds and astrospheres for every colony |
 | v6.63 | Radiation and machines | Bit flips in electronics, degrading solar panels and geomagnetic storms hitting power grids on every world |
 
-## Phase 36: Forever
+## Phase 36: Oceans, accidents, asteroid capture and rogue planets in full
+
+These go deeper than the earlier versions (the ocean model in v1.83, icy moons in v2.30, process safety in v1.38, asteroid capture in v0.50 and rogue planet bases in v3.23).
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v6.64 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v6.65 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v6.66 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v6.67 | Very long research | Experiments that take decades or centuries of game time |
-| v6.68 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v6.64 | The deep sea | Submersibles and pressure hulls rated for real depths, down to about 1,100 bar at the bottom of the Challenger Deep |
+| v6.65 | Deep-sea mining | Polymetallic nodules, seafloor massive sulfides and cobalt-rich crusts, with sediment plumes and seabed damage tracked |
+| v6.66 | Offshore industry | Oil and gas platforms, offshore wind, tidal and wave power, and ocean thermal energy |
+| v6.67 | Undersea habitats | Saturation diving, heliox breathing gas, real decompression schedules, and stations on the seabed |
+| v6.68 | Currents and tides in full | Ocean currents and tides that matter for shipping, power and where things drift |
+| v6.69 | Subsurface ocean colonies | Melting through kilometers of ice on Europa, Enceladus and Ganymede, then sealed habitats inside the ocean, with real pressure, temperature and chemistry |
+| v6.70 | Fire | Fires that spread by real combustion chemistry and heat transfer, with toxic smoke. Flames behave differently in low gravity and in other atmospheres |
+| v6.71 | Explosions | Deflagration versus detonation, overpressure, boiling liquid expansions and dust explosions |
+| v6.72 | Decompression | Hull breaches with real gas flow, slow leaks versus explosive decompression, and sealing bulkheads |
+| v6.73 | Collapses | Structural failures that chain from one part to the next |
+| v6.74 | Meltdowns | Reactor physics, decay heat, loss of coolant and containment |
+| v6.75 | Chemical releases | Toxic gas dispersing with the wind and terrain |
+| v6.76 | Accident investigation | Every accident traced to its real cause, with the fix shown |
+| v6.77 | Capture methods | Gravity tractors, mass drivers on the asteroid itself, ion beam shepherds, aerocapture and lunar flybys |
+| v6.78 | Parking orbits | Distant retrograde orbits, Lagrange points and high Earth orbit, chosen for stability |
+| v6.79 | Captured moons and shields | Captured asteroids as new moons (checked for long-term stability) or as rock shielding for stations and ships |
+| v6.80 | Capture safety | Fail-safe trajectories so a mistake can never send a rock toward an inhabited world |
+| v6.81 | Finding rogue planets | Microlensing and infrared surveys for worlds with no star |
+| v6.82 | Rogue planet heat | Heat from radioactive decay and from tidal flexing by moons, modeled per world |
+| v6.83 | Liquid water without a star | A thick hydrogen atmosphere could keep surface water liquid on a starless world. Theoretical, and labeled that way |
+| v6.84 | Rogue planet colonies | Geothermal-powered settlements, and rogue planets as stepping stones between stars |
+
+## Phase 37: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.85 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v6.86 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v6.87 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v6.88 | Very long research | Experiments that take decades or centuries of game time |
+| v6.89 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
