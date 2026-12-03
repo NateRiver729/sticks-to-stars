@@ -56,6 +56,7 @@ export const RESOURCES: Resource[] = [
   { id: "caustic", name: "Caustic soda" },
   { id: "fertilizer", name: "Ammonium sulfate" },
   { id: "nitrate", name: "Ammonium nitrate" },
+  { id: "medicine", name: "Medicine" },
 ];
 
 export const RESOURCE_NAME = Object.fromEntries(RESOURCES.map((r) => [r.id, r.name])) as Record<ResourceId, string>;

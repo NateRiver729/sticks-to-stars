@@ -88,6 +88,8 @@ export interface GameState {
   inquiries?: Inquiry[];
   /** cause -> how many inquiries have found something */
   safety?: Record<string, number>;
+  /** 0..1 how much of the bacteria antibiotics no longer kill */
+  resistance?: number;
 }
 export interface Inquiry { id: number; cause: string; what: string; t: number; count: number }
 

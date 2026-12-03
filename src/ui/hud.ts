@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { DISEASE, DISEASES, DOSE } from "../science/disease";
 import { VEHICLE, VEHICLES } from "../data/vehicles";
 import { CRR, topSpeed } from "../science/vehicles";
 import { MINING } from "../data/mining";
@@ -25,7 +26,7 @@ import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
-import { JOB, BUFFER, type PlacedBuilding, type Unit } from "../world/world";
+import { JOB, BUFFER, VACCINATE_MIN, type PlacedBuilding, type Unit } from "../world/world";
 import { aAn, esc, num, rate } from "../core/format";
 import { keyFor, pretty } from "../core/keys";
 import { settings } from "../core/settings";
@@ -375,8 +376,12 @@ export class Hud {
       const mins = net < 0 ? g.foodUnits / -net : Infinity;
       if (mins < 12 * 60) warn.push(`Food runs out in about ${Math.max(1, Math.round(mins / 60))} game hours at this rate${g.spoiling > 0.02 ? ` (${rate(g.spoiling)} is rotting)` : ""}.`);
     }
-    const sick = w.workers.filter((u) => (u.sick ?? 0) > 0).length;
-    if (sick) warn.push(`${sick} sick with dysentery.${w.cleanWater < 1 ? ` ${Math.round((1 - w.cleanWater) * 100)}% of people drink river water: dig wells.` : ""}`);
+    const ill = w.workers.filter((u) => (u.sick ?? 0) > 0), sick = ill.length;
+    if (sick) {
+      const by = new Map<string, number>(); for (const u of ill) { const n = DISEASE[u.disease ?? "dysentery"].name.toLowerCase(); by.set(n, (by.get(n) ?? 0) + 1); }
+      const room = w.careRoom(), untreated = ill.filter((u) => !u.treated).length;
+      warn.push(`${sick} sick: ${[...by].map(([n, k]) => `${k} with ${n}`).join(", ")}.${w.cleanWater < 1 && by.has("dysentery") ? ` ${Math.round((1 - w.cleanWater) * 100)}% of people drink river water: dig wells.` : ""}${untreated && this.g.has("herbal_medicine") && room <= 0 ? ` ${untreated} with nobody to nurse them: more doctors.` : ""}`);
+    }
     else if (w.surface === "earth" && w.cleanWater < 1 && w.workers.length >= 6) warn.push(`${Math.round((1 - w.cleanWater) * 100)}% of people drink from the river. Expect about ${Math.max(1, Math.round(w.sickRate * w.workers.length * 30))} bouts of dysentery a month${g.has("wells") ? ": dig more wells" : ""}.`);
     if (w.flooded.size) warn.push("The river is in flood: low ground is under water.");
     const crumbling = w.buildings.filter((b) => (b.wear ?? 0) > 0.7).length;
@@ -691,6 +696,12 @@ export class Hud {
     if (use && w.surface === "earth" && this.g.has("water_wheel")) {
       const got = w.powerIn.get(b.uid) ?? 0, share = w.powerShare(b), want = w.powerDemand(b);
       body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${use.kW} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${use.needs ? `${JOB[use.job]?.name ?? use.job}s at ${Math.round(share * 100)}%: nothing without power` : `${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)`}</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}${(w.wiredIn.get(b.uid) ?? 0) > 0 ? `<span data-tip="text:Power from further away comes by wire: the dynamo, the motor and the line's resistance each take a share">${(w.wiredIn.get(b.uid) ?? 0).toFixed(1)} kW by wire</span>` : ""}</div>` + body;
+    }
+    if (b.kind === "clinic") {
+      const ill = w.units.filter((u) => u.disease), nursed = ill.filter((u) => u.treated).length, room = Math.max(0, w.careRoom());
+      const vs = DISEASES.filter((d) => d.vaccine && this.g.has(d.vaccine.tech));
+      const vaxed = vs.map((d) => `${w.units.filter((u) => u.vax?.[d.id] !== undefined).length} against ${d.name.toLowerCase()}`).join(", ");
+      body = `<div class="recipes"><div class="row-between"><b>${nursed} nursed</b><span class="tag">room for ${room} more</span></div><div class="hint">${ill.length ? `Sick now: ${ill.map((u) => `${esc(u.name)} (${DISEASE[u.disease!].name.toLowerCase()}${u.treated ? "" : ", not nursed"})`).join(", ")}.` : "Nobody is sick."}${vs.length ? ` Vaccinated: ${vaxed}. Each jab takes ${VACCINATE_MIN} minutes and ${DOSE.vaccine * 1000} g of medicine.` : ""}${this.g.has("antibiotics") ? ` Antibiotic resistance: ${Math.round((this.g.s.resistance ?? 0) * 100)}%.` : ""}</div></div>` + body;
     }
     if (b.kind === "garage" || b.kind === "engineshed") {
       const ids = b.kind === "garage" ? ["lorry"] : VEHICLES.filter((v) => v.shed?.kind === "engineshed" && this.g.has(v.requires)).map((v) => v.id);

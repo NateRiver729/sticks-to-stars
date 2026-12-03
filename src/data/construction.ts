@@ -52,6 +52,8 @@ export const STRUCTURE: Record<string, Structure> = {
   batteries: { kind: "brick", load: 90, life: 40 },
   cellhouse: { kind: "brick", load: 80, life: 50 },
   garage: { kind: "brick", load: 60, life: 50 },
+  clinic: { kind: "timber", load: 5, life: 25 },
+  pharmacy: { kind: "brick", load: 40, life: 50 },
   engineshed: { kind: "brick", load: 90, life: 60 },
   ammoniaplant: { kind: "steel", load: 110, life: 40 },
   tank: { kind: "brick", load: 120, life: 60 },

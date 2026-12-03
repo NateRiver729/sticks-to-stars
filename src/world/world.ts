@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
 import { VEHICLE, VEHICLES, type Vehicle } from "../data/vehicles";
 import { CRR, MUD_CRR, TILE_M, WALK_MS, fuelKg, topSpeed } from "../science/vehicles";
@@ -28,13 +29,15 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
-import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
+import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
 export const LOAD = 2; // a load is this many seconds' worth of a job's output rate (per second of work)
 export const BUILD_RADIUS = 26; // how far from camp you can build
 export const BUFFER = 30; // finished goods a building holds before work stops
+/** minutes a doctor spends on one vaccination */
+export const VACCINATE_MIN = 10;
 export const HAUL_LOAD = 15; // what one person carries in a trip
 /** Ideas, not things: these skip the output pile and storage. */
 const ABSTRACT = new Set<string>(["knowledge"]);
@@ -120,9 +123,17 @@ export interface Unit {
   shed?: number;
   /** the rails back after a train delivers */
   railBack?: [number, number][];
+  /** the disease they have (with sick: minutes left), whether it will kill them, and whether a doctor is nursing them */
+  disease?: string;
+  fatal?: boolean;
+  treated?: boolean;
+  /** disease id -> game minute their immunity runs out */
+  immune?: Record<string, number>;
+  /** disease id -> game minute they were vaccinated */
+  vax?: Record<string, number>;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
   /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
   /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>>;
@@ -132,7 +143,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
@@ -141,7 +152,7 @@ export interface WorldSave {
   seed: number;
   amounts: number[];
   buildings: PlacedBuilding[];
-  units: (Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building"> & Partial<Pick<Unit, "hp" | "rest" | "warm" | "injured" | "sick">>)[];
+  units: (Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building"> & Partial<Pick<Unit, "hp" | "rest" | "warm" | "injured" | "sick" | "disease" | "fatal" | "treated" | "immune" | "vax">>)[];
   nextId: number;
   /** finished goods waiting at buildings: [building uid, amounts] */
   piles?: [number, Partial<Record<ResourceId, number>>][];
@@ -247,7 +258,7 @@ export class World {
       seed: this.seed,
       amounts: this.nodes.map((n) => Math.round(n.amount * 10) / 10),
       buildings: this.buildings,
-      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured, sick }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined, sick: sick && sick > 0 ? Math.round(sick) : undefined })),
+      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured, sick, disease, fatal, treated, immune, vax }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined, sick: sick && sick > 0 ? Math.round(sick) : undefined, disease, fatal, treated, immune, vax })),
       nextId: this.nextId,
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
       found: this.found.size ? [...this.found] : undefined,
@@ -560,6 +571,7 @@ export class World {
 
   tick(dt: number) {
     if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    this.updateDisease(dt);
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -620,7 +632,15 @@ export class World {
     // months without fresh food: scurvy (gums bleed, old wounds open; fatal after a few months more)
     else if (g.scurvy && this.surface === "earth") { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
     if (u.injured && u.injured > 0) { u.injured -= dt; u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
-    if (u.sick && u.sick > 0) { u.sick -= dt; hurt += (SICK_HURT_PER_DAY * dt) / DAY; cause ||= "dysentery"; u.ailing ??= "sick"; if (u.sick <= 0) u.sick = undefined; }
+    if (u.sick && u.sick > 0) {
+      const d = DISEASE[u.disease ?? "dysentery"] ?? DISEASE.dysentery;
+      u.sick -= dt;
+      // a fatal case wastes away over its course; others feel rotten but are not killed by it
+      if (u.fatal) hurt += (110 / (((d.days[0] + d.days[1]) / 2) * DAY)) * dt;
+      else if (u.hp > 40) hurt += (SICK_HURT_PER_DAY * dt) / DAY;
+      cause ||= d.name.toLowerCase(); u.ailing ??= "sick";
+      if (u.sick <= 0) this.recover(u);
+    }
     if (hurt > 0) { u.hp -= hurt; u.hurtBy = cause; }
     else if (u.warm > 0.5) u.hp = Math.min(100, u.hp + ((100 / (N.healDays * DAY)) * dt) * (asleep ? 2 : 1));
     return u.hp <= 0 ? u.hurtBy ?? cause ?? "unknown causes" : "";
@@ -676,7 +696,7 @@ export class World {
     u.hurtBy = "an accident";
     u.injured = 360 + this.game.random() * 1440;
     this.popup(u.x, u.y - 1, `${u.name} is hurt`, "#e2675c");
-    if (u.hp > 0) { this.game.log(`${u.name} was hurt at work (${job.name.toLowerCase()}) and needs to rest.`, "bad"); this.onInjury(u); }
+    if (u.hp > 0) { this.game.log(`${u.name} was hurt at work (${job.name.toLowerCase()}) and needs to rest.`, "bad"); this.wounded(u); }
     this.game.openInquiry(cause, `${u.name} hurt at work (${job.name.toLowerCase()})`);
   }
 
@@ -862,16 +882,88 @@ export class World {
       }
     }
     if (this.flooded.size && this.game.s.t > this.floodUntil) this.flooded.clear();
-    // dirty water: dysentery
+    // dirty water: dysentery, and cholera once there are enough people to foul the river badly
     const rate = this.sickRate;
     if (rate > 0) for (const u of this.units) {
       if (u.sick || u.hp <= 0) continue;
-      if (this.game.random() < (rate * dt) / DAY) {
-        u.sick = SICK_MIN + this.game.random() * SICK_SPAN;
-        this.popup(u.x, u.y - 1.3, "Sick", "#c4566b");
-        this.onSick(u);
-      }
+      if (this.game.random() < (rate * dt) / DAY) this.infect(u, this.workers.length >= 30 && this.game.random() < 0.15 ? "cholera" : "dysentery");
     }
+  }
+
+  // ---------- disease and medicine ----------
+  /** sick people a clinic's doctors can still take in */
+  careRoom() {
+    const doctors = this.units.filter((u) => u.job === "doctor" && u.state === "station" && !u.sick).length;
+    return doctors * PATIENTS_PER_DOCTOR - this.units.filter((u) => u.disease && u.treated).length;
+  }
+  /** Catch a disease. How long it lasts and whether it kills are settled now, by the nursing and drugs on hand. */
+  infect(u: Unit, id: string) {
+    const d = DISEASE[id], g = this.game;
+    if (!d || u.disease || (u.sick ?? 0) > 0 || u.hp <= 0) return false;
+    if ((u.immune?.[id] ?? -1) > g.s.t) return false;
+    u.disease = id;
+    u.sick = (d.days[0] + g.random() * (d.days[1] - d.days[0])) * DAY;
+    const care = this.careRoom() > 0;
+    let anti = false;
+    if (d.bacterial && g.has("antibiotics") && g.s.r.medicine >= DOSE.course) {
+      g.s.r.medicine -= DOSE.course; this.track("medicine", -DOSE.course); anti = true;
+      g.s.resistance = Math.min(RESISTANCE.max, (g.s.resistance ?? 0) + RESISTANCE.perCourse);
+    }
+    u.treated = care || undefined;
+    u.fatal = g.random() < caseFatality(d, { care, rehydration: g.has("rehydration"), antibiotics: anti, resistance: g.s.resistance ?? 0 }) || undefined;
+    this.popup(u.x, u.y - 1.3, d.name, "#c4566b");
+    this.onSick(u);
+    return true;
+  }
+  private recover(u: Unit) {
+    const d = DISEASE[u.disease ?? "dysentery"];
+    if (d?.immunity) (u.immune ??= {})[d.id] = this.game.s.t + Math.min(d.immunity, 1e9) * DAY;
+    u.sick = undefined; u.disease = undefined; u.fatal = undefined; u.treated = undefined;
+  }
+  /** A serious wound can fester, or give tetanus from the soil. */
+  private wounded(u: Unit) {
+    const g = this.game;
+    if (u.hp > 0 && !u.disease) {
+      if (g.random() < (g.has("germ_theory") ? WOUND_INFECTION.antisepsis : WOUND_INFECTION.before)) this.infect(u, "sepsis");
+      else if (g.random() < WOUND_TETANUS) this.infect(u, "tetanus");
+    }
+    this.onInjury(u);
+  }
+  /** Give one jab to someone who needs it. */
+  private vaccinateOne() {
+    const g = this.game;
+    const vs = DISEASES.filter((d) => d.vaccine && g.has(d.vaccine.tech));
+    for (const u of this.units) for (const d of vs) {
+      const last = u.vax?.[d.id];
+      if (last !== undefined && (d.immunity === 0 || d.immunity === Infinity || g.s.t - last < d.immunity * DAY)) continue;
+      if (g.s.r.medicine < DOSE.vaccine) return false;
+      g.s.r.medicine -= DOSE.vaccine; this.track("medicine", -DOSE.vaccine);
+      (u.vax ??= {})[d.id] = g.s.t;
+      if (g.random() < d.vaccine!.efficacy) (u.immune ??= {})[d.id] = g.s.t + (d.immunity && d.immunity < Infinity ? d.immunity : 20 * 365) * DAY;
+      return true;
+    }
+    return false;
+  }
+  /** Person-to-person spread in crowded rooms, flu from the animals, TB in raw milk; resistance fades. */
+  private updateDisease(dt: number) {
+    const g = this.game, units = this.units, N = units.length;
+    if (!N) return;
+    const crowd = Math.max(1, N / Math.max(1, this.beds));
+    const cold = this.env ? Math.max(0, Math.min(1, (12 - this.airC) / 20)) : 0.5;
+    for (const d of DISEASES) {
+      if (!d.r0) continue;
+      let I = 0;
+      for (const u of units) if (u.disease === d.id) I++;
+      if (!I) continue;
+      const p = beta(d) * crowd * (g.has("germ_theory") ? QUARANTINE : 1) * (d.id === "influenza" ? 0.5 + cold : 1) * (I / N) * (dt / DAY);
+      for (const u of units) if (!u.disease && g.random() < p) this.infect(u, d.id);
+    }
+    if (g.s.resistance) g.s.resistance = Math.max(0, g.s.resistance - (RESISTANCE.decayPerDay * dt) / DAY);
+    if (this.surface !== "earth") return;
+    const year = 365 * DAY;
+    const herders = this.jobCount("herder");
+    if (herders && g.random() < (FLU_SPILLOVER_PER_YEAR * herders * dt) / year) { const u = units[Math.floor(g.random() * N)]; if (this.infect(u, "influenza")) g.log(`${u.name} has caught a new strain of influenza from the animals. It spreads person to person, fastest in the cold and in crowded rooms.`, "bad"); }
+    if ((g.s.builds.pasture ?? 0) > 0 && !g.has("pasteurization")) for (const u of units) if (g.random() < (BOVINE_TB_PER_YEAR * dt) / year) this.infect(u, "tuberculosis");
   }
   onFlood: () => void = () => {};
   onSick: (u: Unit) => void = () => {};
@@ -913,7 +1005,7 @@ export class World {
       m.water = Math.max(0, m.water + ((this.mineInflow(b) - this.minePumping(b)) * dt) / DAY);
       const crew = this.units.filter((u) => u.building === b.uid && u.state === "station");
       if (crew.length && this.game.random() < (this.firedampRisk(b) * dt) / DAY) {
-        for (const u of crew) { u.hp -= 50; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a firedamp explosion"; this.onInjury(u); }
+        for (const u of crew) { u.hp -= 50; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a firedamp explosion"; this.wounded(u); }
         this.game.log(`Firedamp exploded in the coal mine ${Math.round(m.depth)} m down. ${crew.length} hurt.`, "bad");
         this.game.openInquiry("firedamp", `Firedamp explosion in the coal mine, ${Math.round(m.depth)} m down`);
         this.onBlast(b);
@@ -1140,7 +1232,7 @@ export class World {
   boilerBurst(b: PlacedBuilding) {
     const near = this.units.filter((u) => u.building === b.uid || Math.hypot(u.x - (b.x + 0.5), u.y - (b.y + 0.5)) < 2.5);
     if (!this.remove(b, 0.1)) return;
-    for (const u of near) { u.hp -= 40; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a boiler explosion"; this.onInjury(u); }
+    for (const u of near) { u.hp -= 40; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a boiler explosion"; this.wounded(u); }
     this.game.log(`A boiler burst and wrecked the engine house.${near.length ? ` ${near.length} scalded.` : ""}`, "bad");
     this.game.openInquiry("boiler", "Boiler explosion at the engine house");
     this.onBlast(b);
@@ -1288,7 +1380,7 @@ export class World {
     const def = BUILDING[b.kind];
     const inside = this.units.filter((u) => u.building === b.uid || (u.x >= b.x && u.x < b.x + def.size && u.y >= b.y && u.y < b.y + def.size + 0.5));
     if (!this.remove(b, 0.1)) { b.wear = 0.99; return; }
-    for (const u of inside) { u.hp -= 25 * this.game.safetyMult("collapse"); u.injured = Math.max(u.injured ?? 0, 2 * DAY); u.hurtBy = "a collapsing building"; this.onInjury(u); }
+    for (const u of inside) { u.hp -= 25 * this.game.safetyMult("collapse"); u.injured = Math.max(u.injured ?? 0, 2 * DAY); u.hurtBy = "a collapsing building"; this.wounded(u); }
     if (inside.length) this.game.openInquiry("collapse", `The ${def.name.toLowerCase()} collapsed on people inside`);
     this.game.log(`The ${def.name.toLowerCase()} collapsed${this.loadRatio(b) > 1 ? ": the ground under it gave way" : ""}.${inside.length ? ` ${inside.length} hurt.` : ""}`, "bad");
     this.onCollapse(b);
@@ -1889,6 +1981,14 @@ export class World {
           f *= this.designMult(b, "speed");
         } else if (b.machine && (b.machine.fit || this.brokenSlot(b))) { this.fitWork(u, b, f); return; }
         if (job.id === "waterman") { const on = (this.powerIn.get(b.uid) ?? 0) > 0; u.timer = on ? 1 : 0; u.waiting = on ? undefined : "inputs"; if (on) g.add("knowledge", 0.002 * f); this.accident(u, job, dt); return; }
+        if (job.id === "doctor") {
+          // nursing the sick is counted in careRoom; spare time goes on vaccinating
+          u.timer = 1; u.waiting = undefined;
+          b.vacWork = (b.vacWork ?? 0) + f;
+          while (b.vacWork >= VACCINATE_MIN) { b.vacWork -= VACCINATE_MIN; if (!this.vaccinateOne()) { b.vacWork = 0; break; } }
+          g.add("knowledge", 0.002 * f);
+          return;
+        }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }

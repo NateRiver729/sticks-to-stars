@@ -1,6 +1,7 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
 import { VEHICLES } from "../data/vehicles";
 import { CRR, fuelKg, topSpeed } from "../science/vehicles";
 import { AMMONIA_GJ, CELL_KWH, HABER, chlorAlkali } from "../science/industrial";
@@ -113,6 +114,15 @@ function fluidsHTML(id: string) {
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";
+}
+
+/** The diseases a colony meets and what medicine does to each. */
+function clinicHTML(id: string) {
+  if (id !== "clinic") return "";
+  const pct = (x: number) => (x >= 0.1 ? Math.round(x * 100) : Math.round(x * 1000) / 10) + "%";
+  const how: Record<string, string> = { water: "dirty water", air: "coughs, in crowded rooms", wound: "wounds", milk: "raw milk and coughs" };
+  const rows = DISEASES.map((d) => `<tr><td data-tip="text:${esc(d.facts)}">${esc(d.name)}</td><td>${how[d.route]}</td><td>${d.r0 ? d.r0 : "–"}</td><td>${pct(d.cfr)}</td><td>${pct(caseFatality(d, { care: true, rehydration: true }))}</td><td>${d.bacterial ? pct(caseFatality(d, { care: true, rehydration: true, antibiotics: true })) : "no effect"}</td></tr>`).join("");
+  return `<h4>Diseases</h4><table class="cx-table"><tr><th></th><th>Caught from</th><th>R₀</th><th>Untreated</th><th>Nursed</th><th>+ antibiotics</th></tr>${rows}</table><p class="hint">Share of cases that die. R₀ is how many people one case infects in a population with no immunity; crowding (more people than beds) raises it, and isolating the sick cuts it. An epidemic with R₀ = ${DISEASE.influenza.r0} reaches about ${Math.round(finalSize(DISEASE.influenza.r0) * 100)}% of a closed group (Kermack–McKendrick). Crowd diseases like measles need hundreds of thousands of people to keep going, so a lone colony never meets them.</p>`;
 }
 
 /** Vehicles: speed from power against rolling resistance, and fuel per tonne moved. */
@@ -254,7 +264,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

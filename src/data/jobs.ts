@@ -79,6 +79,13 @@ export const JOBS: Job[] = [
       { id: "crucible", name: "Crucible steel", inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, process: ["charcoal"] },
       { id: "puddling", name: "Puddled iron", requires: "puddling", inputs: { pigiron: 0.4, coal: 0.3 }, outputs: { metal: 0.36, slag: 0.04 }, process: ["puddling"] },
     ] },
+  { id: "doctor", name: "Doctor", verb: "Nurse the sick and vaccinate", surface: "earth", color: "#e8eef2", requires: "herbal_medicine", stations: ["clinic"], outputs: { knowledge: 0.002 } },
+  // a vaccine dose ~1 g, a penicillin course ~10 g; early penicillin was grown in corn-steep liquor and sugar
+  { id: "pharmacist", name: "Pharmacist", verb: "Make vaccines and penicillin", surface: "earth", color: "#c8e0f0", requires: "vaccines", stations: ["pharmacy"], outputs: { medicine: 0.004 },
+    recipes: [
+      { id: "penicillin", name: "Penicillin", requires: "antibiotics", inputs: { food: 0.2, glass: 0.002 }, outputs: { medicine: 0.004 }, process: ["fermentation"] },
+      { id: "vaccine", name: "Vaccines", inputs: { food: 0.05 }, outputs: { medicine: 0.004 }, process: ["fermentation"] },
+    ] },
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [

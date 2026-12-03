@@ -354,6 +354,23 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "clinic":
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#e8e2d4"; c.fillRect(cx - 12, by - 20, 24, 16);
+      c.fillStyle = "#8a6a4a"; c.beginPath(); c.moveTo(cx - 14, by - 20); c.lineTo(cx, by - 30); c.lineTo(cx + 14, by - 20); c.closePath(); c.fill();
+      c.fillStyle = "#c83a3a"; c.fillRect(cx - 2, by - 28, 4, 10); c.fillRect(cx - 5, by - 25, 10, 4); // the cross
+      c.fillStyle = "#5a4636"; c.fillRect(cx - 3, by - 11, 6, 7);
+      c.fillStyle = busy ? "rgba(255,230,160,.85)" : "#7a7a80"; c.fillRect(cx - 10, by - 15, 4, 4); c.fillRect(cx + 6, by - 15, 4, 4);
+      return;
+    case "pharmacy":
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#9a6a54"; c.fillRect(cx - 12, by - 22, 24, 18);
+      c.fillStyle = "#6a4a3a"; c.fillRect(cx - 13, by - 24, 26, 3);
+      c.fillStyle = "#bfe0ea"; c.fillRect(cx - 9, by - 18, 18, 7); // the lab window
+      c.fillStyle = busy ? "#e0c050" : "#a0a8a0"; c.beginPath(); c.moveTo(cx - 5, by - 12); c.lineTo(cx - 3, by - 16); c.lineTo(cx - 1, by - 12); c.fill(); // flasks
+      c.fillStyle = busy ? "#70c080" : "#a0a8a0"; c.beginPath(); c.moveTo(cx + 2, by - 12); c.lineTo(cx + 4, by - 16); c.lineTo(cx + 6, by - 12); c.fill();
+      c.fillStyle = "#5a5a58"; c.fillRect(cx + 7, by - 32, 4, 9);
+      return;
     case "garage":
       shadow(c, cx, by - 3, w / 2 - 4);
       c.fillStyle = "#8a6c58"; c.fillRect(x + 6, by - 28, w - 12, 24);
