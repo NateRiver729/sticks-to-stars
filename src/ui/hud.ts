@@ -9,7 +9,7 @@ import { EARTH_RECOVERY, POLLUTION_DAMAGE, formatScale, xpNeed } from "../game/g
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
-import { JOB, type Unit } from "../world/world";
+import { JOB, type PlacedBuilding, type Unit } from "../world/world";
 
 const $ = (id: string) => document.getElementById(id)!;
 export const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : n >= 100 ? Math.floor(n).toString() : n.toFixed(1));
@@ -25,7 +25,6 @@ export function costHTML(r: Record<ResourceId, number>, c: Amounts) {
 
 export function doing(u: Unit) {
   const job = u.job ? JOB[u.job] : undefined;
-  if (u.isPlayer) return u.state === "gather" ? "Gathering by hand" : u.state === "think" ? "Thinking by the fire" : u.state === "walk" ? "Walking" : "Waiting for you";
   if (!job) return u.state === "walk" ? "Walking" : "Idle";
   if (u.stranded) return `Needs a ${BUILDING[job.stations![0]].name.toLowerCase()}`;
   if (u.carry) return `Carrying ${fmt(u.carry.amt)} ${lower(u.carry.res)}`;
@@ -36,6 +35,8 @@ export function doing(u: Unit) {
 
 export class Hud {
   fast = false;
+  /** the building whose panel is open, if any */
+  building: PlacedBuilding | null = null;
   private rosterKey = "";
   constructor(private c: Colony, private r: Renderer) {}
 
@@ -52,7 +53,7 @@ export class Hud {
       .map((b) => `<button type="button" class="card" data-b="${b.id}" id="b-${b.id}"><div class="row"><b>${b.name}</b><span class="owned" id="bo-${b.id}"></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
       .join("") || `<div class="hint">Nothing to build here yet.</div>`;
     $("vt-moon").hidden = !this.c.moon;
-    $("vt-space").hidden = !g.has("rocketry");
+    $("vt-space").hidden = false;
     $("vt-missions").hidden = !g.has("rocketry");
     this.rosterKey = "";
     this.renderLog();
@@ -115,45 +116,71 @@ export class Hud {
   /** Everyone on this surface by name. Click a name to select them. */
   private renderRoster() {
     const w = this.w;
-    const people = [...(w.player ? [w.player] : []), ...w.workers];
+    const people = w.workers;
     const key = people.map((u) => `${u.id}:${u.job}`).join(",") + "|" + this.r.selected?.id;
     if (key !== this.rosterKey) {
       this.rosterKey = key;
       $("roster").innerHTML = people.map((u) => {
         const job = u.job ? JOB[u.job] : undefined;
-        return `<button type="button" class="person ${this.r.selected === u ? "on" : ""}" data-u="${u.id}"><span class="dot" style="background:${u.isPlayer ? "var(--ember)" : job?.color ?? "#5d6070"}"></span><span class="nm">${u.isPlayer ? "You" : u.name}</span><span class="jb">${u.isPlayer ? "" : job?.name ?? "Idle"}</span><span class="st" id="st-${u.id}"></span></button>`;
+        return `<button type="button" class="person ${this.r.selected === u ? "on" : ""}" data-u="${u.id}"><span class="dot" style="background:${job?.color ?? "#5d6070"}"></span><span class="nm">${u.name}</span><span class="jb ${job ? "" : "idle"}">${job?.name ?? "Free"}</span><span class="st" id="st-${u.id}"></span></button>`;
       }).join("");
     }
     for (const u of people) { const el = document.getElementById("st-" + u.id); if (el) el.textContent = doing(u); }
   }
 
-  /** The selected person, with a Work button for each job they can do here. */
+  /** The selected person (with a Work button per job) or the open building panel. */
   private renderSelected() {
-    const u = this.r.selected, w = this.w, g = this.g;
     const box = $("selected");
-    if (!u || !w.units.includes(u)) { box.innerHTML = `<div class="hint">Pick someone from the list below or click them on the map.</div>`; box.dataset.key = ""; return; }
+    if (this.building && this.w.buildings.includes(this.building)) return this.renderBuilding(box, this.building);
+    this.building = null;
+    const u = this.r.selected, w = this.w, g = this.g;
+    if (!u || !w.units.includes(u)) {
+      const key = "none";
+      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person goes to work it. Click a building to choose who works there. Click a name below to give that person a job.</div>`; }
+      return;
+    }
     const jobs = w.jobsHere();
-    const key = `${u.id}:${u.job}:${jobs.map((j) => j.id).join(",")}:${g.s.builds ? Object.values(g.s.builds).join(",") : ""}`;
+    const key = `u${u.id}:${u.job}:${jobs.map((j) => j.id).join(",")}:${Object.values(g.s.builds).join(",")}`;
     if (box.dataset.key !== key) {
       box.dataset.key = key;
-      if (u.isPlayer) {
-        box.innerHTML = `<h3>You</h3><div class="sub" id="seldo"></div><p class="hint">You gather by hand: click a branch, rock, grass or berry bush on the map.${g.has("language") ? " Click the camp or campfire to think up ideas." : ""} Your workers only work when you send them.</p>`;
-      } else {
-        const btn = (id: string) => {
-          const j = JOB[id];
-          const where = j.nodes ? j.nodes.map((n) => NODE_KIND[n].name.toLowerCase()).join(", ") : j.stations!.map((s) => BUILDING[s].name.toLowerCase()).join(" or ");
-          const noStation = j.stations && !j.stations.some((s) => g.s.builds[s]);
-          const what = (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
-          return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} title="${j.name}: ${where}. ${what}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
-        };
-        box.innerHTML = `<div class="row-between"><h3>${u.name}</h3>${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}</div>
-          <div class="sub" id="seldo"></div>
-          <div class="worklist">${jobs.map((j) => btn(j.id)).join("")}</div>
-          <p class="hint">Or click a resource or building on the map to send ${u.name} there.</p>`;
-      }
+      const btn = (id: string) => {
+        const j = JOB[id];
+        const where = j.nodes ? j.nodes.map((n) => NODE_KIND[n].name.toLowerCase()).join(", ") : j.stations!.map((s) => BUILDING[s].name.toLowerCase()).join(" or ");
+        const noStation = j.stations && !j.stations.some((s) => g.s.builds[s]);
+        const what = (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
+        return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} title="${j.name}: ${where}. ${what}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
+      };
+      box.innerHTML = `<div class="row-between"><h3>${u.name}</h3><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" aria-label="Close">✕</button></span></div>
+        <div class="sub" id="seldo"></div>
+        <div class="worklist">${jobs.map((j) => btn(j.id)).join("")}</div>`;
     }
     const job = u.job ? JOB[u.job] : undefined;
-    $("seldo").textContent = (u.isPlayer ? "" : (job ? job.name : "No job") + " · ") + doing(u);
+    $("seldo").textContent = (job ? job.name : "Free") + " · " + doing(u);
+  }
+
+  /** A building's panel: who works here, and buttons to add or remove people. */
+  private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
+    const w = this.w, def = BUILDING[b.kind];
+    const jobs = w.jobsAt(b.kind);
+    const here = w.workersAt(b.uid);
+    const cap = def.capacity ?? 0;
+    const others = w.workers.filter((u) => !here.includes(u)).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0));
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "")).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}`;
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? "Workers drop their loads here" : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
+      let body = "";
+      if (jobs.length && cap) {
+        const full = here.length >= cap;
+        body = `<div class="row-between"><b>${jobs.map((j) => j.name).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
+          ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)}/s each</div>`}
+          <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
+          <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
+          ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
+      } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
+      box.innerHTML = `<div class="row-between"><h3>${def.name}</h3><button type="button" data-close="1" aria-label="Close">✕</button></div>
+        <div class="sub">${def.description}${facts ? ` ${facts}.` : ""}</div>${body}`;
+    }
   }
 
   renderInfo() {
@@ -163,7 +190,7 @@ export class Hud {
       const n = w.nodeAt(h.x, h.y);
       const b = w.buildingAt(h.x, h.y);
       const u = w.unitAt(h.x + 0.5, h.y + 0.5);
-      if (u) html = `<b>${u.isPlayer ? "You" : u.name}</b> · ${u.job ? JOB[u.job].name : u.isPlayer ? "" : "idle"} · ${doing(u)}`;
+      if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}`;
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
@@ -182,7 +209,7 @@ export class Hud {
     $("overlaybox").innerHTML = `<h2>Year ${fmtYear(s.year)}: Mars</h2>
       <p>The colony ship touches down on Mars. Behind them, Earth is at ${s.health.toFixed(0)}% health and ${this.c.moonPeople} people keep the Moon base running.</p>
       <p>It started with one person picking up sticks. You reached level ${s.level}, discovered ${Object.keys(s.techs).length} technologies and flew ${Object.values(s.flown).reduce((a, b) => a + b, 0)} missions in ${Math.round(s.t / 60)} minutes.</p>
-      <p>This is where v0.03 ends. Mars bases, the outer moons and other stars come next.</p>
+      <p>This is where v0.04 ends. Mars bases, the outer moons and other stars come next.</p>
       <button type="button" id="keep">Keep playing</button>`;
     $("overlay").hidden = false;
     $("keep").onclick = () => { $("overlay").hidden = true; };

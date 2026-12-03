@@ -114,7 +114,7 @@ export class TechTree {
   refresh() {
     const g = this.game, r = g.s.r;
     const state = (id: string) => g.has(id) ? "known" : g.techAvailable(id) ? (g.canAfford(TECHS.find((t) => t.id === id)!.cost) ? "ready" : "open") : "locked";
-    const key = TECHS.map((t) => state(t.id)[0]).join("") + this.sel + Math.floor(Object.values(r).reduce((a, b) => a + b, 0) / 5);
+    const key = TECHS.map((t) => state(t.id)[0]).join("") + this.sel;
     if (key === this.key) return;
     this.key = key;
     for (const t of TECHS) {

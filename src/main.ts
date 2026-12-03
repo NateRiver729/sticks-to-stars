@@ -9,8 +9,10 @@ import { MissionsView } from "./ui/missions";
 import { SolarView } from "./ui/solar";
 import { TechTree } from "./ui/techtree";
 import { Colony, type ColonySave } from "./world/colony";
+import type { PlacedBuilding, Unit } from "./world/world";
+import { musicOn, setMusicMood, sfx, soundOn, toggleMusic, toggleSound, unlockAudio } from "./audio/audio";
 
-const SAVE_KEY = "sticks-to-stars-v003";
+const SAVE_KEY = "sticks-to-stars-v004";
 const canvas = document.getElementById("world") as HTMLCanvasElement;
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -33,12 +35,12 @@ function start(saved: ReturnType<typeof load>) {
   game = new Game(saved?.game ?? freshState());
   colony = new Colony(game, saved?.colony.earth.seed ?? Math.floor(Math.random() * 1e9), saved?.colony);
   renderer = new Renderer(canvas, colony.earth);
-  renderer.selected = colony.earth.player ?? null;
   hud = new Hud(colony, renderer);
   hud.fast = fast;
   solar = new SolarView($("solar") as HTMLCanvasElement, $("solarpanel"), colony);
   solar.onVisit = (s) => setView(s);
   solar.onOpenMission = () => setView("missions");
+  solar.onDesign = (id) => { missions.openBuilder(id); setView("missions"); };
   missions = new MissionsView($("flightcam") as HTMLCanvasElement, colony);
   tree = new TechTree($("view-tech"), game);
   game.onStructureChange = () => hud.rebuild();
@@ -124,24 +126,41 @@ function click(e: MouseEvent) {
   if (renderer.placing) {
     const kind = renderer.placing, size = BUILDING[kind].size;
     const tx = t.x - Math.floor((size - 1) / 2), ty = t.y - Math.floor((size - 1) / 2);
-    if (w.place(kind, tx, ty)) { if (!e.shiftKey || !w.canBuild(kind)) stopPlacing(); }
+    if (w.place(kind, tx, ty)) { sfx("build"); if (!e.shiftKey || !w.canBuild(kind)) stopPlacing(); }
     else w.popup(t.px, t.py, w.canBuild(kind) ? "Can't build here" : "Not enough materials", "#e2675c");
     hud.refresh();
     return;
   }
   const u = w.unitAt(t.px, t.py);
-  if (u) { renderer.selected = u; hud.refresh(); return; }
-  const who = renderer.selected && w.units.includes(renderer.selected) ? renderer.selected : w.player;
-  if (!who) return;
-  const note = w.command(who, t.x, t.y);
-  if (note) w.popup(t.px, t.py - 0.3, note, note.startsWith("Needs") ? "#e2675c" : "#e6e4dc");
+  if (u) { select(u); return; }
+  const b = w.buildingAt(t.x, t.y);
+  if (b) { openBuilding(b); return; }
+  const note = w.send(t.x, t.y);
+  if (note) {
+    const bad = note.startsWith("Needs") || note.startsWith("Nobody");
+    w.popup(t.px, t.py - 0.3, note, bad ? "#e2675c" : "#e6e4dc");
+    sfx(bad ? "deny" : "order");
+  }
   hud.refresh();
+}
+
+function select(u: Unit | null) {
+  renderer.selected = u; renderer.selectedBuilding = null; hud.building = null;
+  showPane("people"); sfx("click"); hud.refresh();
+}
+function openBuilding(b: PlacedBuilding) {
+  renderer.selected = null; renderer.selectedBuilding = b; hud.building = b;
+  showPane("people"); sfx("click"); hud.refresh();
+}
+function showPane(tab: string) {
+  document.querySelectorAll<HTMLElement>(".tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
+  for (const p of ["people", "build"]) $("pane-" + p).hidden = p !== tab;
 }
 
 canvas.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   if (renderer.placing) stopPlacing();
-  else { renderer.selected = world().player ?? null; hud.refresh(); }
+  else select(null);
 });
 
 canvas.addEventListener("wheel", (e) => {
@@ -159,8 +178,8 @@ const keys = new Set<string>();
 addEventListener("keydown", (e) => {
   if (view !== "earth" && view !== "moon") return;
   keys.add(e.key.toLowerCase());
-  if (e.key === "Escape") { if (renderer.placing) stopPlacing(); else renderer.selected = world().player ?? null; hud.refresh(); }
-  if (e.key === " ") { e.preventDefault(); const u = renderer.selected ?? world().player; if (u) { renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; } }
+  if (e.key === "Escape") { if (renderer.placing) stopPlacing(); else select(null); }
+  if (e.key === " ") { e.preventDefault(); const u = renderer.selected ?? world().workers.find((x) => !x.job) ?? world().workers[0]; if (u) { renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; } }
 });
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 addEventListener("blur", () => keys.clear());
@@ -172,20 +191,24 @@ $("side").addEventListener("click", (e) => {
   const el = (e.target as HTMLElement).closest("button");
   if (!el) return;
   const d = el.dataset, w = world();
-  if (d.tab) {
-    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b === el));
-    for (const p of ["people", "build"]) $("pane-" + p).hidden = p !== d.tab;
-    return;
-  }
+  if (d.tab) { showPane(d.tab); return; }
+  const b = hud.building;
+  if (d.close) { select(null); return; }
   if (d.u) {
     const u = w.units.find((x) => x.id === Number(d.u));
-    if (u) { renderer.selected = u; renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; renderer.clampCamera(); }
+    if (u) { select(u); renderer.cam.x = u.x * T; renderer.cam.y = u.y * T; renderer.clampCamera(); }
+    return;
   } else if (d.work !== undefined) {
     const u = renderer.selected;
-    if (u && w.units.includes(u)) w.setJob(u, d.work || null);
+    if (u && w.units.includes(u)) { w.setJob(u, d.work || null); sfx(d.work ? "order" : "click"); }
+  } else if (b && d.unassign) {
+    const u = w.units.find((x) => x.id === Number(d.unassign));
+    if (u) { w.setJob(u, null); sfx("click"); }
+  } else if (b && (d.assign || d.addnext)) {
+    const u = d.assign ? w.units.find((x) => x.id === Number(d.assign)) : w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
+    if (u && w.assignTo(u, b)) sfx("order"); else sfx("deny");
   } else if (d.b) {
-    const b = BUILDING[d.b];
-    if (b.size === 0) w.launchSatellite();
+    if (BUILDING[d.b].size === 0) { if (w.launchSatellite()) sfx("launch"); }
     else if (renderer.placing === d.b) stopPlacing();
     else { renderer.placing = d.b; canvas.classList.add("placing"); }
   }
@@ -201,6 +224,45 @@ function renderFlights() {
 }
 
 $("fast").onclick = () => { hud.fast = !hud.fast; hud.refresh(); };
+
+// ---------- sound ----------
+addEventListener("pointerdown", unlockAudio);
+addEventListener("keydown", unlockAudio);
+function audioButtons() {
+  $("sound").textContent = soundOn() ? "Sound on" : "Sound off"; $("sound").classList.toggle("on", soundOn());
+  $("music").textContent = musicOn() ? "Music on" : "Music off"; $("music").classList.toggle("on", musicOn());
+}
+$("sound").onclick = () => { toggleSound(); audioButtons(); };
+$("music").onclick = () => { toggleMusic(); audioButtons(); };
+audioButtons();
+
+/** Plays a sound when something worth hearing happened since last frame. */
+let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0 };
+function listen() {
+  const s = game.s;
+  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0) };
+  if (heard.level) {
+    if (now.level > heard.level) sfx("level");
+    else if (now.techs > heard.techs) sfx("research");
+    if (now.launched > heard.launched) sfx("launch");
+    if (now.flown > heard.flown) sfx("arrive");
+  }
+  heard = now;
+}
+/** Every so often, the sound of someone at work on screen. */
+let workT = 0;
+function workSounds(dt: number) {
+  workT -= dt;
+  if (workT > 0) return;
+  workT = 0.35 + Math.random() * 0.5;
+  const w = world(), cam = renderer.cam;
+  const near = w.units.filter((u) => u.state === "work" && Math.hypot(u.x * T - cam.x, u.y * T - cam.y) < 500 / cam.zoom);
+  if (!near.length) return;
+  const u = near[Math.floor(Math.random() * near.length)];
+  const job = u.job ?? "";
+  const vol = Math.min(1, cam.zoom / 2) * 0.8;
+  sfx(job === "woodcutter" ? "chop" : ["miner", "coalminer", "moonminer", "iceminer", "gatherer"].includes(job) ? "pick" : "dig", vol);
+}
 
 const resetBtn = $("reset");
 let resetArmed = false;
@@ -251,7 +313,9 @@ function frame(now: number) {
   if (saveT > 5) { saveT = 0; save(); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("help").style.opacity = "0"; }
   else if (helpT > 25) $("help").style.opacity = "0";
-  if (surface) renderer.draw(now);
+  listen();
+  setMusicMood(game.era, view === "earth" ? "earth" : "space");
+  if (surface) { workSounds(dt); renderer.draw(now); }
   if (view === "space") solar.draw(dt, now);
   if (view === "missions") missions.draw(now);
   requestAnimationFrame(frame);

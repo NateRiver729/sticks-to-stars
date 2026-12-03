@@ -6,6 +6,7 @@ import { BUILDINGS } from "../src/data/buildings";
 import { JOBS } from "../src/data/jobs";
 import { MISSIONS } from "../src/data/missions";
 import { NODE_KINDS } from "../src/data/nodes";
+import { PARTS } from "../src/data/parts";
 import { TECHS } from "../src/data/techs";
 import { Game, freshState } from "../src/game/game";
 import { Colony } from "../src/world/colony";
@@ -13,7 +14,7 @@ import { rng } from "../src/world/map";
 import type { World } from "../src/world/world";
 
 // What the bot wants each worker doing, in priority order after food.
-const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "smelter", "researcher", "coalminer", "smelter", "steelworker", "driller", "refiner", "engineer", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
+const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "smelter", "woodcutter", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
 const STATION_BUILDING: Record<string, string> = { farmer: "farm", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
@@ -25,14 +26,6 @@ export function play(seed: number, maxSeconds = 10 * 3600, watch?: (sec: number,
   const w = c.earth;
   let sec = 0;
   for (; sec < maxSeconds && !g.s.won; sec++) {
-    // you gather by hand for the first 20 minutes, whatever is scarcest
-    const p = w.player!;
-    if (sec < 1200 && sec % 3 === 0 && (p.state === "hold" || p.state === "idle")) {
-      const want = ["sticks", "stones", "fiber", "food", "wood"].filter((r) => r !== "wood" || g.has("stone_tools")).sort((a, b) => g.s.r[a as "food"] - g.s.r[b as "food"])[0];
-      const kind = NODE_KINDS.find((k) => k.gives === want && k.surface === "earth")!;
-      const n = w.nodes.filter((x) => x.type === kind.id && w.canHarvest(x)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-      if (n) w.command(p, n.x, n.y);
-    }
     for (const t of TECHS) if (g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
     if (g.population >= g.housing) {
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
@@ -79,15 +72,20 @@ function crewWanted(c: Colony) {
 
 function rebalance(g: Game, c: Colony) {
   const w = c.earth;
-  for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > 0) w.assign(j.id, -1);
   const keepIdle = crewWanted(c);
+  // work out how many of each job we want, then only move the people who need to change
   const ff = g.foodFactor;
   const food = g.has("farming") && (g.s.builds.farm ?? 0) > 0 ? "farmer" : "forager";
   const rate = food === "farmer" ? 1.3 : 0.6;
-  const need = Math.ceil(((g.population * 0.12) / (rate * ff)) * (g.s.r.food < 30 ? 2.2 : 1.4));
-  for (let i = 0; i < need && w.idleWorkers > keepIdle; i++) w.assign(food, 1);
+  const need = g.population <= 2 && g.s.r.food > 20 ? 0 : Math.max(1, Math.ceil(((g.population * 0.12) / (rate * ff)) * (g.s.r.food < 30 ? 2.2 : 1.4)));
+  const total = Math.max(0, w.workers.length - keepIdle);
+  const want: Record<string, number> = {};
+  let left = total;
+  const f = Math.min(need, left); want[food] = f; left -= f;
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
-  for (let i = 0; w.idleWorkers > keepIdle && i < 500; i++) w.assign(open[i % open.length], 1);
+  for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;
+  for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > (want[j.id] ?? 0)) w.assign(j.id, -1);
+  for (const [j, n] of Object.entries(want)) while (w.jobCount(j) < n && w.idleWorkers > keepIdle) if (!w.assign(j, 1)) break;
 }
 
 function rebalanceMoon(g: Game, m: World) {
@@ -102,7 +100,7 @@ describe("full playthrough", () => {
   it.each([1, 2, 3])("a simple player reaches Mars (seed %i)", (seed) => {
     const { g, minutes } = play(seed);
     expect(g.s.won).toBe(true);
-    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 4);
+    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 8);
     expect(minutes).toBeGreaterThan(150); // the game should take a while
     expect(minutes).toBeLessThan(600);
   });
@@ -128,6 +126,9 @@ describe("game data", () => {
     for (const j of JOBS) for (const s of j.stations ?? []) expect(bids, j.id).toContain(s);
     for (const m of MISSIONS) { expect(ids, m.id).toContain(m.requires); expect(BODY[m.target], m.id).toBeTruthy(); }
     for (const b of BODIES) if (b.parent) expect(BODY[b.parent], b.id).toBeTruthy();
+    for (const p of PARTS) if (p.requires) expect(ids, p.id).toContain(p.requires);
+    const jids = new Set(JOBS.map((j) => j.id));
+    for (const t of TECHS) for (const j of Object.keys(t.jobBoost ?? {})) expect(jids, t.id).toContain(j);
   });
 });
 

@@ -11,19 +11,16 @@ import { findPath } from "./path";
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
 export const LOAD = 2; // a load is this many seconds' worth of a job's output rate (per second of work)
-export const STRIKE_TIME = 1.1; // seconds per swing when you gather by hand
-export const THINK_TIME = 1.6;
 export const BUILD_RADIUS = 26; // how far from camp you can build
 
-export type UnitState = "idle" | "walk" | "work" | "station" | "gather" | "think" | "hold";
-export type Then = "work" | "deliver" | "station" | "gather" | "think" | "idle" | "hold";
+export type UnitState = "idle" | "walk" | "work" | "station" | "hold";
+export type Then = "work" | "deliver" | "station" | "idle" | "hold";
 
 export interface Unit {
   id: number;
   name: string;
   x: number;
   y: number;
-  isPlayer?: boolean;
   job: string | null;
   state: UnitState;
   then: Then;
@@ -48,7 +45,7 @@ export interface WorldSave {
   seed: number;
   amounts: number[];
   buildings: PlacedBuilding[];
-  units: Pick<Unit, "id" | "name" | "x" | "y" | "job" | "isPlayer">[];
+  units: Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building">[];
   nextId: number;
 }
 
@@ -98,7 +95,8 @@ export class World {
       for (const u of save.units) this.units.push({ ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
     } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
-      this.units.push(this.newUnit("You", this.camp.x + 2.5, this.camp.y + 1, true));
+      this.units.push(this.newUnit(this.nameFor(0), this.camp.x + 2.5, this.camp.y + 1.5));
+      this.peopleEver = 1;
     } else {
       this.buildings.push({ uid: this.nextId++, kind: "lander", x: this.camp.x, y: this.camp.y });
     }
@@ -110,17 +108,17 @@ export class World {
       seed: this.seed,
       amounts: this.nodes.map((n) => Math.round(n.amount * 10) / 10),
       buildings: this.buildings,
-      units: this.units.map(({ id, name, x, y, job, isPlayer }) => ({ id, name, x, y, job, isPlayer })),
+      units: this.units.map(({ id, name, x, y, job, building }) => ({ id, name, x, y, job, building })),
       nextId: this.nextId,
     };
   }
 
-  private newUnit(name: string, x: number, y: number, isPlayer = false): Unit {
-    return { id: this.nextId++, name, x, y, isPlayer, job: null, state: "idle", then: "idle", path: [], timer: this.game.random() * 2, anim: this.game.random() * 10, facing: 1 };
+  private newUnit(name: string, x: number, y: number): Unit {
+    return { id: this.nextId++, name, x, y, job: null, state: "idle", then: "idle", path: [], timer: this.game.random() * 2, anim: this.game.random() * 10, facing: 1 };
   }
 
-  get player() { return this.units.find((u) => u.isPlayer); }
-  get workers() { return this.units.filter((u) => !u.isPlayer); }
+  /** everyone on this surface (there is no player character: you give the orders) */
+  get workers() { return this.units; }
 
   /** One new person per level, arriving at camp (Earth only). */
   syncUnits() {
@@ -257,7 +255,6 @@ export class World {
   }
 
   setJob(u: Unit, jobId: string | null) {
-    if (u.isPlayer) return;
     if (u.carry) this.deliver(u);
     u.job = jobId;
     u.orderNode = undefined;
@@ -270,40 +267,49 @@ export class World {
     if (jobId) this.popup(u.x, u.y - 1, JOB[jobId].name, JOB[jobId].color);
   }
 
-  /** Click on the map with a unit selected (or yourself). Returns a short note for the UI. */
-  command(u: Unit, tx: number, ty: number): string {
+  /** The job someone would do at this resource, if any. */
+  jobForNode(node: ResourceNode) { return this.jobsHere().find((j) => j.nodes?.includes(node.type)); }
+
+  /** The jobs that are done at this kind of building. */
+  jobsAt(kind: string) {
+    return this.jobsHere().filter((j) => j.stations?.includes(kind));
+  }
+
+  /** People at work in a building. */
+  workersAt(uid: number) { return this.units.filter((u) => u.building === uid && u.job && JOB[u.job].stations); }
+
+  /** Click on a resource: the nearest free person goes to work it. Returns a short note for the UI. */
+  send(tx: number, ty: number): string {
     const node = this.nodeAt(tx, ty);
-    const bld = this.buildingAt(tx, ty);
-    if (u.isPlayer) {
-      if (node) {
-        if (!this.canHarvest(node)) return `Needs ${needsName(node)}`;
-        this.walk(u, node.x + 0.5, node.y + 0.85, "gather");
-        u.node = node.id;
-        return `Gathering ${NODE_KIND[node.type].name.toLowerCase()}`;
-      }
-      if (bld && (bld.kind === "campfire" || bld.kind === "camp") && this.game.has("language")) {
-        const c = this.center(bld);
-        this.walk(u, c.x - 0.5, c.y + 0.6, "think");
-        return "Thinking";
-      }
-      this.walk(u, tx + 0.5, ty + 0.5, "hold");
-      return "";
-    }
-    if (node) {
-      const job = this.jobsHere().find((j) => j.nodes?.includes(node.type));
-      if (!job || !this.canHarvest(node)) return `Needs ${needsName(node)}`;
-      this.setJob(u, job.id);
-      u.orderNode = node.id;
-      return `${u.name}: ${job.verb.toLowerCase()}`;
-    }
-    if (bld) {
-      const job = this.jobsHere().find((j) => j.stations?.includes(bld.kind) && j.id !== "thinker")
-        ?? (this.game.has("language") && (bld.kind === "campfire" || bld.kind === "camp") ? JOB.thinker : undefined);
-      if (job) { this.setJob(u, job.id); u.building = bld.uid; return `${u.name}: ${job.verb.toLowerCase()}`; }
-    }
-    this.setJob(u, null);
-    this.walk(u, tx + 0.5, ty + 0.5, "hold");
-    return `${u.name} waits here`;
+    if (!node) return "";
+    const job = this.jobForNode(node);
+    if (!job || !this.canHarvest(node)) return `Needs ${needsName(node)}`;
+    const free = this.units.filter((u) => !u.job);
+    if (!free.length) return "Nobody is free. Stop someone's work first.";
+    free.sort((a, b) => Math.hypot(a.x - node.x, a.y - node.y) - Math.hypot(b.x - node.x, b.y - node.y));
+    const u = free[0];
+    this.setJob(u, job.id);
+    u.orderNode = node.id;
+    return `${u.name}: ${job.verb.toLowerCase()}`;
+  }
+
+  /** Put someone to work in a particular building. */
+  assignTo(u: Unit, b: PlacedBuilding, jobId?: string) {
+    const job = jobId ? JOB[jobId] : this.jobsAt(b.kind)[0];
+    if (!job || !job.stations?.includes(b.kind)) return false;
+    if (this.workersAt(b.uid).filter((x) => x !== u).length >= (BUILDING[b.kind].capacity ?? 0)) return false;
+    this.setJob(u, job.id);
+    u.building = b.uid;
+    return true;
+  }
+
+  /** Point someone at a particular resource with the job that fits it. */
+  sendTo(u: Unit, node: ResourceNode) {
+    const job = this.jobForNode(node);
+    if (!job || !this.canHarvest(node)) return false;
+    this.setJob(u, job.id);
+    u.orderNode = node.id;
+    return true;
   }
 
   private walk(u: Unit, x: number, y: number, then: Then) {
@@ -346,7 +352,7 @@ export class World {
   }
 
   private move(u: Unit, dt: number) {
-    let left = WALK_SPEED * dt * (u.isPlayer ? 1.15 : 1) * (this.surface === "moon" ? 0.8 : 1);
+    let left = WALK_SPEED * dt * (this.surface === "moon" ? 0.8 : 1);
     while (left > 0 && u.path.length) {
       const [tx, ty] = u.path[0];
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
@@ -436,29 +442,6 @@ export class World {
         }
         return;
 
-      case "gather": { // you, gathering by hand
-        const n = u.node ? this.nodeById.get(u.node) : undefined;
-        if (!n || !this.canHarvest(n)) { u.state = "hold"; u.node = undefined; return; }
-        if (Math.hypot(n.x + 0.5 - u.x, n.y + 0.85 - u.y) > 1.2) { this.walk(u, n.x + 0.5, n.y + 0.85, "gather"); return; }
-        u.timer += dt;
-        if (u.timer >= STRIKE_TIME) {
-          u.timer -= STRIKE_TIME;
-          const res = NODE_KIND[n.type].gives;
-          const take = Math.min(n.amount, g.handMultiplier);
-          n.amount -= take;
-          const got = g.add(res, take);
-          this.track(res, got);
-          g.gainXP(1);
-          this.popup(n.x + 0.5, n.y - 0.2, `+${fmtAmt(got)}`, "#e9a23b");
-        }
-        return;
-      }
-
-      case "think":
-        u.timer += dt;
-        if (u.timer >= THINK_TIME) { u.timer -= THINK_TIME; const got = g.add("knowledge", g.handMultiplier * 0.5); this.track("knowledge", got); g.gainXP(1); this.popup(u.x, u.y - 1, `+${fmtAmt(got)} idea`, "#9db3ff"); }
-        return;
-
       case "hold":
         return;
 
@@ -468,7 +451,8 @@ export class World {
         u.timer += dt * eff;
         if (u.timer >= WORK_TIME) {
           const res = NODE_KIND[n.type].gives;
-          const rate = job.outputs[res] ?? 1;
+          // better tools speed up everyone who gathers on Earth
+          const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
           u.carry = { res, amt: take };
@@ -482,7 +466,7 @@ export class World {
       case "station": {
         const b = this.buildings.find((x) => x.uid === u.building);
         if (!job || !b) { u.state = "idle"; return; }
-        let f = eff * dt;
+        let f = eff * dt * g.jobMultiplier(job.id);
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
         if (f <= 0) return;
@@ -496,7 +480,6 @@ export class World {
       case "idle": {
         u.timer += dt;
         if (u.timer < 0) return;
-        if (u.isPlayer) { u.state = "hold"; return; }
         if (!job) { if (u.timer > 3) this.wander(u); return; }
         if (job.nodes) {
           const n = this.pickNode(u, job);

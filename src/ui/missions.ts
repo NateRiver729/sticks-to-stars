@@ -4,6 +4,9 @@ import { BODY } from "../data/bodies";
 import { MISSION, MISSIONS } from "../data/missions";
 import type { MissionDef } from "../data/types";
 import type { ActiveMission } from "../game/game";
+import { PARTS, PART } from "../data/parts";
+import { craftCost, flightTime, problems, stats } from "../game/craft";
+import { drawCraft } from "../render/craft";
 import { drawRocket } from "../render/sprites";
 import type { Colony } from "../world/colony";
 import { costHTML } from "./hud";
@@ -64,6 +67,9 @@ export class MissionsView {
   private sel: number | null = null;
   private listKey = "";
   private logKey = "";
+  private builderKey = "";
+  /** the craft being designed, if the hangar is open */
+  builder: { id: string; design: string[] } | null = null;
   done: { name: string; text: string }[] = [];
 
   constructor(private canvas: HTMLCanvasElement, private colony: Colony) {
@@ -71,10 +77,38 @@ export class MissionsView {
     document.getElementById("view-missions")!.addEventListener("click", (e) => {
       const el = (e.target as HTMLElement).closest("button");
       if (!el) return;
-      if (el.dataset.flight) { this.sel = Number(el.dataset.flight); this.listKey = ""; this.logKey = ""; }
-      if (el.dataset.launch && this.colony.launch(el.dataset.launch)) { this.sel = this.colony.game.s.missions.at(-1)!.uid; this.listKey = ""; this.logKey = ""; }
+      const d = el.dataset;
+      if (d.flight) { this.sel = Number(d.flight); this.builder = null; this.listKey = ""; this.logKey = ""; }
+      if (d.design) this.openBuilder(d.design);
+      if (d.launch && this.colony.launch(d.launch)) this.launched();
+      const b = this.builder;
+      if (b) {
+        if (d.add) b.design.splice(this.insertAt(b.design, d.add), 0, d.add);
+        if (d.remove) b.design.splice(Number(d.remove), 1);
+        if (d.up) { const i = Number(d.up); if (i > 0) [b.design[i - 1], b.design[i]] = [b.design[i], b.design[i - 1]]; }
+        if (d.auto) b.design = [...this.colony.design(b.id)];
+        if (d.closeb) this.builder = null;
+        if (d.fly && this.colony.launch(b.id, b.design)) { this.builder = null; this.launched(); }
+        this.builderKey = "";
+      }
       this.refresh();
     });
+  }
+
+  openBuilder(id: string) {
+    this.builder = { id, design: [...this.colony.design(id)] };
+    this.builderKey = ""; this.listKey = "";
+  }
+
+  private launched() { this.sel = this.colony.game.s.missions.at(-1)!.uid; this.listKey = ""; this.logKey = ""; }
+
+  /** New parts go in a sensible place: modules on top, tanks in the middle, engines and boosters at the bottom. */
+  private insertAt(design: string[], id: string) {
+    const order = { core: 0, module: 1, extra: 1, tank: 2, engine: 3, booster: 4 };
+    const k = order[PART[id].kind];
+    let i = 0;
+    while (i < design.length && order[PART[design[i]].kind] <= k) i++;
+    return i;
   }
 
   resize() {
@@ -91,7 +125,7 @@ export class MissionsView {
   refresh() {
     const c = this.colony, g = c.game, cur = this.current();
     const avail = MISSIONS.filter((m) => g.has(m.requires) && !(m.once && (g.s.flown[m.id] || g.s.missions.some((x) => x.id === m.id))));
-    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join();
+    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id;
     if (key !== this.listKey) {
       this.listKey = key;
       const flights = g.s.missions.map((m) => {
@@ -100,7 +134,8 @@ export class MissionsView {
       }).join("");
       const ready = avail.map((m) => {
         const why = c.blocker(m.id);
-        return `<div class="mcard"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, m.cost)}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""}>Launch</button></div></div>`;
+        const open = this.builder?.id === m.id;
+        return `<div class="mcard ${open ? "on" : ""}"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""} title="Launch with the suggested craft">Launch</button></span></div></div>`;
       }).join("");
       const flown = Object.entries(g.s.flown).map(([id, n]) => `${MISSION[id].name}${n > 1 ? ` ×${n}` : ""}`).join(", ");
       document.getElementById("flightlist")!.innerHTML = `<h3>In flight</h3>${flights || `<div class="hint">Nothing in the air. Launch something below.</div>`}
@@ -108,11 +143,44 @@ export class MissionsView {
         ${flown ? `<h3>Flown</h3><div class="hint">${flown}</div>` : ""}`;
     }
     for (const m of g.s.missions) {
-      const def = MISSION[m.id], k = Math.min(1, m.t / def.duration);
+      const def = MISSION[m.id], dur = m.duration ?? def.duration, k = Math.min(1, m.t / dur);
       const bar = document.getElementById("fp-" + m.uid); if (bar) bar.style.width = (k * 100).toFixed(1) + "%";
-      const st = document.getElementById("fs-" + m.uid); if (st) st.textContent = `${phases(def).find((p) => k <= p.until)!.name} · ${Math.max(0, Math.ceil(def.duration - m.t))}s left`;
+      const st = document.getElementById("fs-" + m.uid); if (st) st.textContent = `${phases(def).find((p) => k <= p.until)!.name} · ${Math.max(0, Math.ceil(dur - m.t))}s left`;
     }
-    this.renderDetail(cur);
+    if (this.builder) this.renderBuilder(); else { this.builderKey = ""; this.renderDetail(cur); }
+  }
+
+  /** The hangar: add and remove parts, see whether the craft can do the job, then launch it. */
+  private renderBuilder() {
+    const b = this.builder!, c = this.colony, g = c.game, def = MISSION[b.id];
+    const st = stats(b.design), bad = problems(b.design, def);
+    const total = c.totalCost(b.id, b.design);
+    const why = c.blocker(b.id, b.design);
+    const key = b.design.join() + "|" + (why ?? "") + g.canAfford(total);
+    if (key === this.builderKey) return;
+    this.builderKey = key;
+    const avail = PARTS.filter((p) => g.has(p.requires));
+    const counts: Record<string, number> = {};
+    for (const id of b.design) counts[id] = (counts[id] ?? 0) + 1;
+    const meter = (label: string, v: number, need: number, fmt: (x: number) => string) => {
+      const ok = v >= need;
+      return `<div class="meter"><span>${label}</span><span class="mbar"><i style="width:${Math.min(100, (v / Math.max(need, 0.01)) * 60).toFixed(0)}%" class="${ok ? "ok" : ""}"></i><b style="left:60%"></b></span><span class="${ok ? "good" : "short"}">${fmt(v)} / ${fmt(need)}</span></div>`;
+    };
+    document.getElementById("flightinfo")!.innerHTML = `<div class="row-between"><h2>Hangar: ${def.name}</h2><span class="row-gap"><button type="button" data-auto="1" title="Replace with the cheapest craft that works">Suggest a craft</button><button type="button" data-closeb="1">Close</button></span></div>
+      <div class="hangar">
+        <div><h3>Parts</h3><div class="palette">${avail.map((p) => `<button type="button" data-add="${p.id}" title="${p.description}"><span class="sw" style="background:${p.color}"></span><b>${p.name}</b><small>${p.mass} t${p.fuel && !p.solid ? ` · ${p.fuel} t fuel` : ""}${p.thrust ? ` · ${p.thrust} t thrust` : ""}${p.seats ? ` · ${p.seats} seats` : ""}</small></button>`).join("")}</div></div>
+        <div><h3>Your craft, top to bottom</h3><div class="stack">${b.design.map((id, i) => `<div class="srow"><span class="sw" style="background:${PART[id].color}"></span><span>${PART[id].name}</span><button type="button" data-up="${i}" aria-label="Move up" ${i ? "" : "disabled"}>▲</button><button type="button" data-remove="${i}" aria-label="Remove">✕</button></div>`).join("") || `<div class="hint">Empty. Add a probe core or a capsule first.</div>`}</div></div>
+        <div><h3>Can it fly?</h3>
+          ${meter("Range", st.dv, def.needs.dv, (x) => x.toFixed(1) + " km/s")}
+          ${meter("Liftoff", st.twr, 1.2, (x) => x.toFixed(2) + "×")}
+          ${def.crew ? meter("Seats", st.seats, def.crew, (x) => String(x)) : ""}
+          <div class="checks">${bad.length ? bad.map((x) => `<div class="short">✕ ${x}</div>`).join("") : `<div class="good">✓ This craft can fly the mission</div>`}</div>
+          <div class="facts"><span>Mass</span><b>${st.mass.toFixed(1)} t</b><span>Flight time</span><b>${flightTime(b.design, def)} s</b><span>Science</span><b>${st.science ? `+${st.science * 30}% knowledge` : "none"}</b></div>
+          <div class="cost">${costHTML(g.s.r, total)}</div>
+          <div class="hint">Craft: ${Object.entries(craftCost(b.design)).map(([k, v]) => `${v} ${k}`).join(", ")}${Object.keys(def.cost).length ? ` · supplies: ${Object.entries(def.cost).map(([k, v]) => `${v} ${k}`).join(", ")}` : ""}</div>
+          <button type="button" class="primary" data-fly="1" ${why ? "disabled" : ""}>${why && why !== "Not enough materials" && !bad.length ? why : why === "Not enough materials" ? "Not enough materials" : bad.length ? "Fix the craft first" : "Launch"}</button>
+        </div>
+      </div>`;
   }
 
   private renderDetail(m: ActiveMission | undefined) {
@@ -122,7 +190,7 @@ export class MissionsView {
       this.logKey = "";
       return;
     }
-    const def = MISSION[m.id], k = Math.min(1, m.t / def.duration), ph = phases(def), cur = ph.find((p) => k <= p.until)!;
+    const def = MISSION[m.id], dur = m.duration ?? def.duration, k = Math.min(1, m.t / dur), ph = phases(def), cur = ph.find((p) => k <= p.until)!;
     const tel = telemetry(def, k, m.t);
     const log = flightLog(m, def).filter((e) => e.at <= k);
     const logKey = m.uid + ":" + log.length;
@@ -132,13 +200,13 @@ export class MissionsView {
         <div class="phases">${ph.map((p, i) => `<span class="${k > p.until ? "past" : p === cur ? "now" : ""}" style="flex:${(p.until - (i ? ph[i - 1].until : 0)).toFixed(3)}">${p.name}</span>`).join("")}</div>
         <div class="tele" id="tele"></div>
         ${m.crew.length ? `<div class="crew">${m.crew.map((n, i) => `<span><b>${n}</b> <i id="hr-${i}"></i></span>`).join("")}</div>` : ""}
-        <div class="flog">${log.slice().reverse().map((e) => `<div class="${e.kind ?? ""}"><span>T+${fmtT((e.at * def.duration))}</span> ${e.text}</div>`).join("")}</div>`;
+        <div class="flog">${log.slice().reverse().map((e) => `<div class="${e.kind ?? ""}"><span>T+${fmtT((e.at * dur))}</span> ${e.text}</div>`).join("")}</div>`;
     }
     document.getElementById("tele")!.innerHTML = [
-      ["Mission time", `T+${fmtT(m.t)}`], ["Arrives in", `${Math.max(0, Math.ceil(def.duration - m.t))} s`],
+      ["Mission time", `T+${fmtT(m.t)}`], ["Arrives in", `${Math.max(0, Math.ceil(dur - m.t))} s`],
       ["Phase", cur.name], ["Speed", `${tel.v.toFixed(2)} km/s`],
       [def.target === "earth" ? "Altitude" : "From Earth", `${fmtKm(tel.d)}`], ["Fuel", `${tel.fuel.toFixed(0)}%`],
-      ["Signal delay", tel.delay < 1 ? `${(tel.delay * 1000).toFixed(0)} ms` : tel.delay < 120 ? `${tel.delay.toFixed(1)} s` : `${(tel.delay / 60).toFixed(1)} min`], ["Payload", def.crew ? `${m.crew.length} crew` : "probe"],
+      ["Signal delay", tel.delay < 1 ? `${(tel.delay * 1000).toFixed(0)} ms` : tel.delay < 120 ? `${tel.delay.toFixed(1)} s` : `${(tel.delay / 60).toFixed(1)} min`], ["Craft", `${(m.craft ?? []).length} parts, ${stats(m.craft ?? []).mass.toFixed(0)} t`],
     ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join("");
     m.crew.forEach((_, i) => { const el = document.getElementById("hr-" + i); if (el) el.textContent = `♥ ${Math.round(68 + (k < 0.1 || cur.name.includes("Land") || cur.name === "Re-entry" ? 40 : 0) + Math.sin(m.t * 0.7 + i * 2) * 6)}`; });
   }
@@ -148,9 +216,74 @@ export class MissionsView {
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height, dpr = devicePixelRatio;
     const w = W / dpr, h = H / dpr, t = now / 1000;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.builder) { this.drawHangar(c, w, h, t); return; }
     const m = this.current();
     if (!m) { c.fillStyle = "#05060b"; c.fillRect(0, 0, w, h); stars(c, w, h, 0); c.fillStyle = "#9aa0b4"; c.font = "13px 'IBM Plex Sans'"; c.textAlign = "center"; c.fillText("No flights in the air", w / 2, h / 2); return; }
-    const def = MISSION[m.id], k = Math.min(1, m.t / def.duration), ph = phases(def);
+    const def = MISSION[m.id], k = Math.min(1, m.t / (m.duration ?? def.duration)), ph = phases(def);
+    const iw = m.craft?.length ? Math.min(220, w * 0.26) + 10 : 0;
+    c.save(); c.translate(iw, 0); c.beginPath(); c.rect(0, 0, w - iw, h); c.clip();
+    this.drawScene(c, w - iw, h, t, m, def, k, ph);
+    c.restore();
+    this.drawInside(c, w, h, t, m, def, k, ph);
+  }
+
+  /** The craft standing in the hangar while you design it. */
+  private drawHangar(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
+    const b = this.builder!;
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#1a1e29"); g.addColorStop(1, "#0d0f15");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "rgba(120,130,160,.12)"; c.lineWidth = 1;
+    for (let x = 0; x < w; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+    for (let y = 0; y < h; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.fillStyle = "#2a2f3c"; c.fillRect(0, h - 30, w, 30);
+    c.fillStyle = "#e9a23b"; for (let x = 0; x < w; x += 60) c.fillRect(x, h - 30, 30, 4);
+    const { unit } = drawCraft(c, b.design, w / 2, h - 34, h - 80, w * 0.7, { fuel: 1, crew: [], t });
+    // gantry
+    c.fillStyle = "#3b4150"; c.fillRect(w / 2 + Math.max(60, unit * 2.2), 30, 10, h - 60);
+    c.fillStyle = "rgba(230,228,220,.7)"; c.font = "12px 'IBM Plex Mono', monospace"; c.textAlign = "left";
+    const st = stats(b.design);
+    c.fillText(`${st.mass.toFixed(1)} t · ${st.dv.toFixed(1)} km/s · ${st.twr.toFixed(2)}× thrust`, 14, 22);
+  }
+
+  /** A cutaway of the craft beside the flight picture: fuel draining, boosters gone, the crew inside. */
+  private drawInside(c: CanvasRenderingContext2D, w: number, h: number, t: number, m: ActiveMission, def: MissionDef, k: number, ph: Phase[]) {
+    if (!m.craft?.length) return;
+    const pw = Math.min(220, w * 0.26), px = 10, py = 10, phh = h - 20;
+    c.fillStyle = "rgba(14,16,24,.82)"; c.strokeStyle = "#333a50"; c.lineWidth = 1;
+    c.beginPath(); c.roundRect(px, py, pw, phh, 8); c.fill(); c.stroke();
+    c.fillStyle = "#9aa0b4"; c.font = "11px 'IBM Plex Sans', sans-serif"; c.textAlign = "left";
+    c.fillText("Inside the craft", px + 10, py + 18);
+    const tel = telemetry(def, k, m.t);
+    const burning = k < ph[1].until || (def.target !== "earth" && ((k > ph[1].until && k < ph[2].until) || (k > ph[3].until && k < ph[4].until)));
+    let top = py + 28;
+    if (m.crew.length) {
+      // close-up of the cabin: the crew floating at their stations
+      const ch = Math.min(130, phh * 0.3), cx0 = px + 10, cw = pw - 20;
+      c.fillStyle = "#151a28"; c.beginPath(); c.roundRect(cx0, top, cw, ch, 10); c.fill();
+      c.strokeStyle = "#5c6270"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "#222a3d"; for (let i = 0; i < 4; i++) c.fillRect(cx0 + 8 + i * (cw - 16) / 4, top + 8, (cw - 16) / 4 - 6, 10);
+      c.fillStyle = Math.sin(t * 3) > 0 ? "#7cc98a" : "#e9a23b"; c.fillRect(cx0 + 12, top + 11, 4, 4);
+      const n = m.crew.length;
+      m.crew.forEach((name, i) => {
+        const x = cx0 + cw * ((i + 0.5) / n), y = top + ch * 0.55 + Math.sin(t * 1.3 + i * 1.7) * 5;
+        const r = Math.min(14, cw / n * 0.22);
+        c.save(); c.translate(x, y); c.rotate(Math.sin(t * 0.7 + i) * 0.25);
+        c.fillStyle = "#e9a23b"; c.beginPath(); c.roundRect(-r * 0.8, r * 0.7, r * 1.6, r * 1.8, 3); c.fill();
+        c.strokeStyle = "#e9a23b"; c.lineWidth = r * 0.35; c.lineCap = "round";
+        c.beginPath(); c.moveTo(-r * 0.7, r * 1.1); c.lineTo(-r * 1.4, r * 0.4 + Math.sin(t * 2 + i) * r * 0.4); c.moveTo(r * 0.7, r * 1.1); c.lineTo(r * 1.4, r * 1.6); c.stroke();
+        c.fillStyle = "#eef0f5"; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+        c.fillStyle = "#d9a83a"; c.beginPath(); c.ellipse(r * 0.15, 0, r * 0.62, r * 0.48, 0, 0, 7); c.fill();
+        c.restore();
+        c.fillStyle = "#e6e4dc"; c.font = "10px 'IBM Plex Sans', sans-serif"; c.textAlign = "center";
+        c.fillText(name, x, top + ch - 8);
+      });
+      top += ch + 10;
+    }
+    drawCraft(c, m.craft, px + pw / 2, py + phh - 16, py + phh - 16 - top, pw - 30, { fuel: tel.fuel / 100, crew: m.crew, noBoosters: k > ph[0].until, thrust: burning ? 0.7 : 0, t });
+  }
+
+  private drawScene(c: CanvasRenderingContext2D, w: number, h: number, t: number, m: ActiveMission, def: MissionDef, k: number, ph: Phase[]) {
     const target = BODY[def.target];
     const ascentEnd = def.target === "earth" ? ph[1].until : ph[1].until;
     if (k < ascentEnd) {
@@ -166,7 +299,8 @@ export class MissionsView {
       c.fillStyle = "#59606e"; c.fillRect(w / 2 + 26, groundY - 90, 8, 86);
       const ry = Math.min(h * 0.55, groundY - 8 - a * a * h * 3) ;
       for (let i = 0; i < 14; i++) { const age = (t * 1.5 + i / 14) % 1; c.fillStyle = `rgba(230,230,235,${0.35 * (1 - age)})`; c.beginPath(); c.arc(w / 2 + Math.sin(i * 7) * age * 50, ry + 20 + age * 140, 8 + age * 30, 0, 7); c.fill(); }
-      drawRocket(c, w / 2 + Math.sin(t * 30) * 0.6, ry, 2.2, 1, t);
+      if (m.craft?.length) drawCraft(c, m.craft, w / 2 + Math.sin(t * 30) * 0.6, ry + 10, h * 0.35, w * 0.2, { fuel: 1, crew: [], thrust: 1, noBoosters: k > ph[0].until, t });
+      else drawRocket(c, w / 2 + Math.sin(t * 30) * 0.6, ry, 2.2, 1, t);
       return;
     }
     c.fillStyle = "#04050a"; c.fillRect(0, 0, w, h);

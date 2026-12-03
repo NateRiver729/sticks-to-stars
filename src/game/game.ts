@@ -23,6 +23,10 @@ export interface ActiveMission {
   crew: string[];
   /** starting angle for the drawing of the flight */
   seed: number;
+  /** the spacecraft, part ids top to bottom */
+  craft?: string[];
+  /** real seconds this flight takes */
+  duration?: number;
 }
 
 export interface GameState {
@@ -58,7 +62,7 @@ export function migrate(saved: Partial<GameState>): GameState {
   return s;
 }
 
-export const xpNeed = (level: number) => Math.round(14 * Math.pow(level, 1.72));
+export const xpNeed = (level: number) => Math.round(20 * Math.pow(level, 1.75));
 
 const DISASTERS = [
   "An asteroid strikes the ocean.",
@@ -75,11 +79,12 @@ export class Game {
 
   constructor(state?: GameState, public random: () => number = Math.random) {
     this.s = state ?? freshState();
-    if (!this.s.log.length) this.log("You wake up alone on Earth with nothing. Click branches, rocks, grass and berry bushes to gather.", "hi");
+    if (!this.s.log.length) this.log("One person, alone on Earth with nothing. Click a branch, rock, tuft of grass or berry bush and they will go and gather it.", "hi");
   }
 
   has = (id?: string) => !id || id in this.s.techs;
-  get workers() { return this.s.level - 1; }
+  /** one person per level, wherever they are */
+  get workers() { return this.s.level; }
   get population() { return this.s.level; }
   get housing() { return 1 + BUILDINGS.reduce((a, b) => a + (b.housing ?? 0) * (this.s.builds[b.id] ?? 0), 0); }
   get era() { return TECHS.reduce((m, t) => (this.has(t.id) ? Math.max(m, t.era) : m), 0); }
@@ -90,6 +95,19 @@ export class Game {
     for (const t of TECHS) if (this.has(t.id) && t.workBoost) m += t.workBoost;
     for (const b of BUILDINGS) if (b.workBoost) m += b.workBoost * (this.s.builds[b.id] ?? 0);
     return m;
+  }
+  /** Extra speed for one job from techs like Irrigation (farmers). */
+  private boosts: { n: number; m: Record<string, number> } = { n: -1, m: {} };
+  /** goes up whenever a tech is learned, so cached bonuses know to refresh */
+  techVersion = 0;
+  jobMultiplier(jobId: string) {
+    const n = this.techVersion;
+    if (this.boosts.n !== n) {
+      const m: Record<string, number> = {};
+      for (const t of TECHS) if (t.jobBoost && this.has(t.id)) for (const [j, v] of Object.entries(t.jobBoost)) m[j] = (m[j] ?? 1) + v;
+      this.boosts = { n, m };
+    }
+    return this.boosts.m[jobId] ?? 1;
   }
   get knowledgeMultiplier() {
     let m = 1;
@@ -141,6 +159,7 @@ export class Game {
     if (!t || !this.techAvailable(id) || !this.canAfford(t.cost)) return false;
     this.pay(t.cost);
     this.s.techs[id] = this.s.year;
+    this.techVersion++;
     this.gainXP(10 + t.era * 15);
     this.log(`Discovered ${t.name}. ${t.description}`, "good");
     if (t.era > (this.s.seen.era ?? 0)) {

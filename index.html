@@ -11,7 +11,7 @@
 <canvas id="world"></canvas>
 
 <header class="top">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.03</span></div>
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.04</span></div>
   <nav class="views" role="tablist" aria-label="Views">
     <button type="button" class="view on" data-view="earth" id="vt-earth">Earth <span class="badge" id="earthbadge"></span></button>
     <button type="button" class="view" data-view="moon" id="vt-moon" hidden>Moon <span class="badge" id="moonbadge"></span></button>
@@ -27,6 +27,8 @@
     <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
     <div class="stat"><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
     <div class="controls">
+      <button id="sound" type="button" title="Sound effects">Sound</button>
+      <button id="music" type="button" title="Music">Music</button>
       <button id="fast" type="button" title="Run the simulation 10 times faster">Speed ×10</button>
       <button id="reset" type="button">New game</button>
     </div>
@@ -53,7 +55,7 @@
 <div class="flights" id="flights"></div>
 <div class="info" id="info"></div>
 <div class="chron" id="log"></div>
-<div class="help" id="help">Drag to move around · scroll to zoom · Space to find who is selected · Esc to select yourself</div>
+<div class="help" id="help">Click a resource to send the next free person · click a building to choose who works there · drag to move, scroll to zoom</div>
 
 <section class="view-pane" id="view-space" hidden>
   <canvas id="solar"></canvas>

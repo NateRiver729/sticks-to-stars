@@ -193,3 +193,36 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .tt-zoom { margin-left: auto; display: flex; gap: 3px; }
 .tt-zoom button { padding: 1px 9px; }
+
+/* v0.04 */
+.person .jb.idle { color: var(--ember); }
+.slots { display: grid; gap: 3px; }
+.slot { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 7px; align-items: center; padding: 4px 6px; background: var(--panel-2); border-radius: 6px; font-size: 12px; }
+.slot .tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot button { padding: 2px 7px; font-size: 11px; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.pick button { display: grid; grid-template-columns: 10px 1fr; column-gap: 6px; align-items: center; text-align: left; padding: 4px 7px; font-size: 12px; }
+.pick small { grid-column: 2; color: var(--muted); font-size: 10px; }
+.mcard.on { outline: 1px solid var(--ember); }
+.hangar { display: grid; grid-template-columns: 1.1fr 1fr 1.2fr; gap: 12px; align-items: start; }
+.hangar h3 { margin: 0 0 6px; font-family: var(--display); font-size: 13px; color: var(--sky); }
+.palette { display: grid; gap: 3px; max-height: 30vh; overflow-y: auto; }
+.palette button { display: grid; grid-template-columns: 10px 1fr; column-gap: 7px; text-align: left; padding: 4px 7px; font-size: 12px; }
+.palette small { grid-column: 2; color: var(--muted); font-size: 10px; font-family: var(--mono); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; align-self: center; }
+.stack { display: grid; gap: 2px; max-height: 30vh; overflow-y: auto; }
+.srow { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: center; font-size: 12px; padding: 2px 4px; background: var(--panel-2); border-radius: 4px; }
+.srow button { padding: 0 6px; font-size: 10px; }
+.meter { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; margin-bottom: 5px; }
+.meter .mbar { position: relative; height: 8px; background: #2c3245; border-radius: 4px; overflow: visible; }
+.meter .mbar i { display: block; height: 100%; background: var(--bad); border-radius: 4px; }
+.meter .mbar i.ok { background: var(--good); }
+.meter .mbar b { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--fg); }
+.meter span:last-child { font-family: var(--mono); font-size: 10.5px; }
+.checks { display: grid; gap: 2px; font-size: 12px; margin: 6px 0; }
+.hangar .facts { margin: 6px 0; }
+.hangar .cost { font-family: var(--mono); font-size: 10.5px; margin-bottom: 4px; }
+.hangar .primary { width: 100%; margin-top: 6px; }
+.palette { grid-template-columns: 1fr 1fr; }
+.palette button { padding: 3px 6px; }
+.palette button b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

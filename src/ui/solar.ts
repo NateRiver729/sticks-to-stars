@@ -38,6 +38,7 @@ export class SolarView {
   private panelKey = "";
   onVisit: (surface: "earth" | "moon") => void = () => {};
   onOpenMission: () => void = () => {};
+  onDesign: (missionId: string) => void = () => {};
 
   constructor(private canvas: HTMLCanvasElement, private panel: HTMLElement, private colony: Colony) {
     this.ctx = canvas.getContext("2d")!;
@@ -78,6 +79,7 @@ export class SolarView {
       if (!el) return;
       const d = el.dataset;
       if (d.launch) { this.colony.launch(d.launch); this.panelKey = ""; }
+      if (d.design) { this.onDesign(d.design); return; }
       if (d.visit) this.onVisit(d.visit as "earth" | "moon");
       if (d.focus) { this.follow = this.sel; this.cam.zoom = Math.max(this.cam.zoom, BODY[this.sel].type === "moon" || BODY[this.sel].parent !== "sun" ? 14 : 5); }
       if (d.flights) this.onOpenMission();
@@ -248,8 +250,8 @@ export class SolarView {
       const unlocked = g.has(m.requires);
       return `<div class="mcard"><div class="row-between"><b>${m.name}</b><span class="tag">${m.crew ? `${m.crew} crew` : "uncrewed"} · ${m.duration}s</span></div>
         <div class="desc">${m.description}</div>
-        ${unlocked ? `<div class="cost">${costHTML(g.s.r, m.cost)}</div>` : ""}
-        <div class="row-between"><span class="${why && why !== "Done" ? "short" : "good"}">${why ?? "Ready to launch"}${flown && why !== "Done" ? ` · flown ${flown}×` : ""}</span>${unlocked && why !== "Done" ? `<button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""}>Launch</button>` : ""}</div></div>`;
+        ${unlocked ? `<div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div>` : ""}
+        <div class="row-between"><span class="${why && why !== "Done" ? "short" : "good"}">${why ?? "Ready to launch"}${flown && why !== "Done" ? ` · flown ${flown}×` : ""}</span>${unlocked && why !== "Done" ? `<span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""}>Launch</button></span>` : ""}</div></div>`;
     }).join("");
     this.panel.innerHTML = `<div class="row-between"><h2>${b.name}</h2><span class="tag">${b.type}</span></div>
       <div class="facts"><span>Gravity</span><b>${b.gravity}</b><span>Day</span><b>${b.day}</b><span>Orbit</span><b>${dist}</b>${b.parent && b.period ? `<span>Year</span><b>${Math.abs(b.period) >= 1 ? Math.abs(b.period).toFixed(1) + " Earth years" : Math.round(Math.abs(b.period) * 365.25 * 10) / 10 + " days"}${b.period < 0 ? " (backwards)" : ""}</b>` : ""}</div>

@@ -1,5 +1,6 @@
 // Everything you run: the economy, Earth, the Moon base and the space program.
 import { MISSION, MISSIONS } from "../data/missions";
+import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
 import { FOOD_PER_PERSON, MOON_AIR, type Game } from "../game/game";
 import { World, type WorldSave } from "./world";
 
@@ -37,32 +38,46 @@ export class Colony {
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
     for (const m of [...this.game.s.missions]) {
       m.t += dt;
-      if (m.t >= MISSION[m.id].duration) this.complete(m.uid);
+      if (m.t >= (m.duration ?? MISSION[m.id].duration)) this.complete(m.uid);
     }
   }
 
+  private designs = new Map<string, { key: number; d: string[] }>();
+  /** The cheapest craft that can fly this mission with what you know now. */
+  design(id: string) {
+    const key = this.game.techVersion;
+    let e = this.designs.get(id);
+    if (!e || e.key !== key) { e = { key, d: autoDesign(MISSION[id], this.game.has) }; this.designs.set(id, e); }
+    return e.d;
+  }
+  /** Supplies plus the craft. */
+  totalCost(id: string, design = this.design(id)) { return addCost(MISSION[id].cost, craftCost(design)); }
+
   /** Why a mission can't launch right now, or null if it can. */
-  blocker(id: string): string | null {
+  blocker(id: string, design?: string[]): string | null {
     const def = MISSION[id], g = this.game;
     if (!g.has(def.requires)) return `Needs ${def.requires.replace(/_/g, " ")}`;
     for (const a of def.after ?? []) if (!g.s.flown[a]) return `Fly "${MISSION[a].name}" first`;
     if (!g.s.builds.launchpad) return "Needs a launch pad";
     if (def.once && (g.s.flown[id] || g.s.missions.some((m) => m.id === id))) return g.s.flown[id] ? "Done" : "In flight";
     if (def.effect === "moonCrew" && !this.moon) return "Needs a Moon base";
-    if (!g.canAfford(def.cost)) return "Not enough materials";
+    const d = design ?? this.design(id);
+    const bad = problems(d, def);
+    if (bad.length) return bad[0];
+    if (!g.canAfford(this.totalCost(id, d))) return "Not enough materials";
     if (def.crew && this.earth.idleWorkers < def.crew) return `Needs ${def.crew} idle workers on Earth`;
     return null;
   }
 
   available() { return MISSIONS.filter((m) => this.game.has(m.requires)); }
 
-  launch(id: string) {
-    if (this.blocker(id)) return false;
-    const def = MISSION[id], g = this.game;
+  launch(id: string, design?: string[]) {
+    if (this.blocker(id, design)) return false;
+    const def = MISSION[id], g = this.game, d = design ?? this.design(id);
     const crew = def.crew ? this.earth.takeCrew(def.crew) : [];
     if (!crew) return false;
-    g.pay(def.cost);
-    g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random() });
+    g.pay(this.totalCost(id, d));
+    g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random(), craft: [...d], duration: flightTime(d, def) });
     this.earth.rocketFx(id);
     g.log(`Launch! ${def.name}${crew.length ? ` with ${crew.join(", ")}` : ""}.`, "hi");
     this.onMission(`${def.name} launched`);
@@ -76,7 +91,7 @@ export class Colony {
     const def = MISSION[m.id];
     g.s.missions = g.s.missions.filter((x) => x.uid !== uid);
     g.s.flown[m.id] = (g.s.flown[m.id] ?? 0) + 1;
-    if (def.reward.knowledge) g.add("knowledge", def.reward.knowledge);
+    if (def.reward.knowledge) g.add("knowledge", def.reward.knowledge * (1 + 0.3 * stats(m.craft ?? []).science));
     if (def.reward.resources) for (const [k, v] of Object.entries(def.reward.resources)) g.s.r[k as "food"] += v!;
     if (def.reward.xp) g.gainXP(def.reward.xp);
     switch (def.effect) {

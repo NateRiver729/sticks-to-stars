@@ -1,6 +1,6 @@
 // Draws the world onto the main canvas each frame.
 import { BUILDING } from "../data/buildings";
-import { JOB, type Unit, type World, BUILD_RADIUS } from "../world/world";
+import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS } from "../world/world";
 import { Tile } from "../world/map";
 import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
 
@@ -25,6 +25,7 @@ export class Renderer {
   hoverTile: { x: number; y: number } | null = null;
   placing: string | null = null;
   selected: Unit | null = null;
+  selectedBuilding: PlacedBuilding | null = null;
 
   private cams = new Map<World, Camera>();
   private terrains = new Map<World, HTMLCanvasElement>();
@@ -44,7 +45,8 @@ export class Renderer {
     this.cam = this.camFor(w);
     this.terrain = this.terrainFor(w);
     this.placing = null;
-    this.selected = w.player ?? w.workers[0] ?? null;
+    this.selected = null;
+    this.selectedBuilding = null;
   }
 
   private camFor(w: World) {
@@ -180,6 +182,12 @@ export class Renderer {
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
 
+    if (this.selectedBuilding && w.buildings.includes(this.selectedBuilding)) {
+      const b = this.selectedBuilding, size = BUILDING[b.kind].size;
+      c.strokeStyle = "#e9a23b"; c.lineWidth = 2; c.setLineDash([6, 4]);
+      c.strokeRect(b.x * T - 2, b.y * T - 2, size * T + 4, size * T + 4); c.setLineDash([]);
+    }
+
     // smoke from polluting work
     for (const b of w.buildings) {
       if (!busyBuildings.has(b.uid) || !["furnace", "steelmill", "refinery", "kiln"].includes(b.kind)) continue;
@@ -240,9 +248,9 @@ export class Renderer {
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
     const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice"].includes(n)) ? "pick" : "none";
-    const working = u.state === "work" || u.state === "gather" || (u.state === "station" && u.timer > 0) || u.state === "think";
+    const working = u.state === "work" || (u.state === "station" && u.timer > 0);
     drawGuy(this.ctx, u.x * T, u.y * T, {
-      shirt: u.isPlayer ? "#e9a23b" : job?.color ?? "#9a9488",
+      shirt: job?.color ?? "#9a9488",
       skin: SKIN[u.id % SKIN.length],
       hair: HAIR[(u.id * 7) % HAIR.length],
       walking: u.state === "walk",
@@ -250,11 +258,10 @@ export class Renderer {
       anim: u.anim,
       facing: u.facing,
       carry: u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined,
-      tool: u.isPlayer && u.state === "gather" ? "pick" : tool,
-      isPlayer: u.isPlayer,
+      tool,
       selected: this.selected === u,
       suit: this.world.surface === "moon",
-      sitting: u.state === "think" || (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
+      sitting: (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
     });
   }
 }

@@ -93,7 +93,9 @@ export interface Tech {
   requires?: string[];
   cost: Amounts;
   description: string;
-  /** Multiplier for gathering by hand (highest one owned wins). */
+  /** Speeds up particular jobs: job id -> extra (0.3 = +30%). */
+  jobBoost?: Record<string, number>;
+  /** Multiplier for everyone gathering on Earth (highest one owned wins). */
   handMultiplier?: number;
   /** Added to every worker's speed. */
   workBoost?: number;
@@ -108,7 +110,10 @@ export interface MissionDef {
   requires: string;
   /** Missions that must be completed first. */
   after?: string[];
+  /** Supplies for the trip. The spacecraft's own cost comes on top. */
   cost: Amounts;
+  /** What the spacecraft must manage. dv is how far it must go, in km/s. */
+  needs: { dv: number; lands?: boolean; shield?: boolean; power?: boolean; cargo?: boolean; habitat?: boolean };
   /** Workers who fly. */
   crew?: number;
   /** Crew comes home at the end. */
