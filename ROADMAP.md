@@ -276,6 +276,55 @@ These are whole new layers on top of the economy. Each one changes how you play 
 - **Culture:** art, music, stories and traditions that lift morale. Colonies grow their own dialects and customs over generations.
 - **Modding:** the whole science database is open, so players can add elements, minerals, recipes, crops, worlds and stars. That's how the content goes from tens of thousands of entries toward millions.
 
+## The tech tree, era by era
+
+The full tree is planned at more than 1,000 techs. Each one is a real invention, and each unlocks real processes in the science database. Below are 16 eras with a sample of each one's techs. The 59 techs in v0.04 become the backbone of this tree.
+
+| Era | Real span | Sample techs |
+| --- | --- | --- |
+| 1 Stone | Before 10,000 BCE | Fire, knapped flint, cordage, spears and atlatls, hide tanning, foraging lore, shelters, ochre pigment |
+| 2 Neolithic | 10,000–4,000 BCE | Farming, pottery, weaving, domesticated animals, the plough, irrigation, mudbrick, fermentation |
+| 3 Copper and bronze | 4,000–1,200 BCE | Native copper, smelting with charcoal, tin bronze, lost-wax casting, the wheel, sailing, writing, counting |
+| 4 Iron | 1,200 BCE–500 CE | Bloomery iron, quenching and tempering, glassblowing, concrete, aqueducts, geometry, coinage, the water wheel |
+| 5 Medieval | 500–1450 | The heavy plough, windmills, blast furnaces, mechanical clocks, lenses, paper, distillation, crop rotation |
+| 6 Renaissance | 1450–1650 | The printing press, telescopes, navigation, double-entry bookkeeping, the microscope, early chemistry, the pendulum |
+| 7 Enlightenment | 1650–1760 | Calculus, steam pumps, the barometer, coke smelting, porcelain, the thermometer, smallpox inoculation |
+| 8 First industrial | 1760–1840 | The steam engine, puddled iron, factory spinning, canals, gas lighting, the battery, electrolysis, the locomotive |
+| 9 Second industrial | 1840–1914 | Bessemer steel, oil drilling, the dynamo, AC power, the telephone, synthetic dyes, the internal combustion engine, Haber–Bosch |
+| 10 Electric and radio | 1900–1945 | Vacuum tubes, radio, aircraft, plastics, rocketry, antibiotics, jet engines, radar |
+| 11 Atomic | 1945–1960 | Fission, the transistor, computers, satellites, the laser, nuclear power, desalination |
+| 12 Space age | 1957–1975 | Crewed spaceflight, integrated circuits, fuel cells, the Moon landing, space stations, solar cells |
+| 13 Information | 1970–2010 | Microprocessors, the internet, fiber optics, GPS, lithium batteries, gene sequencing, the Space Shuttle |
+| 14 Near future | 2010–2100 | Reusable rockets, CRISPR, fusion power, space resource mining, nuclear thermal rockets, quantum computers |
+| 15 Interplanetary | 2100–2500 | Closed-loop habitats, terraforming, fusion drives, space elevators, orbital rings, engineered life for other worlds |
+| 16 Stellar | 2500 and beyond | Antimatter factories, laser-sail fleets, generation ships, Dyson swarms, star lifting, self-replicating probes |
+
+## Vehicles you design
+
+- **On land:** sledges, carts and wagons, then steam locomotives, trucks, tracked crawlers and rovers for the Moon and Mars. Each one has real loads, speed, fuel use and terrain limits.
+- **On water:** rafts, sailing ships, steamships, tankers and bulk carriers, then submarines for Europa's ocean.
+- **In the air:** balloons, airships, planes and helicopters. Titan's thick air and low gravity make flying easy, and flying on Venus means aerostats above the clouds.
+- **In space:** everything from the craft builder, plus tugs, landers, rovers, mining ships and shipyards.
+- **All designed from parts:** you build vehicles from parts in your own database, with real mass, engines and fuel, the same way as the spacecraft builder.
+
+## The physics frontier
+
+- **Particle accelerators:** you build cyclotrons, then synchrotrons, then colliders. They make medical isotopes, tiny amounts of antimatter, and the superheavy elements 104 to 118. Like the real ones, those elements last for seconds or less.
+- **Antimatter:** real production yields are tiny, about nanograms per year with today's methods. Making enough to use is a whole industry of its own, and storing it in magnetic traps is a hazard of its own.
+- **Superconductors:** low-temperature, then high-temperature, then room-temperature if you can research that far. They unlock better magnets, motors, power lines and fusion.
+- **Exotic materials:** graphene, carbon nanotubes, metamaterials, metallic hydrogen as a research target, and nuclear isomers for energy storage.
+- **Physics of the cosmos:** gravitational wave observatories, neutrino detectors, dark matter searches. Each one is an experiment that earns knowledge, and some of the questions stay open.
+
+## Tools for planning and running huge factories
+
+- **Production planner:** pick a target, like 10 rockets a year, and see the whole tree of buildings, workers, power and raw ore it needs.
+- **Flow charts:** see where every kg of every material comes from and goes, for your whole civilization or a single factory.
+- **Bottleneck finder:** shows what's starving, what's backed up, and why.
+- **Blueprints:** save a factory layout or ship design and reuse it on another world.
+- **Statistics:** graphs for production, power, pollution, population and health over centuries.
+- **Alerts and a logbook:** clear warnings before something runs out, breaks or explodes, and a history of everything that happened.
+- **Search across everything:** find any element, mineral, recipe, building or world in one search box, with encyclopedia links.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
