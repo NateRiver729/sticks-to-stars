@@ -32,6 +32,7 @@ import { PanelManager, type Panel } from "./panels";
 import type { Notifier } from "./notify";
 import { Codex } from "./codex";
 import { Almanac } from "./almanac";
+import { Planner, type PlannerTab } from "./planner";
 import { PeriodicTable } from "./ptable";
 import { locationOf, moment, MONTHS } from "../core/calendar";
 
@@ -101,9 +102,10 @@ export class Hud {
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
   panels: PanelManager;
-  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel; goalsP: Panel; almanacP: Panel; tableP: Panel;
+  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel; goalsP: Panel; almanacP: Panel; tableP: Panel; plannerP: Panel;
   codex: Codex;
   almanac: Almanac;
+  planner: Planner;
   table: PeriodicTable;
   /** why fast time stopped (filled by main) */
   warpLog: { when: string; why: string }[] = [];
@@ -150,6 +152,9 @@ export class Hud {
     this.notes.bind(this.alertsP.body.querySelector(".ncenter")!);
     this.alertsP.onOpen = () => { this.notes.render(this.alertsP.body.querySelector(".ncenter")!); };
     this.codex = new Codex(this.codexP.body, () => this.c.game);
+    this.plannerP = P.add({ id: "planner", title: "Planner", tabs: [{ id: "plan", label: "Plan" }, { id: "flows", label: "Flows" }, { id: "bottle", label: "Bottlenecks" }, { id: "stats", label: "Statistics" }, { id: "atlas", label: "Atlas" }], initial: { dock: "float", x: 260, y: 80, w: 620, h: 520, open: false }, minW: 380, minH: 300 });
+    this.planner = new Planner(this.plannerP.body, () => this.c, (k) => this.act.codex(k));
+    this.plannerP.onTab = (t) => this.planner.show(t as PlannerTab);
     this.almanac = new Almanac(this.almanacP.body, () => this.c, () => this.warpLog);
     this.almanacP.onTab = (t) => this.almanac.show(t as "cal" | "sky");
     this.table = new PeriodicTable(this.tableP.body, () => this.c.game, (key: string) => this.act.codex(key));
@@ -184,6 +189,7 @@ export class Hud {
     P.init();
     this.showTab(this.colonyP.tab);
     this.almanac.show((this.almanacP.tab as "cal" | "sky") ?? "cal");
+    this.planner.show((this.plannerP.tab as PlannerTab) || "plan");
     try {
       const saved = JSON.parse(localStorage.getItem("sts-hud") ?? "{}");
       this.pins = saved.pins ?? [{ kind: "res", id: "food" }, { kind: "res", id: "knowledge" }];
@@ -393,6 +399,7 @@ export class Hud {
     if (this.queueP.st.open) this.renderQueue();
     if (this.codexP.visible) this.codex.refresh();
     if (this.almanacP.visible) this.almanac.refresh();
+    if (this.plannerP.visible) this.planner.refresh();
     if (this.tableP.visible) this.table.refresh();
     if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
     this.renderHotbarState();

@@ -566,6 +566,12 @@ const palette = new Palette($("palette-root"), () => {
   scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
   scr("Almanac: calendar, forecast and sky", () => hud.almanacP.open(), k("almanac"));
   scr("Periodic table", () => hud.tableP.open(), k("ptable"));
+  scr("Planner: production plan", () => hud.plannerP.open("plan"), k("planner"));
+  scr("Planner: flow chart", () => hud.plannerP.open("flows"));
+  scr("Planner: bottleneck finder", () => hud.plannerP.open("bottle"));
+  scr("Planner: statistics charts", () => hud.plannerP.open("stats"));
+  scr("Planner: atlas of goals", () => hud.plannerP.open("atlas"));
+  for (const r of RESOURCES) if (r.id !== "knowledge") items.push({ label: `Plan making ${r.name.toLowerCase()}`, group: "Planner", run: () => { hud.planner.planFor(r.id); hud.plannerP.open("plan"); hud.planner.refresh(); } });
   scr("Geology view", () => toggleGeology(), k("geology"));
   scr("Notifications", () => hud.alertsP.open(), k("notifications"));
   scr("Settings", () => openMenu("settings"), k("settings"));
@@ -825,6 +831,7 @@ $("redobtn").onclick = redo;
 $("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
 $("codexbtn").onclick = () => hud.codexP.toggle();
 $("almanacbtn").onclick = () => hud.almanacP.toggle();
+$("plannerbtn").onclick = () => hud.plannerP.toggle();
 $("clock").onclick = () => hud.almanacP.toggle();
 $("ptablebtn").onclick = () => hud.tableP.toggle();
 $("geobtn").onclick = () => toggleGeology();
@@ -870,6 +877,7 @@ function run(action: string): boolean {
     case "codex": { hud.codexP.toggle(); if (hoveredTip && !hoveredTip.startsWith("text:") && hud.codexP.st.open) hud.codex.show(hoveredTip); return true; }
     case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
     case "almanac": hud.almanacP.toggle(); return true;
+    case "planner": hud.plannerP.toggle(); return true;
     case "ptable": hud.tableP.toggle(); return true;
     case "geology": toggleGeology(); return true;
     case "stats": openMenu("stats"); return true;

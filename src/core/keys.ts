@@ -20,6 +20,7 @@ export const ACTIONS: Action[] = [
   { id: "stats", label: "Statistics", group: "General", key: "KeyI" },
   { id: "almanac", label: "Almanac: calendar and sky", group: "General", key: "KeyC" },
   { id: "ptable", label: "Periodic table", group: "General", key: "KeyY" },
+  { id: "planner", label: "Planner: plans, flows, bottlenecks, statistics, atlas", group: "General", key: "KeyX" },
   { id: "geology", label: "Geology view: rocks under the map", group: "Interface", key: "KeyV" },
   { id: "pause", label: "Pause / resume", group: "Time", key: "Space" },
   { id: "speed1", label: "Speed 1×", group: "Time", key: "Digit1" },

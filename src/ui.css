@@ -665,3 +665,23 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 /* v0.14 construction */
 .structure { margin: 2px 0 8px; }
 .structure .tag.short { color: var(--warn, #e0a040); }
+
+/* v0.18 planner */
+.planner { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; overflow: auto; height: 100%; box-sizing: border-box; }
+.pl-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pl-form label { display: flex; gap: 6px; align-items: center; }
+.pl-num { width: 80px; font: inherit; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.pl-row { padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: .95em; }
+.pl-row a, .planner a { cursor: pointer; color: var(--sky); }
+.planner h4 { margin: 8px 0 2px; }
+.fl-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+.fl-svg .fl-res { fill: var(--panel-solid); stroke: var(--line-2); }
+.fl-svg .fl-job { fill: var(--panel-3); stroke: var(--ember); }
+.fl-svg .fl-t { font-size: 11px; fill: var(--fg); font-family: inherit; }
+.bn-list, .at-list { display: flex; flex-direction: column; gap: 4px; }
+.bn { display: flex; flex-direction: column; padding: 6px 8px; background: var(--panel-2); border-left: 3px solid var(--ember); border-radius: 4px; }
+.bn small { color: var(--muted); }
+.st-svg { width: 100%; height: 170px; color: var(--sky); background: var(--panel-2); border-radius: 6px; }
+.at { display: flex; gap: 8px; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+.at.done { color: var(--muted); }
+.at .gbar { display: block; width: 140px; }

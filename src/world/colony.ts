@@ -4,6 +4,7 @@ import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../
 import { MOON_AIR, type Game } from "../game/game";
 import { World, NEEDS, type WorldSave } from "./world";
 import { moment, type Moment } from "../core/calendar";
+import { History } from "../game/planner";
 
 export interface ColonySave { earth: WorldSave; moon?: WorldSave; peopleEver: number }
 
@@ -71,6 +72,8 @@ export class Colony {
   get moonPeople() { return this.moon?.workers.length ?? 0; }
   surface(id: "earth" | "moon") { return id === "moon" ? this.moon : this.earth; }
 
+  /** stocks and people, one sample a game hour, for the statistics charts (not saved) */
+  history = new History();
   tick(dt: number) {
     if (this.game.s.over) return;
     this.refreshEnv();
@@ -78,6 +81,7 @@ export class Colony {
     this.earth.tick(dt);
     this.moon?.tick(dt);
     this.game.tick(dt, this.earth.pollution, this.moonPeople, this.env);
+    this.history.sample(this.game, this.earth);
     for (const [k, v] of Object.entries(this.game.lastAte)) this.earth.track(k as "food", -v!);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
     for (const m of [...this.game.s.missions]) {
