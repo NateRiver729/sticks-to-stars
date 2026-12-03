@@ -6,7 +6,7 @@ import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
-export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number }
+export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number; timeOfDay?: number; sunrise?: number; sunset?: number }
 export interface Queued { kind: string; x: number; y: number }
 interface Particle { x: number; y: number; vx: number; vy: number; r: number; s: number; c: number }
 
@@ -452,6 +452,7 @@ export class Renderer {
       }
       c.globalCompositeOperation = "source-over";
     }
+    this.drawAmbience(env, W, H, z, dark, time, dt);
     if (!wx) return;
     if (env.weather === "fog" && env.intensity > 0.02) { c.fillStyle = `rgba(200,205,215,${env.intensity * 0.42})`; c.fillRect(0, 0, W, H); }
     // particles live in screen space
@@ -486,6 +487,76 @@ export class Renderer {
     }
   }
   private lastSky = 0;
+  private birds: { x: number; y: number; vx: number; vy: number; n: number; s: number }[] = [];
+  private flies: { x: number; y: number; a: number; s: number }[] = [];
+  /** Golden hours, drifting cloud shadows, birds by day and fireflies on warm nights. */
+  private drawAmbience(env: Env, W: number, H: number, z: number, dark: number, time: number, dt: number) {
+    const c = this.ctx, cam = this.cam, motion = motionOK(), d = W / Math.max(1, this.canvas.getBoundingClientRect().width);
+    // a soft cinematic vignette
+    if (settings.quality !== "low") {
+      const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(4,6,14,${0.22 + dark * 0.2})`);
+      c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    }
+    const tod = env.timeOfDay ?? 0.5;
+    // warm light around sunrise and sunset
+    const golden = env.sunrise === undefined || env.sunset === undefined ? 0 : Math.max(0, 1 - Math.abs(tod - env.sunrise) / 0.05) + Math.max(0, 1 - Math.abs(tod - env.sunset) / 0.05);
+    if (golden > 0.01 && settings.dayNight) {
+      c.globalCompositeOperation = "soft-light";
+      c.fillStyle = `rgba(255,150,60,${Math.min(1, golden) * 0.45})`; c.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = "source-over";
+    }
+    // cloud shadows drift across the land in world space
+    if (settings.weather && env.light > 0.3 && (env.weather === "clear" || env.weather === "cloudy")) {
+      const wt = time / 1000, n = env.weather === "cloudy" ? 9 : 5, ww = this.world.w * T, wh = this.world.h * T;
+      for (let i = 0; i < n; i++) {
+        const sx = ((i * 7919.3 + wt * 9 * T * 0.12) % ww + ww) % ww, sy = ((i * 3571.7 + wt * 4 * T * 0.12) % wh + wh) % wh;
+        const x = W / 2 + (sx - cam.x) * z, y = H / 2 + (sy - cam.y) * z, r = (220 + (i % 3) * 120) * z;
+        if (x < -r || y < -r || x > W + r || y > H + r) continue;
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(10,20,40,${0.13 * env.light})`); g.addColorStop(1, "rgba(10,20,40,0)");
+        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+    if (!motion) return;
+    // a small flock now and then on fine days
+    if (env.light > 0.6 && env.weather !== "storm" && env.weather !== "rain" && env.season !== 3 && this.birds.length < 1 && Math.random() < dt * 0.04) {
+      const fromLeft = Math.random() < 0.5, y = H * (0.15 + Math.random() * 0.6), n = 3 + Math.floor(Math.random() * 6);
+      this.birds.push({ x: fromLeft ? -40 : W + 40, y, vx: (fromLeft ? 1 : -1) * (70 + Math.random() * 40), vy: (Math.random() - 0.5) * 18, n, s: Math.random() * 6 });
+    }
+    for (let i = this.birds.length - 1; i >= 0; i--) {
+      const f = this.birds[i];
+      f.x += f.vx * dt * d; f.y += f.vy * dt * d;
+      if (f.x < -120 || f.x > W + 120) { this.birds.splice(i, 1); continue; }
+      c.strokeStyle = "rgba(30,30,36,.75)"; c.lineWidth = 1.4 * d;
+      for (let k = 0; k < f.n; k++) {
+        const row = Math.ceil(k / 2), side = k % 2 ? 1 : -1;
+        const bx = f.x - Math.sign(f.vx) * row * 14 * d, by = f.y + side * row * 9 * d;
+        const flap = Math.sin(time / 110 + k * 1.3 + f.s) * 4 * d, s = 6 * d;
+        c.beginPath(); c.moveTo(bx - s, by - flap); c.quadraticCurveTo(bx - s * 0.4, by - 2 * d, bx, by); c.quadraticCurveTo(bx + s * 0.4, by - 2 * d, bx + s, by - flap); c.stroke();
+        // a faint shadow far below
+        c.fillStyle = "rgba(0,0,0,.08)"; c.beginPath(); c.ellipse(bx + 30 * d, by + 70 * d, 3 * d, 1.5 * d, 0, 0, 7); c.fill();
+      }
+    }
+    // fireflies on spring and summer nights
+    const want = dark > 0.45 && (env.season === 0 || env.season === 1) && env.weather !== "rain" && env.weather !== "storm" ? Math.round(36 * (settings.quality === "low" ? 0.4 : 1)) : 0;
+    while (this.flies.length < want) this.flies.push({ x: Math.random() * W, y: Math.random() * H, a: Math.random() * 6, s: Math.random() * 6 });
+    if (this.flies.length > want) this.flies.length = want;
+    if (this.flies.length) {
+      c.globalCompositeOperation = "lighter";
+      for (const f of this.flies) {
+        f.a += dt * (0.6 + (f.s % 1)); f.x += Math.cos(f.a * 1.3 + f.s) * 14 * dt * d; f.y += Math.sin(f.a + f.s * 2) * 10 * dt * d;
+        if (f.x < 0) f.x += W; if (f.x > W) f.x -= W; if (f.y < 0) f.y += H; if (f.y > H) f.y -= H;
+        const blink = Math.max(0, Math.sin(time / 600 + f.s * 5)) * Math.min(1, (dark - 0.45) * 4);
+        if (blink < 0.05) continue;
+        const r = 7 * d;
+        const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+        g.addColorStop(0, `rgba(220,255,140,${0.9 * blink})`); g.addColorStop(1, "rgba(220,255,140,0)");
+        c.fillStyle = g; c.fillRect(f.x - r, f.y - r, r * 2, r * 2);
+      }
+      c.globalCompositeOperation = "source-over";
+    }
+  }
   private spawn(kind: number, W: number, H: number, anywhere: boolean): Particle {
     const r = Math.random;
     const y = anywhere ? r() * H : -10;

@@ -148,7 +148,7 @@ function setView(v: View) {
   document.body.classList.toggle("surface", surface);
   hud.panels.suppressed = !surface;
   hud.panels.apply();
-  $("flights").hidden = !surface; $("hotbar").hidden = !surface || !settings.showHotbar; $("minimapbox").hidden = !surface || !settings.showMinimap; $("hoverinfo").hidden = !surface;
+  $("flights").hidden = !surface; $("hotbar").hidden = !surface || !settings.showHotbar; $("hoverinfo").hidden = !surface;
   $("view-space").hidden = v !== "space";
   $("view-missions").hidden = v !== "missions";
   $("view-tech").hidden = v !== "tech";
@@ -386,7 +386,7 @@ function listen() {
     else if (now.techs > heard.techs) { sfx("research"); stinger("discovery"); }
     if (now.launched > heard.launched) sfx("launch");
     if (now.flown > heard.flown) sfx("arrive");
-    if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "Time speeds up. New things to build and learn.", "blue"); }
+    if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "New things to build and learn.", "blue"); }
     if (now.idle > heard.idle && now.idle > 0) event("idle");
   }
   heard = now;
@@ -447,7 +447,7 @@ function statsHTML() {
     return `<svg class="spark big" viewBox="0 0 100 24"><polyline points="${h.map((v, i) => `${(i / (h.length - 1)) * 100},${23 - ((v - min) / sp) * 22}`).join(" ")}"/></svg>`;
   };
   return `<div class="stat-grid">
-    ${[["Played", duration(playtime)], ["Year", Math.floor(s.year).toLocaleString("en-US")], ["Era", ERAS[g.era].name], ["Level", s.level], ["People", `${g.population} (${colony.moonPeople} on the Moon)`], ["Beds", g.housing], ["Technologies", `${Object.keys(s.techs).length} of ${TECHS.length}`], ["Missions flown", flown], ["Earth's health", s.health.toFixed(1) + "%"], ["Season", `${SEASONS[env.season]}, day ${env.day + 1}`]].map(([k, v]) => `<div class="sg"><span>${k}</span><b>${v}</b></div>`).join("")}
+    ${[["Played", duration(playtime)], ["Year", Math.floor(s.year).toLocaleString("en-US")], ["Era", ERAS[g.era].name], ["Level", s.level], ["People", `${g.population} (${colony.moonPeople} on the Moon)`], ["Beds", g.housing], ["Technologies", `${Object.keys(s.techs).length} of ${TECHS.length}`], ["Missions flown", flown], ["Earth's health", s.health.toFixed(1) + "%"], ["Season", `${SEASONS[env.season]}, day ${(env.day % settings.seasonLength) + 1}`]].map(([k, v]) => `<div class="sg"><span>${k}</span><b>${v}</b></div>`).join("")}
   </div>
   <h3>Stock <small>last 5 minutes</small></h3><div class="stat-stock">${stockRows.map((r) => `<div><span>${r.name}</span><b>${num(s.r[r.id])}</b>${spark(r.id)}</div>`).join("")}</div>
   <h3>Buildings</h3><div class="stat-stock">${builds.map(([id, n]) => `<div><span>${BUILDING[id]?.name ?? id}</span><b>${n}</b></div>`).join("") || `<p class="hint">None yet.</p>`}</div>
@@ -808,7 +808,8 @@ function applySettings(k?: string) {
   root.classList.toggle("rm", settings.reducedMotion || !settings.animations);
   root.classList.toggle("bigcursor", settings.bigCursor);
   if (!k || ["master", "music", "effects", "ui", "ambience", "muteInBackground"].includes(k)) applyVolumes();
-  if (started && (k === "showHotbar" || k === "showMinimap")) setView(view);
+  if (started && k === "showMinimap") { const p = hud.panels.get("minimap"); if (settings.showMinimap) p.open(); else p.close(); }
+  if (started && k === "showHotbar") setView(view);
   if (started && (k === "showTracker")) { if (settings.showTracker) hud.trackP.open(); else hud.trackP.close(); }
   if (k === "renderScale" && started) { renderer.resize(); solar.resize(); missions.resize(); }
   if (k === "uiScale" || k === "textSize") { hud?.panels.apply(); setTimeout(() => { fitTop(); dispatchEvent(new Event("resize")); }, 0); }
@@ -903,7 +904,7 @@ boot();
 new ResizeObserver(() => { fitTop(); hud.panels.apply(); }).observe(document.querySelector(".topbar")!);
 addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
 addEventListener("pointerdown", unlockAudio);
-(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { calT = t; } });
+(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { calT = t; } });
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0;
@@ -920,8 +921,9 @@ function frame(now: number) {
 
   // calendar: seasons, day and night, weather
   env = moment({ t: calT, seed: colony.earth.seed }, settings.dayMinutes * 60, settings.seasonLength);
+  game.s.year = env.year + 1 + env.yearFrac; // one clock: the calendar
   renderer.showNames = settings.showNames || altHeld;
-  renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity } : null;
+  renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity, timeOfDay: env.timeOfDay, sunrise: env.sunrise, sunset: env.sunset } : null;
 
   if (surface && !screens.open && !palette.isOpen) {
     const pan = 600 * dt * settings.panSpeed / renderer.cam.zoom;
@@ -962,7 +964,7 @@ function frame(now: number) {
     if (view === "space") solar.refreshPanel();
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
-    $("clock").innerHTML = `<b>${SEASONS[env.season]}</b> ${env.day + 1} · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${WEATHER_NAME[env.weather]} · ${temp(env.kelvin)}`;
+    $("clock").innerHTML = `Year ${env.year + 1} · <b>${SEASONS[env.season]}</b> ${(env.day % settings.seasonLength) + 1} · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${WEATHER_NAME[env.weather]} · ${temp(env.kelvin)}`;
     $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;
     $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;
     if (surface) renderBookmarks();
@@ -974,7 +976,7 @@ function frame(now: number) {
   if (surface) {
     if (running) workSounds(dt);
     renderer.draw(now);
-    if (settings.showMinimap) renderer.drawMinimap(mini);
+    { const mp = hud.panels.get("minimap"); if (mp.st.open && !mp.st.collapsed) renderer.drawMinimap(mini); }
   }
   if (view === "space") solar.draw(dt, now);
   if (view === "missions") missions.draw(now);

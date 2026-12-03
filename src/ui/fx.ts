@@ -1,6 +1,7 @@
 // Visual flourishes: the animated main-menu sky, click ripples, view fades and celebration banners.
 // Everything respects the reduced-motion and animations settings.
 import { motionOK } from "../core/settings";
+import { drawWorld } from "../render/planets";
 
 /** The main menu's living backdrop: drifting stars, a turning planet with its moon, shooting stars. */
 export class MenuSky {
@@ -40,26 +41,13 @@ export class MenuSky {
       const sz = (s.z > 0.93 ? 2 : 1) * d;
       c.fillRect(x * W, s.y * H, sz, sz);
     }
-    // a planet in the lower right, slowly turning, with its moon
-    const R = Math.min(W, H) * 0.42, px = W * 0.86, py = H * 1.02;
-    const atm = c.createRadialGradient(px, py, R * 0.95, px, py, R * 1.12);
-    atm.addColorStop(0, "rgba(120,180,255,.35)"); atm.addColorStop(1, "rgba(120,180,255,0)");
-    c.fillStyle = atm; c.beginPath(); c.arc(px, py, R * 1.12, 0, 7); c.fill();
-    c.save(); c.beginPath(); c.arc(px, py, R, 0, 7); c.clip();
-    const sea = c.createRadialGradient(px - R * 0.4, py - R * 0.5, R * 0.1, px, py, R);
-    sea.addColorStop(0, "#3d78b8"); sea.addColorStop(1, "#0d2440");
-    c.fillStyle = sea; c.fillRect(px - R, py - R, R * 2, R * 2);
-    for (let i = 0; i < 9; i++) {
-      const lx = px - R + ((i * 0.27 + t * 0.006) % 1.4) * R * 2 - R * 0.4, ly = py - R * 0.75 + (i % 4) * R * 0.22;
-      c.fillStyle = "rgba(96,150,84,.75)"; c.beginPath(); c.ellipse(lx, ly, R * (0.12 + (i % 3) * 0.05), R * 0.07, 0.3, 0, 7); c.fill();
-      c.fillStyle = "rgba(255,255,255,.22)"; c.beginPath(); c.ellipse(lx + R * 0.15, ly - R * 0.05, R * 0.2, R * 0.025, 0, 0, 7); c.fill();
-    }
-    const shade = c.createLinearGradient(px - R, py - R, px + R * 0.6, py + R * 0.2);
-    shade.addColorStop(0, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,10,.75)");
-    c.fillStyle = shade; c.fillRect(px - R, py - R, R * 2, R * 2);
-    c.restore();
+    // Earth in the lower right, turning, with the Moon going round
+    const R = Math.min(W, H) * 0.42, px = W * 0.86, py = H * 1.02, spinMs = (motionOK() ? now : 0) * 2400 + 3.2e11;
     const ma = t * 0.12 + 2.2, mx = px + Math.cos(ma) * R * 0.95, my = py - R * 1.22 + Math.sin(ma) * R * 0.12;
-    { c.fillStyle = "#c9c9cf"; c.beginPath(); c.arc(mx, my, R * 0.06, 0, 7); c.fill(); c.fillStyle = "rgba(0,0,10,.55)"; c.beginPath(); c.arc(mx + R * 0.02, my + R * 0.01, R * 0.055, 0, 7); c.fill(); }
+    const behind = Math.sin(ma) < 0;
+    if (behind) drawWorld(c, "moon", "#c9c9cf", mx, my, R * 0.07, Math.PI * 0.85, spinMs / 27, { minRefreshMs: 200, slot: "menu" });
+    drawWorld(c, "earth", "#3d78b8", px, py, R, -Math.PI * 0.75, spinMs, { minRefreshMs: 90, night: 0.02, slot: "menu" });
+    if (!behind) drawWorld(c, "moon", "#c9c9cf", mx, my, R * 0.07, Math.PI * 0.85, spinMs / 27, { minRefreshMs: 200, slot: "menu" });
     // now and then a shooting star
     if (motionOK()) {
       if (!this.shoot && Math.random() < 0.006) this.shoot = { x: Math.random() * W * 0.7, y: Math.random() * H * 0.4, vx: (6 + Math.random() * 6) * d, vy: (2 + Math.random() * 2) * d, life: 1 };

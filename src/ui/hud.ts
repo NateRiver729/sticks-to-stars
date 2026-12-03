@@ -70,7 +70,7 @@ export class Hud {
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
   panels: PanelManager;
-  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel;
+  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel;
   codex: Codex;
   pins: Pin[] = [];
   favorites: string[] = [];
@@ -91,6 +91,7 @@ export class Hud {
     this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 1 } });
     this.queueP = P.add({ id: "queue", title: "Build queue", initial: { dock: "left", order: 1, weight: 0.8, open: false } });
     this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "left", order: 2, weight: 0.9 } });
+    this.mapP = P.add({ id: "minimap", title: "Map", initial: { dock: "left", order: 3, weight: 0.85 }, minW: 180, minH: 180 });
     this.alertsP = P.add({ id: "alerts", title: "Notifications", initial: { dock: "float", x: 380, y: 70, w: 380, h: 480, open: false } });
     this.codexP = P.add({ id: "codex", title: "Encyclopedia", initial: { dock: "float", x: 300, y: 80, w: 720, h: 560, open: false }, minW: 480, minH: 320 });
 
@@ -114,6 +115,18 @@ export class Hud {
     this.queueP.body.innerHTML = `<div class="queue" id="queue"></div>`;
     this.trackP.body.innerHTML = `<div class="tracker" id="tracker"></div>`;
     this.selP.body.innerHTML = `<div class="selected" id="selected"></div>`;
+    // the minimap lives in a window like everything else, so it goes wherever the layout puts it
+    const box = $("minimapbox"), cv = $("minimap") as HTMLCanvasElement;
+    this.mapP.body.classList.add("map-body");
+    this.mapP.body.appendChild(box);
+    const fit = () => {
+      const b = this.mapP.body, bm = $("bookmarks").offsetHeight + 14;
+      const side = Math.max(60, Math.floor(Math.min(b.clientWidth - 12, b.clientHeight - bm)));
+      cv.style.width = cv.style.height = side + "px";
+      const px = Math.min(720, Math.round(side * Math.min(2, devicePixelRatio || 1)));
+      if (cv.width !== px) { cv.width = px; cv.height = px; }
+    };
+    new ResizeObserver(fit).observe(this.mapP.body);
     P.init();
     this.showTab(this.colonyP.tab);
     try {
@@ -249,7 +262,6 @@ export class Hud {
 
   refresh() {
     const w = this.w, g = this.g, s = g.s;
-    $("year").textContent = fmtYear(s.year);
     $("band").textContent = ERAS[g.era].name;
     $("lvl").textContent = `Level ${s.level}`;
     $("xpbar").style.width = ((100 * s.xp) / xpNeed(s.level)).toFixed(1) + "%";
@@ -298,7 +310,8 @@ export class Hud {
     }
     for (const x of rows) {
       const rr = w.rates[x.id] ?? 0;
-      const amt = document.getElementById("ra-" + x.id); if (amt) amt.textContent = num(s.r[x.id]);
+      const amt = document.getElementById("ra-" + x.id);
+      if (amt) { const tx = num(s.r[x.id]); if (amt.textContent !== tx) { const was = Number(amt.dataset.v ?? s.r[x.id]); amt.dataset.v = String(s.r[x.id]); if (amt.textContent && Math.floor(s.r[x.id]) > Math.floor(was)) { amt.classList.remove("flash-up"); void amt.offsetWidth; amt.classList.add("flash-up"); } amt.textContent = tx; } }
       const re = document.getElementById("rr-" + x.id);
       if (re) { const tx = Math.abs(rr) >= 0.005 ? (rr > 0 ? "▲ " : "▼ ") + rate(rr) : ""; if (re.textContent !== tx) { re.textContent = tx; re.className = "rate " + (rr < 0 ? "neg" : rr > 0 ? "pos" : ""); } }
       const sp = document.getElementById("rs-" + x.id); if (sp) { const h = this.spark(x.id); if (sp.dataset.k !== String(this.hist[x.id]?.length) + h.length) { sp.dataset.k = String(this.hist[x.id]?.length) + h.length; sp.innerHTML = h; } }

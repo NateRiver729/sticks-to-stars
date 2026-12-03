@@ -2,6 +2,7 @@
 // really is on the current date (JPL elements, see data/ephemeris.ts), moons at their real distances and periods.
 // One continuous zoom goes from the whole system (~100 AU) down to a single moon's orbit. The clock runs in
 // real time by default, with warps from a minute to a year per second.
+import { drawWorld, drawRings, drawFaintRing, warmMaps } from "../render/planets";
 import { BODIES, BODY } from "../data/bodies";
 import { MISSION, MISSIONS } from "../data/missions";
 import type { Colony } from "../world/colony";
@@ -54,6 +55,7 @@ export class SolarView {
 
   constructor(private canvas: HTMLCanvasElement, private panel: HTMLElement, private colony: Colony) {
     this.ctx = canvas.getContext("2d")!;
+    warmMaps(BODIES.filter((b) => b.type !== "star").map((b) => ({ id: b.id, color: b.color })));
     let s = 7;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     // main belt: Kirkwood gaps at 2.5 and 2.82 AU left a little thinner
@@ -131,6 +133,21 @@ export class SolarView {
     this.zoomAnchor = null;
   }
 
+  /** A big close-up of the selected world at the top of the side panel, lit from the Sun's real direction. */
+  private drawGlobe() {
+    const cv = this.panel.querySelector<HTMLCanvasElement>(".sp-globe");
+    if (!cv || this.panel.hidden) return;
+    const b = BODY[this.sel]; if (!b) return;
+    const c = cv.getContext("2d")!, W = cv.width, p = this.pos[b.id];
+    c.clearRect(0, 0, W, W);
+    const light = b.type === "star" || !p ? 0 : Math.atan2(p.y, -p.x);
+    const R = W * (b.rings ? 0.2 : 0.36), x = W / 2, y = W / 2;
+    if (b.type === "star") { const g = c.createRadialGradient(x, y, R * 0.8, x, y, R * 1.6); g.addColorStop(0, "rgba(255,190,90,.55)"); g.addColorStop(1, "rgba(255,160,60,0)"); c.fillStyle = g; c.fillRect(0, 0, W, W); }
+    if (b.rings) drawRings(c, x, y, R, -0.35, false, 0.4);
+    drawWorld(c, b.id, b.color, x, y, R, light, this.date, { minRefreshMs: 50, slot: "panel" });
+    if (b.rings) drawRings(c, x, y, R, -0.35, true, 0.4);
+  }
+
   select(id: string) { this.sel = id; this.follow = id; this.panelKey = ""; this.refreshPanel(true); }
 
   resize() {
@@ -180,6 +197,7 @@ export class SolarView {
     // the solar system keeps real time whatever the colony is doing
     if (this.live) this.date = Date.now(); else this.date += dt * 1000 * this.speed;
     this.place();
+    this.drawGlobe();
     if (!this.fitted && this.canvas.getBoundingClientRect().width > 0) { this.fitted = true; this.fit(1.8); this.cam.z = this.zoomGoal; this.cam.x = this.cam.y = 0; }
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height, d = W / Math.max(1, this.canvas.getBoundingClientRect().width) || 1;
     const k = motionOK() ? 1 - Math.exp(-dt * 8) : 1;
@@ -293,18 +311,25 @@ export class SolarView {
           c.strokeStyle = tgr; c.lineWidth = 3; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(tx, ty); c.stroke();
         }
       }
-      if (b.rings && r > 1.5) { c.strokeStyle = "rgba(220,200,150,.6)"; c.lineWidth = Math.max(1, r * 0.3); c.beginPath(); c.ellipse(s.x, s.y, r * 2.2, r * 0.75, -0.35, 0, 7); c.stroke(); }
       // lit from the Sun, with a night side
       const ang = Math.atan2(sun.y - s.y, sun.x - s.x);
-      if (r > 1.2) {
-        const gr = c.createRadialGradient(s.x + Math.cos(ang) * r * 0.45, s.y + Math.sin(ang) * r * 0.45, r * 0.05, s.x, s.y, r);
-        gr.addColorStop(0, b.color); gr.addColorStop(1, b.type === "star" ? "#ffb347" : shade(b.color, 0.28));
-        c.fillStyle = gr;
-      } else c.fillStyle = b.color;
-      c.beginPath(); c.arc(s.x, s.y, r, 0, 7); c.fill();
-      if (b.color2 && r > 5) { c.save(); c.beginPath(); c.arc(s.x, s.y, r, 0, 7); c.clip(); c.fillStyle = b.color2; for (let i = -3; i <= 3; i++) c.fillRect(s.x - r, s.y + i * r * 0.28, r * 2, r * 0.09); c.restore(); }
-      if (b.id === "earth" && r > 4) { c.fillStyle = "rgba(90,160,80,.85)"; c.beginPath(); c.arc(s.x - r * 0.25, s.y - r * 0.1, r * 0.35, 0, 7); c.fill(); c.beginPath(); c.arc(s.x + r * 0.3, s.y + r * 0.3, r * 0.2, 0, 7); c.fill(); }
-      if (b.rings && r > 1.5) { c.strokeStyle = "rgba(220,200,150,.6)"; c.lineWidth = Math.max(1, r * 0.3); c.beginPath(); c.ellipse(s.x, s.y, r * 2.2, r * 0.75, -0.35, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); }
+      if (r > 3.5) {
+        // a detailed, turning world
+        if (b.rings) drawRings(c, s.x, s.y, r, -0.35, false);
+        if (b.id === "jupiter") drawFaintRing(c, s.x, s.y, r, 1.8, -0.1, 0.12, "rgba(200,170,140,.18)");
+        if (b.id === "uranus") drawFaintRing(c, s.x, s.y, r, 2.0, 1.3, 0.9, "rgba(190,220,230,.3)");
+        if (b.id === "neptune") drawFaintRing(c, s.x, s.y, r, 2.4, -0.2, 0.3, "rgba(170,190,230,.18)");
+        drawWorld(c, b.id, b.color, s.x, s.y, r, ang, this.date, { minRefreshMs: b.id === this.sel ? 40 : 120 });
+        if (b.rings) drawRings(c, s.x, s.y, r, -0.35, true);
+      } else {
+        if (b.rings && r > 1.5) { c.strokeStyle = "rgba(220,200,150,.6)"; c.lineWidth = Math.max(1, r * 0.3); c.beginPath(); c.ellipse(s.x, s.y, r * 2.2, r * 0.75, -0.35, 0, 7); c.stroke(); }
+        if (r > 1.2) {
+          const gr = c.createRadialGradient(s.x + Math.cos(ang) * r * 0.45, s.y + Math.sin(ang) * r * 0.45, r * 0.05, s.x, s.y, r);
+          gr.addColorStop(0, b.color); gr.addColorStop(1, b.type === "star" ? "#ffb347" : shade(b.color, 0.28));
+          c.fillStyle = gr;
+        } else c.fillStyle = b.color;
+        c.beginPath(); c.arc(s.x, s.y, r, 0, 7); c.fill();
+      }
       if (b.id === this.sel || b.id === this.hover) { c.strokeStyle = b.id === this.sel ? "#e9a23b" : "rgba(233,162,59,.5)"; c.lineWidth = 1.5; c.beginPath(); c.arc(s.x, s.y, r + 5 + (b.id === this.sel && motionOK() ? Math.sin(now / 300) * 1.2 : 0), 0, 7); c.stroke(); }
       if (this.showLabels || b.id === this.sel) {
         const parentGap = b.type === "moon" && b.parent ? MOONS[b.id].a * z : Infinity;
@@ -366,7 +391,7 @@ export class SolarView {
         ${unlocked ? `<div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div>` : ""}
         <div class="row-between"><span class="${why && why !== "Done" ? "short" : "good"}">${why ?? "Ready to launch"}${flown && why !== "Done" ? ` · flown ${flown}×` : ""}</span>${unlocked && why !== "Done" ? `<span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""}>Launch</button></span>` : ""}</div></div>`;
     }).join("");
-    this.panel.innerHTML = `<div class="row-between"><h2>${b.name}</h2><span class="tag">${b.type}</span></div>
+    this.panel.innerHTML = `<div class="sp-globe-wrap"><canvas class="sp-globe" width="440" height="440" aria-hidden="true"></canvas></div><div class="row-between"><h2>${b.name}</h2><span class="tag">${b.type}</span></div>
       <div class="facts"><span>Gravity</span><b>${b.gravity}</b><span>Day</span><b>${b.day}</b><span>Orbit</span><b>${dist}</b>${radius}${fromEarth}${b.parent && b.period ? `<span>Year</span><b>${Math.abs(b.period) >= 1 ? Math.abs(b.period).toFixed(1) + " Earth years" : Math.round(Math.abs(b.period) * 365.25 * 10) / 10 + " days"}${b.period < 0 ? " (backwards)" : ""}</b>` : ""}</div>
       <p>${b.facts}</p>
       <div class="hint">Resources: ${b.resources.join(", ")}</div>

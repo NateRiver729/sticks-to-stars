@@ -18,7 +18,6 @@ export interface Resource {
 export interface Era {
   name: string;
   /** Game years that pass per real second while this is your most advanced era. */
-  yearsPerSecond: number;
 }
 
 export type NodeType =

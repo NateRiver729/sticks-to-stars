@@ -88,7 +88,6 @@ export class Game {
   get population() { return this.s.level; }
   get housing() { return 1 + BUILDINGS.reduce((a, b) => a + (b.housing ?? 0) * (this.s.builds[b.id] ?? 0), 0); }
   get era() { return TECHS.reduce((m, t) => (this.has(t.id) ? Math.max(m, t.era) : m), 0); }
-  get yearsPerSecond() { return ERAS[this.era].yearsPerSecond; }
   get handMultiplier() { return TECHS.reduce((m, t) => (this.has(t.id) && t.handMultiplier ? Math.max(m, t.handMultiplier) : m), 1); }
   get workMultiplier() {
     let m = 1;
@@ -139,7 +138,7 @@ export class Game {
   }
 
   log(m: string, c: LogKind = "") {
-    this.s.log.unshift({ m: `Y${Math.floor(this.s.year).toLocaleString("en-US")}  ${m}`, c });
+    this.s.log.unshift({ m: `Y${Math.max(1, Math.floor(this.s.year)).toLocaleString("en-US")}  ${m}`, c });
     this.s.log.length = Math.min(this.s.log.length, 80);
     this.onLog();
   }
@@ -164,7 +163,7 @@ export class Game {
     this.log(`Discovered ${t.name}. ${t.description}`, "good");
     if (t.era > (this.s.seen.era ?? 0)) {
       this.s.seen.era = t.era;
-      this.log(`A new era: ${ERAS[t.era].name}. Time now moves at ${formatScale(ERAS[t.era].yearsPerSecond)}.`, "hi");
+      this.log(`A new era: ${ERAS[t.era].name}.`, "hi");
     }
     this.onStructureChange();
     return true;
@@ -179,14 +178,12 @@ export class Game {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
       s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
     }
-    const yps = this.yearsPerSecond;
-    s.year += yps * dt;
+    // the year comes from the calendar (set by the app); the sim keeps no faster clock of its own
     s.t += dt;
-    const solar = Math.pow(s.year / 6e6, 2) * 0.03; // the Sun slowly brightens over deep time
-    s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE - solar) * dt));
+    s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE) * dt));
 
     const sats = s.builds.satellite ?? 0;
-    if (this.era >= 3 && this.random() < (0.0006 * dt * Math.min(yps, 40)) / 10 / (1 + sats)) {
+    if (this.era >= 3 && this.random() < (0.0006 * dt) / (1 + sats)) {
       const hit = 4 + this.random() * 10;
       s.health = Math.max(0, s.health - hit);
       this.log(`${DISASTERS[Math.floor(this.random() * DISASTERS.length)]} Earth health -${hit.toFixed(0)}%.`, "bad");
@@ -196,7 +193,3 @@ export class Game {
   }
 }
 
-export function formatScale(yearsPerSecond: number) {
-  const days = yearsPerSecond * 365;
-  return days < 365 ? `1s = ${Math.round(days)} days` : `1s = ${yearsPerSecond} yr`;
-}

@@ -8,6 +8,7 @@ import { PARTS, PART } from "../data/parts";
 import { craftCost, flightTime, problems, stats } from "../game/craft";
 import { drawCraft } from "../render/craft";
 import { drawRocket } from "../render/sprites";
+import { drawWorld, drawRings } from "../render/planets";
 import type { Colony } from "../world/colony";
 import { costHTML } from "./hud";
 
@@ -323,13 +324,14 @@ export class MissionsView {
     // cruise: Earth falls behind on the left, the target grows on the right
     const cruise = Math.max(0, Math.min(1, (k - ph[2].until) / (ph[3].until - ph[2].until)));
     const ex = w * 0.12 - cruise * w * 0.1, er = Math.max(6, 60 * (1 - cruise * 0.9));
-    planet(c, ex, h * 0.55, er, "#6fa8dc", "#2a4f7a");
+    drawWorld(c, "earth", "#6fa8dc", ex, h * 0.55, er, 0.4, Date.now() * 600);
     const arrive = Math.max(0, (k - ph[3].until) / (1 - ph[3].until));
     const tr = 8 + cruise * 40 + arrive * h * 0.5;
     const tx = w * 0.88 + arrive * w * 0.05, ty = h * 0.5 + arrive * h * 0.35;
-    planet(c, tx, ty, tr, target.color, mixHex(target.color));
-    if (target.rings) { c.strokeStyle = "rgba(220,200,150,.6)"; c.lineWidth = tr * 0.2; c.beginPath(); c.ellipse(tx, ty, tr * 2, tr * 0.6, -0.3, 0, 7); c.stroke(); }
-    if (def.target === "titan") { const sat = BODY.saturn; planet(c, tx - tr * 3, ty - tr * 1.5, tr * 1.6, sat.color, mixHex(sat.color)); }
+    if (def.target === "titan") { const sat = BODY.saturn, sx = tx - tr * 3, sy = ty - tr * 1.5; drawRings(c, sx, sy, tr * 1.6, -0.3, false); drawWorld(c, "saturn", sat.color, sx, sy, tr * 1.6, Math.PI, Date.now() * 600); drawRings(c, sx, sy, tr * 1.6, -0.3, true); }
+    if (target.rings) drawRings(c, tx, ty, tr, -0.3, false);
+    drawWorld(c, def.target, target.color, tx, ty, tr, Math.PI, Date.now() * 600);
+    if (target.rings) drawRings(c, tx, ty, tr, -0.3, true);
     // dotted path and the craft
     c.strokeStyle = "rgba(233,162,59,.4)"; c.setLineDash([5, 7]); c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(ex + er, h * 0.55); c.quadraticCurveTo(w / 2, h * 0.18, tx - tr, ty); c.stroke(); c.setLineDash([]);
@@ -376,12 +378,6 @@ function fmtKm(km: number) { return km >= 1e6 ? `${(km / 1e6).toFixed(1)} millio
 function stars(c: CanvasRenderingContext2D, w: number, h: number, a: number) {
   for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(255,255,255,${a * (0.2 + ((i * 53) % 10) / 14)})`; c.fillRect((i * 997) % w, (i * 389) % h, 1.3, 1.3); }
 }
-function planet(c: CanvasRenderingContext2D, x: number, y: number, r: number, a: string, b: string) {
-  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-  g.addColorStop(0, a); g.addColorStop(1, b);
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-}
-function mixHex(hex: string) { const n = parseInt(hex.slice(1), 16); return `rgb(${((n >> 16) & 255) * 0.3 | 0},${((n >> 8) & 255) * 0.3 | 0},${(n & 255) * 0.3 | 0})`; }
 function mix(a: string, b: string, k: number) {
   const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const x = p(a), y = p(b);
