@@ -158,7 +158,7 @@ const LOOKS: Record<string, () => Look> = {
     let c = mix([34, 70, 170], [76, 124, 222], ss(-0.6, 0.8, Math.sin(lat * 10 + (fbm(x * 3, y * 3, z * 3, 181, 3) - 0.5) * 2)));
     const e = Math.hypot(Math.atan2(Math.sin(lon - 2), Math.cos(lon - 2)) / 0.22, (lat + 0.35) / 0.1);
     if (e < 1) c = mix(c, [16, 30, 90], 1 - e);
-    if (Math.abs(lat + 0.55) < 0.03 && fbm(lon * 3, 0, 0, 182, 2) > 0.55) c = [236, 244, 255];
+    c = mix(c, [236, 244, 255], (1 - ss(0.005, 0.04, Math.abs(lat + 0.55 + (fbm(x * 9, y * 9, z * 9, 183, 2) - 0.5) * 0.05))) * ss(0.5, 0.65, fbm(x * 3, y * 3, z * 3, 182, 3)) * 0.8); // bright methane streaks
     return c;
   } }),
   triton: () => ({ spinDays: 5.88, paint: (x, y, z, lat) => { const base = rocky([214, 190, 180], [150, 130, 124], 191, 0.4, 6)(x, y, z, 0, 0); return lat < -0.3 ? mix(base, [236, 214, 206], 0.6) : base; } }),
