@@ -898,6 +898,46 @@ Time slows way down, and time warp is in your hands.
 - **Progress comes from you:** the calendar no longer races through whole eras. You advance as fast as your research and industry let you.
 - **Deep time stays possible:** the extreme warp levels for the Sun's future, galactic events and the far future only unlock late, when your civilization can survive that long.
 
+## Beyond 1.0
+
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in five parts with milestones at v2.0, v3.0, v4.0 and v5.0) is in UPDATES.md.
+
+### The five parts
+
+1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, programmable computers), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
+2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
+3. **The stars (v3.01 to v4.0).** A real stellar evolution and nucleosynthesis engine, planets formed from protoplanetary disks, the full Gaia catalog, and a civilization across many star systems under light lag, with colonies that run themselves.
+4. **The galaxy, the universe and deep time (v4.01 to v5.0).** Galactic dynamics and chemical evolution, the Local Group and the cosmic web, travel limited by the dark energy horizon, and time warp all the way to heat death.
+5. **Forever (v5.01 onward).** The physics frontier, an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes, and live real data that keeps the game in step with real science.
+
+### Scale targets after 1.0
+
+| Layer | By v1.0 | Full game |
+| --- | --- | --- |
+| Minerals | 1,000+ | All approved species, about 6,100 |
+| Nuclides | about 3,300 listed | About 3,300 with full decay chains, decay heat and production routes |
+| Chemical species | thousands | Tens of thousands with thermodynamic data |
+| Materials | 10,000+ | 100,000+ |
+| Processes and recipes | 50,000+ | Millions, mostly generated from the chemistry engine and checked by it |
+| Living things | 2,000+ | Tens of thousands of real species |
+| Medical conditions | 1,000+ | About 1,000 with a full physiology model behind them |
+| Techs | 1,000+ | 50,000+ |
+| Real stars | Gaia and Hipparcos neighborhood | About 1.8 billion from Gaia, with the rest of the galaxy generated |
+| Solar system bodies | every catalogued object | Every catalogued object with real terrain where data exists |
+| Simulated people | thousands | Millions |
+
+### Rules that hold after 1.0
+
+- **No story.** Every addition is a system. Records and statistics take the place of narrative.
+- **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
+- **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.
+- **Generated content is checked.** Recipes from the chemistry engine must balance mass and energy and pass Gibbs-energy checks. Generated worlds must pass the same validation tests as v0.65.
+- **Depth without tedium.** Each new layer of detail comes with automation and planning tools, so it adds decisions rather than chores.
+
+### How long to 100% after 1.0
+
+Not a measurement. If v1.0 takes about 5,000 to 10,000 hours to finish completely, the full game is far beyond one lifetime of play to 100%. The real target is that a player can spend thousands of hours in any single part, such as only Earth chemistry or only stellar engineering, and still not run out of real things to do.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.

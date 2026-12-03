@@ -164,9 +164,375 @@ Already done: v0.01 to v0.04.
 | v0.81 | Modding | The whole science database opened up for players to add elements, recipes, crops, worlds and stars |
 | v1.0 | Sticks to Stars | Full balancing and polish, every system tuned together, about 5,000 to 10,000 hours to 100% |
 
+## After 1.0: the other 999/1000
+
+v1.0 builds every system once, from sticks to the end of the universe. After v1.0 the game goes back through every one of those systems and takes it to full real-world breadth, then raises the scale until nothing is left out. The same rules still apply: real data with sources, no story, every solid world landable with correct chemistry, light speed as the limit, and a full test game plus a Windows build for every update.
+
+Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone release (v2.0, v3.0, v4.0, v5.0) that tunes everything in that part together.
+
+| Part | Updates | Milestone | Scope |
+| --- | --- | --- | --- |
+| A. The complete Earth | v1.01 to v1.99 | v2.0 | Every rock, element, reaction, material, machine, organism and system on one planet |
+| B. The complete solar system | v2.01 to v2.50 | v3.0 | Engineering-grade spaceflight and every known body settled with its own industry |
+| C. The stars | v3.01 to v3.30 | v4.0 | A real stellar physics engine and a civilization spread across many star systems |
+| D. The galaxy, the universe and deep time | v4.01 to v4.40 | v5.0 | Galactic dynamics, cosmology, other galaxies, and time all the way to heat death |
+| E. Forever | v5.01 onward | none | The physics frontier, a much bigger engine, and updates that never stop |
+
+## Phase 7: Every rock and mineral
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.01 | Plate tectonics engine | Plates that rift, collide and subduct. Each map's geology is generated from a real tectonic history, so mountains, basins and ore belts sit where physics puts them |
+| v1.02 | Ore deposit models | More than 40 real deposit types form where the geology allows: porphyry copper, VMS, SEDEX, skarn, kimberlite pipes, laterite nickel, banded iron formations, placers, evaporites, Mississippi Valley lead–zinc, IOCG, orogenic gold, roll-front uranium |
+| v1.03 | Every known mineral | The full approved mineral list (about 6,100 species) with formula, crystal system, hardness, density, cleavage, and whether it's worth mining |
+| v1.04 | Identifying minerals | Hand lens, streak plate, acid test, thin sections under a microscope, X-ray diffraction and assay labs. Getting it wrong costs you |
+| v1.05 | How rocks form | Magma differentiation (Bowen's reaction series), sediment transport and burial, metamorphic facies by pressure and temperature, and rock textures you can read |
+| v1.06 | Geochemistry and geophysics | Soil and stream sampling, anomalies and pathfinder elements, plus magnetic, gravity, seismic, electromagnetic and radiometric surveys |
+| v1.07 | Resource estimation | Drilling programs, core logging, block models, cut-off grades, reserves versus resources, dilution and recovery |
+| v1.08 | Mine engineering | Room and pillar, longwall, block caving, sublevel stoping, cut and fill. Rock mechanics, rockbursts, subsidence, and tailings dams that can fail |
+| v1.09 | Mineral processing in full | Crushing and grinding circuits sized by work index, flotation reagents, gravity, magnetic and electrostatic separation, heap and tank leaching, thickeners, full mass balances |
+| v1.10 | Groundwater | Aquifers, permeability, drawdown cones, contamination plumes and the real chemistry of acid mine drainage |
+| v1.11 | Volcanoes and earthquakes in depth | Real magma chemistry, eruption sizes on the VEI scale, fault models, seismic hazard maps, geothermal power |
+| v1.12 | Gems, salts and industrial minerals | Diamond grading, corundum, beryl, plus clays, zeolites, gypsum, potash, borates, phosphate rock and specialty sands |
+
+## Phase 8: Every element and isotope
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.13 | All 118 elements produced | Every element gets a real production route, or the real reason it can't be made in bulk, with real abundance and price ranges |
+| v1.14 | The full chart of nuclides | About 3,300 known nuclides with half-lives, decay modes, branching ratios and decay heat. Every radioactive material ages correctly in storage |
+| v1.15 | Byproduct metals | Gallium from bauxite, germanium and indium from zinc, tellurium and selenium from copper refinery slimes, rhenium from molybdenite, hafnium from zirconium. You only get them by running the main chain |
+| v1.16 | Rare earth separation | Monazite, bastnäsite and ionic clays, hundreds of solvent-extraction stages, and thorium handling |
+| v1.17 | Platinum group metals | Matte smelting and refinery chemistry that separates platinum, palladium, rhodium, ruthenium, iridium and osmium one by one |
+| v1.18 | Air separation and noble gases | Cryogenic distillation of air for nitrogen, oxygen, argon, neon, krypton and xenon, plus helium from natural gas |
+| v1.19 | Halogens and alkali metals | Bromine from brine, iodine from seaweed and caliche, fluorine (and why it's so dangerous), lithium from brine and spodumene, sodium, potassium and cesium |
+| v1.20 | Isotope separation | Gaseous diffusion, centrifuges, laser methods, heavy water, boron-10, lithium-6, carbon-13 and oxygen-18, each costed in real separative work |
+| v1.21 | Radiochemistry and medical isotopes | Molybdenum-99 and technetium-99m, cobalt-60, research reactors, hot cells, dosimetry |
+| v1.22 | Transuranic elements | Plutonium, americium, curium and californium made in reactors, plus heavy-element targets for accelerators |
+| v1.23 | Ultra-purity | Zone refining, purity from 99.9999% to 99.9999999%, impurity spec sheets, and contamination tracked in parts per billion |
+| v1.24 | Toxicology | Real exposure limits for beryllium, mercury, cadmium, arsenic, thallium and the rest, workplace monitoring and cleanup |
+
+## Phase 9: Complete chemistry
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.25 | Thermodynamic database | Enthalpy, entropy and heat capacity for thousands of species. Gibbs energy decides whether a reaction will run at all |
+| v1.26 | Kinetics and reactors | Rate laws, activation energy, batch, stirred-tank and plug-flow reactors, and runaway reactions |
+| v1.27 | Unit operations | Distillation columns stage by stage, absorption, extraction, crystallization, drying, filtration, membranes and adsorption |
+| v1.28 | Process design | Flowsheets you draw, recycle loops, mass and energy balances solved live, piping and instrument diagrams, control loops |
+| v1.29 | Electrochemistry | Electrolysis cells and overpotentials, batteries designed from their chemistry (lead–acid to lithium to solid state), fuel cells, corrosion and cathodic protection |
+| v1.30 | Organic chemistry | Functional groups and real reaction classes (substitution, addition, oxidation, condensation, Grignard, Friedel–Crafts and more), building molecules step by step |
+| v1.31 | Petrochemicals in full | Steam crackers, aromatics, olefins and the whole tree of intermediates: ethylene oxide, styrene, acrylonitrile, caprolactam and hundreds more |
+| v1.32 | Polymers | Chain and step growth, molecular weight, about 100 real polymers with real properties, additives and recycling |
+| v1.33 | Catalysis | Making catalysts, supports, poisoning and regeneration, zeolites and enzymes |
+| v1.34 | Coal chemistry and synthetic fuels | Coal tar, gasification, Fischer–Tropsch, methanol to olefins |
+| v1.35 | Fine chemicals and medicines | Multi-step synthesis with real yields, chirality and purity, real drugs from aspirin to antibiotics, and testing as a process |
+| v1.36 | Specialty chemicals | Dyes, pigments, coatings, adhesives, surfactants and lubricants |
+| v1.37 | Industrial gases and cryogenics | Every hydrogen production route, ammonia, CO₂ capture, liquefaction cycles |
+| v1.38 | Process safety | Hazard reviews, relief valves, flammability limits, dust explosions, toxic releases with real plume models |
+
+## Phase 10: Materials and manufacturing
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.39 | Microstructure engine | Grains and phases, phase diagrams for hundreds of alloy systems, and properties calculated from the structure |
+| v1.40 | Shaping metal | Casting, forging, rolling, extrusion and drawing, with real defects, yields and heat treatment schedules |
+| v1.41 | Machining and tolerances | Lathes, mills and grinders, cutting speeds, tool wear, fits and tolerances. Parts that don't fit fail |
+| v1.42 | Welding and joining | Welding processes, heat-affected zones, inspection, fatigue cracks |
+| v1.43 | Standard parts | A catalog of fasteners, bearings, gears, springs, seals and motors. Machines are assembled from them |
+| v1.44 | Measurement and quality | Instruments, calibration chains, statistical process control, scrap rates |
+| v1.45 | Glass, ceramics and refractories | Furnace linings that wear out, optical glass, technical ceramics |
+| v1.46 | Composites | Glass, carbon and aramid fibers, resins, layups, autoclaves, damage tolerance |
+| v1.47 | Optics and photonics | Lenses, mirrors, coatings, every major laser type, fiber optics |
+| v1.48 | Semiconductors to the frontier | Process nodes from 10 µm down to 2 nm, EUV lithography, yield, fabs as megaprojects, plus gallium arsenide, gallium nitride and silicon carbide |
+| v1.49 | Superconductors and magnets | Low and high temperature superconductors, wire manufacturing, cryogenic plants |
+| v1.50 | Nanomaterials | Carbon nanotubes, graphene, nanoparticles, atomic layer deposition |
+| v1.51 | 3D printing | Metal and polymer additive manufacturing, later printing on other worlds from local materials |
+| v1.52 | Materials testing | Tensile, fatigue, creep, fracture toughness and radiation damage tests. Every datasheet is earned by testing |
+
+## Phase 11: Engineering systems in full
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.53 | Real power flow | Load-flow solving, reactive power, frequency control, protection relays, grid stability and cascading blackouts |
+| v1.54 | Power plants by design | Rankine, Brayton and combined cycles, hydro dams, wind and solar farms on real resource maps, pumped hydro, batteries and hydrogen storage |
+| v1.55 | Fluid networks in full | Compressible flow, water hammer, pump curves, gas pipelines, district heating |
+| v1.56 | Structures | Load paths, beams, trusses and shells, wind and earthquake loads, skyscrapers, dams and bridges designed and checked |
+| v1.57 | Buildings and climate control | Heat loss, ventilation, air quality and building energy use |
+| v1.58 | Control systems | Sensors, actuators, PID loops and PLC ladder logic you write yourself |
+| v1.59 | Programmable computers | CPUs you design, an assembly language, then higher-level languages that run inside the game to automate your factories |
+| v1.60 | Networks | Telegraph, telephone, radio links and packet networks, an in-game internet linking your settlements, with real latency and bandwidth |
+| v1.61 | Software and AI | Operating systems, databases and machine learning trained on your own game data. AI that runs factories needs compute you built |
+| v1.62 | Robotics in depth | Kinematics, grippers, mobile robots, swarms, maintenance robots |
+| v1.63 | Vehicles in full | Engines by type, transmissions, aerodynamics, ship hulls, wing design |
+| v1.64 | Rail and roads in full | Gradients, curves, signal blocks and traffic simulation |
+| v1.65 | Reliability engineering | Failure rates, redundancy, preventive maintenance schedules and spare-parts logistics |
+| v1.66 | Megaprojects | Canals, tunnels and giant dams built over years by thousands of workers and their supply chains |
+
+## Phase 12: Life in full
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.67 | Biochemistry | Metabolic pathways and nutrients down to vitamins and trace minerals, with every food's real composition |
+| v1.68 | Human physiology | Heart, lungs, kidneys, temperature regulation and sleep modeled per person. Injury and illness act on the model |
+| v1.69 | Medicine in full | Diagnostics, imaging, surgery, about 1,000 real conditions, drug interactions, hospitals as systems |
+| v1.70 | Genetics | Real genomes for crops and livestock, inheritance, mutation, population genetics, inbreeding |
+| v1.71 | Microbiology and fermentation | Bacteria, yeasts, fungi and viruses, and the industries built on them: brewing, vinegar, antibiotics, enzymes, citric acid |
+| v1.72 | Agriculture in full | Hundreds of real crop varieties, pests and diseases, rotation, soil carbon, irrigation salting, machinery, greenhouses and vertical farms |
+| v1.73 | Animals in full | Real breeds, feed conversion, veterinary care, fisheries and aquaculture |
+| v1.74 | Ecology in full | Thousands of real species in food webs, population dynamics, invasive species, extinction and rewilding |
+| v1.75 | Forestry and wood chemistry | Tree growth models, sustainable yield, pulp, paper, lignin and cellulose |
+| v1.76 | Synthetic biology | Engineered microbes that make fuels, plastics and drugs, and bioleaching that pulls metal from ore |
+| v1.77 | Closed ecosystems | Sealed habitats with carbon, nitrogen, phosphorus and oxygen balanced over years, and the real ways they collapse |
+| v1.78 | Space biology | Plants and microbes in low gravity and high radiation, food production on every world |
+| v1.79 | Human adaptation | Long-term effects of low gravity and radiation, and populations that drift genetically over generations |
+| v1.80 | Suspended animation research | Cryobiology at its real current limits, with what's possible and what stays research clearly marked |
+
+## Phase 13: The whole Earth, simulated
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.81 | Global grid | The whole planet at fine resolution, with real Earth topography as an option or generated Earth-like worlds |
+| v1.82 | Atmosphere model | Circulation cells, jet streams, monsoons and fronts that produce real weather |
+| v1.83 | Ocean model | Currents, the thermohaline circulation, upwelling, sea ice and tides |
+| v1.84 | Ice ages | Glaciers, ice sheets and Milankovitch cycles over tens of thousands of years |
+| v1.85 | Planet-wide element cycles | Carbon, nitrogen, phosphorus, sulfur and water tracked across the whole Earth |
+| v1.86 | Moving biomes | Vegetation follows the climate: deserts spread and forests migrate |
+| v1.87 | Geological time on Earth | Erosion, sea level and plate motion over millions of years when you warp |
+| v1.88 | Earth's natural death | The Sun brightens about 1% every 110 million years, the carbonate–silicate cycle fails and the oceans are lost. It all comes out of the models, nothing is scripted |
+| v1.89 | Pollution at planet scale | Pollution transport, ozone chemistry, soil erosion, ocean acidification and cleanup |
+| v1.90 | Geoengineering | Solar shades, stratospheric aerosols and carbon removal, with real side effects |
+| v1.91 | Extreme hazards | Supervolcanoes, impacts with real crater physics, megatsunamis and magnetic field reversals |
+| v1.92 | Earth observation | Your satellites measure all of the above, and the data feeds your planning tools |
+
+## Phase 14: Civilization at scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v1.93 | Millions of people | Every person still simulated with needs, skills and family, at the scale of whole countries |
+| v1.94 | Cities | Zoning, districts, housing, utilities, traffic and growth patterns |
+| v1.95 | Education and research institutions | Training pipelines and specialties, with research output tied to real people |
+| v1.96 | Economy in full | Input–output tables, labor markets, prices, inflation and credit, with many settlements and rival nations acting as economic agents |
+| v1.97 | Rules and standards | Laws, regulations, engineering standards and permits as systems with measurable effects |
+| v1.98 | World trade | Shipping lanes, ports, tariffs and chokepoints |
+| v1.99 | Earth balancing pass | Every Earth system tuned together |
+| v2.0 | The complete Earth | Milestone release: one planet simulated in full |
+
+## Phase 15: Rocketry at engineering detail
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v2.01 | Combustion chemistry | Chemical equilibrium for every propellant pair, specific impulse calculated from the chemistry, exotic propellants |
+| v2.02 | Engine cycles | Pressure-fed, gas generator, expander, staged combustion and full-flow cycles, with turbopumps designed part by part |
+| v2.03 | Nozzles, injectors and cooling | Regenerative, ablative and film cooling, and combustion instability |
+| v2.04 | Solid and hybrid motors | Grain geometry and burn rates |
+| v2.05 | Ascent and aerodynamics | Drag, heating and trajectory optimization |
+| v2.06 | Rocket structures | Tanks, pressurization, buckling and mass fraction |
+| v2.07 | Guidance, navigation and control | Star trackers, gyroscopes and flight software you write |
+| v2.08 | Reentry and heat shields | Ablators, tiles, plasma blackout and entry corridors at every world with air |
+| v2.09 | Spacecraft systems | Power, thermal, communications, propulsion and data handling, each designed and sized |
+| v2.10 | Life support at component level | CO₂ scrubbers, oxygen generators and water recovery units, each of which fails and needs spares |
+| v2.11 | Spacewalks and suits | Suit pressure, prebreathing, tools and dust |
+| v2.12 | Launch sites | Pads, ranges, ground systems and weather rules |
+| v2.13 | Testing | Static fires, test stands, qualification and failure investigations |
+| v2.14 | Advanced propulsion in full | Hall and gridded ion thrusters, magnetoplasma and MPD thrusters, solar sails, nuclear pulse and fission fragment designs, all with real physics |
+
+## Phase 16: Orbits at full fidelity
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v2.15 | N-body orbits | Real perturbations, planetary oblateness, resonances, Lagrange points and halo orbits |
+| v2.16 | Low-energy transfers | The interplanetary transport network and ballistic capture |
+| v2.17 | Deep-space navigation | Ranging and orbit determination with real errors |
+| v2.18 | Debris environment | Collisions in crowded orbits, where a Kessler cascade can emerge |
+| v2.19 | Rendezvous and docking in full | Proximity operations, approach corridors, capture |
+| v2.20 | Long-term orbit evolution | Tides, the Yarkovsky effect and orbits that change over millions of years |
+| v2.21 | Ephemeris accuracy | Positions tested against JPL data to set tolerances |
+| v2.22 | Automated flight plans | Navigation across the whole solar system that keeps working during warp |
+
+## Phase 17: Every world, settled
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v2.23 | Planetary interiors | Cores, mantles and crusts modeled per world, with seismology on other worlds |
+| v2.24 | Real terrain everywhere | Surfaces built from real elevation data (LRO, MRO, MESSENGER and other missions) where it exists, and from physics everywhere else |
+| v2.25 | Lava tubes and caves | Real candidate sites, used as radiation shelters |
+| v2.26 | Regolith engineering | Sintering, compaction, dust toxicity and abrasion |
+| v2.27 | Mars in full | Dust storms, seasonal CO₂ caps, brines, mapped subsurface ice and ancient lakebeds |
+| v2.28 | Venus in full | Atmosphere dynamics, a 465 °C surface, high-temperature electronics and floating cities |
+| v2.29 | Mercury in full | Polar ice, sulfur, thermal extremes and mass drivers |
+| v2.30 | Icy moons in full | Subsurface oceans, drilling through ice shells, cryovolcanoes and ocean chemistry |
+| v2.31 | Titan in full | Hydrocarbon lakes, methane weather and industry built on a nitrogen atmosphere |
+| v2.32 | Gas giant atmospheres | Floating stations, helium-3 mining and deep probes |
+| v2.33 | Small bodies in full | Rubble piles, spin, regolith and comet outgassing, with every catalogued object landable |
+| v2.34 | The far edge | Trans-Neptunian objects, the Oort cloud and long-period comets, where the Sun's influence ends |
+| v2.35 | Local industry on every world | Each world gets its own production chains from what it actually has |
+| v2.36 | Space manufacturing | Zero-gravity alloys, perfect crystals, ZBLAN fiber and vacuum processes |
+| v2.37 | Solar system logistics | Automated freight, depots and cyclers across millions of kilometers |
+| v2.38 | Interplanetary economy | Colonies that specialize, trade and set prices around real transit times |
+| v2.39 | Planetary engineering in full | Domes and paraterraforming, orbital mirrors, comet ice deliveries, cooling Venus, a magnetic shield for Mars |
+| v2.40 | Moving moons and planets | Real orbital energy budgets for moving whole bodies |
+
+## Phase 18: Industry at solar system scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v2.41 | Self-copying factories | Seed factories that build copies of themselves from local material, with real error rates |
+| v2.42 | Space solar power | Solar power satellites and beamed power networks |
+| v2.43 | Asteroid disassembly | Taking whole asteroids apart for material |
+| v2.44 | The first Dyson swarm in full | Mercury mined to build collectors, with every stage as real industry |
+| v2.45 | Gas giant engineering | What can and can't be done with a gas giant's mass |
+| v2.46 | Antimatter at scale | Production at its real efficiency limits, storage and handling |
+| v2.47 | Megastructures of the solar system | Space elevators and orbital rings around many worlds, Bishop rings |
+| v2.48 | Computing infrastructure | The first shells of a Matrioshka brain |
+| v2.49 | Planetary defense in full | Every hazard catalogued, tracked and handled |
+| v2.50 | Solar system balancing pass | Every solar system system tuned together |
+| v3.0 | The complete solar system | Milestone release: every known body reachable and settled |
+
+## Phase 19: The stellar physics engine
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v3.01 | Stellar structure and evolution | A real stellar evolution model (hydrostatic balance, fusion, convection) behind every star |
+| v3.02 | Nucleosynthesis | The proton–proton chain, CNO cycle, triple-alpha, s-process and r-process, and what each star actually makes |
+| v3.03 | Star formation | Molecular clouds collapsing into clusters, with the real distribution of star masses |
+| v3.04 | Planet formation | Protoplanetary disks, snow lines, planetesimals and migration. Planets form from the disk and get correct chemistry from it |
+| v3.05 | Binary star evolution | Mass transfer, common envelopes, blue stragglers |
+| v3.06 | Variable stars | Cepheids, RR Lyrae, flares and starspots |
+| v3.07 | How stars die | Every supernova type, novae, kilonovae and planetary nebulae, with their ejecta as resources |
+| v3.08 | Compact objects | White dwarfs, neutron stars, magnetars and black holes in their real environments |
+| v3.09 | Brown dwarfs and rogue planets | Failed stars and worlds with no star at all |
+| v3.10 | Stellar winds and habitability | Astrospheres, and how habitability changes over a star's whole life |
+| v3.11 | The full Gaia catalog | About 1.8 billion real stars with positions and motions, and the rest generated to match |
+| v3.12 | Exoplanet catalog sync | Every confirmed exoplanet, kept up to date from the catalogs |
+
+## Phase 20: A civilization across the stars
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v3.13 | Interstellar logistics | What's worth shipping across light years: information, seeds, rare isotopes |
+| v3.14 | Interstellar communication | Relay networks and links focused through the Sun's gravitational lens |
+| v3.15 | Colonies that run themselves | Under years of light lag, you set policies and colonies carry them out |
+| v3.16 | Relativity in full | Time dilation in the calendar, Doppler shift and aberration in the view, interstellar medium hazards |
+| v3.17 | Starship design in full | Every system at engineering detail, built for centuries of reliability |
+| v3.18 | Generation ships as closed systems | Mass balances over centuries and population genetics on board |
+| v3.19 | Sleeper and embryo ships | Research gated by real biological limits |
+| v3.20 | Red dwarf systems | Tidal locking, flares and terminator-zone settlements |
+| v3.21 | Giants and binaries | Settling systems with giant stars and two or more suns |
+| v3.22 | White dwarf and pulsar planets | Settling around dead stars |
+| v3.23 | Rogue planet bases | Living on worlds heated only from inside |
+| v3.24 | Exomoon colonies | Moons of giant exoplanets |
+| v3.25 | Terraforming exoplanets | Real terraforming physics on worlds around other stars |
+| v3.26 | Interstellar resources | Stars sorted by metal content, rare isotopes from neutron star merger debris, star lifting |
+| v3.27 | Stellar megastructures in full | Dyson swarm variants, Shkadov and Caplan thrusters, star lifting at scale |
+| v3.28 | Self-copying probes in full | Probes that build copies at each new star |
+| v3.29 | Multi-system economy | Trade and specialization across many star systems |
+| v3.30 | Stars balancing pass | Everything at stellar scale tuned together |
+| v4.0 | The stars | Milestone release |
+
+## Phase 21: The galaxy in full
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v4.01 | Galactic dynamics | Stars orbit the galactic center, spiral density waves, and close encounters over millions of years |
+| v4.02 | The interstellar medium | Gas phases, dust, magnetic fields and cosmic rays |
+| v4.03 | Galactic chemical evolution | Metallicity gradients and element enrichment over billions of years |
+| v4.04 | The galactic center | Sagittarius A*, the nuclear star cluster, the S-stars and the hostile core |
+| v4.05 | Globular clusters and the halo | Ancient, metal-poor stars |
+| v4.06 | Open clusters and stellar streams | Star families and the remains of torn-apart clusters |
+| v4.07 | Nebulae as resources | Harvesting gas and dust |
+| v4.08 | Galactic hazards over time | Supernova and gamma-ray burst rates, passing through spiral arms, Oort cloud disturbances |
+| v4.09 | Satellite galaxies | The Large and Small Magellanic Clouds and the Sagittarius dwarf |
+| v4.10 | Galaxy-wide expansion model | How fast a civilization really spreads, from percolation models |
+| v4.11 | Galactic communication | Messages that take thousands of years |
+| v4.12 | Galactic engineering | Moving stars and managing supernova risk |
+| v4.13 | Hypervelocity stars | Stars flung out of the galaxy, used as vehicles |
+| v4.14 | Galaxy balancing pass | Everything at galactic scale tuned together |
+
+## Phase 22: The universe in full
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v4.15 | The Local Group in full | Andromeda, Triangulum and dozens of dwarf galaxies at real distances and velocities |
+| v4.16 | Cosmological model | The ΛCDM expansion history, and the difference between comoving and proper distance in travel |
+| v4.17 | Large-scale structure | Real galaxy survey data plus simulation for the rest |
+| v4.18 | Galaxy types and evolution | Ellipticals, starbursts, quasars and active galactic nuclei |
+| v4.19 | Intergalactic travel | Relativistic trips limited by the dark energy horizon |
+| v4.20 | Galaxy mergers | The Milky Way and Andromeda collide in about 4.5 billion years |
+| v4.21 | The early universe as science | The cosmic microwave background and what it tells you |
+| v4.22 | Dark matter and dark energy | As measured, with what can and can't be used |
+| v4.23 | Gravitational wave astronomy | Observatories that hear mergers across the universe |
+| v4.24 | Cosmic rays and neutrinos | Detectors and what they reveal |
+| v4.25 | Seeing back in time | Lookback views of distant galaxies as they were |
+| v4.26 | The reachable universe | The event horizon at roughly 16 billion light years. Galaxies past it are gone for good |
+| v4.27 | Intergalactic colonization | Settling other galaxies |
+| v4.28 | Universe balancing pass | Everything at cosmic scale tuned together |
+
+## Phase 23: Deep time to the end
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v4.29 | Logarithmic warp | Time controls that reach 10¹⁰⁰ years |
+| v4.30 | The end of star formation | Star birth fades over trillions of years |
+| v4.31 | Red dwarfs as the last homes | The longest-lived stars and how to live around them |
+| v4.32 | The degenerate era | White dwarfs cool, and brown dwarf collisions now and then make new stars |
+| v4.33 | Galaxies evaporate | Stars are ejected and central black holes grow |
+| v4.34 | Proton decay | Marked as hypothetical, an optional setting based on current experimental limits |
+| v4.35 | The black hole era | Hawking radiation as the last power source |
+| v4.36 | Far future energy | Reversible computing, cold computing and the Landauer limit |
+| v4.37 | The last galaxy | The Local Group merged into one galaxy, with everything else beyond the horizon |
+| v4.38 | Heat death | The real final state |
+| v4.39 | Records across deep time | Statistics for what your civilization achieved in each era |
+| v4.40 | Deep time balancing pass | Everything from now to the end tuned together |
+| v5.0 | To the end of time | Milestone release |
+
+## Phase 24: The physics frontier in full
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.01 | Particle physics | Accelerators, detectors and the Standard Model as a research tree |
+| v5.02 | Quark–gluon plasma and exotic matter | Real exotic states of matter as research targets |
+| v5.03 | The island of stability | Superheavy element research based on real predictions, clearly labeled where unproven |
+| v5.04 | Antimatter in full | Exotic atoms, long-term storage, the real limits of antimatter engines |
+| v5.05 | Quantum computing | Qubits by type, error correction, and quantum chemistry speeding up your research |
+| v5.06 | Quantum and metamaterials | Topological materials and metamaterials |
+| v5.07 | Every fusion fuel | Deuterium–deuterium, proton–boron and catalyzed fusion, each with real physics |
+| v5.08 | Gravitational engineering | What general relativity really allows, with real numbers |
+| v5.09 | Hypothetical physics mode | Off by default and clearly labeled: warp metrics and wormholes with their energy problems stated honestly |
+| v5.10 | Frontier balancing pass | The research frontier tuned against the rest of the game |
+
+## Phase 25: The engine at universe scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.11 | Multithreaded simulation | The sim spread across every CPU core |
+| v5.12 | GPU simulation | Fluids, climate, orbits and populations computed on the graphics card |
+| v5.13 | 40 orders of magnitude | Level of detail from a single grain of ore to the observable universe |
+| v5.14 | Billions of entities | Saves and memory that handle billions of people, machines and objects, streamed from disk |
+| v5.15 | Deterministic replays | Rewind and replay any game exactly |
+| v5.16 | In-game scripting | A full automation language with access to every system |
+| v5.17 | In-game data analysis | Charts, queries and exports for every number in the simulation |
+| v5.18 | Mod SDK in full | Tools for adding whole new systems, not just data |
+| v5.19 | Co-op | Several players sharing one civilization |
+| v5.20 | Shared universes | Many players in one universe, with light lag between them |
+| v5.21 | Languages and accessibility | Translations, screen readers and controller support |
+| v5.22 | Performance pass | Smooth at every scale on ordinary Windows PCs |
+
+## Phase 26: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.23 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it |
+| v5.24 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v5.25 | Infinite galaxies | New universes generated from any seed, all following the same physics and all validated |
+| v5.26 | New starts | Begin as a colony ship, a dying world or an empty galaxy, using every system above |
+| v5.27 | Very long research | Experiments that take decades or centuries of game time |
+| v5.28 and on | Never finished | More elements of depth in every system, one update at a time, for as long as there's real science left to add |
+
 ## Notes
 
 - The tech tree grows with every update, toward the 1,000+ real techs in the roadmap.
 - The order can change. If you want something sooner, ask for it, and I'll say what it depends on.
+- v1.0 is about 1/1000 of the full game. Everything after it (v1.01 onward) deepens each system to full real-world breadth.
 - Some updates are much bigger than others and may take more than one session.
 
