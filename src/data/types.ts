@@ -114,6 +114,8 @@ export interface Building {
   storage?: boolean;
   /** How much of each physical resource this building can hold (storage buildings). */
   store?: number;
+  /** How much of each liquid (water, acid, tar, oil, fuel) this building can hold. */
+  tank?: number;
   /** Needs this building to exist (launches). */
   needsBuilding?: string;
   /** 0 = can't be built by hand (placed by the game). */

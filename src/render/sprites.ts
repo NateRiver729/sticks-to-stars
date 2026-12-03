@@ -305,6 +305,25 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${170 + Math.sin(t * 8) * 40},80,1)` : "#2a1a14"; c.beginPath(); c.arc(cx, by - 8, 4, Math.PI, 0); c.fill();
       c.fillStyle = "rgba(143,209,216,0.9)"; c.fillRect(cx + 7, by - 9, 3, 5);
       return;
+    case "waterworks":
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#9a6a50"; c.fillRect(cx - 11, by - 22, 16, 18); c.fillStyle = "#7a4a38"; c.beginPath(); c.moveTo(cx - 13, by - 22); c.lineTo(cx - 3, by - 30); c.lineTo(cx + 7, by - 22); c.closePath(); c.fill();
+      c.fillStyle = "#5a5a60"; c.fillRect(cx + 7, by - 36, 4, 32); // standpipe
+      c.fillStyle = "#4a6a8a"; c.fillRect(cx - 14, by - 6, 28, 2); // the main
+      if (busy) { c.fillStyle = "rgba(160,200,240,0.8)"; c.fillRect(cx - 14 + ((t * 20) % 28), by - 6, 3, 2); }
+      return;
+    case "tank":
+      shadow(c, cx, by - 4, 11);
+      c.fillStyle = "#8a4a34"; c.fillRect(cx - 11, by - 8, 22, 4);
+      c.fillStyle = "#6a7078"; c.fillRect(cx - 10, by - 26, 20, 18); c.fillStyle = "#7d848c"; c.beginPath(); c.ellipse(cx, by - 26, 10, 3, 0, 0, 7); c.fill();
+      c.strokeStyle = "#4a5058"; c.lineWidth = 1; for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(cx - 10, by - 26 + i * 6); c.lineTo(cx + 10, by - 26 + i * 6); c.stroke(); }
+      return;
+    case "coolingtower":
+      shadow(c, cx, by - 4, 11);
+      c.fillStyle = "#8a7a60"; c.beginPath(); c.moveTo(cx - 11, by - 4); c.lineTo(cx - 7, by - 32); c.lineTo(cx + 7, by - 32); c.lineTo(cx + 11, by - 4); c.closePath(); c.fill();
+      c.strokeStyle = "#6a5a44"; c.lineWidth = 1; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(cx - 11 + i * 0.8, by - 4 - i * 6); c.lineTo(cx + 11 - i * 0.8, by - 4 - i * 6); c.stroke(); }
+      for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; c.fillStyle = `rgba(240,240,245,${0.5 * (1 - k)})`; c.beginPath(); c.arc(cx + Math.sin(i + t) * 2, by - 34 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
+      return;
     case "cokeoven":
       shadow(c, cx, by - 4, 13);
       c.fillStyle = "#8a4a34"; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(cx - 9 + i * 9, by - 4, 5, Math.PI, 0); c.fill(); } // a row of beehives

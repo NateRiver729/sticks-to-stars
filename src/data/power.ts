@@ -37,12 +37,16 @@ export const WIND = {
   hill: 1.25,
 };
 
-export interface EngineKind { id: string; name: string; tech: string; kW: number; eff: number; boilerRisk: number; note: string }
+/** bar: boiler pressure, absolute. Every engine here condenses its steam: the condenser sits near 40 °C with cold water, or near 60 °C on warm tank water. */
+export interface EngineKind { id: string; name: string; tech: string; kW: number; eff: number; boilerRisk: number; bar: number; note: string }
+export const CONDENSER_K = { cold: 313, warm: 333 };
+/** pumping stations: the standpipe the mains feed, m, and metres of pipe per tile */
+export const MAINS = { head: 20, tileM: 10, pumpEff: 0.5 };
 /** best engine you know wins */
 export const ENGINES: EngineKind[] = [
-  { id: "newcomen", name: "Newcomen engine", tech: "steam_power", kW: 4, eff: 0.008, boilerRisk: 0.00005, note: "Steam condensed under a piston lets the air push it down. Barely above atmospheric pressure, so the boiler hardly ever bursts, but it eats coal." },
-  { id: "watt", name: "Watt engine", tech: "watt_engine", kW: 10, eff: 0.03, boilerRisk: 0.0002, note: "The steam is condensed in a separate cold vessel, so the cylinder stays hot. Four times less coal for the work." },
-  { id: "highpressure", name: "High-pressure engine", tech: "high_pressure_steam", kW: 25, eff: 0.08, boilerRisk: 0.001, note: "Steam at several atmospheres pushes the piston itself. Small, strong and thrifty, and boilers can burst." },
+  { id: "newcomen", name: "Newcomen engine", tech: "steam_power", kW: 4, eff: 0.008, boilerRisk: 0.00005, bar: 1.05, note: "Steam condensed under a piston lets the air push it down. Barely above atmospheric pressure, so the boiler hardly ever bursts, but it eats coal." },
+  { id: "watt", name: "Watt engine", tech: "watt_engine", kW: 10, eff: 0.03, boilerRisk: 0.0002, bar: 1.4, note: "The steam is condensed in a separate cold vessel, so the cylinder stays hot. Four times less coal for the work." },
+  { id: "highpressure", name: "High-pressure engine", tech: "high_pressure_steam", kW: 25, eff: 0.08, boilerRisk: 0.001, bar: 4.5, note: "Steam at several atmospheres pushes the piston itself. Small, strong and thrifty, and boilers can burst." },
 ];
 /** MJ per kg of fuel */
 export const FUEL_MJ: Record<string, number> = { coal: 29, charcoal: 29, wood: 15 };
@@ -56,6 +60,7 @@ export const POWER_USE: Record<string, PowerUse> = {
   limekiln: { kW: 1, job: "limeburner", boost: 0.15, what: "Stone crushers" },
   mineshaft: { kW: 3, job: "shaftminer", boost: 0.4, what: "Winding gear, and pumps below the water table" },
   blastfurnace: { kW: 8, job: "furnaceman", boost: 0.2, what: "Blowing engines: a harder, hotter blast" },
+  waterworks: { kW: 15, job: "waterman", boost: 0, what: "Pumps lifting river water into the mains" },
   steelmill: { kW: 15, job: "steelworker", boost: 0.3, what: "Rolling mills and blowing engines" },
   refinery: { kW: 10, job: "refiner", boost: 0.2, what: "Pumps and stills" },
   chipfab: { kW: 10, job: "engineer", boost: 0.2, what: "Clean-room fans and furnaces" },

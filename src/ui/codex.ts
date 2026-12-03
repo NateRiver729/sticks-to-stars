@@ -26,6 +26,7 @@ import { MINERALS, MINERAL } from "../science/minerals";
 import { MATERIAL } from "../science/materials";
 import { PROCESSES, PROCESS } from "../science/processes";
 import { dG, K, onsetT, reactionData } from "../science/thermo";
+import { carnot, satT, pipeFlow, evaporation } from "../science/heat";
 import { A1, EUTECTOID, EUTECTIC, EUTECTIC_T, C_MAX_AUSTENITE, FE_MELT, CARBON, a3, acm, liquidus, solidus, ironName, quenchHardness, temperedHardness, annealedHardness } from "../science/steel";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
@@ -96,11 +97,20 @@ function ironCarbonHTML() {
     <table class="cx-table"><tr><th>Carbon</th><th>Called</th><th>Annealed HRC</th><th>Quenched</th><th>Tempered 400 °C</th></tr>${rows}</table><p class="hint">Rockwell C hardness. Quenching from red heat makes martensite, far harder the more carbon there is; tempering trades some back for toughness (Krauss, 2005).</p>`;
 }
 
+function fluidsHTML(id: string) {
+  if (id === "waterworks") {
+    const rows = DESIGNS.waterworks[0].options.map((o) => { const p = o.pipe!; return `<tr><td>${esc(o.name)}</td><td>${p.d * 100} cm</td><td>${p.eps * 1000} mm</td><td>${Math.round(p.maxHead / 10.2)} bar</td><td>${Math.round(pipeFlow(15, 0.5, 20, 1000, p.d, p.eps, p.maxHead) * 86400).toLocaleString("en-US")} m³/day</td></tr>`; }).join("");
+    return `<h4>Pipes: Darcy–Weisbach</h4><table class="cx-table"><tr><th></th><th>Bore</th><th>Roughness</th><th>Stands</th><th>15 kW, 1 km</th></tr>${rows}</table><p class="hint">Friction head hf = f·(L/D)·v²/2g, with f from the Swamee–Jain fit to Colebrook (Moody, 1944). Each person needs 20 litres a day.</p>`;
+  }
+  if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
+  return "";
+}
+
 /** Power section of a building's article: what a prime mover gives, or what its machines need. */
 function powerHTML(id: string) {
   if (id === "waterwheel") return `<h4>Power: P = ρ·g·Q·h·η</h4><table class="cx-table"><tr><th></th><th>Flow</th><th>Fall</th><th>Efficiency</th><th>Power</th></tr>${Object.values(WHEELS).map((k) => `<tr><td data-tip="text:${esc(k.note)}">${esc(k.name)}</td><td>${k.flow} m³/s</td><td>${k.head} m</td><td>${Math.round(k.eff * 100)}%</td><td>${((1000 * 9.81 * k.flow * k.head * k.eff) / 1000).toFixed(1)} kW</td></tr>`).join("")}</table><p class="hint">Less in the dry months, nothing when the river freezes (Reynolds, Stronger than a Hundred Men, 1983).</p>`;
   if (id === "windmill") return `<h4>Power: P = ½·ρ·A·v³·Cp</h4><p>Sails sweep ${WIND.area} m² and turn ${Math.round(WIND.cp * 100)}% of the wind's power into work (the Betz limit is 59%). They start at ${WIND.cutIn} m/s, reach ${WIND.rated} kW around 9 m/s and are furled above ${WIND.furl} m/s.</p><table class="cx-table"><tr><th>Wind</th>${[4, 6, 8, 10].map((v) => `<th>${v} m/s</th>`).join("")}</tr><tr><td>Power</td>${[4, 6, 8, 10].map((v) => `<td>${Math.min(WIND.rated, (0.5 * 1.225 * WIND.area * v ** 3 * WIND.cp) / 1000).toFixed(1)} kW</td>`).join("")}</tr></table>`;
-  if (id === "steamengine") return `<h4>Engines</h4><table class="cx-table"><tr><th></th><th>Power</th><th>Efficiency</th><th>Coal a day</th></tr>${ENGINES.map((e) => `<tr><td data-tip="text:${esc(e.note)}">${esc(e.name)}</td><td>${e.kW} kW</td><td>${(e.eff * 100).toFixed(1)}%</td><td>${Math.round((e.kW * 86400) / (e.eff * 29000)).toLocaleString("en-US")} kg</td></tr>`).join("")}</table><p class="hint">Coal gives about 29 MJ a kilogram, dry wood about 15 (von Tunzelmann, Steam Power and British Industrialization, 1978).</p>`;
+  if (id === "steamengine") return `<h4>Engines</h4><table class="cx-table"><tr><th></th><th>Power</th><th>Efficiency</th><th>Coal a day</th><th>Steam</th><th>Carnot</th></tr>${ENGINES.map((e) => `<tr><td data-tip="text:${esc(e.note)}">${esc(e.name)}</td><td>${e.kW} kW</td><td>${(e.eff * 100).toFixed(1)}%</td><td>${Math.round((e.kW * 86400) / (e.eff * 29000)).toLocaleString("en-US")} kg</td><td>${e.bar} bar, ${Math.round(satT(e.bar))} °C</td><td>${Math.round(carnot(satT(e.bar) + 273.15, 313) * 100)}%</td></tr>`).join("")}</table><p class="hint">Carnot limit: 1 − Tcold/Thot, with steam at the boiler's boiling point (Antoine equation) and the condenser at 40 °C. Real engines got a tenth of it or less; the rest left as waste heat.</p><p class="hint">Coal gives about 29 MJ a kilogram, dry wood about 15 (von Tunzelmann, Steam Power and British Industrialization, 1978).</p>`;
   const u = POWER_USE[id];
   return u ? `<h4>Power</h4><p>${esc(u.what)}: ${u.kW} kW while worked. With full power, ${esc(JOB[u.job]?.name.toLowerCase() ?? u.job)}s here work ${Math.round(u.boost * 100)}% faster. Power comes from a water wheel, windmill or steam engine within 3 tiles, or any distance on an electric grid.</p>` : "";
 }
@@ -199,7 +209,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

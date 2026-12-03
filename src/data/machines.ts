@@ -15,6 +15,7 @@
 // - Water wheels: wooden wheels; Smeaton's cast-iron axles and wheels (1769–) wasted less water.
 // - Mine winding: hand windlass; horse whim; steam winding engine (1780s).
 import type { Amounts } from "./types";
+import type { PipeKind } from "../science/heat";
 
 export interface PartOption {
   id: string;
@@ -38,6 +39,8 @@ export interface PartOption {
   out?: number;
   /** multiplier on an engine's efficiency */
   eff?: number;
+  /** a water main: its bore, roughness and the pressure it stands */
+  pipe?: PipeKind;
   /** windmill: sails furled above this, m/s */
   furl?: number;
   /** multiplier on mine timber */
@@ -47,6 +50,20 @@ export interface PartOption {
 export interface Slot { id: string; name: string; options: PartOption[] }
 
 export const DESIGNS: Record<string, Slot[]> = {
+  // Water mains: bored elm trunks (London, 1600s–1800s) leaked and burst above a few atmospheres;
+  // cast-iron mains (from about 1810) and later steel. Roughness from Moody (1944). Pumps: the
+  // beam engine's bucket pump, then Appold's centrifugal pump (1851).
+  waterworks: [
+    { id: "main", name: "Main", options: [
+      { id: "elm", name: "Elm pipes", cost: { wood: 60 }, life: 300, spares: 2, pipe: { d: 0.15, eps: 0.001, maxHead: 30 }, note: "Hollowed elm trunks, 15 cm bore. Rough inside, and they burst above about 3 bar." },
+      { id: "castiron", name: "Cast-iron main", requires: "blast_furnace", cost: { pigiron: 80 }, life: 9999, spares: 0, pipe: { d: 0.3, eps: 0.00026, maxHead: 100 }, note: "Spigot-and-socket iron pipes, 30 cm bore, good for 10 bar." },
+      { id: "steel", name: "Steel main", requires: "bessemer", cost: { steel: 80 }, life: 9999, spares: 0, pipe: { d: 0.45, eps: 0.000045, maxHead: 400 }, note: "Welded steel, 45 cm bore, smooth and strong." },
+    ] },
+    { id: "pump", name: "Pump", options: [
+      { id: "bucket", name: "Bucket pump", cost: {}, life: 200, spares: 1, note: "A piston in a barrel worked from the engine beam, about 50% efficient." },
+      { id: "centrifugal", name: "Centrifugal pump", requires: "high_pressure_steam", cost: { metal: 40, copper: 10 }, life: 400, spares: 2, eff: 1.4, note: "Appold's curved-vane impeller (1851): about 70%." },
+    ] },
+  ],
   // Blast furnaces: cold blast; Neilson's hot blast (1828) cut coal per tonne of iron by about a
   // third; Cowper's regenerative stoves (1857) heat the blast to 800 °C+. Carbon hearth blocks
   // (1900s) outlast firebrick. Skip hoists replaced barrow-men on the charging bridge.
@@ -101,6 +118,12 @@ export const DESIGNS: Record<string, Slot[]> = {
       { id: "lever", name: "Weighted lever valve", cost: {}, life: 9999, spares: 0, note: "A weight on a lever holds the valve shut. Stokers sometimes hung more weight on it, or tied it down." },
       { id: "spring", name: "Spring-balance valve", requires: "watt_engine", cost: { metal: 5, copper: 5 }, life: 200, spares: 1, risk: 0.6, note: "A spring instead of a weight: it can't be jammed by a shaken engine." },
       { id: "lockup", name: "Lock-up safety valve", requires: "high_pressure_steam", cost: { steel: 10, copper: 5 }, life: 400, spares: 1, risk: 0.35, note: "Ramsbottom's valve (1856), sealed so nobody can tamper with it." },
+    ] },
+    // Green's economiser (1845): banks of iron tubes in the flue warm the feedwater with heat that
+    // would go up the chimney; with a counterflow effectiveness near 0.5 it saved 5–10% of the coal.
+    { id: "feed", name: "Feedwater", options: [
+      { id: "cold", name: "Cold feed", cost: {}, life: 9999, spares: 0, note: "Water pumped straight from the cistern into the boiler." },
+      { id: "economiser", name: "Economiser", requires: "feedwater_heating", cost: { metal: 50, bricks: 20 }, life: 250, spares: 2, eff: 1.07, note: "Iron tubes in the flue: the hot gases warm the feedwater on its way in, about 7% less fuel." },
     ] },
   ],
   windmill: [

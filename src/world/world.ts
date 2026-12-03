@@ -17,7 +17,8 @@ import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
-import { ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
+import { CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
+import { carnot, pipeFlow, satT } from "../science/heat";
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
@@ -326,7 +327,7 @@ export class World {
       if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     }
     if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
-    if (kind === "waterwheel" && !this.onBank(tx, ty)) return false;
+    if ((kind === "waterwheel" || kind === "waterworks") && !this.onBank(tx, ty)) return false;
     if (kind === "saltern" && this.rockAt(tx, ty).kind !== "sedimentary") return false;
     return true;
   }
@@ -790,7 +791,7 @@ export class World {
   /** People one well can water, from the rock it's dug in. */
   wellServes(b: PlacedBuilding) { return Math.floor(aquiferOf(this.rockAt(b.x, b.y)).yield / WATER_PER_PERSON); }
   /** How many people the wells can water. */
-  get wellCapacity() { let n = 0; for (const b of this.buildings) if (b.kind === "well") n += this.wellServes(b); return n; }
+  get wellCapacity() { let n = 0; for (const b of this.buildings) if (b.kind === "well") n += this.wellServes(b); else if (b.kind === "waterworks") n += this.waterworksServes(b); return n; }
   /** Share of people drinking clean water. */
   get cleanWater() {
     if (this.surface !== "earth" || this.game.has("water_treatment")) return 1;
@@ -1030,7 +1031,27 @@ export class World {
   /** fuel an engine burns a day at full power, kg */
   engineBurn(fuel = this.engineFuel() ?? "coal", b?: PlacedBuilding) { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (this.engineEff(b) * FUEL_MJ[fuel] * 1e6); }
   /** how much of the fuel's heat this engine turns into work */
-  engineEff(b?: PlacedBuilding) { return this.engineKind().eff * (b ? this.designMult(b, "eff") : 1); }
+  engineEff(b?: PlacedBuilding) { return this.engineKind().eff * (b ? this.designMult(b, "eff") * this.coolingFactor(b) : 1) * (this.game.has("thermodynamics") ? 1.1 : 1); }
+  /** cold condenser water: a river or lake, a well or a cooling tower close by */
+  coolingWater(b: PlacedBuilding) { return this.distToWater(b.x, b.y) <= 3 || this.buildings.some((o) => (o.kind === "well" || o.kind === "coolingtower") && this.gap(o, b) <= 3); }
+  /** the condenser's temperature, K: warm tank water costs efficiency by Carnot */
+  condenserK(b: PlacedBuilding) { return this.coolingWater(b) ? CONDENSER_K.cold : CONDENSER_K.warm; }
+  private coolingFactor(b: PlacedBuilding) { const th = satT(this.engineKind().bar) + 273.15; return carnot(th, this.condenserK(b)) / carnot(th, CONDENSER_K.cold); }
+  /** the Carnot limit for this engine now */
+  engineCarnot(b: PlacedBuilding) { return carnot(satT(this.engineKind().bar) + 273.15, this.condenserK(b)); }
+  /** heat an engine throws away, kW: everything the fuel gave that didn't become work */
+  engineWaste(b: PlacedBuilding) { const used = this.powerUsed.get(b.uid) ?? 0; return used > 0 ? used / this.engineEff(b) - used : 0; }
+  /** water a pumping station gets to the town, m³ a day: pump power against the standpipe and the friction in the main */
+  waterworksFlow(b: PlacedBuilding) {
+    const kW = this.powerIn.get(b.uid) ?? 0;
+    if (kW <= 0) return 0;
+    const pipe = this.partsOf(b).find((o) => o.pipe)?.pipe;
+    if (!pipe) return 0;
+    const l = Math.max(1, Math.hypot(b.x - this.camp.x, b.y - this.camp.y)) * MAINS.tileM;
+    return pipeFlow(kW, MAINS.pumpEff * this.designMult(b, "eff"), MAINS.head, l, pipe.d, pipe.eps, pipe.maxHead) * 86400;
+  }
+  /** people a pumping station waters */
+  waterworksServes(b: PlacedBuilding) { return Math.floor((this.waterworksFlow(b) * 1000) / WATER_PER_PERSON); }
   /** chance a day the boiler bursts: the engine's pressure, its boiler and valve, wear, and what inquiries taught */
   boilerRisk(b: PlacedBuilding) { return this.engineKind().boilerRisk * (0.5 + 4 * (b.wear ?? 0)) * this.designMult(b, "risk") * this.game.safetyMult("boiler"); }
   /** A boiler bursts: the engine house is wrecked and anyone near is scalded. */
@@ -1638,6 +1659,7 @@ export class World {
           if (b.machine.fit || this.brokenSlot(b)) { this.fitWork(u, b, f); this.accident(u, job, dt); return; }
           f *= this.designMult(b, "speed");
         } else if (b.machine && (b.machine.fit || this.brokenSlot(b))) { this.fitWork(u, b, f); return; }
+        if (job.id === "waterman") { const on = (this.powerIn.get(b.uid) ?? 0) > 0; u.timer = on ? 1 : 0; u.waiting = on ? undefined : "inputs"; if (on) g.add("knowledge", 0.002 * f); this.accident(u, job, dt); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }

@@ -408,10 +408,13 @@ export const ERA_YEAR = [-10000, -3000, 0, 1800, 1870, 1900, 1960, 1990, 2010];
 
 /** Resources that are ideas or flows rather than things you stack. */
 export const UNCAPPED = new Set<string>(["knowledge"]);
+/** what tanks hold */
+export const LIQUIDS = new Set<string>(["water", "acid", "tar", "oil", "fuel"]);
 /** Storage space for one resource given how many of each building you have. */
 export function storageCapFor(res: string, builds: Record<string, number>) {
   if (UNCAPPED.has(res)) return Infinity;
   let cap = 0;
   for (const b of BUILDINGS) if (b.store) cap += b.store * (builds[b.id] ?? 0);
+  if (LIQUIDS.has(res)) for (const b of BUILDINGS) if (b.tank) cap += b.tank * (builds[b.id] ?? 0);
   return Math.max(cap, 300);
 }

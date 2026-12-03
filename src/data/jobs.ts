@@ -55,6 +55,7 @@ export const JOBS: Job[] = [
       { id: "solvay", name: "Solvay soda", requires: "solvay_process", inputs: { salt: 0.25, limestone: 0.22, coal: 0.05 }, outputs: { sodaash: 0.2 }, fuel: "charcoal", minTemp: 900, process: ["solvay"], pollution: 0.005 },
     ] },
   // beehive ovens give about 60% of the coal as coke; by-product ovens about 70%, plus 3-4% tar
+  { id: "waterman", name: "Waterman", verb: "Run the pumping station", surface: "earth", color: "#5a9de0", requires: "water_mains", stations: ["waterworks"], outputs: { knowledge: 0.002 } },
   { id: "coker", name: "Coker", verb: "Bake coal into coke", surface: "earth", color: "#5a5a60", requires: "coke_making", stations: ["cokeoven"], outputs: { coke: 0.3, tar: 0.018 },
     recipes: [
       { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018 }, process: ["coking"], pollution: 0.005 },
