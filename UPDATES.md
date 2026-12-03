@@ -168,7 +168,7 @@ Already done: v0.01 to v0.04.
 
 v1.0 builds every system once, from sticks to the end of the universe. After v1.0 the game goes back through every one of those systems and takes it to full real-world breadth, then raises the scale until nothing is left out. The same rules still apply: real data with sources, no story, every solid world landable with correct chemistry, light speed as the limit, and a full test game plus a Windows build for every update.
 
-Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone release (v2.0, v3.0, v4.0, v5.0) that tunes everything in that part together.
+Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone release (v2.0, v3.0, v4.0, v5.0, v6.0) that tunes everything in that part together.
 
 | Part | Updates | Milestone | Scope |
 | --- | --- | --- | --- |
@@ -176,7 +176,9 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | B. The complete solar system | v2.01 to v2.50 | v3.0 | Engineering-grade spaceflight and every known body settled with its own industry |
 | C. The stars | v3.01 to v3.30 | v4.0 | A real stellar physics engine and a civilization spread across many star systems |
 | D. The galaxy, the universe and deep time | v4.01 to v4.40 | v5.0 | Galactic dynamics, cosmology, other galaxies, and time all the way to heat death |
-| E. Forever | v5.01 onward | none | The physics frontier, a much bigger engine, and updates that never stop |
+| E. The frontier and the engine | v5.01 to v5.22 | none | The physics frontier and an engine built for universe scale |
+| F. Inhumane scale | v5.23 to v5.70 | v6.0 | Every system and progression made absurdly large: 30 power tiers, a million techs, millions of parts, billions of people |
+| G. Forever | v6.01 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -518,16 +520,95 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v5.21 | Languages and accessibility | Translations, screen readers and controller support |
 | v5.22 | Performance pass | Smooth at every scale on ordinary Windows PCs |
 
-## Phase 26: Forever
+## Phase 26: Progression with no ceiling
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v5.23 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it |
-| v5.24 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v5.25 | Infinite galaxies | New universes generated from any seed, all following the same physics and all validated |
-| v5.26 | New starts | Begin as a colony ship, a dying world or an empty galaxy, using every system above |
-| v5.27 | Very long research | Experiments that take decades or centuries of game time |
-| v5.28 and on | Never finished | More elements of depth in every system, one update at a time, for as long as there's real science left to add |
+| v5.23 | 30 power tiers | The T0 to T9 ladder split into 30 tiers. Each tier has its own voltage class, cable and insulation materials, transformers, machine hull alloy, and a gate material that needs the whole previous tier to make |
+| v5.24 | A million techs | A tech tree of more than 1,000,000 nodes generated from the science database. Every real process, material, part and method is a tech with real prerequisites |
+| v5.25 | Full bills of materials | Every product traced back to ore. A steam engine takes about 2,000 steps, a jet engine about 50,000, a rocket engine about 200,000, and a starship tens of millions of part instances |
+| v5.26 | Every machine at every tier | About 200 machine types across 30 tiers and 5 quality grades, each with its own recipe: roughly 30,000 machines |
+| v5.27 | Giant multiblocks | Structures from hundreds to millions of blocks (fusion plants, chip fabs, shipyards, Dyson foundries), where every block is a placed part with a job |
+| v5.28 | Purity ladders | Every material in up to 12 purity grades. Higher tiers demand higher grades, and every grade step is its own refining chain |
+| v5.29 | Research that needs evidence | Research uses up samples, instrument time and data. About 40 kinds of lab instruments, each with its own tiers, and experiments that fail |
+| v5.30 | 100,000 goals | The quest atlas grows to 100,000 goals and 10,000 achievements, with ones for every element, mineral, world and star type |
+
+## Phase 27: Industry at inhuman scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.31 | Every ore, every route | All ~6,100 minerals with every known way to process them, and each route has byproduct streams that must go somewhere |
+| v5.32 | No voiding | Every slag, off-gas, sludge and tailing is processed, stored or becomes pollution. Nothing disappears |
+| v5.33 | Every alloy | About 10,000 real named alloys (steels by grade, aluminium series, superalloys, solders), each with its own spec |
+| v5.34 | 100,000 compounds | A chemical inventory of more than 100,000 real compounds, each needing its own route |
+| v5.35 | A million standard parts | Every bolt size, bearing series, gear module and chip as its own item, made, stocked and specified |
+| v5.36 | Wear on every component | Every machine has a parts list, every part wears on its own, and every replacement has to be made |
+| v5.37 | Tooling | Machines need tools, dies, molds, jigs and fixtures, all made by other machines, and all of them wear |
+| v5.38 | Factories for factories | Chains 50 or more levels deep before you get a single spacecraft part |
+
+## Phase 28: People and logistics at inhuman scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.39 | 10,000 professions | Real professions and skills, each with training trees and certification |
+| v5.40 | Expertise takes decades | Experts take years to train, skills fade without use, and knowledge has to be taught person to person |
+| v5.41 | Every item tracked | Serial numbers, history, location and condition for every part in every machine |
+| v5.42 | Packaging and handling | Pallets, containers, packaging materials and loading equipment, with packaging as its own chain |
+| v5.43 | Thousands of networks | Fluid, gas and power networks by the thousand on every world |
+| v5.44 | The maintenance economy | A large share of your workforce just keeps everything running, as in real industry |
+| v5.45 | Billions of people | Billions of people across many worlds, each one simulated |
+| v5.46 | Standards drift | Voltages, threads, fuel specs and connectors differ between colonies unless you standardize them |
+
+## Phase 29: Life at inhuman scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.47 | Every variety and breed | Tens of thousands of crop varieties and every livestock breed, with real genomes |
+| v5.48 | Every described species | The roughly 2 million species known to science in the encyclopedia, with ecosystems built from them |
+| v5.49 | Nutrition per person | Every person's diet tracked down to micronutrients |
+| v5.50 | Every known disease | The full international disease classification (tens of thousands of codes) as data |
+| v5.51 | Biotech libraries | Enzyme, strain and gene libraries, where every engineered organism is its own research project |
+| v5.52 | Ecosystems on every world | Built species by species, wherever you settle |
+
+## Phase 30: Space at inhuman scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.53 | Ships at full part count | Every valve, wire harness and fastener placed. A large ship has millions of parts |
+| v5.54 | Every engine, developed | Every engine cycle, propellant and size is its own design to develop, test and qualify |
+| v5.55 | Launch campaigns | Hundreds of launches to build one station, each with its own logistics |
+| v5.56 | Rebuild on every world | Each new world rebuilds its production chains from local resources plus only what you ship there |
+| v5.57 | Millions of mining targets | Every catalogued small body is its own mining target with its own composition |
+| v5.58 | Life support by the gram everywhere | Every ship and base tracks every consumable, millions of them |
+| v5.59 | Megastructures part by part | A Dyson swarm of a billion or more collectors, each one a manufactured object |
+| v5.60 | Centuries per mission | Interstellar missions that take centuries of game time each |
+| v5.61 | Billions of star systems | Every one with full planet chemistry |
+| v5.62 | Millions of colonies | Colonizing the galaxy one colony at a time |
+
+## Phase 31: Completion at inhuman scale
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v5.63 | 100% means everything | Every element made, every mineral found, every catalogued object landed on, every star type visited |
+| v5.64 | Completion tracking | Progress tracked across billions of entries |
+| v5.65 | Projects that take centuries | Some builds take game centuries even at the highest allowed warp |
+| v5.66 | Full realism mode | Every labeled simplification turned off |
+| v5.67 | One save, all of time | An ironman run from sticks to heat death |
+| v5.68 | Personal records | Detailed stats on every run, kept locally |
+| v5.69 | Automation to survive it | Planning tools and AI helpers, all built in-game, that make this scale possible to manage |
+| v5.70 | Inhumane balancing pass | Everything at full scale tuned together |
+| v6.0 | Inhumane | Milestone release |
+
+## Phase 32: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.01 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it |
+| v6.02 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v6.03 | Infinite galaxies | New universes generated from any seed, all following the same physics and all validated |
+| v6.04 | New starts | Begin as a colony ship, a dying world or an empty galaxy, using every system above |
+| v6.05 | Very long research | Experiments that take decades or centuries of game time |
+| v6.06 and on | Never finished | More elements of depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 

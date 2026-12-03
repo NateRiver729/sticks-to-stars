@@ -900,15 +900,17 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in five parts with milestones at v2.0, v3.0, v4.0 and v5.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seven parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
 
-### The five parts
+### The seven parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, programmable computers), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
 3. **The stars (v3.01 to v4.0).** A real stellar evolution and nucleosynthesis engine, planets formed from protoplanetary disks, the full Gaia catalog, and a civilization across many star systems under light lag, with colonies that run themselves.
 4. **The galaxy, the universe and deep time (v4.01 to v5.0).** Galactic dynamics and chemical evolution, the Local Group and the cosmic web, travel limited by the dark energy horizon, and time warp all the way to heat death.
-5. **Forever (v5.01 onward).** The physics frontier, an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes, and live real data that keeps the game in step with real science.
+5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes.
+6. **Inhumane scale (v5.23 to v6.0).** Every system and progression made absurdly large. See below.
+7. **Forever (v6.01 onward).** Live real data that keeps the game in step with real science, infinite validated galaxies, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -926,13 +928,42 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 | Solar system bodies | every catalogued object | Every catalogued object with real terrain where data exists |
 | Simulated people | thousands | Millions |
 
+### Inhumane scale
+
+After the frontier, every system and progression in the game is made absurdly large (v5.23 to v6.0). The point is that no single person could ever finish all of it, and that it stays real: every extra tier, item and step is a real material, part, process, species or place, never filler.
+
+| System | Full game (before this) | Inhumane target |
+| --- | --- | --- |
+| Power tiers | T0 to T9 | 30 tiers, each with its own voltage class, cables, transformers, hull alloy and gate material |
+| Techs | 50,000+ | 1,000,000+, one for every real process, material, part and method |
+| Steps to make a rocket engine | thousands | About 200,000, traced all the way back to ore |
+| Parts in a large starship | thousands | Tens of millions of placed part instances |
+| Machines | hundreds of types | About 30,000 (200 types × 30 tiers × 5 quality grades) |
+| Multiblock size | dozens of blocks | Up to millions of blocks |
+| Purity grades | a few | Up to 12 per material, each its own refining chain |
+| Chain depth before one spacecraft part | about 10 levels | 50+ levels of factories that build factories |
+| Alloys | hundreds | About 10,000 real named alloys |
+| Chemical compounds | tens of thousands | 100,000+ |
+| Standard parts | a catalog | 1,000,000+ (every bolt size, bearing series, gear module, chip) |
+| Professions | dozens | 10,000 with training trees |
+| Tracked items | stockpiles | Every part serialized, with history and condition |
+| Species | tens of thousands | About 2 million described species |
+| Diseases | about 1,000 | The full international classification, tens of thousands of codes |
+| Goals and achievements | thousands | 100,000 goals, 10,000 achievements |
+| People | millions | Billions across many worlds |
+| Dyson swarm | a structure | A billion or more collectors, each manufactured |
+| Colonies | many systems | Millions across the galaxy |
+| 100% | every major goal | Every element, mineral, catalogued object and star type |
+
+The only thing that makes this playable is automation you build yourself: planning tools, programmable factories, AI helpers and standardized designs. The scale is meant to force you to build those, not to make you click more.
+
 ### Rules that hold after 1.0
 
 - **No story.** Every addition is a system. Records and statistics take the place of narrative.
 - **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
 - **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.
 - **Generated content is checked.** Recipes from the chemistry engine must balance mass and energy and pass Gibbs-energy checks. Generated worlds must pass the same validation tests as v0.65.
-- **Depth without tedium.** Each new layer of detail comes with automation and planning tools, so it adds decisions rather than chores.
+- **Depth without tedium.** Each new layer of detail, including the inhumane scale, comes with automation and planning tools, so it adds decisions rather than chores.
 
 ### How long to 100% after 1.0
 
