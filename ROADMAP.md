@@ -17,15 +17,66 @@ The game will be built on one shared science database. Each layer of the databas
 
 | Layer | What it holds | Example | Target size by v1.0 |
 | --- | --- | --- | --- |
-| Elements | All 118, with real atomic number, mass, melting and boiling points, abundance in Earth's crust | Copper (Cu, 29): melts at 1085 °C, 60 ppm of the crust | 118 |
-| Minerals and rocks | Real formulas and grades, which rock they occur in, and where (Earth, Moon, Mars, asteroids) | Chalcopyrite CuFeS₂ in porphyry deposits; ilmenite FeTiO₃ in lunar mare basalt | 300+ |
-| Materials | Metals, alloys, ceramics, polymers, chemicals, fuels and foods, with real density, strength and energy content | Bronze (Cu 88%, Sn 12%), RP-1 kerosene, PET plastic | 2,000+ |
-| Processes | Reactions and machines, with inputs and outputs in kg, plus temperature, energy, time and byproducts | Bloomery: hematite + charcoal at 1200 °C gives iron, slag and CO₂ | 10,000+ |
-| Living things | Crops, livestock and microbes, with real growing season, water, soil needs and yield per hectare | Wheat: about 3 t/ha, 100 to 130 days, prefers 15–25 °C | 500+ |
-| Bodies and medicine | Real human needs, diseases, nutrition and radiation dose | 0.84 kg of oxygen per person per day; scurvy without vitamin C | 300+ |
+| Elements | All 118, with real atomic number, mass, melting and boiling points, abundance in Earth's crust | Copper (Cu, 29): melts at 1085 °C, 60 ppm of the crust | 118 elements, about 3,300 isotopes |
+| Minerals and rocks | Real formulas and grades, which rock they occur in, and where (Earth, Moon, Mars, asteroids) | Chalcopyrite CuFeS₂ in porphyry deposits; ilmenite FeTiO₃ in lunar mare basalt | 1,000+ |
+| Materials | Metals, alloys, ceramics, polymers, chemicals, fuels and foods, with real density, strength and energy content | Bronze (Cu 88%, Sn 12%), RP-1 kerosene, PET plastic | 10,000+ |
+| Processes | Reactions and machines, with inputs and outputs in kg, plus temperature, energy, time and byproducts | Bloomery: hematite + charcoal at 1200 °C gives iron, slag and CO₂ | 50,000+ |
+| Living things | Crops, livestock and microbes, with real growing season, water, soil needs and yield per hectare | Wheat: about 3 t/ha, 100 to 130 days, prefers 15–25 °C | 2,000+ |
+| Bodies and medicine | Real human needs, diseases, nutrition and radiation dose | 0.84 kg of oxygen per person per day; scurvy without vitamin C | 1,000+ |
 | Worlds | Real gravity, atmosphere, temperature, day length, radiation and geology for every body you can visit | Mars: 0.38 g, 0.6% of Earth's air pressure, 95% CO₂, perchlorate soil | Every major body, and generated exoplanets |
 
 Every value comes with a source. The research tree comes out of the same data: a tech unlocks real processes, and a process is only possible once you can reach the temperature, purity or energy it needs.
+
+## GTNH-level depth, scaled up
+
+The game aims for the complexity and difficulty of GregTech: New Horizons, then goes past it, because every chain uses real chemistry and the game keeps going after Earth. Progress is gated by power tiers. Every ore has a long processing chain that produces byproducts. Big machines are structures you design and maintain. The target is more than 1,000 hours to reach another star.
+
+### The power tier ladder
+
+You can only reach a tier with materials made in the tier below it. Each machine runs at its own tier and can't run recipes from a higher one.
+
+| Tier | Real-world stage | Power per site | What gates it |
+| --- | --- | --- | --- |
+| T0 Muscle | People and animals | About 100 W per worker | Nothing |
+| T1 Water and wind | Waterwheels, windmills | 1 to 10 kW | Iron gears, millstones, precise carpentry |
+| T2 Steam | Boilers and engines | 10 to 500 kW | Riveted wrought-iron boilers that can hold the pressure |
+| T3 Low-voltage electric | Dynamos, motors, light | Up to 10 kW per machine | Drawn copper wire, rubber insulation, magnets |
+| T4 Grid | Transformers, power lines | 100 kW to 1 MW | Silicon steel, oil-filled transformers, porcelain insulators |
+| T5 High-voltage industry | Turbines, arc furnaces | 1 to 100 MW | Nickel superalloy turbine blades, graphite electrodes |
+| T6 Fission | Nuclear power | About 1 GW | Enriched uranium, zirconium cladding, heavy water or graphite |
+| T7 Fusion | Fusion reactors | About 10 GW | Superconducting magnets, tritium bred from lithium-6 |
+| T8 Orbital | Space solar power, orbital factories | About 1 TW | Zero-g wafers and crystals, beamed power |
+| T9 Stellar | Dyson swarm | 10^15 W and up | Self-replicating asteroid miners |
+
+### Ten systems that make it brutal
+
+1. **Ore processing with byproducts.** Every ore gives real byproducts, and skipping a step costs yield. Chalcopyrite goes through crushing, grinding, froth flotation, roasting, smelting, converting and electrorefining. It yields copper and iron, and its sulfur becomes sulfuric acid. The sludge left from refining gives up gold, silver, selenium and tellurium. Platinum-group metals only come out of nickel and copper refining residues.
+2. **Purity grades.** Each material has a real purity, from 98% up to the 99.9999999% silicon that chips need. Every extra nine takes more steps, and chip-grade silicon needs the Siemens process plus float-zone refining.
+3. **Circuit generations.** Relays, then vacuum tubes, transistors, integrated circuits, microprocessors, radiation-hardened space chips, photonic chips and quantum chips. Each machine tier needs circuits from its own generation.
+4. **Machines you design.** Big machines are structures you lay out yourself. A blast furnace needs a shell, firebrick lining, tuyeres, a hearth and hot-blast stoves. Its size and lining set its temperature and output, and the wrong lining melts.
+5. **Fluids, gases and heat.** Pipes carry real pressure, flow and temperature, and heat exchangers move heat around. Cryogenic liquids boil off, and vessels burst if they go over their pressure rating.
+6. **Wear, maintenance and accidents.** Tools dull, furnace linings erode and bearings wear out, so maintenance crews need spare parts. Boilers explode, mines collapse, refineries catch fire and reactors leak. Each accident gets an investigation that shows the cause.
+7. **Isotopes and nuclear chains.** Real isotope tables, decay chains and half-lives. Enrichment cascades, spent-fuel reprocessing and medical isotopes.
+8. **Automation and logic.** Work moves from people to conveyors, then relay logic, then programmable controllers, and finally a simple built-in language for programming factories and ships.
+9. **A quest atlas.** A goal book with thousands of entries leads you through every tier. Each entry is tied to a real milestone, like the first bronze, the first steam engine or the first transistor, and the atlas doubles as the encyclopedia.
+10. **Every byproduct goes somewhere.** SO2 falls as acid rain, tailings leach heavy metals, CO2 builds up and radioactive waste accumulates. You have to capture, store or deal with all of it.
+
+### Idea bank
+
+- **Geology:** worlds generated by plate tectonics, with ore bodies that form the way real ones do. That means porphyry copper, placer gold, banded iron, kimberlite pipes with diamonds, salt evaporites, laterites rich in nickel and bauxite, and hydrothermal veins. Plus groundwater, earthquakes and volcanoes.
+- **Farming and biology:** real crop genetics and breeding, seed banks, soil life, pests, livestock breeding, fermentation (bread, beer, antibiotics), and forestry with real growth rates.
+- **Medicine:** diseases that spread the way they really do, through water, air or insects. Sanitation, vaccines, antibiotics and the resistance they cause, surgery, life expectancy and space medicine.
+- **People:** education and specialist careers (a smith becomes a metallurgist, then a materials scientist), apprenticeships, morale, culture, population pyramids and migration.
+- **Economy:** production dashboards, trade with neighboring settlements, money, markets and contracts.
+- **Energy:** every real power source. Wood, peat, coal, oil, gas, wind, water, geothermal, solar thermal and solar panels, several kinds of fission reactor, fusion, beamed power, and antimatter for storing energy.
+- **Transport:** roads, canals, railways, pipelines, ports, airships, aircraft, launch loops, and space elevators that need real cable strength (carbon nanotubes).
+- **Weather and climate:** seasons, storms, floods, droughts, monsoons, ocean cycles, and real climate zones on the map.
+- **Astronomy:** real solar system data, including real asteroids from catalogs of over a million known bodies, and real star catalogs for the interstellar map.
+- **Space engineering:** radiators and thermal control, micrometeoroids, docking, building in orbit, zero-g crystal manufacturing, tethers, aerobraking and gravity assists.
+- **Habitats:** rotating stations with real spin-gravity math, regolith shielding, pressure hulls, and closed ecologies sized by the real farm area each person needs.
+- **Research by experiment:** knowledge comes from instruments you build (telescopes, spectrometers, wind tunnels, particle accelerators) and the experiments you run with them.
+- **Megastructures:** O'Neill cylinders, orbital rings and a Dyson swarm.
+- **Difficulty modes:** permanent death for key people, and a hardcore realism mode where every value is strict.
 
 ## Where v0.04 stands
 
@@ -89,7 +140,7 @@ v0.05 changes the ground under your feet from "stone" and "ore" into real geolog
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
 - **Sources and honesty.** Real values carry sources in the encyclopedia. Simplifications are labeled, and time is compressed, but the ratios between quantities stay real.
 - **Hard on purpose.** Each version adds new ways to fail, with a screen that explains the cause in real terms, like "the furnace reached 950 °C, but copper melts at 1085 °C".
-- **Pacing.** A test bot plays a full game in every version. The game's length grows from about 4 hours toward dozens of hours.
+- **Pacing.** A test bot plays a full game in every version. The game's length grows from about 4 hours now to more than 1,000 hours by v1.0.
 - **Saves.** Each version loads saves from the one before it.
 - **Performance.** The game stays smooth with thousands of people, goods and ships, plus a database of tens of thousands of entries.
 - **Clear UI.** Search, filters, production graphs and the encyclopedia keep a huge game readable.
