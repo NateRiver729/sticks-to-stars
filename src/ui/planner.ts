@@ -70,7 +70,7 @@ export class Planner {
     };
     const tot = planTotals(root);
     const people = Object.values(tot.workers).reduce((a, b) => a + b, 0);
-    return `${tree(root, 0)}<h4>In all</h4><p>${num(Math.ceil(people))} people: ${Object.entries(tot.workers).sort((a, b) => b[1] - a[1]).map(([j, n]) => `${num(Math.ceil(n * 10) / 10)} ${esc(JOB[j]?.name.toLowerCase() ?? j)}`).join(", ")}.</p><p class="hint">Worked out from your techs today, with people working about half the day (sleep, meals and walking take the rest). Field jobs walk to the resource and back, so they get less done.</p>`;
+    return `${tree(root, 0)}<h4>In all</h4><p>${num(Math.ceil(people))} ${Math.ceil(people) === 1 ? "person" : "people"}: ${Object.entries(tot.workers).sort((a, b) => b[1] - a[1]).map(([j, n]) => `${num(Math.ceil(n * 10) / 10)} ${esc(JOB[j]?.name.toLowerCase() ?? j)}`).join(", ")}.</p><p class="hint">Worked out from your techs today, with people working about half the day (sleep, meals and walking take the rest). Field jobs walk to the resource and back, so they get less done.</p>`;
   }
 
   private flowsHTML() {

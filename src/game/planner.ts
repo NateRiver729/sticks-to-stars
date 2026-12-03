@@ -81,6 +81,13 @@ export function flowGraph(w: World) {
       if (!r) continue;
       inputs = r.inputs; outputs = r.outputs;
     }
+    if (jid === "shaftminer") {
+      // each mine brings up only what its deposit holds
+      const mines = w.buildings.filter((b) => b.mine && w.workersAt(b.uid).some((u) => u.job === jid));
+      const o: Partial<Record<ResourceId, number>> = {};
+      for (const b of mines) o[b.mine!.res] = (o[b.mine!.res] ?? 0) + (j.outputs[b.mine!.res] ?? 0.9) / mines.length;
+      outputs = o;
+    }
     for (const [k, v] of Object.entries(inputs)) edges.push({ from: `res:${k}`, to: `job:${jid}`, perDay: v! * pace });
     for (const [k, v] of Object.entries(outputs)) if (!ABSTRACT.has(k) || jid === "thinker" || jid === "scholar" || jid === "researcher") edges.push({ from: `job:${jid}`, to: `res:${k}`, perDay: v! * pace });
   }
