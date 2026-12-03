@@ -178,7 +178,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | D. The galaxy, the universe and deep time | v4.01 to v4.40 | v5.0 | Galactic dynamics, cosmology, other galaxies, and time all the way to heat death |
 | E. The frontier and the engine | v5.01 to v5.22 | none | The physics frontier and an engine built for universe scale |
 | F. Inhumane scale | v5.23 to v5.70 | v6.0 | Every system and progression made absurdly large: 30 power tiers, a million techs, millions of parts, billions of people |
-| G. Forever | v6.01 onward | none | Updates that never stop |
+| G. An infinite universe | v6.01 to v6.12 | none | Beyond every real catalogued object, a seeded, endless universe generated from physics, every world landable with correct chemistry |
+| H. Forever | v6.13 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -599,16 +600,32 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v5.70 | Inhumane balancing pass | Everything at full scale tuned together |
 | v6.0 | Inhumane | Milestone release |
 
-## Phase 32: Forever
+## Phase 32: An infinite universe
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v6.01 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it |
-| v6.02 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v6.03 | Infinite galaxies | New universes generated from any seed, all following the same physics and all validated |
-| v6.04 | New starts | Begin as a colony ship, a dying world or an empty galaxy, using every system above |
-| v6.05 | Very long research | Experiments that take decades or centuries of game time |
-| v6.06 and on | Never finished | More elements of depth in every system, one update at a time, for as long as there's real science left to add |
+| v6.01 | Real where known, generated everywhere else | Catalogued objects stay fixed and exact. The generator fills every gap: stars too faint for surveys, unseen planets around real stars, moons and small bodies below detection limits, all consistent with what surveys would have missed |
+| v6.02 | One seed, generated on demand | Any place in the universe generates the same way every time from the universe seed, and nothing is stored until you visit or observe it |
+| v6.03 | No edge | Coordinates go on forever. The universe continues past the observable horizon with no boundary (real measurements are consistent with an infinite flat universe, though it isn't proven, and the game says so) |
+| v6.04 | Generated from physics, top down | Cosmic web, then galaxies from dark matter halo statistics, then each galaxy's star formation history, then stars by mass and metal content, then disks, planets, moons, surfaces and minerals |
+| v6.05 | Every generated world landable | Every solid world anywhere, with correct chemistry, passing the same validation tests as v0.65. Tests sample random places in the universe on every build |
+| v6.06 | Statistics that match reality | Star counts, planet occurrence rates (from Kepler and TESS), binary fractions and galaxy populations match the measured distributions, checked by automated tests |
+| v6.07 | Detail down to the rock | Any generated world has terrain, geology, ore deposits and signature resources at the same depth as Earth |
+| v6.08 | Life where physics allows | Microbial biospheres on generated worlds that could support them. How common life is stays a setting, because nobody knows the real answer |
+| v6.09 | Rare things at real rates | Most of the universe is empty. Rare objects, like hypervelocity stars, odd planetary systems and extreme stars, appear at their estimated real frequencies |
+| v6.10 | Your own catalog | Generated objects get catalog names when you observe them, so your star catalog grows as you explore |
+| v6.11 | Infinite but bounded by physics | Light speed and the dark energy horizon still apply, so from any start you can only ever reach a finite part. New starts can begin anywhere in the infinite universe |
+| v6.12 | Universe settings | Universe seed, how common life is, and whether our own neighborhood is real or generated too |
+
+## Phase 33: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.13 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v6.14 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v6.15 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v6.16 | Very long research | Experiments that take decades or centuries of game time |
+| v6.17 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 

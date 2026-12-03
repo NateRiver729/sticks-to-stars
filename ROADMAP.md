@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seven parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in eight parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
 
-### The seven parts
+### The eight parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, programmable computers), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -910,7 +910,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 4. **The galaxy, the universe and deep time (v4.01 to v5.0).** Galactic dynamics and chemical evolution, the Local Group and the cosmic web, travel limited by the dark energy horizon, and time warp all the way to heat death.
 5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes.
 6. **Inhumane scale (v5.23 to v6.0).** Every system and progression made absurdly large. See below.
-7. **Forever (v6.01 onward).** Live real data that keeps the game in step with real science, infinite validated galaxies, and updates that never stop.
+7. **An infinite universe (v6.01 to v6.12).** See below.
+8. **Forever (v6.13 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -956,6 +957,18 @@ After the frontier, every system and progression in the game is made absurdly la
 | 100% | every major goal | Every element, mineral, catalogued object and star type |
 
 The only thing that makes this playable is automation you build yourself: planning tools, programmable factories, AI helpers and standardized designs. The scale is meant to force you to build those, not to make you click more.
+
+### An infinite universe
+
+Everything real stays real: every catalogued star, planet, moon, asteroid, comet and galaxy sits where real data puts it. Everywhere else, the universe is generated from one seed, forever, with no edge.
+
+- **On demand and repeatable.** Any place generates the same way every time and isn't stored until you go there or look at it, so an infinite universe fits in a normal save.
+- **Physics all the way down.** Cosmic web, galaxies, star formation, stars, disks, planets, moons, terrain, geology and minerals, each step derived from the one above it.
+- **Same rules as real worlds.** Every generated solid world is landable with correct chemistry and passes the same validation tests. Automated tests sample random places in the universe on every build.
+- **Matches the real statistics.** Star counts, planet occurrence rates, binary fractions and galaxy populations match what astronomers measure, so a generated region looks like a real one.
+- **Fills real gaps too.** Stars too faint for surveys, unseen planets around real stars and small bodies below detection limits are generated in ways consistent with what surveys would have missed. When real science finds the actual object, it replaces the generated one.
+- **Honest about the unknowns.** Whether the real universe is infinite isn't settled (measurements are consistent with it), and how common life is isn't known, so both are labeled and life frequency is a setting.
+- **Still bounded by physics.** Light speed and the dark energy horizon mean that from any one start you can reach only a finite part of it. New starts can begin anywhere.
 
 ### Rules that hold after 1.0
 
