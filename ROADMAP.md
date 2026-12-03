@@ -325,6 +325,73 @@ The full tree is planned at more than 1,000 techs. Each one is a real invention,
 - **Alerts and a logbook:** clear warnings before something runs out, breaks or explodes, and a history of everything that happened.
 - **Search across everything:** find any element, mineral, recipe, building or world in one search box, with encyclopedia links.
 
+## Living people
+
+- **Every person is someone:** a name, an age, family, a personality, skills that grow with practice, and memories of what happened to them.
+- **Careers:** an apprentice smith becomes a master, a metallurgist, and finally a materials scientist. Experts work faster, make fewer mistakes and teach others.
+- **Bodies:** injuries, illness, aging and recovery. Hard labor and toxic jobs like lead smelting, mercury, coal dust and radiation leave real long-term effects.
+- **Families and generations:** people have children, grow old and die. Skills and stories pass down, and so do grudges.
+- **Morale:** food, housing, safety, fairness, friends and meaning all matter. Unhappy people work slowly, quit or leave.
+- **Off-world bodies:** bone and muscle loss in low gravity, radiation dose over a lifetime, and children born on Mars who may never be able to visit Earth.
+
+## Mining, from scratch to deep
+
+- **Surface work:** surface picking, panning and placer mining, then open pits with benches and haul roads.
+- **Underground:** shafts, adits and stopes, held up with timber, then steel, then rock bolts.
+- **Ventilation:** air shafts and fans to clear dust, heat and firedamp (methane), which can explode.
+- **Water:** mines flood, so they need pumps. The first steam engines were built to drain mines, and that's how steam power arrives here too.
+- **Getting deeper and hotter:** the rock warms by about 25 °C for every km you go down, so the deepest mines need cooling.
+- **Ore that runs low:** high-grade ore runs out first, so you mine lower and lower grades, moving more rock for less metal.
+- **Mining on other worlds:** regolith scooping on the Moon, ice mining in polar craters, and capturing whole asteroids to mine them.
+
+## Power grids that behave like real ones
+
+- **DC or AC:** start with DC near the generator, then switch to AC with transformers to send power far.
+- **Losses:** voltage and losses depend on wire thickness and distance, so high voltage carries power farther.
+- **Keeping it stable:** frequency has to stay steady, so supply must match demand every second. Get it wrong and you get brownouts or blackouts.
+- **Storage and backup:** pumped hydro, batteries, flywheels and molten salt, plus peaker plants for the evening rush.
+- **Off-world power:** solar on the Moon has to survive 14-day nights, so you need reactors, batteries or a ring of panels around the poles.
+
+## Water
+
+- **Rivers and groundwater:** water flows downhill, rivers flood with the seasons, and wells dry up if you overpump them.
+- **Clean water:** dams, aqueducts, canals, wells, pumps, water towers and treatment plants.
+- **Disease:** dirty water spreads cholera and other diseases, so sewers and treatment save lives.
+- **Desalination and recycling:** desalination for dry coasts, and full water recycling for space.
+- **Water on other worlds:** ice on the Moon and Mars, oceans under the ice on Europa and Enceladus, and water mined from comets.
+
+## Construction that has to stand up
+
+- **Real materials:** timber, stone, mudbrick, fired brick, lime mortar, concrete (and Roman concrete), steel frames and reinforced concrete, each with its real strength.
+- **Real failures:** taller buildings need stronger materials and foundations. Bad soil sinks, earthquakes test your designs, and building too cheaply leads to collapses.
+- **Bridges:** beam, arch, suspension and cable-stayed, each with real span limits.
+- **Building on other worlds:** pressure hulls, regolith shielding, sintered regolith bricks, and 3D-printed habitats on the Moon and Mars.
+
+## Robots and AI
+
+- **Automation in steps:** water and steam power, then electric motors, assembly lines, industrial robots, autonomous trucks and finally self-repairing machines.
+- **Robots in space:** rovers, probes and robotic miners that work where people can't, with signal delays that force them to think for themselves.
+- **AI:** research assistants, factory managers, and later AI that designs better machines.
+- **Choices:** you decide how much to hand over. Automation frees people but can put them out of work.
+- **Self-replicating machines:** the far goal, factories that build factories, ending in probes that copy themselves across the galaxy.
+
+## Game modes and scenarios
+
+- **The full arc:** from sticks to stars.
+- **Alternative starts:** a wrecked colony on Mars, an Earth in an ice age, an Earth that already collapsed, a tidally locked exoplanet with one side always in daylight, or a generation ship arriving at a new star.
+- **Challenges:** reach orbit by the year 1950, survive a supervolcano, or get 10,000 people off Earth before it fails.
+- **Sandbox:** unlimited resources for building and designing.
+- **Seeds:** share a world seed so friends can play the same Earth.
+- **Hardcore realism:** no simplifications at all.
+
+## Stories that write themselves
+
+- **A chronicle:** the game keeps a history of your civilization, with its first smith, great discoveries, disasters, famous launches and the people who made them happen.
+- **Your own historical figures:** the scientist who discovered fission in your world gets their name on the element, the engine or the ship.
+- **Places with names:** settlements, mountains and craters take names from your people and events.
+- **Monuments and ruins:** monuments to great achievements, and ruins left by collapses. Old colonies can be rediscovered.
+- **The ending:** your chronicle ends with how far humanity got, and who made it there.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
