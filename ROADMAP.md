@@ -606,6 +606,71 @@ Time acceleration goes all the way to billions of years, and the real future of 
 
 The 5,000 to 10,000 hours estimate covers the solar system, the first stars and the megastructures. Past that, the universe is an endless sandbox. Settle the galaxy, reach other galaxies before the cosmic horizon closes them off, and outlast the stars.
 
+## The universe, deeper
+
+### One zoom, from camp to cosmos
+
+A single continuous zoom goes from one worker at your camp out to the planet, the solar system, the stellar neighborhood, the spiral arm, the whole galaxy, the Local Group, the Laniakea supercluster and finally the observable universe, about 93 billion light years across. Each level shows real structure, and you can act at every level.
+
+### The cosmic web
+
+- **Superclusters and filaments:** galaxies sit along vast filaments around huge empty voids. That includes Laniakea, the supercluster we live in, and the Great Attractor that pulls on it.
+- **Galaxy clusters:** the Virgo cluster and others, filled with hot gas that can be detected in X-rays.
+- **Voids:** regions like the Boötes Void, hundreds of millions of light years across with very few galaxies in them.
+- **Dark matter:** invisible halos that hold galaxies together, mapped by the way they bend light from objects behind them.
+
+### Light lag on the map
+
+What you see in space is old light. A colony 100 light years away shows up as it was 100 years ago. News, discoveries and disasters spread outward at light speed, so every part of your civilization sees a different moment. You plan with outdated information, the same way real astronomers do.
+
+### More exotic objects
+
+- **Wolf–Rayet stars and luminous blue variables** like Eta Carinae: massive stars blowing themselves apart.
+- **Hypervelocity stars:** stars flung out of the galaxy by the central black hole. In theory you could ride one.
+- **Runaway stars, blue stragglers and carbon stars,** each with its own real backstory.
+- **Quasars, blazars and relativistic jets:** galaxy cores powered by supermassive black holes, visible across the universe.
+- **Kilonovae:** neutron star collisions that forge gold and platinum, real places where heavy elements are made.
+- **Tidal disruption events:** stars torn apart by black holes.
+- **Fast radio bursts and ultra-high-energy cosmic rays:** real phenomena whose sources are still being worked out. Researching them is part of the game.
+
+### Black holes up close
+
+- **The anatomy:** the event horizon, the photon sphere where light orbits, and spaghettification when tides tear things apart.
+- **Time dilation near the horizon:** a crew orbiting close to a big black hole ages slowly while the rest of the universe moves on.
+- **Gravitational slingshots:** using black holes and binary stars for huge speed boosts.
+- **Mergers:** colliding black holes send out gravitational waves your observatories can detect.
+- **Superradiance:** a real theoretical way to pull energy out of a spinning black hole using waves.
+
+### Moving worlds and stars
+
+- **Moving Earth:** as the Sun brightens, you can push Earth slowly outward with repeated asteroid flybys. That's a real proposal for saving the planet from the Sun's natural death.
+- **Extending the Sun's life:** star lifting takes mass out of the Sun so it burns slower and lasts longer.
+- **Stellar engines:** a Shkadov mirror, or a Caplan thruster that uses the star's own material as propellant, so you can move a star across the galaxy over millions of years.
+
+### Galaxy-scale civilization
+
+- **The galactic habitable zone:** some regions have enough heavy elements for rocky planets and are far enough from supernovae and the core's radiation to be safe.
+- **Spreading across the galaxy:** at a tenth of light speed, self-copying probes and colonies could spread across the whole galaxy in a few million years. Time acceleration lets you watch it happen.
+- **Many Dyson swarms:** each settled star becomes a power source. Kardashev Type III means using the energy of a whole galaxy.
+- **Molecular clouds as resources:** giant clouds of gas and dust, some rich in organic molecules, harvested for raw material.
+
+### Seeing back in time
+
+The farther you look, the further back in time you see. Bigger telescopes and gravitational lenses, including using whole galaxy clusters as lenses, let you see the first galaxies, the cosmic microwave background from 380,000 years after the Big Bang, and the 13.8-billion-year history of the universe. Every new instrument is an upgrade to how deep your civilization can see.
+
+### The far future, in full
+
+| Era | When | What it means for you |
+| --- | --- | --- |
+| Stars | Now to about 100 trillion years | Plenty of energy from stars |
+| Degenerate | After that, to an extremely long time out | Only white dwarfs, neutron stars and black holes left. Energy from collisions and black holes |
+| Black holes | Further still | Black holes are the last power sources |
+| Dark | After the last black holes evaporate | Almost nothing left. Whether protons decay is still an open question in physics |
+
+### Physics stays honest
+
+No faster-than-light travel, no wormholes and no warp drives. Everything in the universe follows physics as we currently understand it, and the open questions stay open.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
