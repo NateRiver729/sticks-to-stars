@@ -181,7 +181,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | G. An infinite universe | v6.01 to v6.12 | none | Beyond every real catalogued object, a seeded, endless universe generated from physics, every world landable with correct chemistry |
 | H. Engineering planets and stars | v6.13 to v6.27 | none | Moving planets and moons, building atmospheres, taking worlds apart, turning a gas giant into a star, star lifting, stellar engines, black hole engineering |
 | I. Multiverse seeds | v6.28 to v6.32 | none | Very far off and clearly hypothetical: universes with different physical constants |
-| J. Forever | v6.33 onward | none | Updates that never stop |
+| J. Megastructures, disasters, disease, relativity and space weather | v6.33 to v6.63 | none | Megastructures at real material limits, physics-driven disasters, evolving pathogens, time dilation and radiation for every crew |
+| K. Forever | v6.64 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -649,15 +650,53 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v6.31 | Clearly hypothetical | There's no evidence other universes exist or could be reached, so these are separate "what if" universes to start in, not places your main save can travel to |
 | v6.32 | Universe browser | Compare universes side by side: their elements, stars, worlds and what can be built in them |
 
-## Phase 35: Forever
+## Phase 35: Megastructures, disasters, disease, relativity and space weather in full
+
+These go deeper than the earlier versions of each (megastructures in v0.56, v0.58, v2.47 and v3.27; disasters in v0.30 and v1.91; disease in v0.25 and v1.69; relativity in v0.67 and v3.16; space weather in v0.57).
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v6.33 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v6.34 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v6.35 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v6.36 | Very long research | Experiments that take decades or centuries of game time |
-| v6.37 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v6.33 | Material limits engine | Every megastructure checked against real tensile strength, specific strength, buckling and stability, showing which real materials could build it. An Earth space elevator needs carbon nanotube or graphene strength; the Moon and Mars can use materials that exist today |
+| v6.34 | Space elevators everywhere | One for any world that can support it, with cable taper, climbers, oscillations and debris strikes |
+| v6.35 | Orbital rings and launch loops | Actively supported structures, their dynamic stability and the ways they fail |
+| v6.36 | O'Neill cylinders and Stanford tori | Spin gravity within comfortable rotation rates, hull stress, shielding mass, and interior ecosystems and weather |
+| v6.37 | Bishop rings and McKendree cylinders | The real size limits of the biggest spun habitats |
+| v6.38 | Ringworlds | What a ringworld really needs: materials far beyond anything known, and constant station-keeping because the ring is unstable. Labeled as beyond known materials |
+| v6.39 | Dyson swarms, bubbles and shells | Why a solid shell is unstable and can't be built, and why swarms are the real option |
+| v6.40 | Matrioshka brains | Nested shells of computers around a star, with real thermodynamic limits |
+| v6.41 | Megastructure failures | Cascading collapse, debris and dynamic loads |
+| v6.42 | Impacts | Asteroids and comets from the real size distribution, crater scaling, airbursts and global effects, on every world |
+| v6.43 | Supervolcanoes and flood basalts | Real recurrence rates and volcanic winters, plus volcanism on other worlds such as Io |
+| v6.44 | Nearby supernovae | Real rates, distance thresholds, ozone loss and the rise in cosmic rays |
+| v6.45 | Gamma-ray bursts | Rare, beamed and sterilizing at close range |
+| v6.46 | Rogue planets and passing stars | Visitors that disturb orbits and send comet showers in from the Oort cloud |
+| v6.47 | Disasters on every world | Marsquakes, Titan floods, quakes in Europa's ice shell, flares on red dwarf colonies. All from the simulation, none scripted |
+| v6.48 | Pathogens that evolve | Real mutation rates, the tradeoff between spread and severity, and immune escape over time |
+| v6.49 | Drug resistance in full | Resistance spreading through populations and habitats in response to how you use treatments |
+| v6.50 | Disease in closed habitats | Microbiome drift, fungus and bacteria growing in stations (as on the real ISS and Mir), and immune changes in space |
+| v6.51 | New diseases on new worlds | Earth microbes adapting to new environments everywhere, and native microbes where a world has life, with the unknowns labeled |
+| v6.52 | Quarantine and planetary protection in full | Protecting other worlds from us and us from them |
+| v6.53 | Epidemics across worlds | Disease spreading along trade routes and ship schedules, with light lag slowing the response |
+| v6.54 | Special relativity in full | Every fast ship keeps its own clock, crews age less than people at home, and colony calendars have to be reconciled |
+| v6.55 | Gravitational time dilation | Clocks running slow near neutron stars and black holes, and relativity corrections in navigation |
+| v6.56 | Relativistic views | Aberration, Doppler colors and the searchlight effect in the ship view |
+| v6.57 | Relativistic hazards | Interstellar gas and dust hitting at a fraction of light speed, and the cosmic background blueshifted into heat |
+| v6.58 | Space weather model | The solar cycle, flares and coronal mass ejections spreading through the solar system at real speeds |
+| v6.59 | Cosmic rays | The real galactic cosmic ray spectrum, how the Sun's activity changes it, and secondary particles |
+| v6.60 | Shielding in full | Shielding by material (water, polyethylene, regolith), secondary radiation from heavy shields, active magnetic shields and storm shelters |
+| v6.61 | Dose for every person | Lifetime dose, cancer risk, acute radiation sickness and nervous system effects tracked for every crew member and colonist |
+| v6.62 | Other stars' weather | Flare stars, stellar winds and astrospheres for every colony |
+| v6.63 | Radiation and machines | Bit flips in electronics, degrading solar panels and geomagnetic storms hitting power grids on every world |
+
+## Phase 36: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.64 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v6.65 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v6.66 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v6.67 | Very long research | Experiments that take decades or centuries of game time |
+| v6.68 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
