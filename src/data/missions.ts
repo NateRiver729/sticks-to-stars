@@ -1,0 +1,19 @@
+import type { MissionDef } from "./types";
+
+// duration is real seconds from launch to arrival (the colony keeps running meanwhile)
+export const MISSIONS: MissionDef[] = [
+  { id: "sounding", name: "Sounding rocket", target: "earth", description: "A small rocket straight up to the edge of space and back. Measures the upper atmosphere.", requires: "rocketry", cost: {}, needs: { dv: 2 }, duration: 25, reward: { knowledge: 300, xp: 40 } },
+  { id: "crewed_orbit", name: "First crewed orbit", target: "earth", description: "Two of your people circle the Earth and come home.", requires: "crewed_spaceflight", cost: { food: 40 }, needs: { dv: 6, shield: true }, crew: 2, returns: true, duration: 60, once: true, reward: { knowledge: 1200, xp: 200 } },
+  { id: "lunar_probe", name: "Lunar survey probe", target: "moon", description: "Maps the Moon from orbit and picks a landing site.", requires: "space_probes", cost: {}, needs: { dv: 9 }, duration: 80, once: true, reward: { knowledge: 900, xp: 150 }, effect: "moonSurvey" },
+  { id: "venus_probe", name: "Venus atmosphere probe", target: "venus", description: "Drops a probe into the crushing clouds of Venus.", requires: "space_probes", cost: {}, needs: { dv: 10, shield: true }, duration: 150, once: true, reward: { knowledge: 1800, xp: 200 } },
+  { id: "mars_probe", name: "Mars orbiter", target: "mars", description: "Maps Mars and looks for water and landing sites.", requires: "space_probes", cost: {}, needs: { dv: 10.5 }, duration: 200, once: true, reward: { knowledge: 2500, xp: 250 } },
+  { id: "lunar_landing", name: "Crewed Moon landing", target: "moon", description: "Three people land and set up a base. Brings 60 oxygen and 60 water.", requires: "lunar_landing", after: ["lunar_probe", "crewed_orbit"], cost: { food: 100 }, needs: { dv: 11, lands: true }, crew: 3, duration: 110, once: true, reward: { xp: 500, resources: { oxygen: 60, water: 60 } }, effect: "moonLanding" },
+  { id: "moon_crew", name: "Moon crew rotation", target: "moon", description: "Brings 3 more people to the Moon base, with supplies.", requires: "lunar_landing", after: ["lunar_landing"], cost: { food: 60 }, needs: { dv: 11, lands: true }, crew: 3, duration: 90, reward: { xp: 150, resources: { oxygen: 30, water: 30 } }, effect: "moonCrew" },
+  { id: "moon_cargo", name: "Moon supply run", target: "moon", description: "Lands oxygen and water at the Moon base.", requires: "lunar_landing", after: ["lunar_landing"], cost: { food: 30, steel: 30 }, needs: { dv: 10, lands: true, cargo: true }, duration: 80, reward: { resources: { oxygen: 60, water: 60 }, xp: 60 } },
+  { id: "asteroid_survey", name: "Asteroid belt survey", target: "ceres", description: "Visits Ceres and Vesta to measure metals and ice.", requires: "deep_space", cost: {}, needs: { dv: 13, power: true }, duration: 260, once: true, reward: { knowledge: 4000, xp: 300 } },
+  { id: "jupiter_probe", name: "Jupiter system probe", target: "jupiter", description: "Tours Jupiter's moons. Europa's ocean, Io's volcanoes.", requires: "deep_space", cost: {}, needs: { dv: 14, power: true }, duration: 380, once: true, reward: { knowledge: 6000, xp: 400 } },
+  { id: "titan_probe", name: "Titan lander", target: "titan", description: "Parachutes onto Saturn's moon Titan, with its methane lakes.", requires: "deep_space", after: ["jupiter_probe"], cost: {}, needs: { dv: 15, power: true, shield: true }, duration: 480, once: true, reward: { knowledge: 8000, xp: 500 } },
+  { id: "mars_colony", name: "Mars colony ship", target: "mars", description: "A habitat, a lander and supplies for the first settlers. Ends v0.04.", requires: "life_support", after: ["mars_probe", "lunar_landing"], cost: { food: 220, oxygen: 100, water: 100 }, needs: { dv: 12, lands: true, habitat: true }, duration: 300, once: true, reward: { xp: 1000 }, effect: "win" },
+];
+
+export const MISSION = Object.fromEntries(MISSIONS.map((m) => [m.id, m])) as Record<string, MissionDef>;

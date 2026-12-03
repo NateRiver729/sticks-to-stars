@@ -1,20 +1,37 @@
-// The simulation. No DOM in here, so it runs the same in the app and in tests.
+// The economy: stockpile, levels, techs, time and Earth's health.
+// Production happens in the world (people walking and working); this file has no DOM.
 import { BUILDINGS } from "../data/buildings";
-import { GATHER, JOBS } from "../data/jobs";
 import { ERAS, RESOURCES } from "../data/resources";
 import { TECHS } from "../data/techs";
 import type { Amounts, ResourceId } from "../data/types";
 
-export const FOOD_PER_PERSON = 0.2;
+export const FOOD_PER_PERSON = 0.12;
 export const EARTH_RECOVERY = 0.02;
-export const POLLUTION_DAMAGE = 0.1;
+export const POLLUTION_DAMAGE = 0.025;
+/** oxygen and water each Moon worker uses per second */
+export const MOON_AIR = 0.015;
 
 export type LogKind = "" | "hi" | "good" | "bad";
 export interface LogEntry { m: string; c: LogKind }
 
+export interface ActiveMission {
+  uid: number;
+  id: string;
+  /** seconds since launch */
+  t: number;
+  /** names of the crew on board */
+  crew: string[];
+  /** starting angle for the drawing of the flight */
+  seed: number;
+  /** the spacecraft, part ids top to bottom */
+  craft?: string[];
+  /** real seconds this flight takes */
+  duration?: number;
+}
+
 export interface GameState {
   r: Record<ResourceId, number>;
-  jobs: Record<string, number>;
+  /** building id -> how many exist */
   builds: Record<string, number>;
   /** tech id -> year discovered */
   techs: Record<string, number>;
@@ -22,28 +39,30 @@ export interface GameState {
   level: number;
   year: number;
   health: number;
-  /** real seconds played (simulated) */
+  /** seconds played (simulated) */
   t: number;
   log: LogEntry[];
   won: boolean;
   seen: Record<string, number>;
+  missions: ActiveMission[];
+  /** mission id -> times completed */
+  flown: Record<string, number>;
+  nextMission: number;
 }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
-  r.food = 10;
-  return { r, jobs: {}, builds: {}, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {} };
+  r.food = 30;
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1 };
 }
 
-/** Fill in fields an older save might lack. */
 export function migrate(saved: Partial<GameState>): GameState {
-  const f = freshState();
-  const s = Object.assign(f, saved);
+  const s = Object.assign(freshState(), saved);
   for (const res of RESOURCES) if (s.r[res.id] == null) s.r[res.id] = 0;
   return s;
 }
 
-export const xpNeed = (level: number) => Math.round(8 * Math.pow(level, 1.6));
+export const xpNeed = (level: number) => Math.round(20 * Math.pow(level, 1.75));
 
 const DISASTERS = [
   "An asteroid strikes the ocean.",
@@ -54,23 +73,18 @@ const DISASTERS = [
 
 export class Game {
   s: GameState;
-  /** per-second rates from the last tick, for display */
-  rates: Partial<Record<ResourceId, number>> = {};
-  pollution = 0;
-  /** called when unlocks change, so the UI can rebuild its lists */
   onStructureChange: () => void = () => {};
   onLog: () => void = () => {};
-  onWin: () => void = () => {};
+  onLevel: () => void = () => {};
 
-  constructor(state?: GameState, private random: () => number = Math.random) {
+  constructor(state?: GameState, public random: () => number = Math.random) {
     this.s = state ?? freshState();
-    if (!this.s.log.length) this.log("You wake up alone on Earth with nothing. There are sticks and stones on the ground.", "hi");
+    if (!this.s.log.length) this.log("One person, alone on Earth with nothing. Click a branch, rock, tuft of grass or berry bush and they will go and gather it.", "hi");
   }
 
-  // ----- derived values -----
   has = (id?: string) => !id || id in this.s.techs;
-  get workers() { return this.s.level - 1; }
-  get assigned() { return Object.values(this.s.jobs).reduce((a, b) => a + b, 0); }
+  /** one person per level, wherever they are */
+  get workers() { return this.s.level; }
   get population() { return this.s.level; }
   get housing() { return 1 + BUILDINGS.reduce((a, b) => a + (b.housing ?? 0) * (this.s.builds[b.id] ?? 0), 0); }
   get era() { return TECHS.reduce((m, t) => (this.has(t.id) ? Math.max(m, t.era) : m), 0); }
@@ -82,6 +96,19 @@ export class Game {
     for (const b of BUILDINGS) if (b.workBoost) m += b.workBoost * (this.s.builds[b.id] ?? 0);
     return m;
   }
+  /** Extra speed for one job from techs like Irrigation (farmers). */
+  private boosts: { n: number; m: Record<string, number> } = { n: -1, m: {} };
+  /** goes up whenever a tech is learned, so cached bonuses know to refresh */
+  techVersion = 0;
+  jobMultiplier(jobId: string) {
+    const n = this.techVersion;
+    if (this.boosts.n !== n) {
+      const m: Record<string, number> = {};
+      for (const t of TECHS) if (t.jobBoost && this.has(t.id)) for (const [j, v] of Object.entries(t.jobBoost)) m[j] = (m[j] ?? 1) + v;
+      this.boosts = { n, m };
+    }
+    return this.boosts.m[jobId] ?? 1;
+  }
   get knowledgeMultiplier() {
     let m = 1;
     for (const b of BUILDINGS) if (b.knowledgeBoost) m += b.knowledgeBoost * (this.s.builds[b.id] ?? 0);
@@ -90,21 +117,27 @@ export class Game {
   /** Hunger and crowding slow everyone down. */
   get efficiency() {
     const p = this.population, h = this.housing;
-    return (p > h ? h / p : 1) * (this.s.r.food > 0 ? 1 : 0.4);
+    return (p > h ? h / p : 1) * (this.s.r.food > 0 ? 1 : 0.6);
   }
+  /** On the Moon you also need air and water. */
+  get moonEfficiency() {
+    return this.efficiency * (this.s.r.oxygen > 0 && this.s.r.water > 0 ? 1 : 0.5);
+  }
+  get foodFactor() { return 0.5 + 0.5 * (this.s.health / 100); }
+
   canAfford(cost: Amounts) { return Object.entries(cost).every(([k, v]) => this.s.r[k as ResourceId] >= v!); }
-  private pay(cost: Amounts) { for (const [k, v] of Object.entries(cost)) this.s.r[k as ResourceId] -= v!; }
+  pay(cost: Amounts) { for (const [k, v] of Object.entries(cost)) this.s.r[k as ResourceId] -= v!; }
+  add(res: ResourceId, amount: number) {
+    if (res === "knowledge") amount *= this.knowledgeMultiplier;
+    if (res === "food") amount *= this.foodFactor;
+    this.s.r[res] += amount;
+    return amount;
+  }
   techAvailable(id: string) {
     const t = TECHS.find((x) => x.id === id);
     return !!t && !this.has(id) && (t.requires ?? []).every(this.has);
   }
-  canBuild(id: string) {
-    const b = BUILDINGS.find((x) => x.id === id);
-    if (!b || !this.has(b.requires) || !this.canAfford(b.cost)) return false;
-    return !(b.max && (this.s.builds[id] ?? 0) >= b.max);
-  }
 
-  // ----- player actions -----
   log(m: string, c: LogKind = "") {
     this.s.log.unshift({ m: `Y${Math.floor(this.s.year).toLocaleString("en-US")}  ${m}`, c });
     this.s.log.length = Math.min(this.s.log.length, 80);
@@ -116,31 +149,17 @@ export class Game {
     while (this.s.xp >= xpNeed(this.s.level)) {
       this.s.xp -= xpNeed(this.s.level);
       this.s.level++;
-      this.log(`Level ${this.s.level}. Someone new joins you. ${this.workers} worker${this.workers > 1 ? "s" : ""} now.`, "hi");
+      this.log(`Level ${this.s.level}. Someone new walks into camp. ${this.workers} worker${this.workers > 1 ? "s" : ""} now.`, "hi");
+      this.onLevel();
     }
-  }
-
-  gather(id: string) {
-    const g = GATHER.find((x) => x.id === id);
-    if (!g || !this.has(g.requires)) return;
-    for (const [k, v] of Object.entries(g.give)) this.s.r[k as ResourceId] += v! * this.handMultiplier;
-    this.gainXP(1);
-  }
-
-  setJob(id: string, delta: number) {
-    const j = JOBS.find((x) => x.id === id);
-    if (!j || !this.has(j.requires)) return;
-    const cur = this.s.jobs[id] ?? 0;
-    if (delta > 0 && this.assigned >= this.workers) return;
-    if (delta < 0 && cur <= 0) return;
-    this.s.jobs[id] = cur + delta;
   }
 
   research(id: string) {
     const t = TECHS.find((x) => x.id === id);
-    if (!t || !this.techAvailable(id) || !this.canAfford(t.cost)) return;
+    if (!t || !this.techAvailable(id) || !this.canAfford(t.cost)) return false;
     this.pay(t.cost);
     this.s.techs[id] = this.s.year;
+    this.techVersion++;
     this.gainXP(10 + t.era * 15);
     this.log(`Discovered ${t.name}. ${t.description}`, "good");
     if (t.era > (this.s.seen.era ?? 0)) {
@@ -148,84 +167,34 @@ export class Game {
       this.log(`A new era: ${ERAS[t.era].name}. Time now moves at ${formatScale(ERAS[t.era].yearsPerSecond)}.`, "hi");
     }
     this.onStructureChange();
+    return true;
   }
 
-  build(id: string) {
-    if (!this.canBuild(id)) return;
-    const b = BUILDINGS.find((x) => x.id === id)!;
-    this.pay(b.cost);
-    this.s.builds[id] = (this.s.builds[id] ?? 0) + 1;
-    this.gainXP(3);
-    if (b.satellite) this.log(`Satellite ${this.s.builds[id]} reaches orbit.`, "good");
-    else this.log(`Built a ${b.name.toLowerCase()}.`);
-    if (b.winsGame) {
-      this.s.won = true;
-      this.log(`The colony ship leaves Earth in year ${Math.floor(this.s.year).toLocaleString("en-US")}.`, "hi");
-      this.onWin();
-    }
-    this.onStructureChange();
-  }
-
-  // ----- simulation step -----
-  tick(dt: number) {
+  /** Eating, the clock, and Earth. Pollution comes from the world's workers. */
+  tick(dt: number, pollution: number, moonPeople = 0) {
     const s = this.s;
     if (s.won) return;
-    const eff = this.efficiency * this.workMultiplier;
-    const know = this.knowledgeMultiplier;
-    const foodFactor = 0.5 + 0.5 * (s.health / 100);
-    const rates: Partial<Record<ResourceId, number>> = {};
-    const add = (k: ResourceId, v: number) => { rates[k] = (rates[k] ?? 0) + v; };
-    let pollution = 0;
-
-    for (const j of JOBS) {
-      const n = s.jobs[j.id] ?? 0;
-      if (!n || !this.has(j.requires)) continue;
-      // a job can only work as fast as its inputs allow
-      let f = n * eff * dt;
-      if (j.inputs) for (const [k, v] of Object.entries(j.inputs)) f = Math.min(f, s.r[k as ResourceId] / v!);
-      if (f <= 0) continue;
-      if (j.inputs) for (const [k, v] of Object.entries(j.inputs)) { s.r[k as ResourceId] -= v! * f; add(k as ResourceId, (-v! * f) / dt); }
-      let made = 0;
-      for (const [k, v] of Object.entries(j.outputs)) {
-        let amt = v! * f;
-        if (k === "knowledge") amt *= know;
-        if (k === "food") amt *= foodFactor;
-        s.r[k as ResourceId] += amt;
-        add(k as ResourceId, amt / dt);
-        made += amt;
-      }
-      this.gainXP(made * 0.3);
-      pollution += (j.pollution ?? 0) * n;
+    s.r.food = Math.max(0, s.r.food - this.population * FOOD_PER_PERSON * dt);
+    if (moonPeople) {
+      s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
+      s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
     }
-
-    // everyone eats
-    const eat = this.population * FOOD_PER_PERSON * dt;
-    s.r.food = Math.max(0, s.r.food - eat);
-    add("food", -eat / dt);
-
-    // time passes faster in later eras, and Earth changes under you
     const yps = this.yearsPerSecond;
     s.year += yps * dt;
     s.t += dt;
-    const solar = Math.pow(s.year / 2e6, 2) * 0.05; // the Sun slowly brightens over deep time
-    s.health = clamp(s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE - solar) * dt, 0, 100);
+    const solar = Math.pow(s.year / 6e6, 2) * 0.03; // the Sun slowly brightens over deep time
+    s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE - solar) * dt));
 
-    // rare disasters once you're industrial; satellites see them coming
     const sats = s.builds.satellite ?? 0;
-    if (this.era >= 3 && this.random() < (0.0015 * dt * Math.min(yps, 40)) / 10 / (1 + sats)) {
+    if (this.era >= 3 && this.random() < (0.0006 * dt * Math.min(yps, 40)) / 10 / (1 + sats)) {
       const hit = 4 + this.random() * 10;
       s.health = Math.max(0, s.health - hit);
       this.log(`${DISASTERS[Math.floor(this.random() * DISASTERS.length)]} Earth health -${hit.toFixed(0)}%.`, "bad");
     }
     if (s.health < 50 && !s.seen.h50) { s.seen.h50 = 1; this.log("Earth is getting harder to live on. Crops are failing.", "bad"); }
     if (s.health < 20 && !s.seen.h20) { s.seen.h20 = 1; this.log("Earth is dying. Look to the sky.", "bad"); }
-
-    this.rates = rates;
-    this.pollution = pollution;
   }
 }
-
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function formatScale(yearsPerSecond: number) {
   const days = yearsPerSecond * 365;

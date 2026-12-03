@@ -1,11 +1,14 @@
 // Shapes for all game content. Content lives in plain data files next to this one,
-// so the tech tree and production chains can grow without touching the engine.
+// so the tech tree, production chains and missions can grow without touching the engine.
 
 export type ResourceId =
   | "sticks" | "stones" | "fiber" | "food" | "knowledge" | "wood" | "clay" | "bricks"
-  | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts";
+  | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts"
+  | "regolith" | "ice" | "oxygen" | "water" | "helium3";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
+
+export type Surface = "earth" | "moon";
 
 export interface Resource {
   id: ResourceId;
@@ -18,18 +21,39 @@ export interface Era {
   yearsPerSecond: number;
 }
 
-export interface GatherAction {
-  id: string;
-  label: string;
-  give: Amounts;
-  /** Tech needed before this shows up. */
+export type NodeType =
+  | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
+  | "regolith" | "ice" | "ilmenite" | "helium3";
+
+export interface NodeKind {
+  id: NodeType;
+  name: string;
+  surface: Surface;
+  /** What one harvest gives. */
+  gives: ResourceId;
+  /** Tech needed to harvest it. */
   requires?: string;
+  /** Hidden on the map until this tech is known. */
+  revealedBy?: string;
+  /** Starting amount. */
+  amount: number;
+  /** Amount regained per second (0 = finite). */
+  regrow?: number;
 }
 
 export interface Job {
   id: string;
   name: string;
+  /** What the Work button says, e.g. "Chop trees". */
+  verb: string;
+  surface: Surface;
   requires?: string;
+  /** Field jobs walk to these map nodes and carry loads home. */
+  nodes?: NodeType[];
+  /** Station jobs work inside one of these buildings. */
+  stations?: string[];
+  /** Shirt color for workers with this job. */
+  color: string;
   /** Consumed per worker per second. */
   inputs?: Amounts;
   /** Produced per worker per second. */
@@ -42,15 +66,23 @@ export interface Building {
   id: string;
   name: string;
   description: string;
+  surface: Surface;
   requires?: string;
   cost: Amounts;
+  /** Tiles per side on the map. 0 = not placed (launched from a pad instead). */
+  size: number;
+  /** How many workers can work inside at once. */
+  capacity?: number;
+  /** Workers drop loads here. */
+  storage?: boolean;
+  /** Needs this building to exist (launches). */
+  needsBuilding?: string;
+  /** 0 = can't be built by hand (placed by the game). */
   max?: number;
   housing?: number;
   workBoost?: number;
   knowledgeBoost?: number;
   satellite?: boolean;
-  /** Building this ends the current version of the game. */
-  winsGame?: boolean;
 }
 
 export interface Tech {
@@ -61,8 +93,59 @@ export interface Tech {
   requires?: string[];
   cost: Amounts;
   description: string;
-  /** Multiplier for gathering by hand (highest one owned wins). */
+  /** Speeds up particular jobs: job id -> extra (0.3 = +30%). */
+  jobBoost?: Record<string, number>;
+  /** Multiplier for everyone gathering on Earth (highest one owned wins). */
   handMultiplier?: number;
   /** Added to every worker's speed. */
   workBoost?: number;
+}
+
+export interface MissionDef {
+  id: string;
+  name: string;
+  /** Solar system body it flies to. */
+  target: string;
+  description: string;
+  requires: string;
+  /** Missions that must be completed first. */
+  after?: string[];
+  /** Supplies for the trip. The spacecraft's own cost comes on top. */
+  cost: Amounts;
+  /** What the spacecraft must manage. dv is how far it must go, in km/s. */
+  needs: { dv: number; lands?: boolean; shield?: boolean; power?: boolean; cargo?: boolean; habitat?: boolean };
+  /** Workers who fly. */
+  crew?: number;
+  /** Crew comes home at the end. */
+  returns?: boolean;
+  /** Real seconds from launch to arrival. */
+  duration: number;
+  /** Can only be flown once. */
+  once?: boolean;
+  reward: { knowledge?: number; xp?: number; resources?: Amounts };
+  /** Special results handled by the game. */
+  effect?: "moonSurvey" | "moonLanding" | "moonCrew" | "win";
+}
+
+export interface Body {
+  id: string;
+  name: string;
+  type: "star" | "planet" | "dwarf" | "moon" | "asteroid" | "comet";
+  parent?: string;
+  /** distance from parent in AU (planets) or in parent radii (moons) */
+  orbit: number;
+  /** orbital period in years (negative = retrograde) */
+  period: number;
+  /** eccentricity for comets */
+  ecc?: number;
+  /** drawn radius in px at zoom 1 */
+  size: number;
+  color: string;
+  /** a second color for bands / rings */
+  color2?: string;
+  rings?: boolean;
+  gravity: string;
+  day: string;
+  facts: string;
+  resources: string[];
 }

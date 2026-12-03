@@ -18,6 +18,11 @@ export const RESOURCES: Resource[] = [
   { id: "plastic", name: "Plastic" },
   { id: "chips", name: "Chips" },
   { id: "parts", name: "Rocket parts" },
+  { id: "regolith", name: "Regolith" },
+  { id: "ice", name: "Lunar ice" },
+  { id: "oxygen", name: "Oxygen" },
+  { id: "water", name: "Water" },
+  { id: "helium3", name: "Helium-3" },
 ];
 
 export const RESOURCE_NAME = Object.fromEntries(RESOURCES.map((r) => [r.id, r.name])) as Record<ResourceId, string>;
@@ -30,6 +35,6 @@ export const ERAS: Era[] = [
   { name: "Petroleum", yearsPerSecond: 20 },
   { name: "Electric", yearsPerSecond: 40 },
   { name: "Information", yearsPerSecond: 80 },
-  { name: "Orbital", yearsPerSecond: 200 },
-  { name: "Interplanetary", yearsPerSecond: 500 },
+  { name: "Orbital", yearsPerSecond: 100 },
+  { name: "Interplanetary", yearsPerSecond: 200 },
 ];
