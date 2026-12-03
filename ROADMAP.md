@@ -451,6 +451,75 @@ The full tree is planned at more than 1,000 techs. Each one is a real invention,
 - **Warehouses and inventory:** buffers, just-in-time supply, and what happens when a shipment is late.
 - **Spaceports:** launch scheduling, launch windows, cargo manifests and fuel depots.
 
+## The space track, step by step
+
+These are 30 steps from the first rocket to moving a star. Each step is a major goal that unlocks the next.
+
+| Step | Goal | What it takes |
+| --- | --- | --- |
+| 1 | Sounding rocket | Solid fuel, a nose cone that survives, recovery by parachute |
+| 2 | First satellite | Reaching orbital speed, about 7.8 km/s in low orbit, plus radio tracking |
+| 3 | Satellite constellations | Communications, weather and navigation. Remote sensing that finds ore deposits on Earth |
+| 4 | Crewed orbit | Life support, a heat shield, an abort system, splashdown or landing |
+| 5 | Space station | Docking, airlocks, attitude control, a regular resupply schedule |
+| 6 | Robotic Moon landing | Precision landing, surviving the lunar night |
+| 7 | Crewed Moon landing | A lander with ascent stage, spacesuits, return to Earth |
+| 8 | Moon base | Habitats, power through the 14-day night, regolith shielding |
+| 9 | Lunar industry | Oxygen from regolith, polar ice mining, a mass driver |
+| 10 | Reusable rockets | Propulsive landing, quick turnaround, cheap orbit |
+| 11 | Orbital depots and shipyards | Storing cryogenic fuel, building in orbit |
+| 12 | Mars probes and landers | Entry, descent and landing through thin air: heat shield, supersonic parachute and rockets |
+| 13 | Crewed Mars mission | A transfer that takes months, radiation protection, making fuel on Mars to get home |
+| 14 | Mars base | Methane and oxygen from the air and ice, perchlorate cleanup, greenhouses |
+| 15 | Planetary defense | Tracking near-Earth asteroids, then deflecting one with an impactor or a gravity tractor |
+| 16 | Asteroid mining | Capturing and processing asteroids, water for fuel, platinum metals for Earth |
+| 17 | Venus cloud station | Floating habitats about 50 km up, processing sulfuric acid |
+| 18 | Nuclear propulsion | Nuclear thermal rockets, then reactor-powered electric thrusters |
+| 19 | Jupiter system | Radiation-hardened ships, a base on Callisto (outside the worst of the radiation), probes into Europa's ocean |
+| 20 | Saturn system | Mining ice from the rings, Titan settlements, sampling Enceladus's geysers |
+| 21 | Gas giant fuel | Scooping hydrogen and helium-3 from the upper atmosphere |
+| 22 | Fusion drives | Weeks instead of years to the outer planets |
+| 23 | Outer system | Triton, Pluto, the Kuiper belt, capturing comets |
+| 24 | Rotating habitats | O'Neill cylinders with real spin gravity |
+| 25 | Solar gravitational lens telescope | Flying out to about 550 AU, where the Sun bends light enough to image exoplanets in detail |
+| 26 | Laser-sail probes | Huge laser arrays sending gram-scale probes to nearby stars |
+| 27 | First starship | Generation, sleeper or embryo ship to the best target |
+| 28 | Second star system | Braking, surviving the arrival, building a foothold |
+| 29 | Dyson swarm | Taking Mercury apart for material, capturing a growing share of the Sun's output |
+| 30 | Moving a star | A Shkadov thruster, the very last goal |
+
+## More space systems
+
+- **Planetary defense:** a real threat that runs through the whole game. Survey telescopes find near-Earth asteroids, and you can deflect them with kinetic impactors, gravity tractors or lasers. If you miss one, an impact hits Earth hard.
+- **Reentry and landing:** heat shields that burn away (ablators) or reusable tiles, skip reentry, parachutes, airbags and rocket landings. Landing is different on every world. Mars's air is too thin for parachutes alone, and on the Moon there's no air at all.
+- **Crew safety:** launch abort systems, redundant systems, spacesuits, spacewalks and rescue missions.
+- **Stations in detail:** modules, airlocks, gyroscopes for attitude control, life support racks, docking ports and regular resupply.
+- **Remote sensing:** satellites that map minerals, crops, weather, ice and pollution on Earth and other worlds. They find ore deposits you'd never spot from the ground.
+- **Space traffic and debris:** managing crowded orbits, debris collisions, deorbiting dead satellites, and cleanup missions.
+- **Laser communications:** optical links with far more bandwidth, and an interplanetary internet of relays.
+- **Power from space:** solar power satellites beaming energy down to Earth or to bases on other worlds.
+- **Electrodynamic tethers:** at Jupiter, a long conductive tether moving through the magnetic field generates real power.
+- **Helium-3 is hard:** the Moon's regolith holds only a few parts per billion, so getting useful amounts means heating huge amounts of it.
+- **Venus surface probes:** the first landers only survived about an hour. Making machines that last longer is its own research path.
+- **Interstellar visitors:** objects like 'Oumuamua pass through the solar system. Catch one before it leaves for a sample from another star.
+- **Pulsar navigation:** real pulsars work as a galactic GPS for deep space and interstellar ships.
+- **Faraway targets:** the nearest known black hole (Gaia BH1, about 1,500 light years away) as an extreme long-range goal.
+- **Planetary protection:** keeping Earth microbes off Europa and Enceladus so you can tell whether life is native.
+- **No faster-than-light travel:** light speed is the hard limit, and the whole interstellar game is built around it.
+
+## How long to 100%
+
+A rough guess, not a measurement. People usually say a full GTNH run takes a few thousand hours, and this roadmap goes well beyond it.
+
+| Stage | Estimated hours |
+| --- | --- |
+| Stone Age to orbit | 800 to 1,500 |
+| Settling the solar system | 1,500 to 3,000 |
+| Interstellar and megastructures | 2,000 to 5,000 |
+| Total to 100% (every element, every goal, a full Dyson swarm, moving a star) | About 5,000 to 10,000 |
+
+That's about 5 to 10 years at 20 hours a week.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
