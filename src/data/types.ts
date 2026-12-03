@@ -17,7 +17,6 @@ export interface Resource {
 
 export interface Era {
   name: string;
-  /** Game years that pass per real second while this is your most advanced era. */
 }
 
 export type NodeType =
@@ -51,6 +50,8 @@ export interface Job {
   nodes?: NodeType[];
   /** Station jobs work inside one of these buildings. */
   stations?: string[];
+  /** Haulers carry finished goods from buildings to storage. */
+  hauls?: boolean;
   /** Shirt color for workers with this job. */
   color: string;
   /** Consumed per worker per second. */
@@ -74,6 +75,8 @@ export interface Building {
   capacity?: number;
   /** Workers drop loads here. */
   storage?: boolean;
+  /** How much of each physical resource this building can hold (storage buildings). */
+  store?: number;
   /** Needs this building to exist (launches). */
   needsBuilding?: string;
   /** 0 = can't be built by hand (placed by the game). */

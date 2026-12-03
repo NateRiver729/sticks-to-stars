@@ -27,6 +27,12 @@ import { sfx, ui as uiSound, unlockAudio, setCaptionHandler, setMusicContext, st
 import type { Situation } from "./audio/tracks";
 import { History } from "./core/undo";
 import { SaveStore, type SaveInfo } from "./core/saves";
+import { MirroredStorage, restoreFromFiles } from "./core/filesaves";
+import { migratePayload, NewerSaveError, SCHEMA } from "./core/migrate";
+import { installErrorHandlers, errorLog, record } from "./core/errors";
+import { checkForUpdate, canAutoUpdate, type UpdateInfo } from "./core/updates";
+import { savesFolder } from "./core/filesaves";
+import pkg from "../package.json";
 import { moment, clockText, SEASONS, WEATHER_NAME, type Moment } from "./core/calendar";
 import { settings, onSettings, set, status } from "./core/settings";
 import { actionFor, chordOf, keyFor, pretty } from "./core/keys";
@@ -37,10 +43,15 @@ const $ = (id: string) => document.getElementById(id)!;
 type View = "earth" | "moon" | "space" | "missions" | "tech";
 type Bookmark = { x: number; y: number; zoom: number } | null;
 
-interface Payload { game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number; cams?: Record<string, { x: number; y: number; zoom: number }>; view?: string }
+interface Payload { schema?: number; game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number; cams?: Record<string, { x: number; y: number; zoom: number }>; view?: string }
 
 // ---------- shared pieces that live for the whole session ----------
-const saves = new SaveStore();
+const saves = new SaveStore(new MirroredStorage(localStorage));
+/** Read a save and upgrade it to this version. Null (with a notice) if it can't be used. */
+function readSave(id: string): Payload | null {
+  try { const raw = saves.read<Payload>(id); if (!raw?.game || !raw.colony) return null; return migratePayload<Payload>(raw); }
+  catch (e) { notes.push("warning", e instanceof NewerSaveError ? e.message : "That save couldn't be read.", started ? when() : ""); return null; }
+}
 const history = new History(200);
 const notes = new Notifier($("toasts"));
 const tips = new Tooltips(document.body);
@@ -61,7 +72,7 @@ function infoOf(p: Payload): SaveInfo {
 saves.importLegacy((d) => { const p = d as Payload; return p?.game && p?.colony ? infoOf(p) : null; });
 
 function payload(): Payload {
-  return { game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime, cams: renderer.camsOut(), view };
+  return { schema: SCHEMA, game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime, cams: renderer.camsOut(), view };
 }
 function info(): SaveInfo { return { ...infoOf(payload()), thumb: view === "earth" || view === "moon" ? renderer.thumbnail() : undefined }; }
 
@@ -127,8 +138,8 @@ function quickload() {
   loadSave(q.id);
 }
 function loadSave(id: string) {
-  const p = saves.read<Payload>(id);
-  if (!p?.game || !p.colony) { notes.push("warning", "That save couldn't be read.", when()); return; }
+  const p = readSave(id);
+  if (!p) return;
   start(p);
   notes.push("system", `Loaded “${saves.get(id)?.name ?? "save"}”`, when());
 }
@@ -264,6 +275,7 @@ const actions = {
     actions.selectMany(idle);
   },
   codex(key: string) { hud.codexP.open(); hud.codex.show(key); },
+  tech(id: string) { setView("tech"); tree.focus(id); },
   fillAll(kind: string) {
     const w = world();
     let n = 0;
@@ -427,6 +439,19 @@ const screens = new Screens($("screen"), saves, {
     load: (n) => { hud.panels.loadNamed(n); dispatchEvent(new Event("resize")); },
     remove: (n) => hud.panels.deleteNamed(n),
     reset: () => { hud.panels.reset(); dispatchEvent(new Event("resize")); },
+  },
+  system: {
+    version: pkg.version,
+    checkUpdate: async () => {
+      if (!canAutoUpdate()) return "Updates work in the desktop app.";
+      if (pendingUpdate) { void installUpdate(); return "Installing… the game restarts when it's done."; }
+      const u = await checkForUpdate();
+      if (!u) return "You have the latest version.";
+      offerUpdate(u);
+      return `Version ${u.version} is ready. Click again to install it and restart.`;
+    },
+    debugInfo: () => JSON.stringify({ version: pkg.version, schema: SCHEMA, when: new Date().toISOString(), ua: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio], view, speed, started, year: started ? Math.floor(game.s.year) : 0, people: started ? game.population : 0, buildings: started ? colony.earth.buildings.length : 0, perf: perfStats(), settings, errors: errorLog }, null, 2),
+    savesFolder,
   },
   resetHints: () => { try { localStorage.removeItem("sts-hints-seen"); } catch { /* ignore */ } hintsSeen = []; set("hints", true); },
 });
@@ -749,6 +774,7 @@ function run(action: string): boolean {
     case "slower": setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(speed || 1) - 1)]); return true;
     case "faster": setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed || 1) + 1)]); return true;
     case "follow": if (renderer.selected) actions.follow(renderer.selected); return true;
+    case "perf": set("perfOverlay", !settings.perfOverlay); renderPerf(); return true;
     case "home": if (surface) { const w = world(); renderer.lookAt(w.camp.x + 1, w.camp.y + 1); } return true;
     case "nextIdle": actions.nextIdle(); return true;
     case "selectIdle": actions.selectIdle(); return true;
@@ -891,8 +917,10 @@ let lastBad = -999;
 // ---------- boot ----------
 function boot() {
   const latest = saves.latest();
-  const p = latest ? saves.read<Payload>(latest.id) : null;
-  start(p?.game && p.colony ? p : null);
+  const p = latest ? readSave(latest.id) : null;
+  start(p);
+  // if local storage was wiped, bring saves back from the files in AppData
+  void restoreFromFiles(saves, localStorage).then((n) => { if (n) { notes.push("system", `Recovered ${n} save${n === 1 ? "" : "s"} from your saves folder`, ""); if (screens.open) screens.render(); } });
   started = false; // nothing is running until the player picks from the main menu
   setSpeed(0); lastSpeed = 1;
   screens.show("main");
@@ -908,8 +936,20 @@ addEventListener("pointerdown", unlockAudio);
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0;
+const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
+let simAcc = 0;
+const perf = { fps: 60, frameMs: 16, simMs: 0, steps: 0, behind: 0, drawMs: 0 };
+function perfStats() { return { fps: Math.round(perf.fps), frameMs: +perf.frameMs.toFixed(2), simMs: +perf.simMs.toFixed(2), drawMs: +perf.drawMs.toFixed(2), steps: perf.steps, behind: perf.behind > 30 }; }
+function renderPerf() {
+  const el = $("perf");
+  el.hidden = !settings.perfOverlay;
+  if (el.hidden) return;
+  const w = started ? world() : null;
+  el.innerHTML = `<b>${Math.round(perf.fps)}</b> fps · frame ${perf.frameMs.toFixed(1)} ms<br>sim ${perf.simMs.toFixed(2)} ms · ${perf.steps} steps · draw ${perf.drawMs.toFixed(1)} ms<br>${w ? `${w.units.length} people · ${w.buildings.length} buildings · ${w.nodes.length} resources` : ""}${perf.behind > 30 ? `<br><span class="bad">Simulation can't keep up at this speed</span>` : ""}`;
+}
 function frame(now: number) {
   requestAnimationFrame(frame);
+  const fStart = performance.now();
   const cap = settings.frameCap;
   frameAcc += now - last;
   if (cap > 0 && frameAcc < 1000 / cap - 1) { last = now; return; }
@@ -946,8 +986,17 @@ function frame(now: number) {
   if (running) {
     const hadMoon = !!colony.moon;
     const badBefore = game.s.log[0];
-    for (let i = 0; i < speed; i++) colony.tick(dt);
-    calT += dt * speed;
+    // fixed simulation steps, whatever the frame rate; never spend more than a slice of the frame on them
+    simAcc += dt * speed;
+    const t0 = performance.now();
+    let steps = 0;
+    while (simAcc >= SIM_DT && steps < MAX_STEPS) {
+      colony.tick(SIM_DT); calT += SIM_DT; simAcc -= SIM_DT; steps++;
+      if (performance.now() - t0 > SIM_BUDGET_MS) break;
+    }
+    const behind = simAcc > SIM_DT * 4;
+    if (behind) simAcc = SIM_DT * 4; // drop what we can't catch up on rather than spiral
+    perf.simMs = perf.simMs * 0.9 + (performance.now() - t0) * 0.1; perf.steps = steps; perf.behind = behind ? perf.behind + 1 : 0;
     playtime += dt;
     if (game.s.log[0] !== badBefore && game.s.log[0]?.c === "bad") lastBad = game.s.t;
     if (!hadMoon && colony.moon) { celebrate("A base on the Moon", "Your people live on another world", "green"); hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
@@ -975,12 +1024,41 @@ function frame(now: number) {
   setAmbience({ surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom });
   if (surface) {
     if (running) workSounds(dt);
+    const d0 = performance.now();
     renderer.draw(now);
+    perf.drawMs = perf.drawMs * 0.9 + (performance.now() - d0) * 0.1;
     { const mp = hud.panels.get("minimap"); if (mp.st.open && !mp.st.collapsed) renderer.drawMinimap(mini); }
   }
   if (view === "space") solar.draw(dt, now);
   if (view === "missions") missions.draw(now);
+  perf.frameMs = perf.frameMs * 0.9 + (performance.now() - fStart) * 0.1;
+  if (dt > 0) perf.fps = perf.fps * 0.95 + (1 / dt) * 0.05;
 }
+setInterval(renderPerf, 500);
+
+// ---------- crash safety ----------
+let emergencyAt = 0;
+installErrorHandlers((msg) => {
+  notes.push("warning", `Something went wrong (${msg.slice(0, 80)}). The game kept going${started ? " and made an emergency save" : ""}. Settings › System › Copy debug info has the details.`, started ? when() : "");
+  if (started && Date.now() - emergencyAt > 60_000) { emergencyAt = Date.now(); try { saves.write(null, "Emergency save", "manual", payload(), info()); } catch (e) { record("emergency save failed: " + (e as Error).message); } }
+});
+
+// ---------- updates ----------
+let offered = "";
+function offerUpdate(u: UpdateInfo) {
+  if (offered === u.version) return;
+  offered = u.version;
+  notes.push("system", `Version ${u.version} is ready. Install it from Settings › System (it restarts the game and keeps your save).`, started ? when() : "", undefined, true);
+  pendingUpdate = u;
+}
+let pendingUpdate: UpdateInfo | null = null;
+async function installUpdate() {
+  if (!pendingUpdate) return;
+  if (started) autosave();
+  notes.push("system", `Installing ${pendingUpdate.version}…`, started ? when() : "", undefined, true);
+  try { await pendingUpdate.install(); } catch (e) { notes.push("warning", `The update didn't install: ${(e as Error).message}`, started ? when() : ""); }
+}
+if (canAutoUpdate() && settings.autoUpdate) setTimeout(() => { void checkForUpdate().then((u) => { if (u) offerUpdate(u); }); }, 4000);
 const WEATHER_ICON: Record<string, string> = { clear: "☀", cloudy: "☁", rain: "☂", storm: "⚡", snow: "❄", fog: "≋" };
 requestAnimationFrame(frame);
 addEventListener("beforeunload", () => { if (started) autosave(); });

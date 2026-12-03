@@ -151,7 +151,7 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
     const r = id as ResourceId, m = makers(r), u = users(r);
     const from = [...m.nodes.map((n) => n.name), ...m.jobs.map((j) => j.name)].slice(0, detail ? 12 : 3);
     const to = [...u.jobs.map((j) => j.name), ...u.buildings.map((b) => b.name), ...u.techs.map((t) => t.name)];
-    return `${head}<div class="tip-row"><span>Have</span><b>${num(g.s.r[r] ?? 0)}</b></div>
+    return `${head}<div class="tip-row"><span>Have</span><b>${num(g.s.r[r] ?? 0)}${Number.isFinite(g.cap(r)) ? ` of ${num(g.cap(r))} storage` : ""}</b></div>
       <div class="tip-row"><span>From</span><b>${esc(from.join(", ") || "nothing yet")}</b></div>
       <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>`;
   }

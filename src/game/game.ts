@@ -126,12 +126,19 @@ export class Game {
 
   canAfford(cost: Amounts) { return Object.entries(cost).every(([k, v]) => this.s.r[k as ResourceId] >= v!); }
   pay(cost: Amounts) { for (const [k, v] of Object.entries(cost)) this.s.r[k as ResourceId] -= v!; }
-  add(res: ResourceId, amount: number) {
-    if (res === "knowledge") amount *= this.knowledgeMultiplier;
-    if (res === "food") amount *= this.foodFactor;
+  /** Most this colony can hold of a resource (knowledge is never limited). */
+  cap(res: ResourceId) { return storageCapFor(res, this.s.builds); }
+  /** Add to the stockpile, up to what storage holds. Returns what was actually stored. */
+  add(res: ResourceId, amount: number, raw = false) {
+    if (!raw && res === "knowledge") amount *= this.knowledgeMultiplier;
+    if (!raw && res === "food") amount *= this.foodFactor;
+    const room = Math.max(0, this.cap(res) - this.s.r[res]);
+    if (amount > room) { amount = room; this.full[res] = this.s.t; }
     this.s.r[res] += amount;
     return amount;
   }
+  /** resource -> game time it last overflowed storage (for warnings) */
+  full: Partial<Record<ResourceId, number>> = {};
   techAvailable(id: string) {
     const t = TECHS.find((x) => x.id === id);
     return !!t && !this.has(id) && (t.requires ?? []).every(this.has);
@@ -193,3 +200,12 @@ export class Game {
   }
 }
 
+/** Resources that are ideas or flows rather than things you stack. */
+export const UNCAPPED = new Set<string>(["knowledge"]);
+/** Storage space for one resource given how many of each building you have. */
+export function storageCapFor(res: string, builds: Record<string, number>) {
+  if (UNCAPPED.has(res)) return Infinity;
+  let cap = 0;
+  for (const b of BUILDINGS) if (b.store) cap += b.store * (builds[b.id] ?? 0);
+  return Math.max(cap, 300);
+}

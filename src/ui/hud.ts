@@ -11,7 +11,7 @@ import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
-import { JOB, type PlacedBuilding, type Unit } from "../world/world";
+import { JOB, BUFFER, type PlacedBuilding, type Unit } from "../world/world";
 import { esc, num, rate } from "../core/format";
 import { keyFor, pretty } from "../core/keys";
 import { settings } from "../core/settings";
@@ -36,9 +36,10 @@ export function doing(u: Unit) {
   const job = u.job ? JOB[u.job] : undefined;
   if (!job) return u.state === "walk" ? "Walking" : "Idle";
   if (u.stranded) return `Needs a ${BUILDING[job.stations![0]].name.toLowerCase()}`;
-  if (u.carry) return `Carrying ${num(u.carry.amt)} ${lower(u.carry.res)}`;
+  if (u.carry) return `${u.carry.hauled ? "Hauling" : "Carrying"} ${num(u.carry.amt)} ${lower(u.carry.res)}`;
+  if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
-  if (u.state === "station") return u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -61,6 +62,8 @@ export interface HudActions {
   queueMove(from: number, to: number): void;
   queueRemove(i: number): void;
   queueClear(): void;
+  /** open the tech tree on a technology */
+  tech(id: string): void;
 }
 
 export interface Pin { kind: "res" | "bld" | "tech"; id: string }
@@ -70,7 +73,7 @@ export class Hud {
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
   panels: PanelManager;
-  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel;
+  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel; goalsP: Panel;
   codex: Codex;
   pins: Pin[] = [];
   favorites: string[] = [];
@@ -91,6 +94,7 @@ export class Hud {
     this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 1 } });
     this.queueP = P.add({ id: "queue", title: "Build queue", initial: { dock: "left", order: 1, weight: 0.8, open: false } });
     this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "left", order: 2, weight: 0.9 } });
+    this.goalsP = P.add({ id: "goals", title: "Goals", initial: { dock: "right", order: 2, weight: 0.8 } });
     this.mapP = P.add({ id: "minimap", title: "Map", initial: { dock: "left", order: 3, weight: 0.85 }, minW: 180, minH: 180 });
     this.alertsP = P.add({ id: "alerts", title: "Notifications", initial: { dock: "float", x: 380, y: 70, w: 380, h: 480, open: false } });
     this.codexP = P.add({ id: "codex", title: "Encyclopedia", initial: { dock: "float", x: 300, y: 80, w: 720, h: 560, open: false }, minW: 480, minH: 320 });
@@ -115,6 +119,16 @@ export class Hud {
     this.queueP.body.innerHTML = `<div class="queue" id="queue"></div>`;
     this.trackP.body.innerHTML = `<div class="tracker" id="tracker"></div>`;
     this.selP.body.innerHTML = `<div class="selected" id="selected"></div>`;
+    this.goalsP.body.innerHTML = `<div class="goals" id="goals"></div>`;
+    this.goalsP.body.addEventListener("click", (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-goal]"); if (!el) return;
+      const [k, id] = el.dataset.goal!.split(":");
+      if (k === "tech") this.act.tech(id);
+      else if (k === "build") this.act.place(id);
+      else if (k === "idle") this.act.nextIdle();
+      else if (k === "job") this.act.codex(`job:${id}`);
+      else if (k === "node") this.act.codex(`node:${id}`);
+    });
     // the minimap lives in a window like everything else, so it goes wherever the layout puts it
     const box = $("minimapbox"), cv = $("minimap") as HTMLCanvasElement;
     this.mapP.body.classList.add("map-body");
@@ -270,6 +284,7 @@ export class Hud {
     const hb = $("healthbar");
     hb.style.width = s.health + "%";
     hb.style.background = s.health > 50 ? "var(--good)" : s.health > 20 ? "var(--warn)" : "var(--bad)";
+    this.renderGoals();
     const affordable = TECHS.filter((t) => g.techAvailable(t.id) && g.canAfford(t.cost)).length;
     $("techbadge").textContent = affordable ? String(affordable) : "";
     $("missionbadge").textContent = s.missions.length ? String(s.missions.length) : "";
@@ -280,6 +295,8 @@ export class Hud {
     $("idlecount").textContent = w.idleWorkers ? `${w.idleWorkers} idle` : "everyone is busy";
 
     const warn: string[] = [];
+    const fullNow = (Object.entries(g.full) as [ResourceId, number][]).filter(([, t]) => s.t - t < 8).map(([k]) => lower(k));
+    if (fullNow.length) warn.push(`Storage full: ${fullNow.join(", ")}. Build a stockpile or storehouse.`);
     if (s.r.food <= 0) warn.push("Out of food: everyone works at 60%. Send someone to pick berries or farm.");
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE).toFixed(3)}%/s, it heals ${EARTH_RECOVERY}%/s).`);
@@ -311,7 +328,7 @@ export class Hud {
     for (const x of rows) {
       const rr = w.rates[x.id] ?? 0;
       const amt = document.getElementById("ra-" + x.id);
-      if (amt) { const tx = num(s.r[x.id]); if (amt.textContent !== tx) { const was = Number(amt.dataset.v ?? s.r[x.id]); amt.dataset.v = String(s.r[x.id]); if (amt.textContent && Math.floor(s.r[x.id]) > Math.floor(was)) { amt.classList.remove("flash-up"); void amt.offsetWidth; amt.classList.add("flash-up"); } amt.textContent = tx; } }
+      if (amt) { const tx = num(s.r[x.id]); if (amt.textContent !== tx) { const was = Number(amt.dataset.v ?? s.r[x.id]); amt.dataset.v = String(s.r[x.id]); if (amt.textContent && Math.floor(s.r[x.id]) > Math.floor(was)) { amt.classList.remove("flash-up"); void amt.offsetWidth; amt.classList.add("flash-up"); } amt.textContent = tx; } amt.classList.toggle("nearfull", s.r[x.id] >= this.g.cap(x.id) * 0.95); }
       const re = document.getElementById("rr-" + x.id);
       if (re) { const tx = Math.abs(rr) >= 0.005 ? (rr > 0 ? "▲ " : "▼ ") + rate(rr) : ""; if (re.textContent !== tx) { re.textContent = tx; re.className = "rate " + (rr < 0 ? "neg" : rr > 0 ? "pos" : ""); } }
       const sp = document.getElementById("rs-" + x.id); if (sp) { const h = this.spark(x.id); if (sp.dataset.k !== String(this.hist[x.id]?.length) + h.length) { sp.dataset.k = String(this.hist[x.id]?.length) + h.length; sp.innerHTML = h; } }
@@ -426,7 +443,7 @@ export class Hud {
       const btn = (id: string) => {
         const j = JOB[id];
         const noStation = j.stations && !j.stations.some((s) => g.s.builds[s]);
-        const what = (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
+        const what = j.hauls ? "Carries finished goods to storage" : (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
         return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} data-tip="job:${id}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
       };
       box.innerHTML = `<div class="row-between"><span class="sub" id="seldo"></span><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" class="icon" aria-label="Close">✕</button></span></div>
@@ -437,16 +454,40 @@ export class Hud {
   }
 
   /** A building's panel: who works here, buttons to add or remove people, copy/paste and demolish. */
+  /** A few useful next steps worked out from the colony as it is. No story: just what would help now. */
+  private renderGoals() {
+    if (!this.goalsP.st.open || this.goalsP.st.collapsed) return;
+    const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];
+    const idle = w.workers.filter((u) => !u.job).length;
+    if (s.r.food < 15 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
+    if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them", act: "idle:" });
+    if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
+    const tight = (Object.keys(s.r) as ResourceId[]).filter((k) => Number.isFinite(g.cap(k)) && s.r[k] >= g.cap(k) * 0.9);
+    if (tight.length) { const st = BUILDINGS.filter((b) => b.store && b.surface === w.surface && b.max !== 0 && g.has(b.requires)).sort((a, b) => (b.store ?? 0) - (a.store ?? 0))[0]; if (st) goals.push({ icon: "📦", text: `Storage is nearly full (${tight.map((k) => lower(k)).slice(0, 3).join(", ")})`, sub: `A ${st.name.toLowerCase()} holds ${st.store} more of each`, act: `build:${st.id}` }); }
+    const piled = w.buildings.filter((b) => w.pileAt(b.uid) >= BUFFER).length;
+    const hauler = w.surface === "moon" ? "moonhauler" : "hauler";
+    if (piled && !w.jobCount(hauler) && g.has(JOB[hauler]?.requires)) goals.push({ icon: "🛒", text: `${piled} ${piled === 1 ? "building is" : "buildings are"} full of finished goods`, sub: "Give someone the Hauler job to keep them working", act: `job:${hauler}` });
+    const next = TECHS.filter((t) => g.techAvailable(t.id)).map((t) => {
+      const parts = Object.entries(t.cost).map(([k, v]) => Math.min(1, s.r[k as ResourceId] / v!));
+      return { t, pct: parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 1 };
+    }).sort((a, b) => b.pct - a.pct).slice(0, 2);
+    for (const { t, pct } of next) goals.push({ icon: pct >= 1 ? "✨" : "🔬", text: pct >= 1 ? `Research ${t.name}: you can afford it now` : `Work towards ${t.name}`, sub: Object.entries(t.cost).map(([k, v]) => `${lower(k)} ${num(Math.min(s.r[k as ResourceId], v!))}/${num(v!)}`).join(" · "), act: `tech:${t.id}`, pct });
+    const html = goals.slice(0, 6).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
+    const el = document.getElementById("goals");
+    if (el && el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+  }
+
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
     const w = this.w, def = BUILDING[b.kind];
     const jobs = w.jobsAt(b.kind);
     const here = w.workersAt(b.uid);
     const cap = def.capacity ?? 0;
     const others = w.workers.filter((u) => !here.includes(u)).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0));
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}`;
+    const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
-    const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? "Workers drop their loads here" : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
+    const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
     let body = "";
     if (jobs.length && cap) {
       const full = here.length >= cap;
@@ -456,6 +497,7 @@ export class Hud {
         <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
         ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
     } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
+    if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
       <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;

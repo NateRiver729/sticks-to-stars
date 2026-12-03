@@ -462,7 +462,7 @@ button.primary:hover:not(:disabled) { box-shadow: 0 0 0 3px rgba(233,162,59,.22)
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
 /* celebration banner */
-.celebrate { position: fixed; left: 50%; top: 22%; z-index: 55; transform: translate(-50%, -10px); display: grid; justify-items: center; gap: 6px; padding: 14px 40px; pointer-events: none; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.25,1.2); text-align: center; }
+.celebrate { position: fixed; left: 50%; top: 22%; z-index: 28; transform: translate(-50%, -10px); display: grid; justify-items: center; gap: 6px; padding: 14px 40px; pointer-events: none; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.25,1.2); text-align: center; }
 .celebrate.in { opacity: 1; transform: translate(-50%, 0); }
 .celebrate.out { opacity: 0; transform: translate(-50%, -16px); }
 .celebrate h2 { font-size: 34px; letter-spacing: .12em; text-transform: uppercase; margin: 0; text-shadow: 0 2px 24px currentColor; }
@@ -513,3 +513,15 @@ button:has(.dot-badge) { overflow: visible; }
 .sp-globe-wrap { display: grid; place-items: center; margin: -6px -6px 4px; height: 220px; background: radial-gradient(ellipse at 50% 50%, rgba(90,120,200,.10), transparent 70%); border-radius: 10px; }
 #view-space canvas.sp-globe, .sp-globe { position: static; inset: auto; cursor: default; width: 220px; height: 220px; animation: globeIn .5s cubic-bezier(.2,.9,.25,1.1); }
 @keyframes globeIn { from { opacity: 0; transform: scale(.85) rotate(-8deg); } }
+.pilebox { padding: 7px 9px; border: 1px dashed var(--line-2); border-radius: 7px; background: var(--panel-2); font-size: .92em; display: grid; gap: 3px; }
+.amt.nearfull { color: var(--warn, #e0a640); }
+.perf { position: fixed; left: calc(var(--dock-left, 0px) + 14px); top: calc(var(--top, 60px) + 6px); z-index: 40; padding: 6px 9px; background: rgba(5,6,12,.78); border: 1px solid var(--line); border-radius: 7px; font-family: var(--mono); font-size: 11px; line-height: 1.45; color: #cfd3dc; pointer-events: none; }
+.perf b { color: var(--good); }
+.goals { display: grid; gap: 4px; }
+.goal { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; text-align: left; padding: 7px 8px; background: transparent; border-color: transparent; }
+.goal:hover:not(:disabled) { background: var(--panel-2); border-color: var(--line); }
+.goal .gi { font-size: 15px; line-height: 1.2; }
+.goal .gt { display: grid; gap: 2px; min-width: 0; }
+.goal small { color: var(--muted); font-size: .84em; overflow: hidden; text-overflow: ellipsis; }
+.gbar { display: block; height: 3px; border-radius: 2px; background: var(--panel-3); overflow: hidden; margin-top: 3px; }
+.gbar > i { display: block; height: 100%; background: var(--sky); transition: width .4s; }

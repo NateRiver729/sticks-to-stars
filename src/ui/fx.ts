@@ -91,7 +91,15 @@ export function fadeView() {
 }
 
 /** A banner across the screen for big moments: a new level, a new era, a landing. */
+let bannerUntil = 0;
 export function celebrate(title: string, sub: string, tone: "gold" | "blue" | "green" = "gold") {
+  // one banner at a time: later ones wait their turn
+  const now = performance.now(), wait = Math.max(0, bannerUntil - now);
+  bannerUntil = now + wait + 3600;
+  if (wait > 0) { setTimeout(() => show(title, sub, tone), wait); return; }
+  show(title, sub, tone);
+}
+function show(title: string, sub: string, tone: "gold" | "blue" | "green") {
   const el = document.createElement("div");
   el.className = `celebrate ${tone} ui`;
   el.innerHTML = `<div class="cb-line"></div><h2></h2><p></p><div class="cb-line"></div>`;

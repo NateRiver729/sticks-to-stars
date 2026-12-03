@@ -332,7 +332,7 @@ export class Renderer {
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid), { stock, rocketReady }) });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid), { stock, rocketReady }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
@@ -484,6 +484,23 @@ export class Renderer {
     if (env.weather === "storm" && env.intensity > 0.4 && motion) {
       if (this.flash <= 0 && Math.random() < dt * 0.08) this.flash = 0.25;
       if (this.flash > 0) { this.flash -= dt; c.fillStyle = `rgba(230,235,255,${Math.max(0, this.flash) * 1.4})`; c.fillRect(0, 0, W, H); }
+    }
+  }
+  /** Crates of finished goods stacked beside a building, waiting for a hauler. */
+  private drawPile(uid: number, x: number, y: number) {
+    const pile = this.world.piles.get(uid);
+    if (!pile) return;
+    const c = this.ctx;
+    let i = 0;
+    for (const [k, v] of Object.entries(pile)) {
+      const n = Math.min(6, Math.ceil(v! / 5));
+      for (let j = 0; j < n; j++, i++) {
+        const cx = x - 6 - (i % 3) * 7, cy = y - 4 - Math.floor(i / 3) * 6;
+        c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(cx - 3, cy + 1, 7, 2);
+        c.fillStyle = "#8a6a44"; c.fillRect(cx - 3, cy - 5, 6, 6);
+        c.fillStyle = RESOURCE_COLOR[k] ?? "#ccc"; c.fillRect(cx - 2, cy - 4, 4, 2);
+        c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 0.6; c.strokeRect(cx - 3, cy - 5, 6, 6);
+      }
     }
   }
   private lastSky = 0;

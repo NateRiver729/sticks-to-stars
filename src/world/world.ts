@@ -12,9 +12,13 @@ export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
 export const LOAD = 2; // a load is this many seconds' worth of a job's output rate (per second of work)
 export const BUILD_RADIUS = 26; // how far from camp you can build
+export const BUFFER = 30; // finished goods a building holds before work stops
+export const HAUL_LOAD = 15; // what one person carries in a trip
+/** Ideas, not things: these skip the output pile and storage. */
+const ABSTRACT = new Set<string>(["knowledge"]);
 
 export type UnitState = "idle" | "walk" | "work" | "station" | "hold";
-export type Then = "work" | "deliver" | "station" | "idle" | "hold";
+export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup";
 
 export interface Unit {
   id: number;
@@ -28,7 +32,11 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
-  carry?: { res: ResourceId; amt: number };
+  carry?: { res: ResourceId; amt: number; hauled?: boolean };
+  /** a hauler's (or self-hauling worker's) pickup building */
+  haulFrom?: number;
+  /** why a station worker is waiting, for the UI */
+  waiting?: "inputs" | "full";
   timer: number;
   /** animation clock */
   anim: number;
@@ -47,6 +55,8 @@ export interface WorldSave {
   buildings: PlacedBuilding[];
   units: Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building">[];
   nextId: number;
+  /** finished goods waiting at buildings: [building uid, amounts] */
+  piles?: [number, Partial<Record<ResourceId, number>>][];
 }
 
 export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
@@ -62,6 +72,8 @@ export class World {
   nodes: ResourceNode[];
   nodeById = new Map<number, ResourceNode>();
   buildings: PlacedBuilding[] = [];
+  /** finished goods waiting at each building for someone to carry them to storage */
+  piles = new Map<number, Partial<Record<ResourceId, number>>>();
   units: Unit[] = [];
   popups: Popup[] = [];
   launches: Launch[] = [];
@@ -92,6 +104,7 @@ export class World {
       save.amounts.forEach((a, i) => { if (this.nodes[i]) this.nodes[i].amount = a; });
       this.buildings = save.buildings;
       this.nextId = save.nextId;
+      for (const [uid, a] of save.piles ?? []) this.piles.set(uid, { ...a });
       for (const u of save.units) this.units.push({ ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
     } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
@@ -110,6 +123,7 @@ export class World {
       buildings: this.buildings,
       units: this.units.map(({ id, name, x, y, job, building }) => ({ id, name, x, y, job, building })),
       nextId: this.nextId,
+      piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
     };
   }
 
@@ -215,7 +229,9 @@ export class World {
     if (i < 0 || BUILDING[b.kind].max === 0) return false;
     const def = BUILDING[b.kind];
     if (def.storage && this.storages().length <= 1) return false; // never remove the last place to drop loads
-    for (const u of this.units) if (u.building === b.uid) this.setJob(u, null);
+    for (const u of this.units) if (u.building === b.uid || u.haulFrom === b.uid) this.setJob(u, null);
+    for (const [k, v] of Object.entries(this.piles.get(b.uid) ?? {})) this.game.add(k as ResourceId, v!, true);
+    this.piles.delete(b.uid);
     this.buildings.splice(i, 1);
     this.game.s.builds[b.kind] = Math.max(0, (this.game.s.builds[b.kind] ?? 1) - 1);
     for (const [k, v] of Object.entries(def.cost)) this.game.s.r[k as ResourceId] += v! * refund;
@@ -275,6 +291,8 @@ export class World {
     u.orderNode = undefined;
     u.node = undefined;
     u.building = undefined;
+    u.haulFrom = undefined;
+    u.waiting = undefined;
     u.stranded = false;
     u.state = "idle";
     u.path = [];
@@ -386,11 +404,12 @@ export class World {
 
   private deliver(u: Unit) {
     if (!u.carry) return;
-    const got = this.game.add(u.carry.res, u.carry.amt);
-    this.track(u.carry.res, got);
-    this.game.gainXP(got * 0.2);
-    this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
+    const got = this.game.add(u.carry.res, u.carry.amt, !!u.carry.hauled);
+    if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
+    if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
+    else this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
     u.carry = undefined;
+    u.haulFrom = undefined;
   }
 
   private pickNode(u: Unit, job: Job): ResourceNode | undefined {
@@ -438,6 +457,45 @@ export class World {
     return undefined;
   }
 
+  pileOf(uid: number) { let p = this.piles.get(uid); if (!p) { p = {}; this.piles.set(uid, p); } return p; }
+  /** Goods waiting at a building, in total. */
+  pileAt(uid: number) { return pileTotal(this.piles.get(uid) ?? {}); }
+  /** Is there a hauler on this surface? Then station workers keep working instead of carrying. */
+  private haulersFree() { return this.units.some((o) => o.job && JOB[o.job].hauls); }
+  /** Take the biggest load from a building's pile and set off for storage. */
+  private takeLoad(u: Unit, b: PlacedBuilding) {
+    const pile = this.pileOf(b.uid);
+    let best: ResourceId | undefined, amt = 0;
+    for (const [k, v] of Object.entries(pile)) if (v! > amt) { amt = v!; best = k as ResourceId; }
+    if (!best || amt < 0.5) return false;
+    const take = Math.min(amt, HAUL_LOAD);
+    pile[best] = amt - take;
+    u.carry = { res: best, amt: take, hauled: true };
+    const s = this.nearestStorage(u), c = this.center(s);
+    this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");
+    return true;
+  }
+  private startHaul(u: Unit, b: PlacedBuilding) { u.haulFrom = b.uid; u.waiting = undefined; this.takeLoad(u, b); }
+  private pickup(u: Unit) {
+    const b = this.buildings.find((x) => x.uid === u.haulFrom);
+    if (!b || !this.takeLoad(u, b)) { u.haulFrom = undefined; u.state = "idle"; u.timer = 0; }
+  }
+  /** The fullest pile that isn't already being fetched by enough haulers. */
+  private pickPile(u: Unit) {
+    let best: PlacedBuilding | undefined, score = 0;
+    for (const b of this.buildings) {
+      const total = this.pileAt(b.uid);
+      if (total < 3) continue;
+      const coming = this.units.filter((o) => o !== u && o.haulFrom === b.uid).length;
+      const left = total - coming * HAUL_LOAD;
+      if (left < 3) continue;
+      const c = this.center(b), d = Math.hypot(c.x - u.x, c.y - u.y);
+      const s = left / (4 + d) + (total >= BUFFER ? 10 : 0);
+      if (s > score) { score = s; best = b; }
+    }
+    return best;
+  }
+
   private wander(u: Unit) {
     const a = this.game.random() * Math.PI * 2, r = 1.5 + this.game.random() * 2.5;
     const x = Math.round(this.camp.x + 1 + Math.cos(a) * r), y = Math.round(this.camp.y + 1 + Math.sin(a) * r);
@@ -451,7 +509,8 @@ export class World {
       case "walk":
         if (this.move(u, dt)) {
           u.timer = 0;
-          if (u.then === "deliver") { this.deliver(u); u.state = "idle"; u.timer = -(1 + this.game.random() * 2); }
+          if (u.then === "deliver") { const self = u.carry?.hauled && !!(u.job && JOB[u.job].stations); this.deliver(u); u.state = "idle"; u.timer = self ? 0 : -(1 + this.game.random() * 2); }
+          else if (u.then === "pickup") this.pickup(u);
           else if (u.then === "idle") { u.state = "idle"; u.timer = -(1 + this.game.random() * 3); }
           else u.state = u.then;
         }
@@ -481,14 +540,30 @@ export class World {
       case "station": {
         const b = this.buildings.find((x) => x.uid === u.building);
         if (!job || !b) { u.state = "idle"; return; }
+        const pile = this.pileOf(b.uid);
+        const physical = Object.keys(job.outputs).some((k) => !ABSTRACT.has(k));
+        if (physical && pileTotal(pile) >= BUFFER) {
+          u.timer = 0; u.waiting = "full";
+          // nobody hauls here: carry a load to storage yourself
+          if (!this.haulersFree()) this.startHaul(u, b);
+          return;
+        }
         let f = eff * dt * g.jobMultiplier(job.id);
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
+        u.waiting = f > 0 ? undefined : "inputs";
         if (f <= 0) return;
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
         let made = 0;
-        for (const [k, v] of Object.entries(job.outputs)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; }
+        for (const [k, v] of Object.entries(job.outputs)) {
+          if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1);
+          pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
+          this.track(k as ResourceId, amt); made += amt;
+        }
         g.gainXP(made * 0.2);
+        // without haulers, workers take their own goods once a decent load builds up
+        if (physical && !this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b);
         return;
       }
 
@@ -496,6 +571,14 @@ export class World {
         u.timer += dt;
         if (u.timer < 0) return;
         if (!job) { if (u.timer > 3) this.wander(u); return; }
+        if (job.hauls) {
+          const b = this.pickPile(u);
+          if (!b) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
+          u.haulFrom = b.uid;
+          const size = BUILDING[b.kind].size;
+          this.walk(u, b.x + size / 2 + (this.game.random() - 0.5) * 0.6, b.y + size + 0.2, "pickup");
+          return;
+        }
         if (job.nodes) {
           const n = this.pickNode(u, job);
           if (!n) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
@@ -523,3 +606,4 @@ function needsName(n: ResourceNode) {
 }
 
 export function fmtAmt(n: number) { return n >= 10 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ""); }
+export function pileTotal(a: Partial<Record<ResourceId, number>>) { let t = 0; for (const v of Object.values(a)) t += v ?? 0; return t; }

@@ -101,9 +101,10 @@ export class TechTree {
   }
 
   /** Scroll so the frontier of research is in view. */
-  focus() {
+  focus(id?: string) {
     const g = this.game;
-    const next = TECHS.find((t) => g.techAvailable(t.id));
+    if (id) this.sel = id;
+    const next = id ? TECHS.find((t) => t.id === id) : TECHS.find((t) => g.techAvailable(t.id));
     const el = next && document.getElementById("tt-" + next.id);
     if (el) { const sc = document.getElementById("ttscroll")!; sc.scrollLeft = Math.max(0, el.offsetLeft * this.zoom - sc.clientWidth / 3); sc.scrollTop = Math.max(0, el.offsetTop * this.zoom - sc.clientHeight / 3); }
     if (!this.sel && next) this.sel = next.id;

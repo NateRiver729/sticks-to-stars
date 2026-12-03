@@ -1,7 +1,8 @@
 import type { Building } from "./types";
 
 export const BUILDINGS: Building[] = [
-  { id: "camp", name: "Camp", description: "Where it all started. Workers bring everything here.", surface: "earth", cost: {}, size: 2, storage: true, max: 0, capacity: 99 },
+  { id: "camp", name: "Camp", description: "Where it all started. Workers bring everything here. Holds 300 of each thing.", surface: "earth", cost: {}, size: 2, storage: true, store: 300, max: 0, capacity: 99 },
+  { id: "stockpile", name: "Stockpile", description: "A marked patch of ground. Holds 150 more of each thing.", surface: "earth", cost: { sticks: 30, stones: 20 }, size: 1, storage: true, store: 150 },
   { id: "leanto", name: "Lean-to", description: "Sleeps 1 more person.", surface: "earth", cost: { sticks: 15, fiber: 8 }, size: 1, housing: 1 },
   { id: "campfire", name: "Campfire", description: "Everyone works 10% faster. Thinkers sit here. Max 1.", surface: "earth", requires: "fire", cost: { sticks: 25, stones: 12 }, size: 1, max: 1, workBoost: 0.1, capacity: 6 },
   { id: "hut", name: "Hut", description: "Sleeps 2.", surface: "earth", requires: "shelter", cost: { wood: 25, stones: 20, fiber: 12 }, size: 1, housing: 2 },
@@ -10,7 +11,7 @@ export const BUILDINGS: Building[] = [
   { id: "house", name: "Brick house", description: "Sleeps 4.", surface: "earth", requires: "masonry", cost: { bricks: 35, wood: 20 }, size: 1, housing: 4 },
   { id: "library", name: "Library", description: "+25% knowledge. Up to 4 scholars. Max 3.", surface: "earth", requires: "writing", cost: { bricks: 70, knowledge: 50 }, size: 2, max: 3, knowledgeBoost: 0.25, capacity: 4 },
   { id: "furnace", name: "Furnace", description: "Up to 3 smelters.", surface: "earth", requires: "smelting", cost: { bricks: 25, stones: 35 }, size: 1, capacity: 3 },
-  { id: "warehouse", name: "Storehouse", description: "Workers can drop loads here too.", surface: "earth", requires: "masonry", cost: { bricks: 30, wood: 30 }, size: 2, storage: true },
+  { id: "warehouse", name: "Storehouse", description: "Holds 500 more of each thing. Workers and haulers drop loads here too.", surface: "earth", requires: "masonry", cost: { bricks: 30, wood: 30 }, size: 2, storage: true, store: 500 },
   { id: "steelmill", name: "Steel mill", description: "Up to 6 steelworkers.", surface: "earth", requires: "steel", cost: { bricks: 70, metal: 50 }, size: 2, capacity: 6 },
   { id: "apartment", name: "Apartment block", description: "Sleeps 12.", surface: "earth", requires: "industrial_building", cost: { steel: 50, bricks: 90 }, size: 2, housing: 12 },
   { id: "refinery", name: "Refinery", description: "Up to 4 operators.", surface: "earth", requires: "refining", cost: { steel: 70, bricks: 50 }, size: 2, capacity: 4 },
@@ -19,7 +20,8 @@ export const BUILDINGS: Building[] = [
   { id: "launchpad", name: "Launch pad", description: "Up to 6 rocket builders. Every mission launches from here.", surface: "earth", requires: "rocketry", cost: { steel: 140, bricks: 70 }, size: 3, max: 1, capacity: 6 },
   { id: "satellite", name: "Satellite", description: "+10% knowledge, cuts disaster risk. Launches from the pad.", surface: "earth", requires: "rocketry", needsBuilding: "launchpad", cost: { parts: 8, fuel: 40 }, size: 0, knowledgeBoost: 0.1, satellite: true },
   // Moon
-  { id: "lander", name: "Lunar lander", description: "Your first base on the Moon. Storage, 3 bunks, room for 2 scientists.", surface: "moon", cost: {}, size: 2, storage: true, max: 0, housing: 3, capacity: 2 },
+  { id: "lander", name: "Lunar lander", description: "Your first base on the Moon. Holds 300 of each thing, 3 bunks, room for 2 scientists.", surface: "moon", cost: {}, size: 2, storage: true, store: 300, max: 0, housing: 3, capacity: 2 },
+  { id: "moonwarehouse", name: "Supply depot", description: "A buried store on the Moon. Holds 400 more of each thing.", surface: "moon", requires: "lunar_landing", cost: { steel: 30, regolith: 40 }, size: 2, storage: true, store: 400 },
   { id: "habitat", name: "Habitat dome", description: "Pressurised dome. Sleeps 3.", surface: "moon", requires: "lunar_landing", cost: { steel: 40, regolith: 40 }, size: 2, housing: 3 },
   { id: "o2plant", name: "Oxygen plant", description: "Bakes oxygen out of regolith. Up to 3 technicians.", surface: "moon", requires: "regolith_processing", cost: { steel: 40, regolith: 50 }, size: 2, capacity: 3 },
   { id: "waterplant", name: "Ice melter", description: "Turns lunar ice into water. Up to 3 technicians.", surface: "moon", requires: "ice_mining", cost: { steel: 35, regolith: 30 }, size: 1, capacity: 3 },

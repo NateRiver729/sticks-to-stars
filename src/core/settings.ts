@@ -41,6 +41,8 @@ export interface Settings {
   // gameplay
   autosaveMinutes: number;
   autosaveSlots: number;
+  autoUpdate: boolean;
+  perfOverlay: boolean;
   pauseOn: Record<string, boolean>;
   warpStopOn: Record<string, boolean>;
   edgeScroll: boolean;
@@ -92,6 +94,8 @@ export const DEFAULTS: Settings = {
   muteInBackground: true,
   autosaveMinutes: 2,
   autosaveSlots: 3,
+  autoUpdate: true,
+  perfOverlay: false,
   pauseOn: { disaster: true, arrival: false, era: false, idle: false },
   warpStopOn: { disaster: true, arrival: true, era: true, idle: false },
   edgeScroll: false,

@@ -4,6 +4,7 @@ import type { Job } from "./types";
 export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass"], outputs: { sticks: 1, stones: 1, fiber: 1 } },
   { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry"], outputs: { food: 1.6 } },
+  { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },
   { id: "thinker", name: "Thinker", verb: "Think by the fire", surface: "earth", color: "#7f8fd1", requires: "language", stations: ["campfire", "camp"], outputs: { knowledge: 0.25 } },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
@@ -20,6 +21,7 @@ export const JOBS: Job[] = [
   { id: "researcher", name: "Researcher", verb: "Research at the lab", surface: "earth", color: "#e8e8f0", requires: "computers", stations: ["lab"], outputs: { knowledge: 3.5 } },
   { id: "rocketeer", name: "Rocket builder", verb: "Build rocket parts at the pad", surface: "earth", color: "#e9a23b", requires: "rocketry", stations: ["launchpad"], inputs: { steel: 0.15, fuel: 0.3, chips: 0.08 }, outputs: { parts: 0.1 } },
   // Moon
+  { id: "moonhauler", name: "Lunar hauler", verb: "Haul goods to the depot", surface: "moon", color: "#b9a27a", requires: "lunar_landing", hauls: true, outputs: {} },
   { id: "regolithminer", name: "Regolith miner", verb: "Scoop regolith", surface: "moon", color: "#c9c9cf", requires: "lunar_landing", nodes: ["regolith"], outputs: { regolith: 1.4 } },
   { id: "moonminer", name: "Lunar miner", verb: "Mine ilmenite", surface: "moon", color: "#8a8f99", requires: "lunar_landing", nodes: ["ilmenite"], outputs: { ore: 0.8 } },
   { id: "iceminer", name: "Ice miner", verb: "Cut shadowed ice", surface: "moon", color: "#9fd3e8", requires: "ice_mining", nodes: ["ice"], outputs: { ice: 1.6 } },

@@ -1,5 +1,7 @@
 // Full-screen pages: main menu, pause menu, settings, saves, statistics, shortcuts and credits,
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
+import pkg from "../../package.json";
+const pkgVersion = pkg.version.replace(/^0\.0\./, "0.0");
 import { ui as uiSound, musicPlayer } from "../audio/audio";
 import { TRACKS, SITUATION_NAME, ERA_STYLE } from "../audio/tracks";
 import { SEASONS } from "../core/calendar";
@@ -21,6 +23,7 @@ export interface ScreenHooks {
   stats: () => string;
   layouts: { names: () => string[]; save: (n: string) => void; load: (n: string) => void; remove: (n: string) => void; reset: () => void };
   resetHints: () => void;
+  system: { checkUpdate: () => Promise<string>; debugInfo: () => string; savesFolder: () => Promise<string | null>; version: string };
 }
 
 type Field =
@@ -77,6 +80,10 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "panSpeed", label: "Camera speed", type: "range", min: 0.25, max: 3, step: 0.05, fmt: pct },
     { key: "zoomSpeed", label: "Zoom speed", type: "range", min: 0.25, max: 3, step: 0.05, fmt: pct },
     { key: "invertZoom", label: "Invert zoom", type: "toggle" },
+  ] },
+  { id: "system", label: "System", fields: [
+    { key: "autoUpdate", label: "Update automatically", type: "toggle", help: "Checks for a new version when the game starts" },
+    { key: "perfOverlay", label: "Performance overlay", type: "toggle", help: "Frame rate and simulation cost in the corner (F8)" },
   ] },
   { id: "access", label: "Accessibility", fields: [
     { key: "colorblind", label: "Colorblind mode", type: "select", options: [["none", "Off"], ["protan", "Protanopia (red)"], ["deutan", "Deuteranopia (green)"], ["tritan", "Tritanopia (blue)"]] },
@@ -179,7 +186,7 @@ export class Screens {
   private mainMenu() {
     const latest = this.saves.latest();
     const cont = this.h.canContinue();
-    return `<canvas class="mm-bg" aria-hidden="true"></canvas><div class="main-menu"><div class="mm-title"><h1>${[..."STICKS"].map((ch, i) => `<b style="--i:${i}">${ch}</b>`).join("")}<span>to</span>${[..."STARS"].map((ch, i) => `<b style="--i:${i + 7}">${ch}</b>`).join("")}</h1><p>From one person with nothing to the stars. v0.06</p></div>
+    return `<canvas class="mm-bg" aria-hidden="true"></canvas><div class="main-menu"><div class="mm-title"><h1>${[..."STICKS"].map((ch, i) => `<b style="--i:${i}">${ch}</b>`).join("")}<span>to</span>${[..."STARS"].map((ch, i) => `<b style="--i:${i + 7}">${ch}</b>`).join("")}</h1><p>From one person with nothing to the stars. v${pkgVersion}</p></div>
       <nav class="mm-list">
         <button type="button" class="mm-btn primary" data-act="continue" ${cont ? "" : "disabled"}>Continue${latest && cont ? `<small>${esc(latest.name)} · ${esc(latest.era)} · year ${num(latest.year, "full")}</small>` : ""}</button>
         <button type="button" class="mm-btn" data-act="new">New game</button>
@@ -224,6 +231,12 @@ export class Screens {
       extra = `<h3>Panel layouts</h3><p class="hint">Panels remember where you put them. Save an arrangement to switch back to it later.</p>
         <div class="row-gap"><input type="text" class="layout-name" placeholder="Layout name" maxlength="30"><button type="button" data-act="savelayout">Save current layout</button><button type="button" data-act="resetlayout">Reset to default</button></div>
         <div class="layouts">${names.map((n) => `<span class="lay"><button type="button" data-loadlayout="${esc(n)}">${esc(n)}</button><button type="button" class="icon" data-dellayout="${esc(n)}" aria-label="Delete">✕</button></span>`).join("") || `<span class="hint">No saved layouts yet.</span>`}</div>`;
+    }
+    if (tab.id === "system") {
+      extra = `<h3>Version</h3><p class="hint">You're running v${this.h.system.version}.</p><div class="row-gap"><button type="button" data-act="checkupdate">Check for updates</button><span class="tag" id="updstatus"></span></div>
+        <h3>Saves folder</h3><p class="hint" id="savesfolder">Every save is also kept as a file, with the previous copy as a backup.</p>
+        <h3>Problems</h3><p class="hint">If something goes wrong, this copies what the game knows about it (version, settings, recent errors) so you can paste it to me.</p><div class="row-gap"><button type="button" data-act="debuginfo">Copy debug info</button></div>`;
+      void this.h.system.savesFolder().then((p) => { const el = this.el.querySelector("#savesfolder"); if (el && p) el.innerHTML = `Every save is also kept as a file here, with the previous copy as a backup:<br><code>${esc(p)}</code>`; });
     }
     if (tab.id === "controls") extra = `<h3>Keys</h3><p class="hint">Click a key, then press the new one. Esc cancels. Each key can only do one thing.</p>${this.keyTable(true)}`;
     return this.page_("Settings", `<div class="set-wrap"><nav class="set-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" class="${t.id === tab.id ? "on" : ""}" data-settab="${t.id}">${t.label}</button>`).join("")}<span class="grow"></span><button type="button" data-act="resettab">Reset this tab</button></nav>
@@ -306,6 +319,8 @@ export class Screens {
       case "mainmenu": this.stack = []; this.show("main"); this.stack = []; break;
       case "quit": this.confirm("Quit the game? It saves first.", "Quit", () => this.h.quit()); break;
       case "skip": musicPlayer.skip(); setTimeout(() => this.render(), 300); break;
+      case "checkupdate": { const s = this.el.querySelector("#updstatus"); if (s) s.textContent = "Checking…"; void this.h.system.checkUpdate().then((m) => { if (s) s.textContent = m; }); break; }
+      case "debuginfo": { void navigator.clipboard?.writeText(this.h.system.debugInfo()).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Couldn't copy"; }); break; }
       case "hints": this.h.resetHints(); b.textContent = "Hints will show again"; break;
       case "resettab": { const tab = TABS.find((x) => x.id === this.tab)!; resetSettings(tab.fields.map((f) => f.key)); if (tab.id === "controls") for (const a of ACTIONS) rebind(a.id, null); this.render(); break; }
       case "savelayout": { const n = this.el.querySelector<HTMLInputElement>(".layout-name")?.value.trim(); if (n) { this.h.layouts.save(n); this.render(); } break; }
