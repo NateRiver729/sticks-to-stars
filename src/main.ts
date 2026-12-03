@@ -136,6 +136,9 @@ function rebindHud() {
 function wireSurvival(w: World) {
   const before = w.onDeath;
   w.onDeath = (u, cause) => { before(u, cause); sfx("alarm"); notes.push("people", `${u.name} died of ${cause}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("death", `${u.name} died`); };
+  w.onSick = (u) => { notes.push("people", `${u.name} has dysentery from dirty water and must rest a few days.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("sick", `${u.name} fell sick`); };
+  w.onFlood = () => { notes.push("disaster", "The river has flooded the low ground.", when()); event("flood", "the river flooded"); };
+  w.onField = (b, what) => { if (what !== "harvest") { notes.push("discovery", what === "ripe" ? "A field is ripe: reap it before the grain sheds." : "Frost killed a crop.", when(), { surface: w.surface, x: b.x + 1, y: b.y + 1 }); event(what === "ripe" ? "ripe" : "disaster", what === "ripe" ? "a field is ripe" : "frost killed a crop"); } };
   w.onInjury = (u) => { notes.push("people", `${u.name} was hurt and needs rest.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("injury", `${u.name} was hurt`); };
   w.onSample = () => sfx("coin", 0.4);
   w.onFind = (u, n) => { sfx("coin", 0.7); notes.push("discovery", `${u.name} found a buried ${NODE_KIND[n.type].name.toLowerCase()}.`, when(), { surface: w.surface, x: n.x, y: n.y }); event("find", `${u.name} found ore`); };
@@ -405,8 +408,8 @@ function toggleGeology() {
 
 function togglePause() { setSpeed(speed === 0 ? lastSpeed || 1 : 0); }
 /** Something happened that the player may want to stop for. */
-type EventKind = "disaster" | "arrival" | "era" | "idle" | "death" | "injury" | "hungry" | "cold" | "storage" | "sample" | "dawn" | "find";
-const EVENT_WHY: Record<EventKind, string> = { disaster: "a disaster", arrival: "a mission arrived", era: "a new era", idle: "someone is idle", death: "someone died", injury: "someone was hurt", hungry: "food is running out", cold: "people are freezing", storage: "storage is full", sample: "a sample was identified", dawn: "morning", find: "a prospector found ore" };
+type EventKind = "disaster" | "arrival" | "era" | "idle" | "death" | "injury" | "hungry" | "cold" | "storage" | "sample" | "dawn" | "find" | "sick" | "flood" | "ripe";
+const EVENT_WHY: Record<EventKind, string> = { disaster: "a disaster", arrival: "a mission arrived", era: "a new era", idle: "someone is idle", death: "someone died", injury: "someone was hurt", hungry: "food is running out", cold: "people are freezing", storage: "storage is full", sample: "a sample was identified", dawn: "morning", find: "a prospector found ore", sick: "someone fell sick", flood: "a flood", ripe: "a crop is ripe" };
 /** Why fast time stopped, newest first (shown in the Calendar window). */
 const warpLog: { when: string; why: string }[] = [];
 let warpTagT = 0;

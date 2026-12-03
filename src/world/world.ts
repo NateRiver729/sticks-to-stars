@@ -14,7 +14,8 @@ import { ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP } from "../data/crops";
 import { locationOf } from "../core/calendar";
-import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, type Field } from "./farming";
+import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
+import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
@@ -93,8 +94,10 @@ export interface Unit {
   warm: number;
   /** game minutes until an injury heals enough to work */
   injured?: number;
+  /** minutes of sickness left (dysentery from dirty water) */
+  sick?: number;
   /** what is hurting them right now, for the UI */
-  ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty" | "scurvy";
+  ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty" | "scurvy" | "sick";
   /** what last hurt them, for the cause of death */
   hurtBy?: string;
 }
@@ -109,7 +112,7 @@ export interface WorldSave {
   seed: number;
   amounts: number[];
   buildings: PlacedBuilding[];
-  units: (Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building"> & Partial<Pick<Unit, "hp" | "rest" | "warm" | "injured">>)[];
+  units: (Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building"> & Partial<Pick<Unit, "hp" | "rest" | "warm" | "injured" | "sick">>)[];
   nextId: number;
   /** finished goods waiting at buildings: [building uid, amounts] */
   piles?: [number, Partial<Record<ResourceId, number>>][];
@@ -215,7 +218,7 @@ export class World {
       seed: this.seed,
       amounts: this.nodes.map((n) => Math.round(n.amount * 10) / 10),
       buildings: this.buildings,
-      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined })),
+      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured, sick }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined, sick: sick && sick > 0 ? Math.round(sick) : undefined })),
       nextId: this.nextId,
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
       found: this.found.size ? [...this.found] : undefined,
@@ -488,7 +491,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateFields(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -548,6 +551,7 @@ export class World {
     // months without fresh food: scurvy (gums bleed, old wounds open; fatal after a few months more)
     else if (g.scurvy && this.surface === "earth") { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
     if (u.injured && u.injured > 0) { u.injured -= dt; u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
+    if (u.sick && u.sick > 0) { u.sick -= dt; hurt += (SICK_HURT_PER_DAY * dt) / DAY; cause ||= "dysentery"; u.ailing ??= "sick"; if (u.sick <= 0) u.sick = undefined; }
     if (hurt > 0) { u.hp -= hurt; u.hurtBy = cause; }
     else if (u.warm > 0.5) u.hp = Math.min(100, u.hp + ((100 / (N.healDays * DAY)) * dt) * (asleep ? 2 : 1));
     return u.hp <= 0 ? u.hurtBy ?? cause ?? "unknown causes" : "";
@@ -555,7 +559,7 @@ export class World {
 
   /** Off to bed at night, when exhausted or hurt; up again in the morning. */
   private sleepCycle(u: Unit, night: boolean) {
-    const mustRest = night || u.rest <= 0 || (u.injured ?? 0) > 0;
+    const mustRest = night || u.rest <= 0 || (u.injured ?? 0) > 0 || (u.sick ?? 0) > 0;
     if (u.state === "sleep") {
       if (!mustRest && (u.rest > 0.6 || !night)) { u.state = "idle"; u.timer = 0; }
       return;
@@ -645,6 +649,7 @@ export class World {
     for (const b of this.buildings) {
       if (b.kind !== "farm") continue;
       const f = this.fieldOf(b);
+      waterField(f, dt, this.rainRate, e.meanC, this.irrigated(b));
       const ev = growField(f, dt, e.meanC, this.airC, e.growth);
       const near = pastures.filter((p) => Math.hypot(p.x - b.x, p.y - b.y) <= 12).length;
       if (near) { const d = (dt / DAY) * near; f.n += MANURE.n * d; f.p += MANURE.p * d; f.k += MANURE.k * d; }
@@ -691,13 +696,102 @@ export class World {
     this.onField(b, "harvest");
   }
 
+  // ---------- water: rain, rivers, floods, wells and sickness ----------
+  private waterDistCache?: Uint16Array;
+  /** Tiles to the nearest river or lake (breadth-first over the grid, worked out once). */
+  distToWater(x: number, y: number) {
+    if (!this.waterDistCache) {
+      const d = new Uint16Array(this.w * this.h).fill(65535), q: number[] = [];
+      for (let i = 0; i < d.length; i++) if (this.tiles[i] === 0) { d[i] = 0; q.push(i); }
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h], x0 = i % this.w, y0 = (i / this.w) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x0 + dx, ny = y0 + dy;
+          if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
+          const ni = ny * this.w + nx;
+          if (d[ni] > d[i] + 1) { d[ni] = d[i] + 1; q.push(ni); }
+        }
+      }
+      this.waterDistCache = d;
+    }
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 65535;
+    return this.waterDistCache[y * this.w + x];
+  }
+  /** rain falling now, mm a day */
+  get rainRate() {
+    const e = this.env;
+    if (!e) return 0;
+    return e.weather === "rain" ? 6 + 20 * e.intensity : e.weather === "storm" ? 25 + 40 * e.intensity : 0;
+  }
+  /** rain over the last day or two, mm (decaying) */
+  rainRecent = 0;
+  /** tiles under floodwater, until this game time */
+  flooded = new Set<number>();
+  floodUntil = 0;
+  /** Does a field get ditch water? It needs the know-how, a river or lake close by, and a farmer to tend the ditches. */
+  irrigated(b: PlacedBuilding) {
+    return this.game.has("irrigation") && this.distToWater(b.x + 1, b.y + 1) <= DITCH_RANGE && this.units.some((u) => u.building === b.uid && u.job === "farmer");
+  }
+  /** People one well can water, from the rock it's dug in. */
+  wellServes(b: PlacedBuilding) { return Math.floor(aquiferOf(this.rockAt(b.x, b.y)).yield / WATER_PER_PERSON); }
+  /** How many people the wells can water. */
+  get wellCapacity() { let n = 0; for (const b of this.buildings) if (b.kind === "well") n += this.wellServes(b); return n; }
+  /** Share of people drinking clean water. */
+  get cleanWater() {
+    if (this.surface !== "earth" || this.game.has("water_treatment")) return 1;
+    return Math.min(1, this.wellCapacity / Math.max(1, this.workers.length));
+  }
+  /** Bouts of sickness per person per day at the moment. */
+  get sickRate() {
+    const dirty = 1 - this.cleanWater;
+    if (dirty <= 0) return 0;
+    const warm = Math.max(0.3, Math.min(1.6, 0.5 + this.airC / 30)); // germs breed faster in the warm
+    return SICK_RATE * dirty * (1 + this.workers.length / 30) * warm * (this.game.has("sanitation") ? 0.3 : 1);
+  }
+  private updateWater(dt: number) {
+    const e = this.env;
+    if (!e) return;
+    this.rainRecent += (this.rainRate * dt) / DAY;
+    this.rainRecent -= this.rainRecent * Math.min(1, (0.7 * dt) / DAY);
+    // a big storm on wet ground: the river bursts its banks across the low land beside it
+    if (!this.flooded.size && this.rainRecent > 40) {
+      for (let i = 0; i < this.tiles.length; i++) {
+        const t = this.tiles[i];
+        if ((t === 1 || t === 2) && this.distToWater(i % this.w, (i / this.w) | 0) <= 2 && ROCKS[this.rock[i]]?.id === "alluvium") this.flooded.add(i);
+      }
+      if (this.flooded.size) {
+        this.floodUntil = this.game.s.t + 2 * DAY;
+        let lost = 0;
+        for (const b of this.buildings) {
+          if (b.kind !== "farm" || ![0, 1].some((dy) => [0, 1].some((dx) => this.flooded.has((b.y + dy) * this.w + b.x + dx)))) continue;
+          if (floodField(this.fieldOf(b))) lost++;
+        }
+        this.game.log(`The river floods the low ground${lost ? `: ${lost} field${lost > 1 ? "s" : ""} of crops lost, but the silt will feed the next` : ". Fresh silt on the fields"}.`, "bad");
+        this.onFlood();
+      }
+    }
+    if (this.flooded.size && this.game.s.t > this.floodUntil) this.flooded.clear();
+    // dirty water: dysentery
+    const rate = this.sickRate;
+    if (rate > 0) for (const u of this.units) {
+      if (u.sick || u.hp <= 0) continue;
+      if (this.game.random() < (rate * dt) / DAY) {
+        u.sick = SICK_MIN + this.game.random() * SICK_SPAN;
+        this.popup(u.x, u.y - 1.3, "Sick", "#c4566b");
+        this.onSick(u);
+      }
+    }
+  }
+  onFlood: () => void = () => {};
+  onSick: (u: Unit) => void = () => {};
+
   // ---------- roads, mud and carts ----------
   roadAt(x: number, y: number) { return ROADS[this.roads[y * this.w + x]] ?? ROADS[0]; }
   /** How fast people walk on a tile: roads help, mud slows open ground and footpaths. */
   groundSpeed(x: number, y: number) {
     if (this.surface !== "earth" || x < 0 || y < 0 || x >= this.w || y >= this.h) return 1;
     const r = ROADS[this.roads[y * this.w + x]];
-    return r.speed * (1 - 0.45 * this.mud * r.mud);
+    return r.speed * (1 - 0.45 * this.mud * r.mud) * (this.flooded.size && this.flooded.has(y * this.w + x) && r.id < 2 ? 0.4 : 1);
   }
   /** for the pathfinder: time to cross a tile, relative to open dry ground */
   roadCost = (i: number) => {

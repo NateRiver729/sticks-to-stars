@@ -350,6 +350,11 @@ export class Renderer {
 
     // mud after rain darkens open ground; roads and paths on top
     if (!moon && w.mud > 0.04) { c.fillStyle = `rgba(84,62,36,${Math.min(0.22, w.mud * 0.22)})`; c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
+    // floodwater over the low ground by the river
+    if (!moon && w.flooded.size) {
+      c.fillStyle = `rgba(70,120,160,${0.55 + Math.sin(t * 2) * 0.05})`;
+      for (const i of w.flooded) { const fx = i % w.w, fy = (i / w.w) | 0; if (fx >= x0 && fx < x1 && fy >= y0 && fy < y1) c.fillRect(fx * T, fy * T, T, T); }
+    }
     if (!moon) this.drawRoads(c, w, x0, y0, x1, y1);
 
     // geology view: what rock lies under the soil

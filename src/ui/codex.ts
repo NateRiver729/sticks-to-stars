@@ -1,6 +1,7 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { AQUIFER } from "../data/water";
 import { CROP, CROPS, EDIBLE, SOIL } from "../data/crops";
 import { phFactor } from "../world/farming";
 import { EAT_ORDER } from "../game/game";
@@ -191,7 +192,8 @@ export function article(kind: EntryKind, id: string, g: Game): string {
     case "rock": {
       const r = ROCK[id];
       return `${head}<div class="cx-kind">${KIND_NAME[r.kind]}</div><p>${esc(r.facts)}</p>
-        <div class="cx-facts"><span>Density ${r.density} g/cm³</span></div>
+        <div class="cx-facts"><span>Density ${r.density} g/cm³</span><span>Soil pH ${SOIL[r.id].ph}</span><span>Water table ~${AQUIFER[r.id].depth} m</span><span>Well yield ~${num(AQUIFER[r.id].yield)} L/day</span><span>Soil holds ${AQUIFER[r.id].awc} mm for crops</span></div>
+        <p>${esc(AQUIFER[r.id].note)}</p>
         <h4>What it's made of, by volume</h4><div class="cx-rockbar">${r.minerals.map(([m, p]) => `<span style="width:${p}%;background:${MINERAL[m].swatch}" data-tip="min:${m}"></span>`).join("")}</div>
         <table class="cx-table">${r.minerals.map(([m, p]) => `<tr><td>${link("min", m)}</td><td>${p}%</td></tr>`).join("")}</table>
         ${list("Ore deposits that form in it", r.ores.map((o) => link("node", o)))}

@@ -3,6 +3,7 @@
 import { DAY, normalTemp } from "../core/calendar";
 import type { Location } from "../data/locations";
 import { CROP, CROPS, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
+import { AQUIFER } from "../data/water";
 
 export type FieldStage = "fallow" | "growing" | "ripe";
 export interface Field {
@@ -28,11 +29,29 @@ export interface Field {
   base: { n: number; p: number; k: number };
   /** last harvest, kg */
   lastYield?: number;
+  /** soil water in the root zone, mm, and the most it holds */
+  water?: number;
+  awc?: number;
+  /** sum of daily water-stress factors (1 = no stress) while growing, and days counted */
+  stress?: number;
+  stressDays?: number;
 }
 
 export function newField(rockId: string): Field {
-  const s = SOIL[rockId] ?? SOIL.shale;
-  return { stage: "fallow", work: 0, gdd: 0, weeds: 0, seed: 1, ripeDays: 0, n: s.n, p: s.p, k: s.k, ph: s.ph, base: { n: s.n, p: s.p, k: s.k } };
+  const s = SOIL[rockId] ?? SOIL.shale, awc = (AQUIFER[rockId] ?? AQUIFER.shale).awc;
+  return { stage: "fallow", work: 0, gdd: 0, weeds: 0, seed: 1, ripeDays: 0, n: s.n, p: s.p, k: s.k, ph: s.ph, base: { n: s.n, p: s.p, k: s.k }, water: awc * 0.7, awc, stress: 0, stressDays: 0 };
+}
+/** 0..1: how much of a full harvest the crop's water so far allows */
+export function waterFactor(f: Field) { return f.stressDays ? Math.max(0.1, (f.stress ?? 0) / f.stressDays) : 1; }
+/** today's water stress: none above half the soil's capacity, then falling to nothing as it dries out */
+export function dryness(f: Field) { const awc = f.awc ?? 100; return Math.min(1, (f.water ?? awc) / (0.5 * awc)); }
+/** Rain in, evaporation and the crop's use out (mm a day); ditches keep a watered field from drying below 70%. */
+export function waterField(f: Field, dt: number, rainMmDay: number, meanC: number, irrigated: boolean) {
+  const awc = f.awc ?? 100, days = dt / DAY;
+  const et = Math.max(0, 0.15 * (meanC + 5)) * (f.stage === "growing" ? 1 : 0.4);
+  f.water = Math.max(0, Math.min(awc, (f.water ?? awc * 0.7) + (rainMmDay - et) * days));
+  if (irrigated) f.water = Math.max(f.water, awc * 0.7);
+  if (f.stage === "growing") { f.stress = (f.stress ?? 0) + dryness(f) * days; f.stressDays = (f.stressDays ?? 0) + days; }
 }
 
 /** How well a crop likes this soil's pH: 1 inside its range, falling off 30% per pH unit outside. */
@@ -54,7 +73,7 @@ export function expectedYield(f: Field, cropId = f.crop) {
   if (!c) return 0;
   const weeds = f.stage === "fallow" ? 0 : f.weeds;
   const loss = f.stage === "ripe" ? Math.max(0, f.ripeDays - 14) * 0.015 : 0; // ripe grain sheds and birds take it
-  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed) * Math.max(0, 1 - loss);
+  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
 }
 
 /** Degree-days a crop sown today can count on before frost or the cold stops it, from the climate normals. */
@@ -99,7 +118,7 @@ export function growField(f: Field, dt: number, meanC: number, airC: number, gro
   if (f.stage === "growing") {
     const c = CROP[f.crop!];
     if (!c) { f.stage = "fallow"; return; }
-    if (airC < c.killC) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; return "frost"; }
+    if (airC < c.killC) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.stress = 0; f.stressDays = 0; return "frost"; }
     f.gdd += Math.max(0, meanC - c.baseC) * days;
     f.weeds = Math.min(1, f.weeds + 0.012 * growth * days);
     if (f.gdd >= c.gdd) { f.stage = "ripe"; f.ripeDays = 0; f.work = 0; return "ripe"; }
@@ -115,8 +134,17 @@ export function harvest(f: Field) {
   f.n = Math.max(0, f.n - c.removal.n * t + (c.fixes ?? 0));
   f.p = Math.max(0, f.p - c.removal.p * t);
   f.k = Math.max(0, f.k - c.removal.k * t);
-  f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg;
+  f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg; f.stress = 0; f.stressDays = 0;
   return { res: c.res, kg };
+}
+
+/** A flood: the crop in the ground is lost, but the river leaves fresh silt (the Nile's gift). */
+export function floodField(f: Field) {
+  const lost = f.stage !== "fallow" ? f.crop : undefined;
+  if (lost) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.stress = 0; f.stressDays = 0; }
+  f.n += 15; f.p += 4; f.k += 10;
+  f.water = f.awc ?? 100;
+  return lost;
 }
 
 /** Dung from grazing animals on nearby fields, kg/ha per day per pasture (about 10 cattle: 500 kg N a year). */

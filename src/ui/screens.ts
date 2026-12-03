@@ -94,7 +94,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "captions", label: "Subtitles for sounds", type: "toggle" },
   ] },
 ];
-const PAUSE_LABELS: Record<string, string> = { disaster: "A disaster", death: "Someone dies", injury: "Someone gets hurt", hungry: "Food is about to run out", cold: "People are getting cold", storage: "Storage fills up", arrival: "A mission arrives", era: "A new era", idle: "Someone is idle", sample: "A sample is identified", dawn: "Morning comes", find: "A prospector finds ore" };
+const PAUSE_LABELS: Record<string, string> = { disaster: "A disaster", death: "Someone dies", injury: "Someone gets hurt", hungry: "Food is about to run out", cold: "People are getting cold", storage: "Storage fills up", arrival: "A mission arrives", era: "A new era", idle: "Someone is idle", sample: "A sample is identified", dawn: "Morning comes", find: "A prospector finds ore", sick: "Someone falls sick", flood: "A flood", ripe: "A crop is ripe" };
 
 export class Screens {
   page: string | null = null;

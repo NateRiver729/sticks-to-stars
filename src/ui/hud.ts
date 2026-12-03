@@ -3,7 +3,8 @@
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
 import { CROP, CROPS } from "../data/crops";
-import { canSow, expectedYield, nutrientFactor, reapWork, tillWork } from "../world/farming";
+import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
+import { aquiferOf } from "../data/water";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
 import { MINERAL } from "../science/minerals";
 import { BUILDING, BUILDINGS } from "../data/buildings";
@@ -43,7 +44,7 @@ export function costHTML(r: Record<ResourceId, number>, c: Amounts) {
 
 export function doing(u: Unit) {
   const job = u.job ? JOB[u.job] : undefined;
-  if (u.state === "sleep") return (u.injured ?? 0) > 0 ? "Resting an injury" : u.ailing === "cold" ? "Asleep, shivering" : "Asleep";
+  if (u.state === "sleep") return (u.sick ?? 0) > 0 ? "Sick in bed" : (u.injured ?? 0) > 0 ? "Resting an injury" : u.ailing === "cold" ? "Asleep, shivering" : "Asleep";
   if (u.then === "sleep") return (u.injured ?? 0) > 0 ? "Hurt: going to rest" : "Going to bed";
   if (!job) return u.state === "walk" ? "Walking" : "Idle";
   if (u.stranded) return `Needs a ${BUILDING[job.stations![0]].name.toLowerCase()}`;
@@ -54,7 +55,7 @@ export function doing(u: Unit) {
   return "Walking";
 }
 
-const AIL: Record<string, string> = { hungry: "Starving", cold: "Freezing", injured: "Injured", breathless: "No air!", thirsty: "Thirsty", scurvy: "Scurvy" };
+const AIL: Record<string, string> = { hungry: "Starving", cold: "Freezing", injured: "Injured", breathless: "No air!", thirsty: "Thirsty", scurvy: "Scurvy", sick: "Dysentery" };
 /** A small health bar with what is wrong, for lists and the selection panel. */
 export function healthHTML(u: Unit) {
   const hp = Math.max(0, u.hp), col = hp > 60 ? "var(--good)" : hp > 30 ? "var(--warn)" : "var(--bad)";
@@ -351,6 +352,10 @@ export class Hud {
       const mins = net < 0 ? g.foodUnits / -net : Infinity;
       if (mins < 12 * 60) warn.push(`Food runs out in about ${Math.max(1, Math.round(mins / 60))} game hours at this rate${g.spoiling > 0.02 ? ` (${rate(g.spoiling)} is rotting)` : ""}.`);
     }
+    const sick = w.workers.filter((u) => (u.sick ?? 0) > 0).length;
+    if (sick) warn.push(`${sick} sick with dysentery.${w.cleanWater < 1 ? ` ${Math.round((1 - w.cleanWater) * 100)}% of people drink river water: dig wells.` : ""}`);
+    else if (w.surface === "earth" && w.cleanWater < 1 && w.workers.length >= 6) warn.push(`${Math.round((1 - w.cleanWater) * 100)}% of people drink from the river. Expect about ${Math.max(1, Math.round(w.sickRate * w.workers.length * 30))} bouts of dysentery a month${g.has("wells") ? ": dig more wells" : ""}.`);
+    if (w.flooded.size) warn.push("The river is in flood: low ground is under water.");
     if (g.scurvy) warn.push("Scurvy: months without fresh food. Forage berries or keep milk coming in.");
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && !w.fireLit) warn.push("The fire is out: no sticks or wood to burn. People get cold at night.");
@@ -569,7 +574,7 @@ export class Hud {
     const stage = f.stage === "fallow" ? (f.crop && f.work > 0 ? `Tilling for ${crop!.name.toLowerCase()}: ${Math.round((f.work / tillWork(g.has("animal_husbandry"))) * 100)}%` : "Fallow")
       : f.stage === "growing" ? `${crop!.name}: ${Math.round((f.gdd / crop!.gdd) * 100)}% grown` : `${crop!.name}: ripe${f.ripeDays > 14 ? ", shedding grain" : ""}${f.work > 0 ? `, reaped ${Math.round((f.work / reapWork()) * 100)}%` : ""}`;
     const nut = crop ? nutrientFactor(crop, f) : undefined;
-    const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span>${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
+    const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span><span data-tip="text:Water in the root zone, of the most this soil holds. Crops suffer below half.">water ${Math.round(f.water ?? 0)}/${Math.round(f.awc ?? 100)} mm</span>${w.irrigated(b) ? `<span>ditch-watered</span>` : ""}${f.stage === "growing" && waterFactor(f) < 0.9 ? `<span class="short">drought −${Math.round((1 - waterFactor(f)) * 100)}%</span>` : ""}${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
     const sowNow = w.cropToSow(b);
     const rows = CROPS.map((c) => {
       const known = g.has(c.requires);
@@ -606,6 +611,7 @@ export class Hud {
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
+    if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
       <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
@@ -631,7 +637,8 @@ export class Hud {
         const fd = b.kind === "farm" && w.surface === "earth" ? w.fieldOf(b) : undefined;
         const crop = fd?.crop ? CROP[fd.crop] : undefined;
         const fieldTxt = fd ? ` · ${fd.stage === "fallow" ? "fallow" : fd.stage === "ripe" ? `${crop!.name.toLowerCase()}, ripe` : `${crop!.name.toLowerCase()}, ${Math.round((fd.gdd / crop!.gdd) * 100)}% grown`}` : "";
-        html = `<b>${def.name}</b>${fieldTxt}${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
+        if (b.kind === "well") html = `<b>Well</b> · water for ${w.wellServes(b)} people · ${aquiferOf(w.rockAt(b.x, b.y)).depth} m down`;
+        else html = `<b>${def.name}</b>${fieldTxt}${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
       } else if (!this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h && w.roads[h.y * w.w + h.x]) {
         const rd = w.roadAt(h.x, h.y);
         html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}`;

@@ -267,6 +267,14 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       }
       return;
     }
+    case "well":
+      shadow(c, cx, by - 4, 11);
+      c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(cx, by - 8, 11, 6, 0, 0, 7); c.fill();
+      c.fillStyle = "#2a4a66"; c.beginPath(); c.ellipse(cx, by - 9, 7, 3.5, 0, 0, 7); c.fill();
+      c.fillStyle = "#6e5232"; c.fillRect(cx - 10, by - 28, 3, 20); c.fillRect(cx + 7, by - 28, 3, 20); c.fillRect(cx - 10, by - 29, 20, 3);
+      c.strokeStyle = "#c9b48a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx, by - 26); c.lineTo(cx, by - 14 + Math.sin(t) * 2); c.stroke();
+      c.fillStyle = "#7a5a3a"; c.fillRect(cx - 2.5, by - 15 + Math.sin(t) * 2, 5, 4);
+      return;
     case "granary":
       shadow(c, cx, by - 3, w / 2 - 4);
       c.fillStyle = "#6e5232"; for (let i = 0; i < 4; i++) c.fillRect(x + 8 + i * ((w - 18) / 3), by - 10, 3, 8);
