@@ -10,6 +10,14 @@ export const JOBS: Job[] = [
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
   { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { grain: 0.4, pulses: 0.25 } },
+  { id: "quarrier", name: "Quarrier", verb: "Cut limestone from outcrops", surface: "earth", color: "#d8d1b8", requires: "lime_burning", nodes: ["rock"], rocks: ["limestone", "marble"], takes: "limestone", outputs: { limestone: 1 } },
+  { id: "limeburner", name: "Lime burner", verb: "Burn lime at the lime kiln", surface: "earth", color: "#e8e4d8", requires: "lime_burning", stations: ["limekiln"], outputs: { lime: 0.28, cement: 0.3 },
+    // CaCO3 -> CaO + CO2 loses 44% of the mass; Portland clinker is about 3 parts limestone to 1 of clay
+    recipes: [
+      { id: "lime", name: "Quicklime", inputs: { limestone: 0.5, wood: 0.4 }, outputs: { lime: 0.28 }, fuel: "wood", minTemp: 800, process: ["lime_burning"] },
+      { id: "cement", name: "Portland cement", requires: "concrete", inputs: { limestone: 0.45, clay: 0.15, coal: 0.12 }, outputs: { cement: 0.3 }, fuel: "charcoal", minTemp: 1000, process: ["clinkering"] },
+    ] },
+  { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },
   { id: "herder", name: "Herder", verb: "Tend cattle on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05 } },
   { id: "brickmaker", name: "Brickmaker", verb: "Fire bricks at a kiln", surface: "earth", color: "#b5523c", requires: "kilns", stations: ["kiln"], inputs: { clay: 0.4, wood: 0.1 }, outputs: { bricks: 0.35 } },
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.8 } },

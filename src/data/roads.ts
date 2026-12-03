@@ -19,6 +19,8 @@ export interface RoadKind {
   requires?: string;
   /** made by feet, not by hand */
   worn?: boolean;
+  /** laid over water instead of land */
+  bridge?: boolean;
   color: string;
   edge: string;
 }
@@ -27,8 +29,12 @@ export const ROADS: RoadKind[] = [
   { id: 0, key: "none", name: "Open ground", description: "", speed: 1, mud: 1, cost: {}, color: "", edge: "" },
   { id: 1, key: "path", name: "Footpath", description: "Worn into the ground by feet wherever people walk a lot. A little faster than open ground, but it turns to mud in the rain.", speed: 1.15, mud: 0.8, cost: {}, worn: true, color: "rgba(150,120,80,.55)", edge: "rgba(110,86,56,.35)" },
   { id: 2, key: "gravel", name: "Gravel road", description: "A raised bed of packed stones and gravel with ditches on both sides, so it drains. 35% faster than open ground and never muddy. Crushed slag works as well as stone.", speed: 1.35, mud: 0, cost: { stones: 4 }, requires: "road_building", color: "#9a9384", edge: "#6f6a5e" },
+  { id: 4, key: "bridge_timber", name: "Timber bridge", description: "Oak beams on posts driven into the riverbed. Reaches 3 tiles out from a bank. A big flood can carry it away.", speed: 1.2, mud: 0, cost: { wood: 12 }, requires: "timber_bridges", bridge: true, color: "#8a6a42", edge: "#5a4228" },
+  { id: 5, key: "bridge_stone", name: "Stone arch bridge", description: "Voussoirs in lime mortar: every stone in compression, the way Roman bridges still stand. Reaches 6 tiles from a bank.", speed: 1.3, mud: 0, cost: { stones: 12, lime: 3 }, requires: "stone_arches", bridge: true, color: "#b8b0a2", edge: "#7a7266" },
+  { id: 6, key: "bridge_steel", name: "Steel truss bridge", description: "Riveted steel trusses that can cross any river.", speed: 1.4, mud: 0, cost: { steel: 5 }, requires: "steel_bridges", bridge: true, color: "#7c8794", edge: "#4a535e" },
   { id: 3, key: "paved", name: "Paved road", description: "Fitted stone and brick over a gravel bed, like a Roman road. 50% faster than open ground and never muddy.", speed: 1.5, mud: 0, cost: { stones: 4, bricks: 2 }, requires: "paving", color: "#b3a89a", edge: "#7d7468" },
 ];
+ROADS.sort((a, b) => a.id - b.id);
 export const ROAD_BY_KEY = Object.fromEntries(ROADS.map((r) => [r.key, r])) as Record<string, RoadKind>;
 
 /** footsteps on one tile before it wears into a path */

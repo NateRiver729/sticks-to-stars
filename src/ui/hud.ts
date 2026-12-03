@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { CROP, CROPS } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
 import { aquiferOf } from "../data/water";
@@ -51,6 +52,7 @@ export function doing(u: Unit) {
   if (u.carry) return `${u.carry.hauled ? "Hauling" : "Carrying"} ${num(u.carry.amt)} ${lower(u.carry.res)}`;
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
+  if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
   if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
@@ -300,7 +302,10 @@ export class Hud {
     return `<div class="roads"><div class="row-between"><b>Roads</b><span class="hint">Click or drag on the map. Right-click to stop.</span></div><div class="roadbtns">
       ${btn("gravel", "Gravel road", g.has("road_building") ? "4 stones (or slag) a tile · 35% faster" : "needs road building", g.has("road_building"), ROAD_BY_KEY.gravel.description)}
       ${btn("paved", "Paved road", g.has("paving") ? "4 stones, 2 bricks a tile · 50% faster" : "needs paving", g.has("paving"), ROAD_BY_KEY.paved.description)}
-      ${btn("remove", "Dig up", "half the stone back", true, "Remove roads and worn paths")}</div>
+      ${btn("bridge_timber", "Timber bridge", g.has("timber_bridges") ? "12 wood a tile · 3 tiles from a bank" : "needs timber bridges", g.has("timber_bridges"), ROAD_BY_KEY.bridge_timber.description)}
+      ${btn("bridge_stone", "Stone arch", g.has("stone_arches") ? "12 stones, 3 lime a tile · 6 from a bank" : "needs stone arches", g.has("stone_arches"), ROAD_BY_KEY.bridge_stone.description)}
+      ${btn("bridge_steel", "Steel bridge", g.has("steel_bridges") ? "5 steel a tile · any length" : "needs steel bridges", g.has("steel_bridges"), ROAD_BY_KEY.bridge_steel.description)}
+      ${btn("remove", "Dig up", "half the stone back", true, "Remove roads, bridges and worn paths")}</div>
       <div class="hint">Footpaths wear in by themselves where people walk most. Rain turns open ground and footpaths to mud; roads stay firm.</div></div>`;
   }
 
@@ -356,6 +361,10 @@ export class Hud {
     if (sick) warn.push(`${sick} sick with dysentery.${w.cleanWater < 1 ? ` ${Math.round((1 - w.cleanWater) * 100)}% of people drink river water: dig wells.` : ""}`);
     else if (w.surface === "earth" && w.cleanWater < 1 && w.workers.length >= 6) warn.push(`${Math.round((1 - w.cleanWater) * 100)}% of people drink from the river. Expect about ${Math.max(1, Math.round(w.sickRate * w.workers.length * 30))} bouts of dysentery a month${g.has("wells") ? ": dig more wells" : ""}.`);
     if (w.flooded.size) warn.push("The river is in flood: low ground is under water.");
+    const crumbling = w.buildings.filter((b) => (b.wear ?? 0) > 0.7).length;
+    if (crumbling) warn.push(`${crumbling} ${crumbling === 1 ? "building is" : "buildings are"} close to falling down${w.jobCount("builder") ? "" : ": give someone the Builder job"}.`);
+    const sinking = w.buildings.filter((b) => w.loadRatio(b) > 1).length;
+    if (sinking) warn.push(`${sinking} ${sinking === 1 ? "building is" : "buildings are"} sinking into soft ground and cracking.${g.has("foundations") ? "" : " Learn Foundations."}`);
     if (g.scurvy) warn.push("Scurvy: months without fresh food. Forage berries or keep milk coming in.");
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && !w.fireLit) warn.push("The fire is out: no sticks or wood to burn. People get cold at night.");
@@ -595,7 +604,7 @@ export class Hud {
     const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
     const recJob = jobs.find((j) => j.recipes);
     const making = recJob ? w.recipeFor(b, recJob)?.id ?? "" : "";
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
@@ -611,6 +620,14 @@ export class Hud {
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
+    const st = STRUCTURE[b.kind];
+    if (st && w.surface === "earth") {
+      const ratio = w.loadRatio(b), wear = b.wear ?? 0;
+      const life = w.wearRate(b) > 0 ? Math.round((1 - wear) / w.wearRate(b) / 365) : Infinity;
+      const mat = st.kind === "timber" ? "timber" : st.kind === "steel" ? "steel" : b.mortar ? "lime" : st.kind === "brick" ? "brick" : "drystone";
+      body = `<div class="structure"><div class="row-between"><b data-tip="text:${esc(BUILD_MATERIAL[mat].facts)}">${STRUCTURE_NAME[st.kind]}${st.kind === "stone" || st.kind === "brick" ? (b.mortar ? " in lime mortar" : " in mud mortar") : ""}${b.footing ? ` · ${b.footing} footings` : ""}</b><span class="tag ${wear > 0.7 ? "short" : ""}">condition ${Math.round((1 - wear) * 100)}%</span></div>
+        <div class="soil"><span data-tip="text:What the ground under it can carry (BS 8004 presumed values), halved by a river or lake close by, more with footings">ground carries ${num(w.bearing(b))} kPa</span><span data-tip="text:What the building presses down with">it presses ${st.load} kPa</span>${ratio > 1 ? `<span class="short">sinking: ${Math.round(ratio * 100)}% of what the ground can take</span>` : ""}<span data-tip="text:At today's rate of wear, without mending">${Number.isFinite(life) ? `stands ~${life > 999 ? "999+" : life} more years` : ""}</span></div></div>` + body;
+    }
     if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}

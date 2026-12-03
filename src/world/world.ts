@@ -15,6 +15,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
+import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
 export const WALK_SPEED = 2.4; // tiles per second
@@ -26,8 +27,8 @@ export const HAUL_LOAD = 15; // what one person carries in a trip
 /** Ideas, not things: these skip the output pile and storage. */
 const ABSTRACT = new Set<string>(["knowledge"]);
 
-export type UnitState = "idle" | "walk" | "work" | "station" | "hold" | "sleep" | "survey";
-export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup" | "sleep" | "survey";
+export type UnitState = "idle" | "walk" | "work" | "station" | "hold" | "sleep" | "survey" | "repair";
+export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup" | "sleep" | "survey" | "repair";
 /** prospectors search the land in squares this many tiles across */
 export const SURVEY_CELL = 6;
 /** game minutes to search one square */
@@ -94,6 +95,8 @@ export interface Unit {
   warm: number;
   /** game minutes until an injury heals enough to work */
   injured?: number;
+  /** the building a builder is mending */
+  fix?: number;
   /** minutes of sickness left (dysentery from dirty water) */
   sick?: number;
   /** what is hurting them right now, for the UI */
@@ -102,9 +105,11 @@ export interface Unit {
   hurtBy?: string;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field }
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
+  /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
+  /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>> }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120 };
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
 
@@ -318,7 +323,19 @@ export class World {
     if (!this.canBuild(kind) || !this.canPlace(kind, tx, ty)) return false;
     const b = BUILDING[kind];
     this.game.pay(b.cost);
-    this.buildings.push({ uid: this.nextId++, kind, x: tx, y: ty });
+    const pb: PlacedBuilding = { uid: this.nextId++, kind, x: tx, y: ty };
+    const st = STRUCTURE[kind], g = this.game;
+    if (st && this.surface === "earth") {
+      pb.wear = 0;
+      // masonry goes up in lime mortar when there's lime to spare
+      const masonry = (b.cost.stones ?? 0) + (b.cost.bricks ?? 0);
+      const lime = Math.ceil(masonry * MORTAR_LIME);
+      if ((st.kind === "stone" || st.kind === "brick") && g.has("lime_mortar") && lime > 0 && g.s.r.lime >= lime) { g.s.r.lime -= lime; pb.mortar = true; pb.extra = { lime }; }
+      const cement = b.size * b.size * 4;
+      if (g.has("concrete") && g.s.r.cement >= cement && st.load >= 30) { g.s.r.cement -= cement; pb.footing = "concrete"; pb.extra = { ...pb.extra, cement }; }
+      else if (g.has("foundations") && st.load >= 15) pb.footing = "stone";
+    }
+    this.buildings.push(pb);
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
     this.game.gainXP(3);
     this.game.log(`Built a ${b.name.toLowerCase()}${this.surface === "moon" ? " on the Moon" : ""}.`);
@@ -339,6 +356,7 @@ export class World {
     this.buildings.splice(i, 1);
     this.game.s.builds[b.kind] = Math.max(0, (this.game.s.builds[b.kind] ?? 1) - 1);
     for (const [k, v] of Object.entries(def.cost)) this.game.s.r[k as ResourceId] += v! * refund;
+    for (const [k, v] of Object.entries(b.extra ?? {})) this.game.s.r[k as ResourceId] += v! * refund;
     this.popup(b.x + def.size / 2, b.y, refund >= 1 ? "Undone" : "Demolished", "#e2675c");
     this.game.onStructureChange();
     return true;
@@ -348,10 +366,11 @@ export class World {
   autoPlace(kind: string) {
     if (!this.canBuild(kind)) return false;
     const c = { x: this.camp.x, y: this.camp.y };
-    for (let r = 2; r < BUILD_RADIUS; r++) for (let a = 0; a < 24; a++) {
+    // firm ground first; soft ground only if there's nowhere else
+    for (const firm of [true, false]) for (let r = 2; r < BUILD_RADIUS; r++) for (let a = 0; a < 24; a++) {
       const ang = (a / 24) * Math.PI * 2;
       const tx = Math.round(c.x + Math.cos(ang) * r), ty = Math.round(c.y + Math.sin(ang) * r);
-      if (this.canPlace(kind, tx, ty)) return this.place(kind, tx, ty);
+      if (this.canPlace(kind, tx, ty) && (!firm || this.overloadAt(kind, tx, ty) <= 1)) return this.place(kind, tx, ty);
     }
     return false;
   }
@@ -451,7 +470,7 @@ export class World {
   }
 
   private walk(u: Unit, x: number, y: number, then: Then) {
-    const p = findPath(this.tiles, this.w, this.h, this.blocks, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5, this.roadCost);
+    const p = findPath(this.walkTiles(), this.w, this.h, this.blocks, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5, this.roadCost);
     u.path = p ? p.map(([px, py]) => [px + 0.5, py + 0.5] as [number, number]) : [];
     if (u.path.length) u.path[u.path.length - 1] = [x, y];
     u.state = "walk";
@@ -491,7 +510,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -766,6 +785,12 @@ export class World {
           if (b.kind !== "farm" || ![0, 1].some((dy) => [0, 1].some((dx) => this.flooded.has((b.y + dy) * this.w + b.x + dx)))) continue;
           if (floodField(this.fieldOf(b))) lost++;
         }
+        let gone = 0;
+        for (let i = 0; i < this.roads.length; i++) {
+          const rk = ROADS[this.roads[i]];
+          if (rk?.bridge && this.game.random() < (BRIDGE_WASHOUT[rk.key] ?? 0)) { this.roads[i] = 0; gone++; }
+        }
+        if (gone) { this.roadVersion++; this.game.log(`The flood carried away ${gone} span${gone > 1 ? "s" : ""} of bridge.`, "bad"); }
         this.game.log(`The river floods the low ground${lost ? `: ${lost} field${lost > 1 ? "s" : ""} of crops lost, but the silt will feed the next` : ". Fresh silt on the fields"}.`, "bad");
         this.onFlood();
       }
@@ -784,6 +809,114 @@ export class World {
   }
   onFlood: () => void = () => {};
   onSick: (u: Unit) => void = () => {};
+
+  // ---------- construction: ground, wear, collapse, bridges ----------
+  /** What the ground under a building can carry, kPa: the rock, halved when waterlogged, more with footings. */
+  bearing(b: PlacedBuilding) {
+    const size = BUILDING[b.kind].size;
+    let worst = Infinity;
+    for (let y = b.y; y < b.y + size; y++) for (let x = b.x; x < b.x + size; x++) {
+      const v = (BEARING[this.rockAt(x, y).id] ?? 800) * (this.distToWater(x, y) <= WET_GROUND ? 0.5 : 1);
+      if (v < worst) worst = v;
+    }
+    return worst * (b.footing === "concrete" ? 8 : b.footing === "stone" ? 3 : 1);
+  }
+  /** How hard a building presses on its ground compared with what the ground can carry. Over 1, it sinks and cracks. */
+  loadRatio(b: PlacedBuilding) { const st = STRUCTURE[b.kind]; return st && this.surface === "earth" ? st.load / this.bearing(b) : 0; }
+  /** Would this kind of building, put here, sink? (for placing) */
+  overloadAt(kind: string, x: number, y: number) {
+    const st = STRUCTURE[kind];
+    if (!st || this.surface !== "earth") return 0;
+    const g = this.game, b = BUILDING[kind];
+    const footing = g.has("concrete") && g.s.r.cement >= b.size * b.size * 4 && st.load >= 30 ? "concrete" : g.has("foundations") && st.load >= 15 ? "stone" : undefined;
+    return st.load / this.bearing({ uid: -1, kind, x, y, footing });
+  }
+  /** Fraction of its life a building loses per day here and now. */
+  wearRate(b: PlacedBuilding) {
+    const st = STRUCTURE[b.kind];
+    if (!st || this.surface !== "earth") return 0;
+    let r = 1 / (st.life * 365);
+    if (b.mortar) r /= 3;
+    // damp rots timber: wetter places wear wooden buildings faster
+    if (st.kind === "timber") { const wet = locationOf(this.game.s.loc).wetDays.reduce((a, d) => a + d, 0); r *= 0.5 + wet / 120; }
+    const over = this.loadRatio(b);
+    if (over > 1) r += 0.01 * (over - 1); // settlement cracks
+    const e = this.env;
+    if (e?.weather === "storm" && st.kind === "timber") r += 0.01 * e.intensity;
+    if (this.flooded.size && this.flooded.has(b.y * this.w + b.x) && st.kind !== "steel") r += 0.05;
+    return r;
+  }
+  private updateWear(dt: number) {
+    if (this.surface !== "earth") return;
+    const fallen: PlacedBuilding[] = [];
+    for (const b of this.buildings) {
+      if (!STRUCTURE[b.kind]) continue;
+      b.wear = (b.wear ?? 0) + (this.wearRate(b) * dt) / DAY;
+      if (b.wear >= 1) fallen.push(b);
+    }
+    for (const b of fallen) this.collapse(b);
+  }
+  /** A worn-out or overloaded building comes down. Anyone inside is hurt; a tenth of the materials can be salvaged. */
+  collapse(b: PlacedBuilding) {
+    const def = BUILDING[b.kind];
+    const inside = this.units.filter((u) => u.building === b.uid || (u.x >= b.x && u.x < b.x + def.size && u.y >= b.y && u.y < b.y + def.size + 0.5));
+    if (!this.remove(b, 0.1)) { b.wear = 0.99; return; }
+    for (const u of inside) { u.hp -= 25; u.injured = Math.max(u.injured ?? 0, 2 * DAY); u.hurtBy = "a collapsing building"; this.onInjury(u); }
+    this.game.log(`The ${def.name.toLowerCase()} collapsed${this.loadRatio(b) > 1 ? ": the ground under it gave way" : ""}.${inside.length ? ` ${inside.length} hurt.` : ""}`, "bad");
+    this.onCollapse(b);
+  }
+  onCollapse: (b: PlacedBuilding) => void = () => {};
+  /** The most worn building a builder should mend next. */
+  private pickRepair(u: Unit) {
+    let best: PlacedBuilding | undefined, score = 0;
+    for (const b of this.buildings) {
+      if ((b.wear ?? 0) < 0.05) continue;
+      if (this.units.some((o) => o !== u && o.fix === b.uid)) continue;
+      const s = (b.wear ?? 0) / (1 + Math.hypot(b.x - u.x, b.y - u.y) / 40);
+      if (s > score) { score = s; best = b; }
+    }
+    return best;
+  }
+  /** Mending: an hour of work per tile of footprint takes off 10% wear, using a little of what the building is made of. */
+  private repairWork(_u: Unit, b: PlacedBuilding, f: number) {
+    const def = BUILDING[b.kind], g = this.game;
+    const fix = Math.min(b.wear ?? 0, (f * 0.1) / (60 * def.size * def.size));
+    // materials: a fifth of the building's cost for a full repair
+    for (const [k, v] of Object.entries(def.cost)) {
+      if (k === "knowledge" || k === "food") continue;
+      if (g.s.r[k as ResourceId] < v! * 0.2 * fix) return false;
+    }
+    for (const [k, v] of Object.entries(def.cost)) { if (k === "knowledge" || k === "food") continue; g.s.r[k as ResourceId] -= v! * 0.2 * fix; }
+    b.wear = (b.wear ?? 0) - fix;
+    g.gainXP(fix * 5);
+    return true;
+  }
+  /** Tiles from the nearest bank, counting along bridges, if a bridge were put here. */
+  bridgeReach(x: number, y: number) {
+    const seen = new Map<number, number>([[y * this.w + x, 1]]), q = [y * this.w + x];
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], d = seen.get(i)!, cx = i % this.w, cy = (i / this.w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
+        const ni = ny * this.w + nx;
+        if (!this.blocks(this.tiles[ni])) return d; // reached a bank
+        if (seen.has(ni) || !ROADS[this.roads[ni]]?.bridge) continue;
+        seen.set(ni, d + 1); q.push(ni);
+      }
+    }
+    return Infinity;
+  }
+  private walkCache?: { v: number; tiles: Uint8Array };
+  /** The ground as walkers see it: bridged water counts as land. */
+  walkTiles() {
+    if (this.surface !== "earth") return this.tiles;
+    if (this.walkCache?.v === this.roadVersion) return this.walkCache.tiles;
+    const t = this.tiles.slice();
+    for (let i = 0; i < t.length; i++) if (ROADS[this.roads[i]]?.bridge) t[i] = 2;
+    this.walkCache = { v: this.roadVersion, tiles: t };
+    return t;
+  }
 
   // ---------- roads, mud and carts ----------
   roadAt(x: number, y: number) { return ROADS[this.roads[y * this.w + x]] ?? ROADS[0]; }
@@ -837,7 +970,9 @@ export class World {
   canRoad(key: string, x: number, y: number) {
     const r = ROAD_BY_KEY[key];
     if (!r || r.worn || this.surface !== "earth" || !this.game.has(r.requires)) return false;
-    if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1 || this.blocks(this.tileAt(x, y))) return false;
+    if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return false;
+    if (r.bridge) { if (!this.blocks(this.tileAt(x, y)) || this.bridgeReach(x, y) > BRIDGE_SPAN[r.key]) return false; }
+    else if (this.blocks(this.tileAt(x, y))) return false;
     if (this.roads[y * this.w + x] === r.id || this.buildingAt(x, y)) return false;
     if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     return this.game.canAfford(r.cost);
@@ -1021,6 +1156,7 @@ export class World {
       let best: ResourceNode | undefined, bd = Infinity;
       for (const n of this.nodes) {
         if (n.type !== type || !this.canHarvest(n)) continue;
+        if (job.rocks && !job.rocks.includes(this.rockAt(n.x, n.y).id)) continue;
         let claims = 0;
         for (const o of this.units) if (o !== u && o.node === n.id) claims++;
         if (claims >= 2) continue;
@@ -1116,6 +1252,16 @@ export class World {
       case "hold":
         return;
 
+      case "repair": { // a builder mending a building
+        const b = this.buildings.find((x) => x.uid === u.fix);
+        if (!job?.repairs || !b || (b.wear ?? 0) < 0.005) { u.fix = undefined; u.state = "idle"; u.timer = 0; u.waiting = undefined; return; }
+        const ok = this.repairWork(u, b, dt * eff * outdoors * tired * g.jobMultiplier(job.id));
+        u.timer = ok ? 1 : 0; u.waiting = ok ? undefined : "inputs";
+        if (!ok) { u.fix = undefined; u.state = "idle"; u.timer = -30; }
+        this.accident(u, job, dt);
+        return;
+      }
+
       case "survey": { // a prospector reading the rocks of one square
         if (!job?.prospects || u.survey == null) { u.state = "idle"; return; }
         u.timer += dt * eff * outdoors * tired;
@@ -1136,7 +1282,7 @@ export class World {
           this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
           this.maybeSample(u, n);
           if (u.hp <= 0) return;
-          const res = NODE_KIND[n.type].gives;
+          const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
           const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
@@ -1201,6 +1347,14 @@ export class World {
           u.haulFrom = b.uid;
           const size = BUILDING[b.kind].size;
           this.walk(u, b.x + size / 2 + (this.game.random() - 0.5) * 0.6, b.y + size + 0.2, "pickup");
+          return;
+        }
+        if (job.repairs) {
+          const b = this.pickRepair(u);
+          if (!b) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
+          u.fix = b.uid;
+          const size = BUILDING[b.kind].size;
+          this.walk(u, b.x + size / 2 + (this.game.random() - 0.5) * 0.6, b.y + size + 0.2, "repair");
           return;
         }
         if (job.prospects) {

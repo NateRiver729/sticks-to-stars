@@ -661,3 +661,7 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .soil { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; margin: 4px 0 6px; color: var(--dim, #aab); }
 .soil span { white-space: nowrap; }
 .soil .short { color: var(--warn, #e0a040); }
+
+/* v0.14 construction */
+.structure { margin: 2px 0 8px; }
+.structure .tag.short { color: var(--warn, #e0a040); }

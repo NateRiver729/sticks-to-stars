@@ -7,7 +7,8 @@ export type ResourceId =
   | "regolith" | "ice" | "oxygen" | "water" | "helium3"
   | "copperore" | "tinore" | "leadore"
   | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag"
-  | "grain" | "pulses" | "milk";
+  | "grain" | "pulses" | "milk"
+  | "limestone" | "lime" | "cement";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -74,6 +75,12 @@ export interface Job {
   stations?: string[];
   /** Haulers carry finished goods from buildings to storage. */
   hauls?: boolean;
+  /** Field jobs that take something other than the node's usual resource (quarriers cut limestone from rock outcrops). */
+  takes?: ResourceId;
+  /** Only nodes standing on these rocks. */
+  rocks?: string[];
+  /** Builders walk round mending worn buildings and bridges. */
+  repairs?: boolean;
   /** Prospectors walk the land searching for buried ore. */
   prospects?: boolean;
   /** Shirt color for workers with this job. */

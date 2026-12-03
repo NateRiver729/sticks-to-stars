@@ -192,13 +192,23 @@ export class Renderer {
       const r = R[y * W + x];
       if (!r) continue;
       const k = ROADS[r], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
+      if (k.bridge) {
+        // deck across the whole tile, planks or stones or girders
+        if (pass === 0) { c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(x * T + 2, y * T + 4, T - 2, T - 2); continue; }
+        c.fillStyle = k.color; c.fillRect(x * T, y * T + 3, T, T - 6);
+        c.fillStyle = k.edge;
+        if (r === 4) for (let i = 0; i < 4; i++) c.fillRect(x * T + i * (T / 4), y * T + 3, 1, T - 6);
+        else if (r === 5) { c.beginPath(); c.arc(cx, y * T + T + 2, T * 0.42, Math.PI, 0); c.fill(); }
+        else { c.fillRect(x * T, y * T + 3, T, 2); c.fillRect(x * T, y * T + T - 5, T, 2); for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x * T + i * T / 3, y * T + 5); c.lineTo(x * T + (i + 1) * T / 3, y * T + T - 5); c.lineWidth = 1.5; c.strokeStyle = k.edge; c.stroke(); } }
+        continue;
+      }
       const half = (r === 1 ? 0.22 : 0.34) * T + (pass === 0 ? 2 : 0);
       c.fillStyle = pass === 0 ? k.edge : k.color;
       c.beginPath(); c.arc(cx, cy, half, 0, 7); c.fill();
       // join to roads beside and diagonal
       for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx]) continue;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx] || ROADS[R[ny * W + nx]].bridge) continue;
         c.strokeStyle = pass === 0 ? k.edge : k.color; c.lineWidth = half * 2; c.lineCap = "round";
         c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + dx * T, cy + dy * T); c.stroke();
       }
@@ -475,9 +485,11 @@ export class Renderer {
       c.globalAlpha = 0.6;
       drawBuilding(c, this.placing, tx * T, ty * T, size, t, false, {});
       c.globalAlpha = 1;
-      c.fillStyle = ok ? "rgba(124,201,138,.25)" : "rgba(226,103,92,.3)";
+      // soft ground: it can go here, but it will sink and crack
+      const soft = ok && w.overloadAt(this.placing, tx, ty) > 1;
+      c.fillStyle = !ok ? "rgba(226,103,92,.3)" : soft ? "rgba(230,170,60,.3)" : "rgba(124,201,138,.25)";
       c.fillRect(tx * T, ty * T, size * T, size * T);
-      c.strokeStyle = ok ? "#7cc98a" : "#e2675c"; c.lineWidth = 2; c.strokeRect(tx * T, ty * T, size * T, size * T);
+      c.strokeStyle = !ok ? "#e2675c" : soft ? "#e6aa3c" : "#7cc98a"; c.lineWidth = 2; c.strokeRect(tx * T, ty * T, size * T, size * T);
     } else if (this.hoverTile) {
       const node = w.nodeAt(this.hoverTile.x, this.hoverTile.y);
       if (node) { c.strokeStyle = w.canHarvest(node) ? "rgba(255,255,255,.7)" : "rgba(226,103,92,.8)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse((node.x + 0.5) * T, (node.y + 0.85) * T, 13, 5, 0, 0, 7); c.stroke(); }
