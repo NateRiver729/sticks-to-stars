@@ -179,7 +179,9 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | E. The frontier and the engine | v5.01 to v5.22 | none | The physics frontier and an engine built for universe scale |
 | F. Inhumane scale | v5.23 to v5.70 | v6.0 | Every system and progression made absurdly large: 30 power tiers, a million techs, millions of parts, billions of people |
 | G. An infinite universe | v6.01 to v6.12 | none | Beyond every real catalogued object, a seeded, endless universe generated from physics, every world landable with correct chemistry |
-| H. Forever | v6.13 onward | none | Updates that never stop |
+| H. Engineering planets and stars | v6.13 to v6.27 | none | Moving planets and moons, building atmospheres, taking worlds apart, turning a gas giant into a star, star lifting, stellar engines, black hole engineering |
+| I. Multiverse seeds | v6.28 to v6.32 | none | Very far off and clearly hypothetical: universes with different physical constants |
+| J. Forever | v6.33 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -617,15 +619,45 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | v6.11 | Infinite but bounded by physics | Light speed and the dark energy horizon still apply, so from any start you can only ever reach a finite part. New starts can begin anywhere in the infinite universe |
 | v6.12 | Universe settings | Universe seed, how common life is, and whether our own neighborhood is real or generated too |
 
-## Phase 33: Forever
+## Phase 33: Engineering planets and stars
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v6.13 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v6.14 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v6.15 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v6.16 | Very long research | Experiments that take decades or centuries of game time |
-| v6.17 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v6.13 | Engineering calculator | Every planet-scale project computed with real energy, mass and time budgets before you commit, so you see that it takes 10²⁸ joules and 40,000 years before you start |
+| v6.14 | Spinning worlds up and down | Changing day length with steered impacts, mass drivers and tidal methods, such as giving Venus a usable day |
+| v6.15 | Moving planets | Shifting orbits with repeated flybys of steered asteroids or by thrusting with a moon, on real timescales of thousands to millions of years |
+| v6.16 | Moving and adding moons | Capturing, relocating or building moons, such as giving Mars a large moon, with tidal heating and orbital decay as side effects |
+| v6.17 | Building and removing atmospheres | Importing nitrogen and water from comets and outer moons, stripping or locking away Venus's CO₂, and losses to the solar wind over time |
+| v6.18 | Artificial magnetospheres | A magnetic shield at Mars's L1 point and superconducting rings around whole worlds |
+| v6.19 | Oceans and climates on demand | Seeding oceans from comet ice, albedo engineering, and orbital mirrors and shades at planet scale |
+| v6.20 | Taking planets apart and building new ones | Disassembling whole planets with real gravitational binding energy budgets, then assembling new worlds from the material |
+| v6.21 | Shellworlds | Shells holding an atmosphere over small worlds or gas giants, limited by real material strength |
+| v6.22 | Turning a gas giant into a star | Jupiter is about 80 times too light to fuse hydrogen, so the only real route is adding mass, by merging gas giants or pouring in star-lifted material, until it ignites as a red dwarf. Deuterium burning in a brown dwarf comes first along the way |
+| v6.23 | Star lifting in full | Thermal, Huff-n-Puff and rotation-driven lifting. Removing mass extends a star's life, and the lifted gas is a source of heavy elements |
+| v6.24 | Rejuvenating stars | Mixing fresh hydrogen into a star's core to extend its life. Theoretical, and labeled that way |
+| v6.25 | Stellar engines in full | Shkadov and Caplan thrusters moving whole star systems, including steering away from supernovae and close encounters |
+| v6.26 | Black hole engineering | The energy budget for making a small black hole, power from Hawking radiation and the Penrose process, and black hole drives, labeled theoretical where they are |
+| v6.27 | The limits | Every engineering project at the edge of what physics allows, with the real numbers for what's impossible and why |
+
+## Phase 34: Multiverse seeds (very far off)
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.28 | Physics as settings | The engine's constants (the fine-structure constant, the strength of gravity, particle masses, the cosmological constant) become parameters, set to their measured values by default |
+| v6.29 | Consequences computed | Changing a constant changes everything that follows from it: which elements are stable, how chemistry works, how long stars live, whether stars or galaxies form at all |
+| v6.30 | Multiverse seeds | A new universe is a seed plus a set of constants. Many will have no stars, no chemistry or no life, and the game shows that honestly |
+| v6.31 | Clearly hypothetical | There's no evidence other universes exist or could be reached, so these are separate "what if" universes to start in, not places your main save can travel to |
+| v6.32 | Universe browser | Compare universes side by side: their elements, stars, worlds and what can be built in them |
+
+## Phase 35: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v6.33 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v6.34 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v6.35 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v6.36 | Very long research | Experiments that take decades or centuries of game time |
+| v6.37 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 

@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in eight parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in ten parts with milestones at v2.0, v3.0, v4.0, v5.0 and v6.0) is in UPDATES.md.
 
-### The eight parts
+### The ten parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, programmable computers), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -911,7 +911,9 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, scripting, co-op and shared universes.
 6. **Inhumane scale (v5.23 to v6.0).** Every system and progression made absurdly large. See below.
 7. **An infinite universe (v6.01 to v6.12).** See below.
-8. **Forever (v6.13 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+8. **Engineering planets and stars (v6.13 to v6.27).** See below.
+9. **Multiverse seeds (v6.28 to v6.32).** Very far off. See below.
+10. **Forever (v6.33 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -969,6 +971,20 @@ Everything real stays real: every catalogued star, planet, moon, asteroid, comet
 - **Fills real gaps too.** Stars too faint for surveys, unseen planets around real stars and small bodies below detection limits are generated in ways consistent with what surveys would have missed. When real science finds the actual object, it replaces the generated one.
 - **Honest about the unknowns.** Whether the real universe is infinite isn't settled (measurements are consistent with it), and how common life is isn't known, so both are labeled and life frequency is a setting.
 - **Still bounded by physics.** Light speed and the dark energy horizon mean that from any one start you can reach only a finite part of it. New starts can begin anywhere.
+
+### Engineering planets and stars
+
+Earlier updates touch planetary engineering (terraforming in v0.61, moving worlds in v0.72 and v2.40, stellar engines in v3.27). Phase 33 takes it all the way, with every project computed from real energy, mass and time budgets before you start:
+
+- **Worlds:** changing a planet's spin and day length, moving planets and moons, adding moons, building or stripping atmospheres, artificial magnetospheres, oceans from comet ice, and taking whole planets apart to build new ones.
+- **Shellworlds:** atmosphere-holding shells over small worlds and gas giants, limited by real material strength.
+- **Turning a gas giant into a star:** honest about the physics. Jupiter is about 80 times too light, so the route is adding mass until it ignites as a red dwarf.
+- **Stars:** star lifting, extending a star's life, rejuvenation (labeled theoretical) and stellar engines that move whole systems.
+- **Black holes:** making small ones, drawing power from them, and black hole drives, labeled theoretical where they are.
+
+### Multiverse seeds (very far off)
+
+Near the very end of the roadmap, the physical constants become settings. A multiverse seed is a new universe with its own constants, and the game works out what follows: which elements are stable, whether stars form, how long they live and what can be built. Many universes will be dead, and the game says so. This is clearly labeled hypothetical. There's no evidence other universes exist, so they are separate universes to start in, not destinations from your main save.
 
 ### Rules that hold after 1.0
 
