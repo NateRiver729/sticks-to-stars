@@ -790,6 +790,57 @@ Planets around generated stars, and the unknown details of real exoplanets, get 
 - **Local resources:** what a colony can make on the spot comes straight from its real chemistry, like oxygen from lunar ilmenite, methane on Mars, or hydrocarbons on Titan.
 - **Terraforming potential:** how far a world could be pushed toward Earth-like conditions, and how many centuries it would take.
 
+## Signature resources: what only certain worlds have
+
+Every world is built from the same 118 elements, because that's how physics works. Worlds become unique through rare isotopes, minerals that only form under their conditions, unusual concentrations, extreme environments, and possibly native biochemistry. Each world gets signature resources that help its colony thrive and that other colonies want, so a spread-out civilization depends on trade.
+
+### In the solar system
+
+| World | Signature resources | What they're good for |
+| --- | --- | --- |
+| Moon | Helium-3 from the solar wind, rare-earth-rich KREEP rocks, polar craters at about 25–40 K (among the coldest places known), hard vacuum, low gravity | Fusion fuel, rare earths for magnets, natural cryogenics for superconductors, clean manufacturing |
+| Mars | Water rich in deuterium (several times Earth's level), perchlorates, a CO₂ atmosphere | Fusion fuel, an oxygen source and rocket oxidizer, methane fuel |
+| Venus | Extremely deuterium-rich water vapor (roughly 100 times Earth's level), sulfuric acid, high-pressure chemistry | The richest nearby deuterium for fusion, chemical industry |
+| Mercury | Sunlight up to about 7 times stronger than at Earth, sulfur-rich minerals, a metal-rich interior close to the surface | Solar power and raw material for a Dyson swarm |
+| Metal asteroids (like Psyche) | Iron–nickel metal with concentrated platinum-group metals | Metals and catalysts without smelting |
+| Carbon-rich asteroids | Water, organics, and presolar grains, stardust older than the Sun | Fuel, life support, science on the origins of the solar system |
+| Comets | Primordial ices, organics including glycine (found by the Stardust mission) | Volatiles, research into the origins of life |
+| Ceres | Ammonia and sodium carbonate brines | Nitrogen, which is scarce in the inner solar system, for fertilizer and air |
+| Europa and Enceladus | Salty ocean water, possible life | Water, and unique biochemistry if life is found |
+| Titan | Lakes and dunes of hydrocarbons and tholins, nitrogen air, cryogenic cold | Huge feedstock for plastics and chemicals |
+| Io | Sulfur, sulfur dioxide, tidal heat, and electrical power from Jupiter's magnetic field | Sulfur chemistry, energy |
+| Gas giants | Hydrogen, deuterium, helium-3. Saturn is easier than Jupiter because of lower gravity and less radiation | Fusion fuel on a massive scale |
+| Uranus and Neptune | Helium-3, and possibly diamonds forming deep inside | Fuel, and a research target that may or may not pay off |
+| Triton and Pluto | Nitrogen, carbon monoxide and methane ices | Nitrogen and carbon for outer system colonies |
+
+### Around other stars
+
+- **Carbon-rich systems:** where carbon outweighs oxygen, planets may form with carbide and graphite crusts instead of silicate rock. That means very different mining and chemistry.
+- **Near old neutron star mergers:** regions enriched in heavy elements from these collisions, so more gold, platinum and uranium.
+- **Young systems:** short-lived radioactive elements still heating planets from inside, which gives geothermal power and active geology.
+- **Super-Earths:** high-pressure mineral phases that don't occur naturally on Earth.
+- **Lava worlds:** exposed mantle minerals that are buried deep on Earth-like planets.
+- **White dwarf systems:** planets and debris showing what rocky worlds are made of after their star died.
+
+### Made only in space
+
+- **Microgravity products:** perfect crystals, ZBLAN optical fiber (with far fewer flaws than fiber made on Earth), protein crystals for medicine and foam metals.
+- **Vacuum products:** ultra-pure coatings and semiconductor layers grown without a clean room.
+
+### Life as a resource
+
+If you find native microbial life, its biochemistry is the most unique resource in the game: new enzymes, medicines and materials that exist nowhere else. Protecting it is a choice you make.
+
+### Open questions stay open
+
+Superheavy elements in a hypothetical "island of stability", which would last much longer than the ones made so far, are a real open question in physics. The game treats them as research that might pay off or come up empty, not as a guaranteed resource.
+
+### How it shapes play
+
+- **Colonies need each other:** Ceres ammonia feeds Mars farms, Venus deuterium fuels fusion everywhere, and Titan hydrocarbons become plastics for the whole outer system.
+- **Choosing where to settle:** each world's signature resources make it worth settling for different reasons.
+- **Trade routes:** shipping signature resources between worlds is one of the main reasons space logistics exists.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
