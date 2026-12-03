@@ -11,6 +11,14 @@ import { MINERAL, MINERALS } from "../science/minerals";
 import { ELEMENTS } from "../science/elements";
 import { parseFormula } from "../science/chem";
 import { REF_GRADE } from "../science/rocks";
+import { EDIBLE } from "../data/crops";
+
+/** Everything people eat, in eating order: what spoils fastest goes first. */
+export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain"];
+/** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
+export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
+/** days the body can go without fresh food before scurvy (vitamin C stores last one to three months) */
+export const VITC_DAYS = 60;
 
 export const FOOD_PER_PERSON = 0.12;
 export const EARTH_RECOVERY = 0.02;
@@ -71,12 +79,16 @@ export interface GameState {
   study: number;
   /** average grade (mass fraction of metal) of each ore in storage */
   grade: Record<string, number>;
+  /** days of vitamin C the colony has stored up from fresh food */
+  vitC: number;
+  /** share of food energy from each edible over the last week or so */
+  diet: Record<string, number>;
 }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
   r.food = 30;
-  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0, grade: {} };
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0, grade: {}, vitC: VITC_DAYS, diet: { food: 1 } };
 }
 
 /** How much metal a smelter gets from ore of the grade in store, relative to the recipe's normal ore. */
@@ -145,12 +157,18 @@ export class Game {
   /** Hunger and crowding slow everyone down. */
   get efficiency() {
     const p = this.population, h = this.housing;
-    return (p > h ? h / p : 1) * (this.s.r.food > 0 ? 1 : 0.6);
+    return (p > h ? h / p : 1) * (this.hasFood ? 1 : 0.6);
   }
   /** On the Moon you also need air and water. */
   get moonEfficiency() {
     return this.efficiency * (this.s.r.oxygen > 0 && this.s.r.water > 0 ? 1 : 0.5);
   }
+  /** All food in store, in days for one person. */
+  get foodDays() { let u = 0; for (const k of EAT_ORDER) u += Math.max(0, this.s.r[k]) * FOOD_UNITS[k]; return u / (FOOD_PER_PERSON * DAY); }
+  get hasFood() { return EAT_ORDER.some((k) => this.s.r[k] > 0.001); }
+  /** fresh food (berries, fish, milk) as a share of what people ate lately */
+  get freshShare() { let f = 0; for (const [k, v] of Object.entries(this.s.diet)) if (EDIBLE[k as ResourceId]?.fresh) f += v; return f; }
+  get scurvy() { return this.s.vitC <= 0; }
   get foodFactor() { return 0.5 + 0.5 * (this.s.health / 100); }
 
   canAfford(cost: Amounts) { return Object.entries(cost).every(([k, v]) => this.s.r[k as ResourceId] >= v!); }
@@ -160,7 +178,7 @@ export class Game {
   /** Add to the stockpile, up to what storage holds. Returns what was actually stored. */
   add(res: ResourceId, amount: number, raw = false, grade?: number) {
     if (!raw && res === "knowledge") amount *= this.knowledgeMultiplier;
-    if (!raw && res === "food") amount *= this.foodFactor;
+    if (!raw && (res === "food" || res === "milk")) amount *= this.foodFactor;
     const room = Math.max(0, this.cap(res) - this.s.r[res]);
     if (amount > room) { amount = room; this.full[res] = this.s.t; }
     if (grade != null && amount > 0) {
@@ -216,8 +234,8 @@ export class Game {
   }
 
   /** How fast stored food rots right now, as a fraction per game minute. */
-  spoilRate(env?: Pick<Moment, "kelvin">) {
-    const half = MATERIAL.food.halfLifeDays! * DAY;
+  spoilRate(env?: Pick<Moment, "kelvin">, res: ResourceId = "food") {
+    const half = (MATERIAL[res]?.halfLifeDays ?? 2) * DAY * (this.s.builds.granary && (res === "grain" || res === "pulses") ? 3 : 1);
     let c = env ? env.kelvin - 273.15 : 15;
     if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C
     // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen
@@ -227,6 +245,45 @@ export class Game {
     if (this.s.known["min:halite"]) k *= 0.85;
     return k;
   }
+  /** People eat what spoils first, then peas and grain together. Tracks the diet and vitamin C. */
+  eat(units: number, dt: number) {
+    const s = this.s, ate: Record<string, number> = {};
+    let left = units;
+    for (const k of ["milk", "food"] as ResourceId[]) {
+      const take = Math.min(left, Math.max(0, s.r[k]) * FOOD_UNITS[k]);
+      s.r[k] -= take / FOOD_UNITS[k]; left -= take; ate[k] = take;
+    }
+    // stored seeds: about one part peas to three of grain when there are both
+    const pu = Math.max(0, s.r.pulses) * FOOD_UNITS.pulses, gr = Math.max(0, s.r.grain) * FOOD_UNITS.grain;
+    if (left > 0 && pu + gr > 0) {
+      let tp = Math.min(pu, left * (gr > 0 ? 0.25 : 1));
+      let tg = Math.min(gr, left - tp);
+      if (tp + tg < left) tp = Math.min(pu, left - tg);
+      s.r.pulses -= tp / FOOD_UNITS.pulses; s.r.grain -= tg / FOOD_UNITS.grain; left -= tp + tg;
+      ate.pulses = tp; ate.grain = tg;
+    }
+    for (const k of EAT_ORDER) if (s.r[k] < 1e-9) s.r[k] = 0;
+    this.lastAte = {};
+    for (const k of EAT_ORDER) if (ate[k]) this.lastAte[k] = ate[k] / FOOD_UNITS[k];
+    const eaten = units - left;
+    if (eaten > 0) {
+      // about a week's memory
+      const a = Math.min(1, dt / (7 * DAY));
+      for (const k of EAT_ORDER) s.diet[k] = (s.diet[k] ?? 0) * (1 - a) + ((ate[k] ?? 0) / eaten) * a;
+    }
+    const fresh = eaten > 0 ? ((ate.food ?? 0) + (ate.milk ?? 0)) / eaten : 0;
+    s.vitC = Math.max(0, Math.min(VITC_DAYS, s.vitC + (fresh >= 0.08 ? 2 : -1) * dt / DAY));
+  }
+  /** what was eaten in the last tick, in each resource's own units */
+  lastAte: Partial<Record<ResourceId, number>> = {};
+  /** Net change of all food, in food units a minute, from a world's measured rates (eating included) less rot. */
+  foodNet(rates: Partial<Record<ResourceId, number>>) {
+    let n = 0;
+    for (const k of EAT_ORDER) n += (rates[k] ?? 0) * FOOD_UNITS[k];
+    return n - this.spoiling;
+  }
+  /** all food in store, in food units */
+  get foodUnits() { let u = 0; for (const k of EAT_ORDER) u += Math.max(0, this.s.r[k]) * FOOD_UNITS[k]; return u; }
   /** food lost to rot in the last tick, per second, for the UI */
   spoiling = 0;
 
@@ -234,9 +291,13 @@ export class Game {
   tick(dt: number, pollution: number, moonPeople = 0, env?: Moment) {
     const s = this.s;
     if (s.won || s.over) return;
-    s.r.food = Math.max(0, s.r.food - this.population * FOOD_PER_PERSON * dt);
-    const rot = s.r.food * this.spoilRate(env) * dt;
-    s.r.food -= rot;
+    this.eat(this.population * FOOD_PER_PERSON * dt, dt);
+    let rot = 0;
+    for (const k of EAT_ORDER) {
+      const lost = s.r[k] * this.spoilRate(env, k) * dt;
+      s.r[k] -= lost;
+      rot += lost * FOOD_UNITS[k];
+    }
     this.spoiling = dt > 0 ? rot / dt : 0;
     if (moonPeople) {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);

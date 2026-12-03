@@ -2,6 +2,8 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { CROP, CROPS } from "../data/crops";
+import { canSow, expectedYield, nutrientFactor, reapWork, tillWork } from "../world/farming";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
 import { MINERAL } from "../science/minerals";
 import { BUILDING, BUILDINGS } from "../data/buildings";
@@ -48,11 +50,11 @@ export function doing(u: Unit) {
   if (u.carry) return `${u.carry.hauled ? "Hauling" : "Carrying"} ${num(u.carry.amt)} ${lower(u.carry.res)}`;
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
-const AIL: Record<string, string> = { hungry: "Starving", cold: "Freezing", injured: "Injured", breathless: "No air!", thirsty: "Thirsty" };
+const AIL: Record<string, string> = { hungry: "Starving", cold: "Freezing", injured: "Injured", breathless: "No air!", thirsty: "Thirsty", scurvy: "Scurvy" };
 /** A small health bar with what is wrong, for lists and the selection panel. */
 export function healthHTML(u: Unit) {
   const hp = Math.max(0, u.hp), col = hp > 60 ? "var(--good)" : hp > 30 ? "var(--warn)" : "var(--bad)";
@@ -342,13 +344,15 @@ export class Hud {
     const warn: string[] = [];
     const fullNow = (Object.entries(g.full) as [ResourceId, number][]).filter(([, t]) => s.t - t < 8).map(([k]) => lower(k));
     if (fullNow.length) warn.push(`Storage full: ${fullNow.join(", ")}. Build a stockpile or storehouse.`);
-    if (s.r.food <= 0) warn.push("Out of food: people are starving and will die in a few days. Send someone to pick berries or farm.");
+    if (!g.hasFood) warn.push("Out of food: people are starving and will die in a few days. Send someone to pick berries, herd cattle or farm.");
     else {
       // earth rates already count eating; rot comes on top
-      const net = (this.c.earth.rates.food ?? 0) - g.spoiling;
-      const mins = net < 0 ? s.r.food / -net : Infinity;
+      const net = g.foodNet(this.c.earth.rates);
+      const mins = net < 0 ? g.foodUnits / -net : Infinity;
       if (mins < 12 * 60) warn.push(`Food runs out in about ${Math.max(1, Math.round(mins / 60))} game hours at this rate${g.spoiling > 0.02 ? ` (${rate(g.spoiling)} is rotting)` : ""}.`);
     }
+    if (g.scurvy) warn.push("Scurvy: months without fresh food. Forage berries or keep milk coming in.");
+    else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && !w.fireLit) warn.push("The fire is out: no sticks or wood to burn. People get cold at night.");
     const cold = w.workers.filter((u) => u.ailing === "cold").length;
     if (cold) warn.push(`${cold} ${cold === 1 ? "person is" : "people are"} freezing. Keep firewood in stock and build shelter.`);
@@ -525,7 +529,7 @@ export class Hud {
     if (!this.goalsP.st.open || this.goalsP.st.collapsed) return;
     const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];
     const idle = w.workers.filter((u) => !u.job).length;
-    if (s.r.food < 15 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
+    if (g.foodDays < 5 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer" || u.job === "herder")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
     if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them", act: "idle:" });
     if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
     const tight = (Object.keys(s.r) as ResourceId[]).filter((k) => Number.isFinite(g.cap(k)) && s.r[k] >= g.cap(k) * 0.9);
@@ -558,6 +562,25 @@ export class Hud {
       <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
   }
 
+  /** A field: what's growing, how far along, the soil, and which crop to sow. */
+  private fieldHTML(b: PlacedBuilding) {
+    const w = this.w, g = this.g, f = w.fieldOf(b), e = w.env;
+    const crop = f.crop ? CROP[f.crop] : undefined;
+    const stage = f.stage === "fallow" ? (f.crop && f.work > 0 ? `Tilling for ${crop!.name.toLowerCase()}: ${Math.round((f.work / tillWork(g.has("animal_husbandry"))) * 100)}%` : "Fallow")
+      : f.stage === "growing" ? `${crop!.name}: ${Math.round((f.gdd / crop!.gdd) * 100)}% grown` : `${crop!.name}: ripe${f.ripeDays > 14 ? ", shedding grain" : ""}${f.work > 0 ? `, reaped ${Math.round((f.work / reapWork()) * 100)}%` : ""}`;
+    const nut = crop ? nutrientFactor(crop, f) : undefined;
+    const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span>${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
+    const sowNow = w.cropToSow(b);
+    const rows = CROPS.map((c) => {
+      const known = g.has(c.requires);
+      const ok = known && !!e && canSow(locationOf(g.s.loc), e.dayOfYear, e.meanC, c);
+      const kg = expectedYield({ ...f, stage: "fallow" }, c.id);
+      return `<button type="button" class="rec ${b.recipe === c.id ? "on" : ""} ${f.crop === c.id ? "now" : ""}" data-recipe="${c.id}" ${known ? "" : "disabled"} data-tip="text:${esc(c.facts)} Sow above ${c.sowC} °C; needs ${c.gdd.toLocaleString("en-US")} degree-days; killed below ${c.killC} °C; pH ${c.ph[0]}–${c.ph[1]}."><b>${c.name}</b><small>${ok ? `~${num(kg)} kg here` : "not now"}</small></button>`;
+    }).join("");
+    return `<div class="recipes"><div class="row-between"><b>${stage}</b>${f.stage !== "fallow" ? `<span class="tag">expect ~${num(expectedYield(f))} kg</span>` : f.lastYield ? `<span class="tag">last harvest ${num(f.lastYield)} kg</span>` : ""}</div>${soil}
+      <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Sow whatever gives most food now, with peas in rotation"><b>Automatic</b><small>${sowNow && f.stage === "fallow" ? `next: ${sowNow.name.toLowerCase()}` : "best crop"}</small></button>${rows}</div></div>`;
+  }
+
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
     const w = this.w, def = BUILDING[b.kind];
     const jobs = w.jobsAt(b.kind);
@@ -567,7 +590,7 @@ export class Hud {
     const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
     const recJob = jobs.find((j) => j.recipes);
     const making = recJob ? w.recipeFor(b, recJob)?.id ?? "" : "";
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}`;
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
@@ -575,13 +598,14 @@ export class Hud {
     if (jobs.length && cap) {
       const full = here.length >= cap;
       body = `<div class="row-between"><b>${jobs.map((j) => `<a data-cx="job:${j.id}" data-tip="job:${j.id}">${j.name}</a>`).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
-        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : jobs[0].recipes ? "" : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)} a minute each</div>`}
+        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : jobs[0].recipes || jobs[0].id === "farmer" ? "" : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)} a minute each</div>`}
         <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
         <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
         ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
     } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
+    if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
       <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
@@ -604,7 +628,10 @@ export class Hud {
       } else if (b) {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;
-        html = `<b>${def.name}</b>${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
+        const fd = b.kind === "farm" && w.surface === "earth" ? w.fieldOf(b) : undefined;
+        const crop = fd?.crop ? CROP[fd.crop] : undefined;
+        const fieldTxt = fd ? ` · ${fd.stage === "fallow" ? "fallow" : fd.stage === "ripe" ? `${crop!.name.toLowerCase()}, ripe` : `${crop!.name.toLowerCase()}, ${Math.round((fd.gdd / crop!.gdd) * 100)}% grown`}` : "";
+        html = `<b>${def.name}</b>${fieldTxt}${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
       } else if (!this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h && w.roads[h.y * w.w + h.x]) {
         const rd = w.roadAt(h.x, h.y);
         html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}`;

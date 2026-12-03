@@ -1,6 +1,9 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { CROP, CROPS, EDIBLE, SOIL } from "../data/crops";
+import { phFactor } from "../world/farming";
+import { EAT_ORDER } from "../game/game";
 import { BODIES, BODY } from "../data/bodies";
 import { BUILDING, BUILDINGS } from "../data/buildings";
 import { JOBS } from "../data/jobs";
@@ -23,8 +26,8 @@ import { massText, gradeText } from "../science/measure";
 import { temp } from "../core/format";
 import { ROCKS, ROCK, KIND_NAME, ORE_TYPE, ORE_NODE_OF, oreGradeText } from "../science/rocks";
 
-export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body" | "min" | "el" | "proc" | "rock";
-export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system", min: "Minerals", el: "Elements", proc: "Chemistry", rock: "Rocks" };
+export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body" | "min" | "el" | "proc" | "rock" | "crop";
+export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system", min: "Minerals", el: "Elements", proc: "Chemistry", rock: "Rocks", crop: "Crops" };
 /** Entries you have to discover before you can read them. */
 export const LOCKABLE = new Set<EntryKind>(["min", "el"]);
 const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
@@ -45,6 +48,7 @@ export const ENTRIES: Entry[] = [
   ...ELEMENTS.map((e) => ({ kind: "el" as const, id: e.symbol, name: e.name, summary: `${e.symbol}, element ${e.z}. ${CATEGORY_NAME[e.category]}.` })),
   ...PROCESSES.map((p) => ({ kind: "proc" as const, id: p.id, name: p.name, summary: `${p.equation}. ${p.facts}` })),
   ...ROCKS.map((r) => ({ kind: "rock" as const, id: r.id, name: r.name, summary: `${KIND_NAME[r.kind]} rock. ${r.facts}` })),
+  ...CROPS.map((c) => ({ kind: "crop" as const, id: c.id, name: c.name, summary: c.facts })),
 ];
 export const ENTRY = new Map(ENTRIES.map((e) => [`${e.kind}:${e.id}`, e]));
 
@@ -193,6 +197,25 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${list("Ore deposits that form in it", r.ores.map((o) => link("node", o)))}
         <p class="hint">Press V on the map to see where each rock lies.</p>${src(r.source)}`;
     }
+    case "crop": {
+      const c = CROP[id];
+      const soils = ROCKS.map((r) => [r, phFactor(c, SOIL[r.id].ph)] as const);
+      return `${head}<div class="cx-kind">Crop · gives ${link("res", c.res)}</div><p>${esc(c.facts)}</p>
+        <div class="cx-facts"><span>${num(c.kcalPerKg)} kcal/kg</span><span>${c.proteinPct}% protein</span><span>Pre-modern harvest ${c.yield} t/ha</span><span>Seed ${c.seed} kg/ha</span></div>
+        <h4>Growing</h4><table class="cx-table">
+          <tr><td>Sown once the day's mean is above</td><td>${c.sowC} °C</td></tr>
+          <tr><td>Grows above</td><td>${c.baseC} °C</td></tr>
+          <tr><td>Warmth to ripen</td><td>${num(c.gdd)} degree-days</td></tr>
+          <tr><td>Killed by frost below</td><td>${c.killC} °C</td></tr>
+          <tr><td>Soil pH</td><td>${c.ph[0]}–${c.ph[1]}</td></tr>
+          <tr><td>Needs for a full crop (N, P, K)</td><td>${c.need.n}, ${c.need.p}, ${c.need.k} kg/ha</td></tr>
+          <tr><td>Takes away per tonne (N, P, K)</td><td>${c.removal.n}, ${c.removal.p}, ${c.removal.k} kg</td></tr>
+          ${c.fixes ? `<tr><td>Leaves nitrogen behind</td><td>${c.fixes} kg/ha</td></tr>` : ""}
+        </table>
+        ${list("Grows well over", soils.filter(([, f]) => f >= 1).map(([r]) => link("rock", r.id)))}
+        ${list("Struggles over", soils.filter(([, f]) => f < 1).map(([r]) => link("rock", r.id)))}
+        ${src("FAO Ecocrop; Campbell, English Seigniorial Agriculture (2000); Butser Ancient Farm; USDA FoodData Central; IPNI nutrient removal tables")}`;
+    }
     case "node": {
       const n = NODE_KIND[id as keyof typeof NODE_KIND];
       const ore = ORE_TYPE[id];
@@ -228,6 +251,7 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
       <div class="tip-row"><span>From</span><b>${esc(from.join(", ") || "nothing yet")}</b></div>
       <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>
       ${g.s.grade[r] != null && ORE_NODE_OF[r] && (g.s.r[r] ?? 0) > 0.5 ? `<div class="tip-row"><span>Grade</span><b>${oreGradeText(g.has("fire_assay"), ORE_NODE_OF[r], g.s.grade[r])}</b></div>` : ""}
+      ${EDIBLE[r] ? `<div class="tip-row"><span>Diet lately</span><b>${EAT_ORDER.filter((k) => (g.s.diet[k] ?? 0) > 0.01).map((k) => `${Math.round(g.s.diet[k] * 100)}% ${RESOURCE_NAME[k].toLowerCase()}`).join(", ") || "nothing"}</b></div><div class="tip-row"><span>Vitamin C</span><b>${g.scurvy ? "scurvy!" : `${Math.round(g.s.vitC)} days stored`}</b></div><div class="tip-row"><span>All food</span><b>${num(g.foodDays / Math.max(1, g.population))} days for everyone</b></div>` : ""}
       ${MATERIAL[r]?.kgPerUnit ? `<div class="tip-row"><span>Really</span><b>${esc(MATERIAL[r].material)}, ${massText(g, (g.s.r[r] ?? 0) * MATERIAL[r].kgPerUnit)}</b></div>${detail ? `<div class="tip-text">${esc(MATERIAL[r].facts)}</div>` : ""}` : ""}`;
   }
   if (kind === "bld") {

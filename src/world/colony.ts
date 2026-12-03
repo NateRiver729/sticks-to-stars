@@ -1,7 +1,7 @@
 // Everything you run: the economy, Earth, the Moon base and the space program.
 import { MISSION, MISSIONS } from "../data/missions";
 import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
-import { FOOD_PER_PERSON, MOON_AIR, type Game } from "../game/game";
+import { MOON_AIR, type Game } from "../game/game";
 import { World, NEEDS, type WorldSave } from "./world";
 import { moment, type Moment } from "../core/calendar";
 
@@ -78,7 +78,7 @@ export class Colony {
     this.earth.tick(dt);
     this.moon?.tick(dt);
     this.game.tick(dt, this.earth.pollution, this.moonPeople, this.env);
-    this.earth.track("food", -this.game.population * FOOD_PER_PERSON * dt);
+    for (const [k, v] of Object.entries(this.game.lastAte)) this.earth.track(k as "food", -v!);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
     for (const m of [...this.game.s.missions]) {
       m.t += dt;

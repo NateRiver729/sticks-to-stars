@@ -6,7 +6,8 @@ export type ResourceId =
   | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts"
   | "regolith" | "ice" | "oxygen" | "water" | "helium3"
   | "copperore" | "tinore" | "leadore"
-  | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag";
+  | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag"
+  | "grain" | "pulses" | "milk";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 

@@ -1,0 +1,123 @@
+// Fields: soil, sowing, growth by degree-days, weeds, frost and harvest. Pure functions over a Field
+// so the world, the UI and the tests share them.
+import { DAY, normalTemp } from "../core/calendar";
+import type { Location } from "../data/locations";
+import { CROP, CROPS, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
+
+export type FieldStage = "fallow" | "growing" | "ripe";
+export interface Field {
+  stage: FieldStage;
+  /** the crop in the ground (or the one being sown) */
+  crop?: string;
+  /** the crop grown last, for rotation */
+  last?: string;
+  /** worker-minutes done on the current tillage or reaping */
+  work: number;
+  /** degree-days gathered since sowing */
+  gdd: number;
+  /** 0 clean .. 1 choked */
+  weeds: number;
+  /** 1 with saved seed, less with seed gathered from wild stands */
+  seed: number;
+  /** days the ripe crop has stood unharvested */
+  ripeDays: number;
+  /** plant-available nutrients now, kg/ha */
+  n: number; p: number; k: number;
+  ph: number;
+  /** what the soil drifts back to when rested */
+  base: { n: number; p: number; k: number };
+  /** last harvest, kg */
+  lastYield?: number;
+}
+
+export function newField(rockId: string): Field {
+  const s = SOIL[rockId] ?? SOIL.shale;
+  return { stage: "fallow", work: 0, gdd: 0, weeds: 0, seed: 1, ripeDays: 0, n: s.n, p: s.p, k: s.k, ph: s.ph, base: { n: s.n, p: s.p, k: s.k } };
+}
+
+/** How well a crop likes this soil's pH: 1 inside its range, falling off 30% per pH unit outside. */
+export function phFactor(c: Crop, ph: number) {
+  const d = ph < c.ph[0] ? c.ph[0] - ph : ph > c.ph[1] ? ph - c.ph[1] : 0;
+  return Math.max(0.2, 1 - 0.3 * d);
+}
+/** Liebig's law of the minimum: the scarcest nutrient sets the harvest. Returns 0..1 and which one is short. */
+export function nutrientFactor(c: Crop, f: Pick<Field, "n" | "p" | "k">): { f: number; short?: "N" | "P" | "K" } {
+  const r: [number, "N" | "P" | "K"][] = [[c.need.n ? f.n / c.need.n : 1, "N"], [f.p / c.need.p, "P"], [f.k / c.need.k, "K"]];
+  r.sort((a, b) => a[0] - b[0]);
+  // even starved soil gives something; the curve flattens toward a full harvest (Mitscherlich)
+  const x = Math.max(0, r[0][0]);
+  return { f: Math.min(1, 0.25 + 0.75 * (1 - Math.exp(-2.2 * x)) / (1 - Math.exp(-2.2))), short: r[0][0] < 0.9 ? r[0][1] : undefined };
+}
+/** kg the field would give if reaped today in its present state (or if sown now, for a fallow field). */
+export function expectedYield(f: Field, cropId = f.crop) {
+  const c = cropId ? CROP[cropId] : undefined;
+  if (!c) return 0;
+  const weeds = f.stage === "fallow" ? 0 : f.weeds;
+  const loss = f.stage === "ripe" ? Math.max(0, f.ripeDays - 14) * 0.015 : 0; // ripe grain sheds and birds take it
+  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed) * Math.max(0, 1 - loss);
+}
+
+/** Degree-days a crop sown today can count on before frost or the cold stops it, from the climate normals. */
+export function seasonGDD(loc: Location, doy: number, c: Crop) {
+  let sum = 0;
+  for (let d = 0; d < 330; d++) {
+    const t = normalTemp(loc, doy + d);
+    // nights run about 7 °C under the daily mean: a killing frost is likely once the mean gets near killC + 7
+    if (t < c.killC + 7) break;
+    sum += Math.max(0, t - c.baseC);
+    if (sum >= c.gdd * 1.1) break;
+  }
+  return sum;
+}
+/** Can this crop be sown now and ripen before the frost? */
+export function canSow(loc: Location, doy: number, meanC: number, c: Crop) {
+  return meanC >= c.sowC && seasonGDD(loc, doy, c) >= c.gdd * 1.05;
+}
+/** The best crop to sow now: most food from this soil, peas after a grain crop or when nitrogen runs short. */
+export function pickCrop(f: Field, loc: Location, doy: number, meanC: number, has: (tech: string) => boolean): Crop | undefined {
+  let best: Crop | undefined, score = 0;
+  for (const c of CROPS) {
+    if (!has(c.requires) || !canSow(loc, doy, meanC, c)) continue;
+    let s = expectedYield(f, c.id) * c.kcalPerKg;
+    if (c.fixes && (f.last && !CROP[f.last]?.fixes || f.n < 45)) s *= 1.6; // rotation: put nitrogen back
+    if (c.id === f.last) s *= 0.85; // the same crop twice breeds its pests
+    if (s > score) { score = s; best = c; }
+  }
+  return best;
+}
+
+export function tillWork(oxPlough: boolean) { return TILL_WORK * FIELD_HA * (oxPlough ? 0.4 : 1); }
+export const reapWork = () => REAP_WORK * FIELD_HA;
+
+/** The field on its own over dt game minutes: soil rests, the crop grows, weeds spread, frost bites. Returns an event, if any. */
+export function growField(f: Field, dt: number, meanC: number, airC: number, growth: number): "ripe" | "frost" | undefined {
+  const days = dt / DAY;
+  // resting soil slowly gets its nutrients back (mineralised organic matter and weathering rock)
+  f.n += (f.base.n - f.n) * 0.002 * days;
+  f.p += (f.base.p - f.p) * 0.001 * days;
+  f.k += (f.base.k - f.k) * 0.001 * days;
+  if (f.stage === "growing") {
+    const c = CROP[f.crop!];
+    if (!c) { f.stage = "fallow"; return; }
+    if (airC < c.killC) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; return "frost"; }
+    f.gdd += Math.max(0, meanC - c.baseC) * days;
+    f.weeds = Math.min(1, f.weeds + 0.012 * growth * days);
+    if (f.gdd >= c.gdd) { f.stage = "ripe"; f.ripeDays = 0; f.work = 0; return "ripe"; }
+  } else if (f.stage === "ripe") f.ripeDays += days;
+  return;
+}
+
+/** Bring in the harvest: returns kg and takes the crop's nutrients out of the soil. */
+export function harvest(f: Field) {
+  const c = CROP[f.crop!];
+  const kg = expectedYield(f);
+  const t = kg / 1000 / FIELD_HA;
+  f.n = Math.max(0, f.n - c.removal.n * t + (c.fixes ?? 0));
+  f.p = Math.max(0, f.p - c.removal.p * t);
+  f.k = Math.max(0, f.k - c.removal.k * t);
+  f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg;
+  return { res: c.res, kg };
+}
+
+/** Dung from grazing animals on nearby fields, kg/ha per day per pasture (about 10 cattle: 500 kg N a year). */
+export const MANURE = { n: 1.4 / FIELD_HA, p: 0.25 / FIELD_HA, k: 1.2 / FIELD_HA };

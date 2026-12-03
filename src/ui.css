@@ -656,3 +656,8 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .roads .card.road { padding: 6px 8px; }
 .roads .card.road.active { outline: 2px solid var(--ember); outline-offset: -2px; }
 .roads .card.road:disabled { opacity: .45; }
+
+/* v0.12 fields */
+.soil { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; margin: 4px 0 6px; color: var(--dim, #aab); }
+.soil span { white-space: nowrap; }
+.soil .short { color: var(--warn, #e0a040); }

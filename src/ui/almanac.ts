@@ -77,8 +77,8 @@ export class Almanac {
     for (const m of g.s.missions) ev.push([((m.duration ?? MISSION[m.id].duration) - m.t) / DAY, `${MISSION[m.id].name} arrives`]);
     const win = marsWindow(e.skyMs);
     if (win >= 0) ev.push([win, "Mars launch window opens (Hohmann transfer)"]);
-    const net = (col.earth.rates.food ?? 0) - g.spoiling;
-    if (net < 0 && g.s.r.food > 0) ev.push([g.s.r.food / -net / DAY, "Food runs out at this rate"]);
+    const net = g.foodNet(col.earth.rates);
+    if (net < 0 && g.hasFood) ev.push([g.foodUnits / -net / DAY, "Food runs out at this rate"]);
     ev.sort((a, b) => a[0] - b[0]);
 
     const m = phaseName(phaseOf(e.skyMs));

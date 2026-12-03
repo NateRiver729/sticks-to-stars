@@ -192,7 +192,7 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -234,15 +234,46 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#3a2a1a"; c.fillRect(cx - 3, by - 11, 6, 8);
       return;
     case "farm": {
+      const f = extra.field;
       c.fillStyle = "#6b5232"; c.fillRect(x + 2, y + 6, w - 4, w - 8);
-      const ripe = (Math.sin(t * 0.3 + x) + 1) / 2;
-      for (let r = 0; r < 6; r++) {
-        c.strokeStyle = r % 2 ? "#7fae4a" : `rgb(${170 + ripe * 60},${180 + ripe * 20},70)`; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke();
+      if (!f || f.stage === "fallow") {
+        // bare or tilled earth with a little stubble
+        c.strokeStyle = "#5a4328"; c.lineWidth = 2;
+        for (let r = 0; r < 6; r++) { c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke(); }
+      } else {
+        // green while growing, turning gold as it ripens; peas stay green
+        const g = Math.min(1, f.grown), pea = f.crop === "pea";
+        const ripe = f.stage === "ripe" ? 1 : Math.max(0, (g - 0.65) / 0.35);
+        const col = pea ? `rgb(${90 + ripe * 60},${150 - ripe * 10},${60 + ripe * 10})` : `rgb(${110 + ripe * 110},${160 + ripe * 30},${60 - ripe * 10})`;
+        for (let r = 0; r < 6; r++) {
+          c.strokeStyle = col; c.lineWidth = 1.5 + 3 * g;
+          c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke();
+        }
+        if (f.weeds > 0.2) { c.fillStyle = "#4f7f2f"; for (let i = 0; i < f.weeds * 14; i++) c.fillRect(x + 6 + ((i * 37) % (w - 12)), y + 10 + ((i * 53) % (w - 16)), 3, 3); }
       }
       c.strokeStyle = "#8f6840"; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 5, w - 2, w - 6);
       return;
     }
+    case "pasture": {
+      c.fillStyle = "#6f9a46"; c.fillRect(x + 2, y + 4, w - 4, w - 6);
+      c.strokeStyle = "#8f6840"; c.lineWidth = 2; c.strokeRect(x + 2, y + 4, w - 4, w - 6);
+      for (let i = 0; i < 6; i++) { c.fillStyle = "#7a5a3a"; c.fillRect(x + 2 + i * ((w - 6) / 5), y + 2, 2, 6); }
+      // a few cattle wandering slowly
+      for (let i = 0; i < 4; i++) {
+        const px = cx + Math.sin(t * 0.05 + i * 1.7) * w * 0.3, py = y + w * 0.3 + i * w * 0.15 + Math.cos(t * 0.04 + i) * 3;
+        c.fillStyle = i % 2 ? "#5a3d28" : "#e8e0d0"; c.fillRect(px - 6, py - 3, 12, 6);
+        c.fillRect(px + (Math.sin(t * 0.05 + i * 1.7) > 0 ? 5 : -8), py - 5, 4, 4);
+        c.fillStyle = "#2a2018"; c.fillRect(px - 5, py + 3, 2, 3); c.fillRect(px + 3, py + 3, 2, 3);
+      }
+      return;
+    }
+    case "granary":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#6e5232"; for (let i = 0; i < 4; i++) c.fillRect(x + 8 + i * ((w - 18) / 3), by - 10, 3, 8);
+      c.fillStyle = "#a88456"; c.fillRect(x + 6, by - 32, w - 12, 22);
+      c.fillStyle = "#c9a356"; c.beginPath(); c.moveTo(x + 2, by - 30); c.lineTo(cx, by - 46); c.lineTo(x + w - 2, by - 30); c.closePath(); c.fill();
+      c.fillStyle = "#3a2a1a"; c.fillRect(cx - 4, by - 24, 8, 12);
+      return;
     case "kiln":
       shadow(c, cx, by - 4, 14);
       c.fillStyle = "#a8583e"; c.beginPath(); c.arc(cx, by - 10, 13, Math.PI, 0); c.lineTo(cx + 13, by - 4); c.lineTo(cx - 13, by - 4); c.fill();

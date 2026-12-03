@@ -4,7 +4,7 @@ import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, Recipe, ResourceId, Surface } from "../data/types";
-import { gradeFactor, type Game } from "../game/game";
+import { FOOD_UNITS, gradeFactor, type Game } from "../game/game";
 import { generateMap, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
@@ -12,6 +12,9 @@ import { DAY } from "../core/calendar";
 import { findPath } from "./path";
 import { ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
+import { CROP } from "../data/crops";
+import { locationOf } from "../core/calendar";
+import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, type Field } from "./farming";
 
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
@@ -75,7 +78,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing";
   timer: number;
   /** animation clock */
   anim: number;
@@ -91,12 +94,12 @@ export interface Unit {
   /** game minutes until an injury heals enough to work */
   injured?: number;
   /** what is hurting them right now, for the UI */
-  ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty";
+  ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty" | "scurvy";
   /** what last hurt them, for the cause of death */
   hurtBy?: string;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string }
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80 };
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
@@ -485,7 +488,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") this.updateMud(dt);
+    if (this.surface === "earth") { this.updateMud(dt); this.updateFields(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -541,7 +544,9 @@ export class World {
       if (g.s.r.oxygen <= 0) { hurt += (100 / 120) * dt; cause = "lack of air"; u.ailing = "breathless"; }
       if (g.s.r.water <= 0) { hurt += (100 / (2 * DAY)) * dt; cause ||= "thirst"; u.ailing ??= "thirsty"; }
     }
-    if (g.s.r.food <= 0) { hurt += (100 / (N.starveDays * DAY)) * dt; cause ||= "hunger"; u.ailing ??= "hungry"; }
+    if (!g.hasFood) { hurt += (100 / (N.starveDays * DAY)) * dt; cause ||= "hunger"; u.ailing ??= "hungry"; }
+    // months without fresh food: scurvy (gums bleed, old wounds open; fatal after a few months more)
+    else if (g.scurvy && this.surface === "earth") { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
     if (u.injured && u.injured > 0) { u.injured -= dt; u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
     if (hurt > 0) { u.hp -= hurt; u.hurtBy = cause; }
     else if (u.warm > 0.5) u.hp = Math.min(100, u.hp + ((100 / (N.healDays * DAY)) * dt) * (asleep ? 2 : 1));
@@ -615,6 +620,75 @@ export class World {
     g.addSample(pick.id);
     this.popup(u.x, u.y - 1.3, "Found a sample", "#6fb58a");
     this.onSample(u, pick.id);
+  }
+
+  // ---------- fields and pastures ----------
+  /** A farm's field, made from the soil under it the first time it's needed. */
+  fieldOf(b: PlacedBuilding): Field {
+    if (!b.field) b.field = newField(this.rockAt(b.x + 1, b.y + 1)?.id ?? "shale");
+    return b.field;
+  }
+  private get loc() { return locationOf(this.game.s.loc); }
+  /** The crop a field would sow now: the one the player pinned, if the season allows, or the best one. */
+  cropToSow(b: PlacedBuilding) {
+    const e = this.env;
+    if (!e) return undefined;
+    const f = this.fieldOf(b);
+    if (b.recipe) { const c = CROP[b.recipe]; return c && this.game.has(c.requires) && canSow(this.loc, e.dayOfYear, e.meanC, c) ? c : undefined; }
+    return pickCrop(f, this.loc, e.dayOfYear, e.meanC, this.game.has);
+  }
+  /** Fields grow on their own; pastures spread dung on fields nearby. */
+  private updateFields(dt: number) {
+    const e = this.env;
+    if (!e) return;
+    const pastures = this.buildings.filter((b) => b.kind === "pasture");
+    for (const b of this.buildings) {
+      if (b.kind !== "farm") continue;
+      const f = this.fieldOf(b);
+      const ev = growField(f, dt, e.meanC, this.airC, e.growth);
+      const near = pastures.filter((p) => Math.hypot(p.x - b.x, p.y - b.y) <= 12).length;
+      if (near) { const d = (dt / DAY) * near; f.n += MANURE.n * d; f.p += MANURE.p * d; f.k += MANURE.k * d; }
+      if (ev === "frost") { this.game.log(`Frost killed the ${CROP[f.last!]?.name.toLowerCase() ?? "crop"} in a field.`, "bad"); this.onField(b, "frost"); }
+      if (ev === "ripe") { this.game.log(`The ${CROP[f.crop!].name.toLowerCase()} is ripe. Reap it before it sheds.`, "good"); this.onField(b, "ripe"); }
+    }
+  }
+  onField: (b: PlacedBuilding, what: "ripe" | "frost" | "harvest") => void = () => {};
+  /** A farmer's minutes at a field: till and sow, weed, or reap. */
+  private farmWork(u: Unit, b: PlacedBuilding, f: number) {
+    const fd = this.fieldOf(b), g = this.game;
+    if (fd.stage === "fallow") {
+      const c = this.cropToSow(b);
+      if (!c) { u.timer = 0; u.waiting = "season"; return; }
+      u.waiting = undefined; u.timer = 1;
+      fd.crop = c.id;
+      fd.work += f;
+      if (fd.work < tillWork(g.has("animal_husbandry"))) return;
+      // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
+      const need = c.seed * 4;
+      if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
+      if (g.has("fertilizer")) { fd.n = Math.max(fd.n, c.need.n * 1.2); fd.p = Math.max(fd.p, c.need.p * 1.2); }
+      fd.stage = "growing"; fd.gdd = 0; fd.weeds = 0; fd.work = 0;
+      this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
+      return;
+    }
+    if (fd.stage === "growing") {
+      // hoeing weeds: about a day's work per hectare to clear a badly weedy field
+      if (fd.weeds <= 0.01) { u.timer = 0; u.waiting = "growing"; return; }
+      u.waiting = undefined; u.timer = 1;
+      fd.weeds = Math.max(0, fd.weeds - f / (600 * 4));
+      return;
+    }
+    u.waiting = undefined; u.timer = 1;
+    fd.work += f;
+    if (fd.work < reapWork()) return;
+    const { res, kg } = harvest(fd);
+    const pile = this.pileOf(b.uid);
+    pile[res] = (pile[res] ?? 0) + kg;
+    this.track(res, kg);
+    g.gainXP(10 + kg / 200);
+    g.log(`Harvest: ${Math.round(kg).toLocaleString("en-US")} kg of ${CROP[fd.last!].name.toLowerCase()}.`, "good");
+    this.popup(u.x, u.y - 1.3, `+${Math.round(kg)} kg`, "#d8c45a");
+    this.onField(b, "harvest");
   }
 
   // ---------- roads, mud and carts ----------
@@ -993,7 +1067,8 @@ export class World {
           return;
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
-        if (job.id === "farmer") f *= (this.env ? this.env.growth : 1) * outdoors; // crops need warmth, and fields are outside
+        if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
+        if (job.id === "herder") f *= Math.max(0.3, this.env ? this.env.growth : 1); // cattle give less on winter hay
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
@@ -1011,7 +1086,8 @@ export class World {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
           const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
-          this.track(k as ResourceId, amt); made += amt;
+          // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
+          this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);
         }
         g.gainXP(made * 0.2);
         if (job.id === "naturalist") g.studyWork(f);

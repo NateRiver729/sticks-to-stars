@@ -425,8 +425,8 @@ const watchCool: Partial<Record<EventKind, number>> = {};
 function watchConditions() {
   const s = game.s, t = s.t;
   const ready = (k: EventKind, cool: number) => { if ((watchCool[k] ?? -Infinity) + cool > t) return false; watchCool[k] = t; return true; };
-  const net = (colony.earth.rates.food ?? 0) - game.spoiling;
-  if (game.population > 0 && net < 0 && s.r.food / -net < 180 && ready("hungry", 360)) event("hungry", s.r.food <= 0 ? "out of food" : `food runs out in about ${Math.max(1, Math.round(s.r.food / -net / 60))} hours`);
+  const net = game.foodNet(colony.earth.rates);
+  if (game.population > 0 && net < 0 && game.foodUnits / -net < 180 && ready("hungry", 360)) event("hungry", !game.hasFood ? "out of food" : `food runs out in about ${Math.max(1, Math.round(game.foodUnits / -net / 60))} hours`);
   const freezing = colony.earth.workers.find((u) => u.ailing === "cold");
   if (freezing && ready("cold", 240)) event("cold", `${freezing.name} is freezing`);
   const full = (Object.entries(game.full) as [string, number][]).find(([, ft]) => t - ft < 2);
