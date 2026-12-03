@@ -22,10 +22,9 @@ export const MINING = {
   inflowPerM: 0.12,
   /** the mine floods (work stops) above this much water in the sump, m³ */
   floodAt: 25,
-  /** m³ a day: one miner bailing with buckets; a horse gin; a steam pumping engine */
+  /** m³ a day: one miner bailing with buckets; a horse gin (engines and wheels lift by their power, see data/power.ts) */
   bail: 3,
   gin: 45,
-  steam: 450,
   /** below this depth the air goes bad without ventilation shafts */
   badAir: 40,
   /** chance per day of a firedamp explosion in a coal mine, per 100 m of depth, unventilated, with open flames */

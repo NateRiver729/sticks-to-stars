@@ -58,6 +58,8 @@ export interface Moment {
   meanC: number;
   /** how well plants grow today, 0..1 */
   growth: number;
+  /** wind speed 10 m up, m/s */
+  wind: number;
   /** real UTC time for the sky */
   skyMs: number;
   lat: number;
@@ -72,6 +74,19 @@ function hash(a: number, b: number) {
 const smooth = (e0: number, e1: number, x: number) => { const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
 const RAD = Math.PI / 180;
 
+/** Wind 10 m up, m/s. Each day's wind is drawn from a Weibull distribution (shape 2, the usual fit
+ * for surface winds) around the place's mean; winter is windier away from the tropics, afternoons are
+ * windier than nights, storms blow hard and fog comes with calm. */
+export function windAt(seed: number, day: number, timeOfDay: number, loc: Location, month: number, weather: Weather, intensity: number) {
+  const winterish = Math.cos(((month + (loc.lat < 0 ? 6 : 0)) / 12) * 2 * Math.PI); // 1 in January up north
+  const season = Math.abs(loc.lat) > 20 ? 1 + 0.2 * winterish : 1;
+  const u = Math.min(0.999, hash(seed + 29, day));
+  const base = (loc.wind * season / 0.8862) * Math.sqrt(-Math.log(1 - u)); // Weibull k=2: scale = mean / Γ(1.5)
+  const diurnal = 1 + 0.25 * Math.cos(2 * Math.PI * (timeOfDay - 0.6));
+  const gust = 0.9 + 0.2 * hash(seed + 31, Math.floor((day + timeOfDay) * 24));
+  const wx = weather === "storm" ? 1.6 + 1.2 * intensity : weather === "rain" || weather === "snow" ? 1.15 : weather === "fog" ? 0.35 : 1;
+  return Math.max(0, base * diurnal * gust * wx);
+}
 export function locationOf(id?: string): Location { return LOCATION[id ?? DEFAULT_LOCATION] ?? LOCATION[DEFAULT_LOCATION]; }
 
 /** Day of year (0-based) to month and day. */
@@ -161,6 +176,7 @@ export function moment(c: CalendarState): Moment {
   const dayCurve = Math.cos(2 * Math.PI * (timeOfDay - 0.625));
   const kelvin = 273.15 + meanC + dayCurve * range / 2;
 
+  const wind = windAt(c.seed, day, timeOfDay, loc, month, weather, intensity);
   // seasons as people here would name them
   const south = loc.lat < 0;
   const tropics = Math.abs(loc.lat) < 20;
@@ -176,7 +192,7 @@ export function moment(c: CalendarState): Moment {
   } else if (look === 3 && dayMean > 4) look = 2; // a mild winter looks like late autumn, not snow
   return {
     day, timeOfDay, season: look, seasonName, seasonProgress, yearFrac, year, dayOfYear, month, dayOfMonth,
-    daylight, sunrise, sunset, light, weather, intensity, kelvin, meanC: dayMean, growth: growthAt(dayMean, loc, month),
+    daylight, sunrise, sunset, light, weather, intensity, kelvin, meanC: dayMean, growth: growthAt(dayMean, loc, month), wind,
     skyMs: SKY_EPOCH_UTC + ((absDoy - START_DOY) + timeOfDay) * 86_400_000 - (loc.lon / 15) * 3_600_000,
     lat: loc.lat, lon: loc.lon,
   };

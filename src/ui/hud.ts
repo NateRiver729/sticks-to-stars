@@ -3,6 +3,7 @@
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
 import { MINING } from "../data/mining";
+import { POWER_USE, REACH } from "../data/power";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { CROP, CROPS } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
@@ -54,7 +55,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -605,7 +606,7 @@ export class Hud {
     const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
     const recJob = jobs.find((j) => j.recipes);
     const making = recJob ? w.recipeFor(b, recJob)?.id ?? "" : "";
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${(w.powerAvail.get(b.uid) ?? 0).toFixed(1)}:${(w.powerIn.get(b.uid) ?? 0).toFixed(1)}:${b.mine ? Math.round(b.mine.depth * 10) + ":" + Math.round(b.mine.water) : ""}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
@@ -630,10 +631,24 @@ export class Hud {
         <div class="soil"><span data-tip="text:What the ground under it can carry (BS 8004 presumed values), halved by a river or lake close by, more with footings">ground carries ${num(w.bearing(b))} kPa</span><span data-tip="text:What the building presses down with">it presses ${st.load} kPa</span>${ratio > 1 ? `<span class="short">sinking: ${Math.round(ratio * 100)}% of what the ground can take</span>` : ""}<span data-tip="text:At today's rate of wear, without mending">${Number.isFinite(life) ? `stands ~${life > 999 ? "999+" : life} more years` : ""}</span></div></div>` + body;
     }
     if (b.mine) {
-      const m = b.mine, inflow = w.mineInflow(b), pump = w.minePumping(), aq = aquiferOf(w.rockAt(b.x, b.y));
+      const m = b.mine, inflow = w.mineInflow(b), pump = Math.round(w.minePumping(b)), aq = aquiferOf(w.rockAt(b.x, b.y));
       body = `<div class="recipes"><div class="row-between"><b>${m.depth < 10 ? `Sinking the shaft: ${m.depth.toFixed(1)} of 10 m` : `${Math.round(m.depth)} m deep`}</b><span class="tag">${num(m.reserve)} ${lower(m.res)} left below</span></div>
         <div class="soil"><span data-tip="text:Water table ${aq.depth} m down in ${esc(w.rockAt(b.x, b.y).name.toLowerCase())}">water in ${inflow.toFixed(1)} m³/day</span><span>pumps ${pump} m³/day</span><span class="${m.water > MINING.floodAt ? "short" : ""}">sump ${m.water.toFixed(1)} of ${MINING.floodAt} m³${m.water > MINING.floodAt ? ": flooded" : ""}</span><span class="${w.mineAir(b) < 1 ? "short" : ""}">${w.mineAir(b) < 1 ? "bad air: half speed" : "air good"}</span>${m.coal ? `<span class="${w.firedampRisk(b) > 0.001 ? "short" : ""}" data-tip="text:Methane from the coal explodes at 5–15% in air. Ventilation and the safety lamp make it rarer.">firedamp ${(w.firedampRisk(b) * 365 * 100).toFixed(0)}% a year</span>` : ""}</div>
         <div class="hint">Timbering uses ${MINING.timberPerM} wood per metre. ${inflow > pump && !this.g.has("horse_gin") ? "Water is coming in faster than you can pump: miners have to bail." : ""}</div></div>` + body;
+    }
+    const prime = b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine";
+    if (prime && w.surface === "earth") {
+      const avail = w.powerAvail.get(b.uid) ?? 0, used = w.powerUsed.get(b.uid) ?? 0;
+      let what = "", why = "";
+      if (b.kind === "waterwheel") { const k = w.wheelKind(b), flow = w.riverFlow(); what = k.name; why = `${esc(k.note)} ${k.flow} m³/s falling ${k.head} m at ${Math.round(k.eff * 100)}% efficiency. ${flow <= 0 ? "The river is frozen." : `The river is running at ${Math.round(flow * 100)}% this month.`}`; }
+      else if (b.kind === "windmill") { const v = w.windAt(b); what = `Wind ${v.toFixed(1)} m/s at the sails`; why = v < 3 ? "Too calm to turn the sails." : v > 15 ? "Sails furled: the wind is too strong." : `Power grows with the cube of the wind: twice the wind, eight times the power.${w.tileAt(b.x, b.y) === 4 ? " On a hill, the wind is a quarter stronger." : ""}`; }
+      else { const k = w.engineKind(), fuel = w.engineFuel(); what = k.name; why = `${esc(k.note)} At full power it burns ${num(w.engineBurn())} kg of ${fuel ?? "coal"} a day (${(k.eff * 100).toFixed(1)}% efficient).${!w.engineCrewed(b) ? " Needs an engine man." : !fuel ? " No coal, charcoal or wood to burn." : ""}`; }
+      body = `<div class="recipes"><div class="row-between"><b>${what}</b><span class="tag">${avail.toFixed(1)} kW${avail > 0 ? `, ${used.toFixed(1)} in use` : ""}</span></div><div class="hint">${why}</div><div class="hint">Drives machines in buildings within ${w.game.has("electricity") ? "any distance (electric grid)" : `${REACH.shaft} tiles${w.game.has("flat_rods") ? `, mine shafts within ${REACH.rods}` : ""}`}.</div></div>` + body;
+    }
+    const use = POWER_USE[b.kind];
+    if (use && w.surface === "earth" && this.g.has("water_wheel")) {
+      const got = w.powerIn.get(b.uid) ?? 0, share = w.powerShare(b), want = w.powerDemand(b);
+      body = `<div class="soil"><span data-tip="text:${esc(use.what)}. ${use.kW} kW when worked.">power ${got.toFixed(1)} of ${want.toFixed(1)} kW</span><span>${JOB[use.job]?.name ?? use.job}s +${Math.round(use.boost * share * 100)}% (up to +${Math.round(use.boost * 100)}%)</span>${b.mine && w.pumpKW(b) > 0 ? `<span>pumps ${w.pumpKW(b).toFixed(1)} kW</span>` : ""}</div>` + body;
     }
     if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");

@@ -66,11 +66,12 @@ describe("v0.15 water and air", () => {
     b.mine!.depth = 80;
     const inflow = w.mineInflow(b);
     expect(inflow).toBeGreaterThan(0);
-    expect(w.minePumping()).toBe(0);
+    expect(w.minePumping(b)).toBe(0);
     g.s.techs.horse_gin = 1;
-    expect(w.minePumping()).toBe(MINING.gin);
+    expect(w.minePumping(b)).toBe(MINING.gin);
+    // knowing about steam isn't enough: since v0.16 the pumps need an engine or a wheel driving them
     g.s.techs.steam_power = 1;
-    expect(w.minePumping()).toBe(MINING.gin + MINING.steam);
+    expect(w.minePumping(b)).toBe(MINING.gin);
   });
 
   it("bad air below 40 m halves the work until ventilation", () => {

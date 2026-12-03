@@ -412,7 +412,7 @@ export class Renderer {
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid), { stock, rocketReady, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
     const sleepers = new Map<string, { x: number; y: number; n: number }>();
     for (const u of w.units) {

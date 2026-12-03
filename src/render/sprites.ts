@@ -192,7 +192,7 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -277,6 +277,43 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.strokeStyle = "#2a2018"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 2 + Math.cos(t * 2) * 4, by - 33 + Math.sin(t * 2) * 4); c.lineTo(cx - 2, by - 33); c.stroke();
       c.strokeStyle = "#c9b48a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 3, by - 33); c.lineTo(cx + 3, by - 10); c.stroke();
       return;
+    case "waterwheel": {
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#6e5232"; c.fillRect(cx - 12, by - 22, 7, 18); // the mill house
+      c.fillStyle = "#8a6a44"; c.fillRect(cx - 13, by - 24, 9, 3);
+      const a = t * 0.8 * Math.min(1, (extra.spin ?? 0) / 2), r = 11, wx = cx + 4, wy = by - 14;
+      c.strokeStyle = "#5a4430"; c.lineWidth = 2; c.beginPath(); c.arc(wx, wy, r, 0, 7); c.stroke();
+      c.lineWidth = 1.5;
+      for (let i = 0; i < 8; i++) { const q = a + (i * Math.PI) / 4; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + Math.cos(q) * (r + 2), wy + Math.sin(q) * (r + 2)); c.stroke(); }
+      c.fillStyle = "#3a2a1a"; c.beginPath(); c.arc(wx, wy, 2.5, 0, 7); c.fill();
+      if ((extra.spin ?? 0) > 0) { c.fillStyle = "rgba(200,230,255,0.6)"; c.fillRect(wx - r - 1, by - 5 + Math.sin(t * 4), 2 * r + 2, 2); }
+      return;
+    }
+    case "windmill": {
+      shadow(c, cx, by - 4, 10);
+      c.fillStyle = "#b8a68a"; c.beginPath(); c.moveTo(cx - 9, by - 4); c.lineTo(cx - 5, by - 34); c.lineTo(cx + 5, by - 34); c.lineTo(cx + 9, by - 4); c.closePath(); c.fill();
+      c.fillStyle = "#6e5232"; c.beginPath(); c.moveTo(cx - 7, by - 34); c.lineTo(cx, by - 41); c.lineTo(cx + 7, by - 34); c.closePath(); c.fill();
+      c.fillStyle = "#3a2a1a"; c.fillRect(cx - 2.5, by - 13, 5, 9);
+      const a = t * 0.6 * Math.min(1.5, (extra.spin ?? 0) / 5), hx = cx, hy = by - 33;
+      for (let i = 0; i < 4; i++) {
+        const q = a + (i * Math.PI) / 2, ex = Math.cos(q), ey = Math.sin(q), nx = -ey, ny = ex;
+        c.strokeStyle = "#5a4430"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + ex * 20, hy + ey * 20); c.stroke();
+        c.fillStyle = "rgba(235,228,210,0.9)"; c.beginPath(); c.moveTo(hx + ex * 6, hy + ey * 6); c.lineTo(hx + ex * 20, hy + ey * 20); c.lineTo(hx + ex * 20 + nx * 4, hy + ey * 20 + ny * 4); c.lineTo(hx + ex * 6 + nx * 4, hy + ey * 6 + ny * 4); c.closePath(); c.fill();
+      }
+      c.fillStyle = "#2a2018"; c.beginPath(); c.arc(hx, hy, 2, 0, 7); c.fill();
+      return;
+    }
+    case "steamengine": {
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#9a4e38"; c.fillRect(cx - 12, by - 26, 16, 22); // engine house
+      c.fillStyle = "#6a2e22"; c.beginPath(); c.moveTo(cx - 14, by - 26); c.lineTo(cx - 4, by - 34); c.lineTo(cx + 6, by - 26); c.closePath(); c.fill();
+      c.fillStyle = "#5a2a1e"; c.fillRect(cx + 6, by - 40, 5, 36); // chimney
+      const rock = Math.sin(t * 2.2) * (busy ? 0.25 : 0);
+      c.save(); c.translate(cx - 4, by - 28); c.rotate(rock); c.fillStyle = "#3a3330"; c.fillRect(-12, -2, 24, 4); c.restore(); // the beam
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; c.fillStyle = `rgba(90,90,90,${0.5 * (1 - k)})`; c.beginPath(); c.arc(cx + 8.5 + k * 6, by - 42 - k * 16, 2 + k * 5, 0, 7); c.fill(); }
+      c.fillStyle = "#2a1a14"; c.fillRect(cx - 8, by - 12, 6, 8);
+      return;
+    }
     case "well":
       shadow(c, cx, by - 4, 11);
       c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(cx, by - 8, 11, 6, 0, 0, 7); c.fill();

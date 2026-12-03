@@ -16,6 +16,7 @@ import { CROP } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
+import { ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
 
@@ -320,7 +321,12 @@ export class World {
       if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     }
     if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
+    if (kind === "waterwheel" && !this.onBank(tx, ty)) return false;
     return true;
+  }
+  /** a land tile with river or lake right beside it */
+  onBank(x: number, y: number) {
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => this.blocks(this.tileAt(x + dx, y + dy)) && this.tileAt(x + dx, y + dy) === 0);
   }
   /** An ore or coal deposit next to this tile, for a mine shaft. */
   depositNear(x: number, y: number) {
@@ -529,7 +535,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMines(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -831,7 +837,21 @@ export class World {
 
   // ---------- deep mines ----------
   /** water the mine's pumps lift, m³ a day */
-  minePumping() { return (this.game.has("horse_gin") ? MINING.gin : 0) + (this.game.has("steam_power") ? MINING.steam : 0); }
+  minePumping(b?: PlacedBuilding) {
+    const gin = this.game.has("horse_gin") ? MINING.gin : 0;
+    if (!b?.mine) return gin;
+    return gin + this.liftPerDay(this.pumpKW(b), b.mine.depth);
+  }
+  /** m³ a day a pump driven by this many kW lifts from this depth */
+  liftPerDay(kW: number, depth: number) { return kW > 0 ? (kW * 1000 * 86400 * PUMP_EFF) / (RHO_WATER * G * Math.max(5, depth)) : 0; }
+  /** kW the mine's pumps want to keep the sump dry */
+  pumpNeed(b: PlacedBuilding) {
+    const m = b.mine!, gin = this.game.has("horse_gin") ? MINING.gin : 0;
+    const want = Math.max(0, this.mineInflow(b) + (m.water > 0.5 ? m.water : 0) - gin);
+    return want > 0 ? (want * RHO_WATER * G * Math.max(5, m.depth)) / (86400 * PUMP_EFF * 1000) : 0;
+  }
+  /** power going to the pumps (they get it before the winding gear) */
+  pumpKW(b: PlacedBuilding) { return Math.min(this.powerIn.get(b.uid) ?? 0, this.pumpNeed(b)); }
   /** water seeping in, m³ a day: more the deeper below the water table, and in water-bearing rock */
   mineInflow(b: PlacedBuilding) {
     const m = b.mine!, aq = aquiferOf(this.rockAt(b.x, b.y));
@@ -849,7 +869,7 @@ export class World {
     for (const b of this.buildings) {
       const m = b.mine;
       if (!m) continue;
-      m.water = Math.max(0, m.water + ((this.mineInflow(b) - this.minePumping()) * dt) / DAY);
+      m.water = Math.max(0, m.water + ((this.mineInflow(b) - this.minePumping(b)) * dt) / DAY);
       const crew = this.units.filter((u) => u.building === b.uid && u.state === "station");
       if (crew.length && this.game.random() < (this.firedampRisk(b) * dt) / DAY) {
         for (const u of crew) { u.hp -= 50; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a firedamp explosion"; this.onInjury(u); }
@@ -889,6 +909,122 @@ export class World {
     this.track(m.res, amt);
     g.gainXP(amt * 0.2);
     if (m.reserve <= 0) g.log(`The mine is worked out at ${Math.round(m.depth)} m.`, "bad");
+  }
+
+  // ---------- power: water wheels, windmills, steam engines ----------
+  /** kW delivered to each machine-using building this minute */
+  powerIn = new Map<number, number>();
+  /** kW each prime mover could give now, and what it's giving */
+  powerAvail = new Map<number, number>();
+  powerUsed = new Map<number, number>();
+  /** which wheel a water wheel is, from what you know and the lie of the land */
+  wheelKind(b: PlacedBuilding): WheelKind {
+    if (!this.game.has("millwrighting")) return WHEELS.undershot;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.tileAt(b.x + dx, b.y + dy) === 4) return WHEELS.overshot;
+    return WHEELS.breastshot;
+  }
+  /** how full the river runs this month, 0..1: less in the dry months, nothing when it's frozen */
+  riverFlow() {
+    const e = this.env;
+    if (e && e.meanC < -3) return 0;
+    const wet = locationOf(this.game.s.loc).wetDays, top = Math.max(...wet);
+    const m = e?.month ?? 3;
+    return top <= 0 ? 1 : Math.min(1.2, 0.45 + (0.55 * wet[m]) / top + Math.min(0.2, this.rainRecent / 200));
+  }
+  /** wind at the sails, m/s */
+  windAt(b: PlacedBuilding) { return (this.env?.wind ?? 4) * WIND.hub * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
+  /** ½ρAv³Cp, with the air thinner up high; the sails don't turn in a calm and are furled in a gale */
+  windPower(v: number) {
+    if (v < WIND.cutIn || v > WIND.furl) return 0;
+    const rho = RHO_AIR * Math.exp(-locationOf(this.game.s.loc).elevation / 8500);
+    return Math.min(WIND.rated, (0.5 * rho * WIND.area * v ** 3 * WIND.cp) / 1000);
+  }
+  /** the best steam engine you know how to build */
+  engineKind(): EngineKind { let e = ENGINES[0]; for (const k of ENGINES) if (this.game.has(k.tech)) e = k; return e; }
+  engineFuel(): (typeof FUEL_ORDER)[number] | undefined { return FUEL_ORDER.find((k) => this.game.s.r[k] > 0.5); }
+  engineCrewed(b: PlacedBuilding) { return this.units.some((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured); }
+  /** kW this prime mover can give right now */
+  primePower(b: PlacedBuilding) {
+    if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
+    if (b.kind === "windmill") return this.windPower(this.windAt(b));
+    if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
+    return 0;
+  }
+  /** kW a building's machines want now: only while someone works there (mine pumps run anyway) */
+  powerDemand(b: PlacedBuilding) {
+    const use = POWER_USE[b.kind];
+    if (!use) return 0;
+    const crewed = this.units.some((u) => u.building === b.uid && u.state === "station");
+    return (crewed ? use.kW : 0) + (b.mine ? this.pumpNeed(b) : 0);
+  }
+  /** how far power from a prime mover reaches this building, in tiles */
+  powerReach(to: PlacedBuilding) {
+    if (this.game.has("electricity")) return Infinity;
+    return to.kind === "mineshaft" && this.game.has("flat_rods") ? REACH.rods : REACH.shaft;
+  }
+  /** tiles between the edges of two buildings */
+  gap(a: PlacedBuilding, b: PlacedBuilding) {
+    const sa = BUILDING[a.kind].size, sb = BUILDING[b.kind].size;
+    const dx = Math.abs(a.x + sa / 2 - (b.x + sb / 2)) - (sa + sb) / 2, dy = Math.abs(a.y + sa / 2 - (b.y + sb / 2)) - (sa + sb) / 2;
+    return Math.max(0, dx, dy);
+  }
+  /** 0..1 how much of what its machines need the building is getting (pumps come first in a mine) */
+  powerShare(b: PlacedBuilding) {
+    const use = POWER_USE[b.kind];
+    if (!use) return 0;
+    const got = (this.powerIn.get(b.uid) ?? 0) - (b.mine ? this.pumpKW(b) : 0);
+    return Math.max(0, Math.min(1, got / use.kW));
+  }
+  /** Share out what the wheels, mills and engines give, nearest first; engines burn fuel for what they give. */
+  private updatePower(dt: number) {
+    this.powerIn.clear(); this.powerAvail.clear(); this.powerUsed.clear();
+    const sources = this.buildings.filter((b) => b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine");
+    if (!sources.length) return;
+    for (const s of sources) this.powerAvail.set(s.uid, this.primePower(s));
+    for (const c of this.buildings) {
+      let need = this.powerDemand(c);
+      if (need <= 0) continue;
+      const reach = this.powerReach(c);
+      const near = sources.filter((s) => this.gap(s, c) <= reach).sort((a, b) => this.gap(a, c) - this.gap(b, c));
+      let got = 0;
+      for (const s of near) {
+        const left = (this.powerAvail.get(s.uid) ?? 0) - (this.powerUsed.get(s.uid) ?? 0);
+        if (left <= 0) continue;
+        const take = Math.min(left, need);
+        this.powerUsed.set(s.uid, (this.powerUsed.get(s.uid) ?? 0) + take);
+        got += take; need -= take;
+        if (need <= 0) break;
+      }
+      if (got > 0) this.powerIn.set(c.uid, got);
+    }
+    // engines burn fuel for the work they do: kg = energy / (efficiency × heat of the fuel)
+    const g = this.game;
+    for (const s of sources) {
+      if (s.kind !== "steamengine") continue;
+      const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel(), k = this.engineKind();
+      if (used <= 0 || !fuel) continue;
+      const kg = (used * 1000 * 60 * dt) / (k.eff * FUEL_MJ[fuel] * 1e6);
+      g.s.r[fuel] = Math.max(0, g.s.r[fuel] - kg); this.track(fuel, -kg);
+      if (g.random() < (k.boilerRisk * (0.5 + 4 * (s.wear ?? 0)) * dt) / DAY) this.boilerBurst(s);
+    }
+  }
+  /** fuel an engine burns a day at full power, kg */
+  engineBurn(fuel = this.engineFuel() ?? "coal") { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (k.eff * FUEL_MJ[fuel] * 1e6); }
+  /** A boiler bursts: the engine house is wrecked and anyone near is scalded. */
+  boilerBurst(b: PlacedBuilding) {
+    const near = this.units.filter((u) => u.building === b.uid || Math.hypot(u.x - (b.x + 0.5), u.y - (b.y + 0.5)) < 2.5);
+    if (!this.remove(b, 0.1)) return;
+    for (const u of near) { u.hp -= 40; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a boiler explosion"; this.onInjury(u); }
+    this.game.log(`A boiler burst and wrecked the engine house.${near.length ? ` ${near.length} scalded.` : ""}`, "bad");
+    this.onBlast(b);
+  }
+  /** what the colony's prime movers give and what's asked of them, kW */
+  powerTotals() {
+    let avail = 0, used = 0, want = 0;
+    for (const v of this.powerAvail.values()) avail += v;
+    for (const v of this.powerUsed.values()) used += v;
+    for (const b of this.buildings) want += this.powerDemand(b);
+    return { avail, used, want };
   }
 
   // ---------- construction: ground, wear, collapse, bridges ----------
@@ -1388,6 +1524,9 @@ export class World {
           return;
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
+        const use = POWER_USE[b.kind];
+        if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b);
+        if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "herder") f *= Math.max(0.3, this.env ? this.env.growth : 1); // cattle give less on winter hay

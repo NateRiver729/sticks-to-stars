@@ -1,0 +1,66 @@
+// Power before electricity: water wheels, windmills and steam engines, and the machines they drive.
+// Water: P = ρ·g·Q·h·η. Undershot wheels turn on the current alone (η about 0.2–0.3); breastshot
+// wheels take the water at axle height (η 0.45); overshot wheels need a fall of a few metres and
+// reach 60–75% (Reynolds, Stronger than a Hundred Men: A History of the Vertical Water Wheel, 1983).
+// Wind: P = ½·ρ·A·v³·Cp. A traditional four-sailed mill of about 20 m span sweeps some 314 m² and
+// turns 10–15% of the wind's power into work (Hills, Power from Wind, 1994). The Betz limit is 59%.
+// Steam: Newcomen's atmospheric engine (1712) turned under 1% of its coal into work, about 25 lb of
+// coal per horsepower-hour; Watt's separate condenser (1769) about 3%; Trevithick's high-pressure
+// engines (1800s) 6–10% (von Tunzelmann, Steam Power and British Industrialization, 1978).
+// Coal gives about 29 MJ/kg when burned, air-dried wood about 15.
+export const RHO_WATER = 1000;
+export const G = 9.81;
+/** air density at sea level, kg/m³ (falls about 12% per 1,000 m of height) */
+export const RHO_AIR = 1.225;
+
+export interface WheelKind { id: string; name: string; flow: number; head: number; eff: number; note: string }
+export const WHEELS: Record<string, WheelKind> = {
+  undershot: { id: "undershot", name: "Undershot wheel", flow: 0.6, head: 1, eff: 0.3, note: "Paddles dipped in the current. Simple, weak, works on any bank." },
+  breastshot: { id: "breastshot", name: "Breastshot wheel", flow: 0.5, head: 2, eff: 0.45, note: "A weir lifts the water to the axle and it falls onto the buckets." },
+  overshot: { id: "overshot", name: "Overshot wheel", flow: 0.18, head: 6, eff: 0.72, note: "Water led along a leat from higher ground pours onto the top: the weight of the water turns it." },
+};
+
+export const WIND = {
+  /** swept area of the sails, m² (20 m span) */
+  area: 314,
+  /** power coefficient of cloth sails */
+  cp: 0.12,
+  /** below this the sails don't turn, m/s */
+  cutIn: 3,
+  /** the miller furls the sails above this, m/s */
+  furl: 15,
+  /** the mill's gearing can't take more than this, kW */
+  rated: 15,
+  /** wind at the sails (about 15 m up) against at 10 m, by the 1/7 power law */
+  hub: 1.06,
+  /** on a hilltop the wind is this much faster */
+  hill: 1.25,
+};
+
+export interface EngineKind { id: string; name: string; tech: string; kW: number; eff: number; boilerRisk: number; note: string }
+/** best engine you know wins */
+export const ENGINES: EngineKind[] = [
+  { id: "newcomen", name: "Newcomen engine", tech: "steam_power", kW: 4, eff: 0.008, boilerRisk: 0.00005, note: "Steam condensed under a piston lets the air push it down. Barely above atmospheric pressure, so the boiler hardly ever bursts, but it eats coal." },
+  { id: "watt", name: "Watt engine", tech: "watt_engine", kW: 10, eff: 0.03, boilerRisk: 0.0002, note: "The steam is condensed in a separate cold vessel, so the cylinder stays hot. Four times less coal for the work." },
+  { id: "highpressure", name: "High-pressure engine", tech: "high_pressure_steam", kW: 25, eff: 0.08, boilerRisk: 0.001, note: "Steam at several atmospheres pushes the piston itself. Small, strong and thrifty, and boilers can burst." },
+];
+/** MJ per kg of fuel */
+export const FUEL_MJ: Record<string, number> = { coal: 29, charcoal: 29, wood: 15 };
+export const FUEL_ORDER = ["coal", "charcoal", "wood"] as const;
+
+/** Machines in buildings that take power: how many kW they need and which job they speed up when they have it. */
+export interface PowerUse { kW: number; job: string; boost: number; what: string }
+export const POWER_USE: Record<string, PowerUse> = {
+  furnace: { kW: 3, job: "smelter", boost: 0.35, what: "Water-driven bellows and trip hammers" },
+  kiln: { kW: 1.5, job: "brickmaker", boost: 0.2, what: "A pug mill to mix the clay" },
+  limekiln: { kW: 1, job: "limeburner", boost: 0.15, what: "Stone crushers" },
+  mineshaft: { kW: 3, job: "shaftminer", boost: 0.4, what: "Winding gear, and pumps below the water table" },
+  steelmill: { kW: 15, job: "steelworker", boost: 0.3, what: "Rolling mills and blowing engines" },
+  refinery: { kW: 10, job: "refiner", boost: 0.2, what: "Pumps and stills" },
+  chipfab: { kW: 10, job: "engineer", boost: 0.2, what: "Clean-room fans and furnaces" },
+  launchpad: { kW: 20, job: "rocketeer", boost: 0.15, what: "Cranes and machine tools" },
+};
+/** How far mechanical power reaches, in tiles: line shafts and belts; flat rods to mines; anywhere once there's an electric grid. */
+export const REACH = { shaft: 3, rods: 15 };
+/** a pump turns this much of its power into lifting water */
+export const PUMP_EFF = 0.5;
