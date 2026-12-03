@@ -33,10 +33,13 @@ import { installErrorHandlers, errorLog, record } from "./core/errors";
 import { checkForUpdate, canAutoUpdate, type UpdateInfo } from "./core/updates";
 import { savesFolder } from "./core/filesaves";
 import pkg from "../package.json";
-import { moment, clockText, SEASONS, WEATHER_NAME, type Moment } from "./core/calendar";
+import { clockText, dateText, snowCover, locationOf, WEATHER_NAME, MONTHS, type Moment } from "./core/calendar";
+import { MINERAL } from "./science/minerals";
+import { moonlight } from "./science/sky";
+import { tempText } from "./science/measure";
 import { settings, onSettings, set, status } from "./core/settings";
 import { actionFor, chordOf, keyFor, pretty } from "./core/keys";
-import { duration, esc, num, temp } from "./core/format";
+import { duration, esc, num } from "./core/format";
 
 const canvas = document.getElementById("world") as HTMLCanvasElement;
 const $ = (id: string) => document.getElementById(id)!;
@@ -59,7 +62,7 @@ const tips = new Tooltips(document.body);
 let game!: Game, colony!: Colony, renderer!: Renderer, hud!: Hud, solar!: SolarView, missions!: MissionsView, tree!: TechTree;
 let view: View = "earth";
 let speed = 1, lastSpeed = 1;
-let calT = 0, playtime = 0;
+let playtime = 0;
 let bookmarks: Record<string, Bookmark[]> = { earth: [null, null, null, null], moon: [null, null, null, null] };
 let env: Moment;
 let started = false;
@@ -72,14 +75,15 @@ function infoOf(p: Payload): SaveInfo {
 saves.importLegacy((d) => { const p = d as Payload; return p?.game && p?.colony ? infoOf(p) : null; });
 
 function payload(): Payload {
-  return { schema: SCHEMA, game: game.s, colony: colony.serialize(), cal: calT, queue: hud.queue, bookmarks, playtime, cams: renderer.camsOut(), view };
+  return { schema: SCHEMA, game: game.s, colony: colony.serialize(), cal: game.s.t, queue: hud.queue, bookmarks, playtime, cams: renderer.camsOut(), view };
 }
 function info(): SaveInfo { return { ...infoOf(payload()), thumb: view === "earth" || view === "moon" ? renderer.thumbnail() : undefined }; }
 
-function start(saved: Payload | null) {
-  game = new Game(saved?.game ? migrate(saved.game) : freshState());
+function start(saved: Payload | null, loc?: string) {
+  const fresh = freshState();
+  if (loc) fresh.loc = loc;
+  game = new Game(saved?.game ? migrate(saved.game) : fresh);
   colony = new Colony(game, saved?.colony.earth.seed ?? Math.floor(Math.random() * 1e9), saved?.colony);
-  calT = saved?.cal ?? 0;
   playtime = saved?.playtime ?? game.s.t ?? 0;
   bookmarks = saved?.bookmarks ?? { earth: [null, null, null, null], moon: [null, null, null, null] };
   history.clear();
@@ -88,6 +92,8 @@ function start(saved: Payload | null) {
   if (!hud) hud = new Hud(colony, renderer, actions, notes);
   else rebindHud();
   hud.queue = (saved?.queue ?? []).filter((q) => BUILDING[q.kind]);
+  hud.warpLog = warpLog;
+  warpLog.length = 0;
   solar = new SolarView($("solar") as HTMLCanvasElement, $("solarpanel"), colony);
   solar.onVisit = (s) => setView(s);
   solar.onOpenMission = () => setView("missions");
@@ -98,6 +104,10 @@ function start(saved: Payload | null) {
   game.onStructureChange = () => hud.rebuild();
   game.onLog = onLog;
   colony.onWin = () => hud.showWin();
+  colony.onGameOver = () => gameOver();
+  game.onLearn = (k) => { if (k.startsWith("min:")) { sfx("research"); event("sample", `identified ${MINERAL[k.slice(4)]?.name ?? "a sample"}`); } };
+  wireSurvival(colony.earth);
+  if (colony.moon) wireSurvival(colony.moon);
   colony.onMission = (msg) => {
     const done = msg.endsWith("complete");
     notes.push("missions", msg, when(), { view: "missions" });
@@ -110,6 +120,7 @@ function start(saved: Payload | null) {
   view = "earth";
   setView(saved?.view === "moon" && colony.moon ? "moon" : "earth");
   renderer.resize();
+  if (game.s.over) setTimeout(() => { setSpeed(0); hud.showGameOver(() => screens.show("saves"), () => screens.show("newgame")); }, 50);
 }
 
 /** The HUD object outlives games; point it at the new colony. */
@@ -118,6 +129,20 @@ function rebindHud() {
   h.c = colony; h.r = renderer;
   hud.building = null;
   hud.rebuild();
+}
+
+/** Sounds, notices and fast-time stops for life and death on a surface. */
+function wireSurvival(w: World) {
+  const before = w.onDeath;
+  w.onDeath = (u, cause) => { before(u, cause); sfx("alarm"); notes.push("people", `${u.name} died of ${cause}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("death", `${u.name} died`); };
+  w.onInjury = (u) => { notes.push("people", `${u.name} was hurt and needs rest.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("injury", `${u.name} was hurt`); };
+  w.onSample = () => sfx("coin", 0.4);
+}
+function gameOver() {
+  setSpeed(0);
+  autosave();
+  stinger("alarm");
+  hud.showGameOver(() => screens.show("saves"), () => screens.show("newgame"));
 }
 
 function when() { return `Year ${Math.floor(game.s.year).toLocaleString("en-US")}`; }
@@ -350,7 +375,8 @@ function undo() { const c = history.undo(); if (c) { sfx("undo"); notes.push("sy
 function redo() { const c = history.redo(); if (c) { sfx("undo"); notes.push("system", `Redid: ${c.label}`, when(), undefined, true); hud.refresh(); } else uiSound("error"); }
 
 // ---------- time ----------
-const SPEEDS = [1, 2, 3, 5, 10];
+/** 1× is one game minute per real second; 300× is a game day in under five real minutes */
+const SPEEDS = [1, 3, 10, 60, 300];
 function setSpeed(s: number) {
   if (s > 0) lastSpeed = s;
   speed = s;
@@ -363,10 +389,36 @@ function setSpeed(s: number) {
 }
 function togglePause() { setSpeed(speed === 0 ? lastSpeed || 1 : 0); }
 /** Something happened that the player may want to stop for. */
-function event(kind: "disaster" | "arrival" | "era" | "idle") {
-  if (settings.pauseOn[kind] && speed !== 0) { setSpeed(0); notes.push("system", "Paused for you. Press Space to carry on.", when(), undefined, true); }
-  else if (settings.warpStopOn[kind] && speed > 1) setSpeed(1);
+type EventKind = "disaster" | "arrival" | "era" | "idle" | "death" | "injury" | "hungry" | "cold" | "storage" | "sample" | "dawn";
+const EVENT_WHY: Record<EventKind, string> = { disaster: "a disaster", arrival: "a mission arrived", era: "a new era", idle: "someone is idle", death: "someone died", injury: "someone was hurt", hungry: "food is running out", cold: "people are freezing", storage: "storage is full", sample: "a sample was identified", dawn: "morning" };
+/** Why fast time stopped, newest first (shown in the Calendar window). */
+const warpLog: { when: string; why: string }[] = [];
+let warpTagT = 0;
+function event(kind: EventKind, why = "") {
+  const label = why || EVENT_WHY[kind];
+  const stop = (what: string) => {
+    warpLog.unshift({ when: `${when()} · ${dateText(env)} ${clockText(env)}`, why: label });
+    warpLog.length = Math.min(warpLog.length, 30);
+    const tag = $("warpwhy"); tag.textContent = `${what}: ${label}`; tag.hidden = false; warpTagT = 8;
+  };
+  if (settings.pauseOn[kind] && speed !== 0) { setSpeed(0); stop("Paused"); notes.push("system", `Paused: ${label}. Press Space to carry on.`, when(), undefined, true); }
+  else if (settings.warpStopOn[kind] && speed > 1) { setSpeed(1); stop("Back to 1×"); }
 }
+/** Conditions checked every frame that can stop fast time; each has a cooldown in game minutes. */
+const watchCool: Partial<Record<EventKind, number>> = {};
+function watchConditions() {
+  const s = game.s, t = s.t;
+  const ready = (k: EventKind, cool: number) => { if ((watchCool[k] ?? -Infinity) + cool > t) return false; watchCool[k] = t; return true; };
+  const net = (colony.earth.rates.food ?? 0) - game.spoiling;
+  if (game.population > 0 && net < 0 && s.r.food / -net < 180 && ready("hungry", 360)) event("hungry", s.r.food <= 0 ? "out of food" : `food runs out in about ${Math.max(1, Math.round(s.r.food / -net / 60))} hours`);
+  const freezing = colony.earth.workers.find((u) => u.ailing === "cold");
+  if (freezing && ready("cold", 240)) event("cold", `${freezing.name} is freezing`);
+  const full = (Object.entries(game.full) as [string, number][]).find(([, ft]) => t - ft < 2);
+  if (full && ready("storage", 120)) event("storage", `storage is full of ${full[0]}`);
+  if (lastTod < env.sunrise && env.timeOfDay >= env.sunrise && speed > 1) event("dawn", `sunrise, ${dateText(env)}`);
+  lastTod = env.timeOfDay;
+}
+let lastTod = 0;
 
 // ---------- notifications from the game ----------
 let lastLog = "";
@@ -423,7 +475,7 @@ const screens = new Screens($("screen"), saves, {
   hasGame: () => started,
   canContinue: () => started || !!saves.latest(),
   continueGame: () => { started = true; setSpeed(lastSpeed || 1); },
-  newGame: () => { if (started) autosave(); start(null); setSpeed(1); notes.push("system", "A new world. One person, nothing else.", when()); },
+  newGame: (loc: string) => { if (started) autosave(); start(null, loc); setSpeed(1); notes.push("system", `A new world: ${locationOf(loc).name}, ${locationOf(loc).country}. One person, nothing else.`, when()); },
   loadSave: (id) => { loadSave(id); setSpeed(1); },
   saveAs,
   resume: () => { if (pausedByMenu) { pausedByMenu = false; setSpeed(lastSpeed || 1); } },
@@ -472,7 +524,7 @@ function statsHTML() {
     return `<svg class="spark big" viewBox="0 0 100 24"><polyline points="${h.map((v, i) => `${(i / (h.length - 1)) * 100},${23 - ((v - min) / sp) * 22}`).join(" ")}"/></svg>`;
   };
   return `<div class="stat-grid">
-    ${[["Played", duration(playtime)], ["Year", Math.floor(s.year).toLocaleString("en-US")], ["Era", ERAS[g.era].name], ["Level", s.level], ["People", `${g.population} (${colony.moonPeople} on the Moon)`], ["Beds", g.housing], ["Technologies", `${Object.keys(s.techs).length} of ${TECHS.length}`], ["Missions flown", flown], ["Earth's health", s.health.toFixed(1) + "%"], ["Season", `${SEASONS[env.season]}, day ${(env.day % settings.seasonLength) + 1}`]].map(([k, v]) => `<div class="sg"><span>${k}</span><b>${v}</b></div>`).join("")}
+    ${[["Played", duration(playtime)], ["Year", Math.floor(s.year).toLocaleString("en-US")], ["Era", ERAS[g.era].name], ["Level", s.level], ["People", `${g.population} (${colony.moonPeople} on the Moon)`], ["Beds", g.housing], ["Technologies", `${Object.keys(s.techs).length} of ${TECHS.length}`], ["Missions flown", flown], ["Earth's health", s.health.toFixed(1) + "%"], ["Date", `${env.dayOfMonth} ${MONTHS[env.month]}, ${env.seasonName}`], ["Deaths", String(s.dead)]].map(([k, v]) => `<div class="sg"><span>${k}</span><b>${v}</b></div>`).join("")}
   </div>
   <h3>Stock <small>last 5 minutes</small></h3><div class="stat-stock">${stockRows.map((r) => `<div><span>${r.name}</span><b>${num(s.r[r.id])}</b>${spark(r.id)}</div>`).join("")}</div>
   <h3>Buildings</h3><div class="stat-stock">${builds.map(([id, n]) => `<div><span>${BUILDING[id]?.name ?? id}</span><b>${n}</b></div>`).join("") || `<p class="hint">None yet.</p>`}</div>
@@ -491,6 +543,8 @@ const palette = new Palette($("palette-root"), () => {
   if (game.has("rocketry")) scr("Mission control", () => setView("missions"), k("viewMissions"));
   scr("Tech tree", () => setView("tech"), k("viewTech"));
   scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
+  scr("Almanac: calendar, forecast and sky", () => hud.almanacP.open(), k("almanac"));
+  scr("Periodic table", () => hud.tableP.open(), k("ptable"));
   scr("Notifications", () => hud.alertsP.open(), k("notifications"));
   scr("Settings", () => openMenu("settings"), k("settings"));
   scr("Save game", () => openMenu("save"));
@@ -728,6 +782,9 @@ $("undobtn").onclick = undo;
 $("redobtn").onclick = redo;
 $("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
 $("codexbtn").onclick = () => hud.codexP.toggle();
+$("almanacbtn").onclick = () => hud.almanacP.toggle();
+$("clock").onclick = () => hud.almanacP.toggle();
+$("ptablebtn").onclick = () => hud.tableP.toggle();
 $("palbtn").onclick = () => palette.open();
 $("menubtn").onclick = () => openMenu("pause");
 $("flights").addEventListener("click", () => setView("missions"));
@@ -768,6 +825,8 @@ function run(action: string): boolean {
     case "settings": openMenu("settings"); return true;
     case "codex": { hud.codexP.toggle(); if (hoveredTip && !hoveredTip.startsWith("text:") && hud.codexP.st.open) hud.codex.show(hoveredTip); return true; }
     case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
+    case "almanac": hud.almanacP.toggle(); return true;
+    case "ptable": hud.tableP.toggle(); return true;
     case "stats": openMenu("stats"); return true;
     case "pause": togglePause(); return true;
     case "speed1": case "speed2": case "speed3": case "speed4": case "speed5": setSpeed(SPEEDS[Number(action.slice(-1)) - 1]); return true;
@@ -932,12 +991,12 @@ boot();
 new ResizeObserver(() => { fitTop(); hud.panels.apply(); }).observe(document.querySelector(".topbar")!);
 addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
 addEventListener("pointerdown", unlockAudio);
-(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { calT = t; } });
+(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { game.s.t = t; colony.refreshEnv(); } });
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0;
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
-let simAcc = 0;
+let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;
 const perf = { fps: 60, frameMs: 16, simMs: 0, steps: 0, behind: 0, drawMs: 0 };
 function perfStats() { return { fps: Math.round(perf.fps), frameMs: +perf.frameMs.toFixed(2), simMs: +perf.simMs.toFixed(2), drawMs: +perf.drawMs.toFixed(2), steps: perf.steps, behind: perf.behind > 30 }; }
 function renderPerf() {
@@ -960,10 +1019,12 @@ function frame(now: number) {
   const running = started && !screens.open && speed > 0;
 
   // calendar: seasons, day and night, weather
-  env = moment({ t: calT, seed: colony.earth.seed }, settings.dayMinutes * 60, settings.seasonLength);
+  env = colony.env;
   game.s.year = env.year + 1 + env.yearFrac; // one clock: the calendar
+  skyT -= dt;
+  if (skyT <= 0) { skyT = 1; snow = snowCover({ t: game.s.t, seed: colony.earth.seed, loc: game.s.loc }); moonLit = moonlight(env.skyMs, env.lat, env.lon); }
   renderer.showNames = settings.showNames || altHeld;
-  renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity, timeOfDay: env.timeOfDay, sunrise: env.sunrise, sunset: env.sunset } : null;
+  renderer.env = view === "earth" ? { season: env.season, seasonProgress: env.seasonProgress, light: env.light, weather: env.weather, intensity: env.intensity, timeOfDay: env.timeOfDay, sunrise: env.sunrise, sunset: env.sunset, snow, moon: moonLit } : null;
 
   if (surface && !screens.open && !palette.isOpen) {
     const pan = 600 * dt * settings.panSpeed / renderer.cam.zoom;
@@ -988,23 +1049,27 @@ function frame(now: number) {
     const badBefore = game.s.log[0];
     // fixed simulation steps, whatever the frame rate; never spend more than a slice of the frame on them
     simAcc += dt * speed;
+    // at high warp each step covers more game time, so the step count per frame stays small
+    const step = Math.min(0.5, Math.max(SIM_DT, speed / 600));
     const t0 = performance.now();
     let steps = 0;
-    while (simAcc >= SIM_DT && steps < MAX_STEPS) {
-      colony.tick(SIM_DT); calT += SIM_DT; simAcc -= SIM_DT; steps++;
+    while (simAcc >= step && steps < MAX_STEPS && !game.s.over) {
+      colony.tick(step); simAcc -= step; steps++;
       if (performance.now() - t0 > SIM_BUDGET_MS) break;
     }
-    const behind = simAcc > SIM_DT * 4;
-    if (behind) simAcc = SIM_DT * 4; // drop what we can't catch up on rather than spiral
+    const behind = simAcc > step * 4;
+    if (behind) simAcc = step * 4; // drop what we can't catch up on rather than spiral
     perf.simMs = perf.simMs * 0.9 + (performance.now() - t0) * 0.1; perf.steps = steps; perf.behind = behind ? perf.behind + 1 : 0;
     playtime += dt;
     if (game.s.log[0] !== badBefore && game.s.log[0]?.c === "bad") lastBad = game.s.t;
-    if (!hadMoon && colony.moon) { celebrate("A base on the Moon", "Your people live on another world", "green"); hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
+    if (started) watchConditions();
+    if (!hadMoon && colony.moon) { wireSurvival(colony.moon); celebrate("A base on the Moon", "Your people live on another world", "green"); hud.rebuild(); notes.push("missions", "The Moon base is open", when(), { surface: "moon" }); }
     saveT += dt;
     if (settings.autosaveMinutes > 0 && saveT > settings.autosaveMinutes * 60) { saveT = 0; autosave(); }
     workQueue();
   }
   uiT += dt; sampleT += dt;
+  if (warpTagT > 0) { warpTagT -= dt; if (warpTagT <= 0) $("warpwhy").hidden = true; }
   if (uiT > 0.25 && started) {
     uiT = 0;
     hud.refresh();
@@ -1013,7 +1078,8 @@ function frame(now: number) {
     if (view === "space") solar.refreshPanel();
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
-    $("clock").innerHTML = `Year ${env.year + 1} · <b>${SEASONS[env.season]}</b> ${(env.day % settings.seasonLength) + 1} · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${WEATHER_NAME[env.weather]} · ${temp(env.kelvin)}`;
+    $("clock").innerHTML = `Y${env.year + 1} · <b>${dateText(env)}</b> · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}`;
+    $("clock").dataset.tip = `text:Year ${env.year + 1}, ${env.dayOfMonth} ${MONTHS[env.month]} · ${env.seasonName} · ${WEATHER_NAME[env.weather]} · ${locationOf(game.s.loc).name}. Click for the almanac (C)`;
     $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;
     $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;
     if (surface) renderBookmarks();

@@ -6,6 +6,8 @@ export const BUILDINGS: Building[] = [
   { id: "leanto", name: "Lean-to", description: "Sleeps 1 more person.", surface: "earth", cost: { sticks: 15, fiber: 8 }, size: 1, housing: 1 },
   { id: "campfire", name: "Campfire", description: "Everyone works 10% faster. Thinkers sit here. Max 1.", surface: "earth", requires: "fire", cost: { sticks: 25, stones: 12 }, size: 1, max: 1, workBoost: 0.1, capacity: 6 },
   { id: "hut", name: "Hut", description: "Sleeps 2.", surface: "earth", requires: "shelter", cost: { wood: 25, stones: 20, fiber: 12 }, size: 1, housing: 2 },
+  { id: "naturalist", name: "Naturalist's hut", description: "Up to 2 naturalists study the samples your workers bring back. Each one identified unlocks its encyclopedia page.", surface: "earth", requires: "natural_history", cost: { sticks: 20, stones: 15, fiber: 10 }, size: 1, capacity: 2 },
+  { id: "rootcellar", name: "Root cellar", description: "A cool pit lined with stone. Food spoils half as fast. Max 1.", surface: "earth", requires: "root_cellars", cost: { wood: 20, stones: 30 }, size: 1, max: 1 },
   { id: "farm", name: "Farm field", description: "Up to 3 farmers work it.", surface: "earth", requires: "farming", cost: { wood: 20, stones: 12 }, size: 2, capacity: 3 },
   { id: "kiln", name: "Kiln", description: "Up to 3 brickmakers.", surface: "earth", requires: "kilns", cost: { clay: 25, stones: 25 }, size: 1, capacity: 3 },
   { id: "house", name: "Brick house", description: "Sleeps 4.", surface: "earth", requires: "masonry", cost: { bricks: 35, wood: 20 }, size: 1, housing: 4 },

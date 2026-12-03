@@ -26,8 +26,8 @@ describe("number and unit formatting", () => {
     expect(num(Infinity)).toBe("∞");
   });
   it("shows rates in the chosen unit", () => {
-    expect(rate(1, "min")).toBe("+60/min");
-    expect(rate(-0.5, "s")).toBe("-0.5/s");
+    expect(rate(1, "h")).toBe("+60/h");
+    expect(rate(-30, "s")).toBe("-0.5/s");
   });
   it("converts temperatures and distances", () => {
     expect(temp(273.15, "C")).toContain("0");
@@ -99,25 +99,27 @@ describe("undo and redo", () => {
 });
 
 describe("calendar", () => {
-  it("goes through four seasons with longer days in summer and snow only in winter", () => {
-    const day = 120, per = 6;
-    const seen = new Set<number>();
+  it("goes through a real year with longer days in summer and snow only when it's freezing", () => {
+    const seen = new Set<string>();
     let summer = 0, winter = 1;
-    for (let t = 0; t < day * per * 4; t += day / 4) {
-      const m = moment({ t, seed: 42 }, day, per);
-      seen.add(m.season);
-      if (m.season === 1) summer = Math.max(summer, m.daylight);
-      if (m.season === 3) winter = Math.min(winter, m.daylight);
-      if (m.weather === "snow") expect(m.season).toBe(3);
+    for (let t = 0; t < 1440 * 365; t += 1440 / 4) {
+      const m = moment({ t, seed: 42, loc: "thames" });
+      seen.add(m.seasonName);
+      if (m.seasonName === "Summer") summer = Math.max(summer, m.daylight);
+      if (m.seasonName === "Winter") winter = Math.min(winter, m.daylight);
+      if (m.weather === "snow") expect(m.meanC).toBeLessThan(1);
       expect(m.light).toBeGreaterThanOrEqual(0);
       expect(m.light).toBeLessThanOrEqual(1);
     }
     expect(seen.size).toBe(4);
     expect(summer).toBeGreaterThan(winter);
   });
-  it("starts on a spring morning", () => {
-    const m = moment({ t: 0, seed: 1 }, 120, 6);
-    expect(m.season).toBe(0);
+  it("starts on a spring morning, 20 March at 07:00", () => {
+    const m = moment({ t: 0, seed: 1 });
+    expect(m.seasonName).toBe("Spring");
+    expect(m.month).toBe(2);
+    expect(m.dayOfMonth).toBe(20);
+    expect(Math.round(m.timeOfDay * 24)).toBe(7);
     expect(m.light).toBeGreaterThan(0.5);
   });
 });

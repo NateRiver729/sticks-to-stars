@@ -6,6 +6,9 @@ import { NODE_KIND } from "../data/nodes";
 import type { Job, ResourceId, Surface } from "../data/types";
 import type { Game } from "../game/game";
 import { generateMap, type ResourceNode } from "./map";
+import type { Moment } from "../core/calendar";
+import { MINERALS } from "../science/minerals";
+import { DAY } from "../core/calendar";
 import { findPath } from "./path";
 
 export const WALK_SPEED = 2.4; // tiles per second
@@ -17,8 +20,34 @@ export const HAUL_LOAD = 15; // what one person carries in a trip
 /** Ideas, not things: these skip the output pile and storage. */
 const ABSTRACT = new Set<string>(["knowledge"]);
 
-export type UnitState = "idle" | "walk" | "work" | "station" | "hold";
-export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup";
+export type UnitState = "idle" | "walk" | "work" | "station" | "hold" | "sleep";
+export type Then = "work" | "deliver" | "station" | "idle" | "hold" | "pickup" | "sleep";
+
+/** Survival tuning, in game minutes (one simulated second is one game minute). */
+export const NEEDS = {
+  /** hours awake before someone is exhausted */
+  awakeHours: 16,
+  /** hours of sleep to be fully rested */
+  sleepHours: 8,
+  /** days without food from full health to death */
+  starveDays: 3,
+  /** days to heal from near death when fed, warm and resting */
+  healDays: 2,
+  /** body feels this many °C warmer than the air: clothes and moving about */
+  clothes: 4,
+  /** a burning hearth adds this much for people near camp or asleep */
+  fire: 15,
+  /** a bed under a roof adds this much */
+  roof: 8,
+  /** below this felt temperature, people start to get cold */
+  comfort: 5,
+  /** firewood burned per person per minute for each °C below 12 °C */
+  fuelPerDegree: 0.002,
+};
+/** Chance per game hour of work of an accident, by job. */
+export const DANGER: Record<string, number> = { gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+/** Jobs that bring back rock samples, and the map nodes they come from. */
+const SAMPLE_CHANCE = 0.06;
 
 export interface Unit {
   id: number;
@@ -43,6 +72,18 @@ export interface Unit {
   facing: 1 | -1;
   /** true while a station worker has no building to work in */
   stranded?: boolean;
+  /** 0..100 */
+  hp: number;
+  /** 0..1, falls while awake */
+  rest: number;
+  /** 0..1, falls in the cold */
+  warm: number;
+  /** game minutes until an injury heals enough to work */
+  injured?: number;
+  /** what is hurting them right now, for the UI */
+  ailing?: "hungry" | "cold" | "injured" | "breathless" | "thirsty";
+  /** what last hurt them, for the cause of death */
+  hurtBy?: string;
 }
 
 export interface PlacedBuilding { uid: number; kind: string; x: number; y: number }
@@ -53,7 +94,7 @@ export interface WorldSave {
   seed: number;
   amounts: number[];
   buildings: PlacedBuilding[];
-  units: Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building">[];
+  units: (Pick<Unit, "id" | "name" | "x" | "y" | "job" | "building"> & Partial<Pick<Unit, "hp" | "rest" | "warm" | "injured">>)[];
   nextId: number;
   /** finished goods waiting at buildings: [building uid, amounts] */
   piles?: [number, Partial<Record<ResourceId, number>>][];
@@ -90,6 +131,16 @@ export class World {
   /** called when a new person arrives (so names stay unique across surfaces) */
   nameFor: (n: number) => string = (n) => NAMES[n % NAMES.length] + (n >= NAMES.length ? ` ${Math.floor(n / NAMES.length) + 1}` : "");
   peopleEver = 0;
+  /** the calendar right now (set by the colony every tick) */
+  env?: Moment;
+  /** the camp hearth has firewood and is burning */
+  fireLit = true;
+  /** called when someone dies here */
+  onDeath: (u: Unit, cause: string) => void = () => {};
+  /** someone found a sample (for sounds and notices) */
+  onSample: (u: Unit, mineral: string) => void = () => {};
+  /** someone got hurt */
+  onInjury: (u: Unit) => void = () => {};
 
   constructor(public game: Game, public surface: Surface = "earth", seed = Math.floor(Math.random() * 1e9), save?: WorldSave) {
     this.seed = save?.seed ?? seed;
@@ -105,7 +156,7 @@ export class World {
       this.buildings = save.buildings;
       this.nextId = save.nextId;
       for (const [uid, a] of save.piles ?? []) this.piles.set(uid, { ...a });
-      for (const u of save.units) this.units.push({ ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
+      for (const u of save.units) this.units.push({ hp: 100, rest: 1, warm: 1, ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
     } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
       this.units.push(this.newUnit(this.nameFor(0), this.camp.x + 2.5, this.camp.y + 1.5));
@@ -121,14 +172,14 @@ export class World {
       seed: this.seed,
       amounts: this.nodes.map((n) => Math.round(n.amount * 10) / 10),
       buildings: this.buildings,
-      units: this.units.map(({ id, name, x, y, job, building }) => ({ id, name, x, y, job, building })),
+      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined })),
       nextId: this.nextId,
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
     };
   }
 
   private newUnit(name: string, x: number, y: number): Unit {
-    return { id: this.nextId++, name, x, y, job: null, state: "idle", then: "idle", path: [], timer: this.game.random() * 2, anim: this.game.random() * 10, facing: 1 };
+    return { id: this.nextId++, name, x, y, job: null, state: "idle", then: "idle", path: [], timer: this.game.random() * 2, anim: this.game.random() * 10, facing: 1, hp: 100, rest: 1, warm: 1 };
   }
 
   /** everyone on this surface (there is no player character: you give the orders) */
@@ -136,7 +187,9 @@ export class World {
 
   /** One new person per level, arriving at camp (Earth only). */
   syncUnits() {
-    if (this.surface !== "earth") return;
+    if (this.surface !== "earth" || this.game.s.over) return;
+    // newcomers only find a camp that still has someone in it
+    if (this.workers.length + this.elsewhere() === 0 && this.game.s.dead > 0) return;
     while (this.workers.length + this.elsewhere() < this.game.workers) {
       const u = this.newUnit(this.nameFor(this.peopleEver++), this.camp.x + 1 + (this.game.random() - 0.5) * 2, this.camp.y + 2.2);
       this.units.push(u);
@@ -355,16 +408,59 @@ export class World {
   }
 
   // ---------- simulation ----------
+  /** Is it time to sleep? Wake around dawn (not before 5:00), bed a couple of hours after dark (by 23:00). */
+  get night() {
+    const e = this.env;
+    if (!e) return false;
+    const wake = Math.min(7.5 / 24, Math.max(5 / 24, e.sunrise - 0.5 / 24));
+    const bed = Math.max(20.5 / 24, Math.min(23 / 24, e.sunset + 2.5 / 24));
+    return e.timeOfDay < wake || e.timeOfDay >= bed;
+  }
+  /** air temperature, °C (the Moon's people live in suits and domes) */
+  get airC() { return this.env ? this.env.kelvin - 273.15 : 15; }
+  /** How weather slows work outdoors: rain, storms, snow, deep cold and heat. */
+  get outdoorFactor() {
+    const e = this.env;
+    if (!e || this.surface === "moon") return 1;
+    let f = 1;
+    if (e.weather === "rain") f *= 1 - 0.15 * e.intensity;
+    else if (e.weather === "storm") f *= 1 - 0.5 * e.intensity;
+    else if (e.weather === "snow") f *= 1 - 0.25 * e.intensity;
+    const c = this.airC;
+    if (c < 0) f *= c < -15 ? 0.65 : 0.85;
+    else if (c > 35) f *= 0.75;
+    return f;
+  }
+  /** how many people this surface has beds for */
+  get beds() {
+    let n = this.surface === "earth" ? 1 : 0;
+    for (const b of this.buildings) n += BUILDING[b.kind].housing ?? 0;
+    return n;
+  }
+
   tick(dt: number) {
-    for (const n of this.nodes) { const re = NODE_KIND[n.type].regrow; if (re && n.amount < n.max) n.amount = Math.min(n.max, n.amount + re * dt); }
+    const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
+    for (const n of this.nodes) {
+      let re = NODE_KIND[n.type].regrow;
+      if (!re || n.amount >= n.max) continue;
+      if (n.type === "berry" || n.type === "grass" || n.type === "tree") re *= growth; // nothing grows in the cold
+      n.amount = Math.min(n.max, n.amount + re * dt);
+    }
     const eff = this.efficiency;
     let pollution = 0;
-    for (const u of this.units) {
+    const night = this.night, beds = this.beds, air = this.airC, outdoors = this.outdoorFactor;
+    const dying: [Unit, string][] = [];
+    for (let i = 0; i < this.units.length; i++) {
+      const u = this.units[i];
       u.anim += dt;
-      this.step(u, dt, eff);
+      const cause = this.needs(u, dt, i < beds, air);
+      if (cause) { dying.push([u, cause]); continue; }
+      this.sleepCycle(u, night);
+      this.step(u, dt, eff, outdoors);
       const job = u.job ? JOB[u.job] : undefined;
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
     }
+    for (const [u, cause] of dying) this.die(u, cause);
     this.pollution = pollution;
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 1.6);
@@ -376,6 +472,99 @@ export class World {
       for (const [k, v] of Object.entries(this.flow)) r[k as ResourceId] = v! / this.flowT;
       this.rates = r; this.flow = {}; this.flowT = 0;
     }
+  }
+
+  /** Hunger, cold, air, rest and healing. Returns a cause of death, or "" if they live. */
+  private needs(u: Unit, dt: number, hasBed: boolean, air: number): string {
+    const g = this.game, N = NEEDS;
+    const asleep = u.state === "sleep";
+    u.rest = Math.max(0, Math.min(1, u.rest + (asleep ? dt / (N.sleepHours * 60) : -dt / (N.awakeHours * 60))));
+    let hurt = 0, cause = "";
+    u.ailing = undefined;
+    if (this.surface === "earth") {
+      let felt = air + N.clothes;
+      const c = this.camp;
+      if (this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9)) felt += N.fire;
+      if (asleep && hasBed) felt = this.fireLit ? Math.max(felt + N.roof, 14) : felt + N.roof; // a heated shelter stays livable even at -40 °C
+      if (felt < N.comfort) u.warm = Math.max(0, u.warm - ((N.comfort - felt) * dt) / (30 * 60));
+      else u.warm = Math.min(1, u.warm + dt / 60);
+      if (u.warm <= 0) { hurt += (100 * (N.comfort - felt) * dt) / (10 * DAY); cause = "the cold"; u.ailing = "cold"; }
+    } else {
+      u.warm = 1;
+      if (g.s.r.oxygen <= 0) { hurt += (100 / 120) * dt; cause = "lack of air"; u.ailing = "breathless"; }
+      if (g.s.r.water <= 0) { hurt += (100 / (2 * DAY)) * dt; cause ||= "thirst"; u.ailing ??= "thirsty"; }
+    }
+    if (g.s.r.food <= 0) { hurt += (100 / (N.starveDays * DAY)) * dt; cause ||= "hunger"; u.ailing ??= "hungry"; }
+    if (u.injured && u.injured > 0) { u.injured -= dt; u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
+    if (hurt > 0) { u.hp -= hurt; u.hurtBy = cause; }
+    else if (u.warm > 0.5) u.hp = Math.min(100, u.hp + ((100 / (N.healDays * DAY)) * dt) * (asleep ? 2 : 1));
+    return u.hp <= 0 ? u.hurtBy ?? cause ?? "unknown causes" : "";
+  }
+
+  /** Off to bed at night, when exhausted or hurt; up again in the morning. */
+  private sleepCycle(u: Unit, night: boolean) {
+    const mustRest = night || u.rest <= 0 || (u.injured ?? 0) > 0;
+    if (u.state === "sleep") {
+      if (!mustRest && (u.rest > 0.6 || !night)) { u.state = "idle"; u.timer = 0; }
+      return;
+    }
+    if (!mustRest || u.then === "sleep") return;
+    if (u.state === "walk" && u.then === "deliver") return; // finish the trip first
+    if (u.carry) this.deliver(u);
+    u.node = undefined; u.waiting = undefined;
+    if (u.haulFrom) u.haulFrom = undefined;
+    const home = this.homeFor(u), c = this.center(home), size = BUILDING[home.kind].size;
+    this.walk(u, c.x + (this.game.random() - 0.5) * size * 0.6, c.y + size / 2 + 0.05, "sleep");
+  }
+  /** The nearest building with beds, or the camp. */
+  private homeFor(u: Unit) {
+    let best = this.buildings[0], bd = Infinity;
+    for (const b of this.buildings) {
+      const d = BUILDING[b.kind];
+      if (!d.housing && !(d.storage && d.max === 0)) continue;
+      const c = this.center(b), dist = Math.hypot(c.x - u.x, c.y - u.y);
+      if (dist < bd) { bd = dist; best = b; }
+    }
+    return best;
+  }
+
+  private die(u: Unit, cause: string) {
+    const g = this.game;
+    if (u.carry) u.carry = undefined;
+    this.units = this.units.filter((x) => x !== u);
+    g.s.dead++;
+    g.s.deaths.unshift({ name: u.name, cause, t: g.s.t });
+    g.s.deaths.length = Math.min(g.s.deaths.length, 60);
+    this.popup(u.x, u.y - 1, `${u.name} died`, "#e2675c");
+    g.log(`${u.name} died of ${cause}${this.surface === "moon" ? " on the Moon" : ""}.`, "bad");
+    this.onDeath(u, cause);
+  }
+
+  /** Work is dangerous: a small chance of getting hurt, scaled to the time worked. */
+  private accident(u: Unit, job: Job, minutes: number) {
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60);
+    if (!p || this.game.random() >= p) return;
+    const dmg = 15 + this.game.random() * 55;
+    u.hp -= dmg;
+    u.hurtBy = "an accident";
+    u.injured = 360 + this.game.random() * 1440;
+    this.popup(u.x, u.y - 1, `${u.name} is hurt`, "#e2675c");
+    if (u.hp > 0) { this.game.log(`${u.name} was hurt at work (${job.name.toLowerCase()}) and needs to rest.`, "bad"); this.onInjury(u); }
+  }
+
+  /** Field workers who know to look sometimes bring back a rock sample. */
+  private maybeSample(u: Unit, node: ResourceNode) {
+    const g = this.game;
+    if (!g.has("natural_history") || g.random() >= SAMPLE_CHANCE) return;
+    const pool = MINERALS.filter((m) => m.found.includes(node.type));
+    if (!pool.length) return;
+    const weight = (m: typeof pool[0]) => m.common * (g.knows(`min:${m.id}`) ? 1 : 4);
+    let r = g.random() * pool.reduce((a, m) => a + weight(m), 0);
+    let pick = pool[0];
+    for (const m of pool) { r -= weight(m); if (r <= 0) { pick = m; break; } }
+    g.addSample(pick.id);
+    this.popup(u.x, u.y - 1.3, "Found a sample", "#6fb58a");
+    this.onSample(u, pick.id);
   }
 
   track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
@@ -502,10 +691,14 @@ export class World {
     if (x > 0 && y > 0 && x < this.w && y < this.h && !this.blocks(this.tileAt(x, y))) this.walk(u, x + 0.5, y + 0.5, "idle");
   }
 
-  private step(u: Unit, dt: number, eff: number) {
+  private step(u: Unit, dt: number, eff: number, outdoors = 1) {
     const g = this.game;
     const job = u.job ? JOB[u.job] : undefined;
+    const tired = u.rest < 0.2 ? 0.7 : 1;
     switch (u.state) {
+      case "sleep":
+        return;
+
       case "walk":
         if (this.move(u, dt)) {
           u.timer = 0;
@@ -522,8 +715,11 @@ export class World {
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
-        u.timer += dt * eff;
+        u.timer += dt * eff * outdoors * tired;
         if (u.timer >= WORK_TIME) {
+          this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
+          this.maybeSample(u, n);
+          if (u.hp <= 0) return;
           const res = NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
           const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
@@ -548,7 +744,8 @@ export class World {
           if (!this.haulersFree()) this.startHaul(u, b);
           return;
         }
-        let f = eff * dt * g.jobMultiplier(job.id);
+        let f = eff * dt * g.jobMultiplier(job.id) * tired;
+        if (job.id === "farmer") f *= (this.env ? this.env.growth : 1) * outdoors; // crops need warmth, and fields are outside
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
         u.waiting = f > 0 ? undefined : "inputs";
@@ -562,6 +759,8 @@ export class World {
           this.track(k as ResourceId, amt); made += amt;
         }
         g.gainXP(made * 0.2);
+        if (job.id === "naturalist") g.studyWork(f);
+        this.accident(u, job, dt);
         // without haulers, workers take their own goods once a decent load builds up
         if (physical && !this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b);
         return;

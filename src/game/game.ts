@@ -4,6 +4,12 @@ import { BUILDINGS } from "../data/buildings";
 import { ERAS, RESOURCES } from "../data/resources";
 import { TECHS } from "../data/techs";
 import type { Amounts, ResourceId } from "../data/types";
+import { DAY, type Moment } from "../core/calendar";
+import { DEFAULT_LOCATION } from "../data/locations";
+import { MATERIAL } from "../science/materials";
+import { MINERAL, MINERALS } from "../science/minerals";
+import { ELEMENTS } from "../science/elements";
+import { parseFormula } from "../science/chem";
 
 export const FOOD_PER_PERSON = 0.12;
 export const EARTH_RECOVERY = 0.02;
@@ -48,12 +54,26 @@ export interface GameState {
   /** mission id -> times completed */
   flown: Record<string, number>;
   nextMission: number;
+  /** where on Earth the colony began (data/locations.ts) */
+  loc: string;
+  /** people who have died */
+  dead: number;
+  /** the last few deaths, newest first, for the memorial */
+  deaths: { name: string; cause: string; t: number }[];
+  /** the colony is gone: everyone died */
+  over: { cause: string; t: number; year: number } | null;
+  /** samples waiting to be studied: mineral id -> count */
+  samples: Record<string, number>;
+  /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
+  known: Record<string, number>;
+  /** a naturalist's progress on the current sample, game minutes of work */
+  study: number;
 }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
   r.food = 30;
-  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1 };
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0 };
 }
 
 export function migrate(saved: Partial<GameState>): GameState {
@@ -83,9 +103,9 @@ export class Game {
   }
 
   has = (id?: string) => !id || id in this.s.techs;
-  /** one person per level, wherever they are */
-  get workers() { return this.s.level; }
-  get population() { return this.s.level; }
+  /** one person joins per level, wherever they are; the dead don't come back */
+  get workers() { return Math.max(0, this.s.level - this.s.dead); }
+  get population() { return Math.max(0, this.s.level - this.s.dead); }
   get housing() { return 1 + BUILDINGS.reduce((a, b) => a + (b.housing ?? 0) * (this.s.builds[b.id] ?? 0), 0); }
   get era() { return TECHS.reduce((m, t) => (this.has(t.id) ? Math.max(m, t.era) : m), 0); }
   get handMultiplier() { return TECHS.reduce((m, t) => (this.has(t.id) && t.handMultiplier ? Math.max(m, t.handMultiplier) : m), 1); }
@@ -104,6 +124,7 @@ export class Game {
     if (this.boosts.n !== n) {
       const m: Record<string, number> = {};
       for (const t of TECHS) if (t.jobBoost && this.has(t.id)) for (const [j, v] of Object.entries(t.jobBoost)) m[j] = (m[j] ?? 1) + v;
+      for (const mn of MINERALS) if (mn.bonus?.job && this.s.known[`min:${mn.id}`] != null) m[mn.bonus.job] = (m[mn.bonus.job] ?? 1) + mn.bonus.boost;
       this.boosts = { n, m };
     }
     return this.boosts.m[jobId] ?? 1;
@@ -176,17 +197,36 @@ export class Game {
     return true;
   }
 
+  /** How fast stored food rots right now, as a fraction per game minute. */
+  spoilRate(env?: Pick<Moment, "kelvin">) {
+    const half = MATERIAL.food.halfLifeDays! * DAY;
+    let c = env ? env.kelvin - 273.15 : 15;
+    if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C
+    // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen
+    let k = (Math.LN2 / half) * Math.pow(2, (Math.min(c, 40) - 20) / 10);
+    if (c < 0) k *= 0.05;
+    if (this.has("preserving")) k *= 0.4;
+    if (this.s.known["min:halite"]) k *= 0.85;
+    return k;
+  }
+  /** food lost to rot in the last tick, per second, for the UI */
+  spoiling = 0;
+
   /** Eating, the clock, and Earth. Pollution comes from the world's workers. */
-  tick(dt: number, pollution: number, moonPeople = 0) {
+  tick(dt: number, pollution: number, moonPeople = 0, env?: Moment) {
     const s = this.s;
-    if (s.won) return;
+    if (s.won || s.over) return;
     s.r.food = Math.max(0, s.r.food - this.population * FOOD_PER_PERSON * dt);
+    const rot = s.r.food * this.spoilRate(env) * dt;
+    s.r.food -= rot;
+    this.spoiling = dt > 0 ? rot / dt : 0;
     if (moonPeople) {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
       s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
     }
-    // the year comes from the calendar (set by the app); the sim keeps no faster clock of its own
+    // s.t is the calendar: one simulated second is one game minute
     s.t += dt;
+    if (env) s.year = env.year + 1 + env.yearFrac;
     s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE) * dt));
 
     const sats = s.builds.satellite ?? 0;
@@ -197,8 +237,63 @@ export class Game {
     }
     if (s.health < 50 && !s.seen.h50) { s.seen.h50 = 1; this.log("Earth is getting harder to live on. Crops are failing.", "bad"); }
     if (s.health < 20 && !s.seen.h20) { s.seen.h20 = 1; this.log("Earth is dying. Look to the sky.", "bad"); }
+    this.learnByEra();
+  }
+
+  // ---------- discovery ----------
+  knows(key: string) { return key in this.s.known; }
+  /** Mark an encyclopedia entry as identified. Returns true if it was new. */
+  learn(key: string) {
+    if (key in this.s.known) return false;
+    this.s.known[key] = this.s.t;
+    this.onLearn(key);
+    return true;
+  }
+  onLearn: (key: string) => void = () => {};
+  /** A worker picked up a sample. */
+  addSample(id: string) { this.s.samples[id] = (this.s.samples[id] ?? 0) + 1; }
+  get samplesWaiting() { return Object.values(this.s.samples).reduce((a, b) => a + b, 0); }
+  /** Naturalists work through samples: one takes this many game minutes. */
+  static STUDY_TIME = 90;
+  /** A naturalist's work. Identifies a sample when enough is done. Returns the mineral identified, if any. */
+  studyWork(minutes: number): string | null {
+    const s = this.s;
+    const waiting = Object.keys(s.samples).filter((k) => s.samples[k] > 0);
+    if (!waiting.length) return null;
+    s.study += minutes;
+    if (s.study < Game.STUDY_TIME) return null;
+    s.study = 0;
+    // study the unknown ones first, then the rest just confirm what you know
+    const id = waiting.find((k) => !this.knows(`min:${k}`)) ?? waiting[0];
+    s.samples[id]--;
+    if (s.samples[id] <= 0) delete s.samples[id];
+    if (!this.learn(`min:${id}`)) return null;
+    const m = MINERAL[id];
+    for (const el of Object.keys(parseFormula(m.formula))) this.learn(`el:${el}`);
+    this.techVersion++; // bonuses may have changed
+    this.log(`Identified ${m.name} (${m.formula}).${m.bonus ? ` ${m.bonus.text}.` : ""}`, "good");
+    this.gainXP(4);
+    return id;
+  }
+  /** Bonus from identified minerals for a job (e.g. flint for gatherers). */
+  discoveryBoost(jobId: string) {
+    let b = 0;
+    for (const m of MINERALS) if (m.bonus?.job === jobId && this.s.known[`min:${m.id}`] != null) b += m.bonus.boost;
+    return b;
+  }
+  /** Elements become common knowledge once your era reaches the year they were found. */
+  private eraSeen = -1;
+  learnByEra() {
+    const era = this.era;
+    if (era === this.eraSeen) return;
+    this.eraSeen = era;
+    const year = ERA_YEAR[era];
+    for (const e of ELEMENTS) if (e.discovered <= year && (e.discovered > 0 || era >= 2)) this.s.known[`el:${e.symbol}`] ??= this.s.t;
   }
 }
+
+/** Roughly what year each era stands for, to decide which elements people know about. */
+export const ERA_YEAR = [-10000, -3000, 0, 1800, 1870, 1900, 1960, 1990, 2010];
 
 /** Resources that are ideas or flows rather than things you stack. */
 export const UNCAPPED = new Set<string>(["knowledge"]);

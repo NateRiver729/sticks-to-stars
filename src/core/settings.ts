@@ -49,8 +49,10 @@ export interface Settings {
   confirmPrompts: boolean;
   hints: boolean;
   pauseOnBlur: boolean;
-  seasonLength: number;
-  dayMinutes: number;
+  /** show stock as counts or as real mass */
+  amounts: "count" | "mass";
+  /** metric or imperial for masses and lengths */
+  unitSystem: "metric" | "imperial";
   // controls
   panSpeed: number;
   zoomSpeed: number;
@@ -79,7 +81,7 @@ export const DEFAULTS: Settings = {
   tooltipDelay: 350,
   numberFormat: "short",
   tempUnit: "C",
-  rateUnit: "min",
+  rateUnit: "h",
   dateStyle: "year",
   showMinimap: true,
   showHotbar: true,
@@ -96,14 +98,14 @@ export const DEFAULTS: Settings = {
   autosaveSlots: 3,
   autoUpdate: true,
   perfOverlay: false,
-  pauseOn: { disaster: true, arrival: false, era: false, idle: false },
-  warpStopOn: { disaster: true, arrival: true, era: true, idle: false },
+  pauseOn: { disaster: true, arrival: false, era: false, idle: false, death: true, injury: false, hungry: false, cold: false, storage: false, sample: false, dawn: false },
+  warpStopOn: { disaster: true, arrival: true, era: true, idle: false, death: true, injury: true, hungry: true, cold: true, storage: true, sample: false, dawn: false },
   edgeScroll: false,
   confirmPrompts: true,
   hints: true,
   pauseOnBlur: false,
-  seasonLength: 6,
-  dayMinutes: 2,
+  amounts: "count",
+  unitSystem: "metric",
   panSpeed: 1,
   zoomSpeed: 1,
   invertZoom: false,

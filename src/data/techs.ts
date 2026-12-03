@@ -32,6 +32,13 @@ export const TECHS: Tech[] = [
   { id: "helium3", name: "Helium-3", era: 8, requires: ["regolith_processing"], cost: { knowledge: 9000, regolith: 200 }, description: "Helium-3 fields appear on the Moon." },
   { id: "deep_space", name: "Deep space navigation", era: 8, requires: ["space_probes"], cost: { knowledge: 8000, chips: 120 }, description: "Probes to the asteroids, Jupiter and Saturn." },
   { id: "life_support", name: "Closed-loop life support", era: 8, requires: ["regolith_processing", "ice_mining"], cost: { knowledge: 12000, oxygen: 120, water: 120 }, description: "Air and water for months in space. The Mars colony ship." },
+  // ---- v0.08: food keeping, measuring and studying the world ----
+  { id: "preserving", name: "Smoking and drying", era: 0, requires: ["fire"], cost: { food: 20, sticks: 20, fiber: 10 }, description: "Dry and smoke food over the fire. Food spoils 60% slower." },
+  { id: "natural_history", name: "Natural history", era: 0, requires: ["language"], cost: { food: 15, stones: 15 }, description: "Naturalist's huts. Workers bring back rock and plant samples to study." },
+  { id: "balance_scale", name: "Balance scale", era: 1, requires: ["pottery"], cost: { knowledge: 30, stones: 20 }, description: "Weigh things against stones of known mass. Real masses everywhere instead of guesses." },
+  { id: "root_cellars", name: "Root cellars", era: 1, requires: ["shelter", "preserving"], cost: { knowledge: 25, wood: 20 }, description: "Cool storage dug into the ground. Food spoils half as fast." },
+  { id: "fire_assay", name: "Fire assay", era: 2, requires: ["smelting", "balance_scale"], cost: { knowledge: 100, ore: 30 }, description: "Melt a weighed sample to see how much metal is in it. Shows ore grades and mineral makeup. Smelters +10%.", jobBoost: { smelter: 0.1 } },
+  { id: "thermometer", name: "Thermometer", era: 2, requires: ["smelting", "mathematics"], cost: { knowledge: 120, metal: 10 }, description: "A sealed glass tube of liquid on a scale. Exact temperatures instead of \"cold\" and \"hot\"." },
   // ---- v0.04: a wider tree. Most of these make particular jobs faster. ----
   { id: "foraging_lore", name: "Foraging lore", era: 0, requires: ["language"], cost: { food: 20, fiber: 15 }, description: "Foragers +30%.", jobBoost: { forager: 0.3 } },
   { id: "cordage", name: "Cordage", era: 0, requires: ["stone_tools"], cost: { fiber: 30, sticks: 20 }, description: "Twisted fiber rope. Gatherers +25%.", jobBoost: { gatherer: 0.25 } },

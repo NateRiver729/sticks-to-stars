@@ -311,6 +311,41 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.restore();
       return;
     }
+    case "stockpile": {
+      // a marked patch with stakes, a log stack and a few sacks
+      c.fillStyle = "rgba(120,96,60,.45)"; c.fillRect(x + 2, y + 6, w - 4, w - 8);
+      c.strokeStyle = "#6b4c2c"; c.lineWidth = 1.5; for (const [px, py] of [[x + 3, y + 7], [x + w - 3, y + 7], [x + 3, by - 3], [x + w - 3, by - 3]]) { c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - 6); c.stroke(); }
+      c.fillStyle = "#8f6840"; for (let i = 0; i < 3; i++) circle(c, x + 9 + i * 5, by - 9, 2.6, "#8f6840");
+      circle(c, x + 11.5, by - 13, 2.6, "#a8743f"); circle(c, x + 16.5, by - 13, 2.6, "#a8743f");
+      c.fillStyle = "#c9b48a"; c.beginPath(); c.ellipse(x + w - 9, by - 9, 4, 5, 0, 0, 7); c.fill();
+      return;
+    }
+    case "moonwarehouse": {
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#9a9aa2"; c.beginPath(); c.ellipse(cx, by - 8, w / 2 - 4, 14, 0, Math.PI, 0); c.fill();
+      c.fillStyle = "#7d7d86"; c.fillRect(x + 4, by - 9, w - 8, 6);
+      c.fillStyle = "#3d4250"; c.fillRect(cx - 6, by - 16, 12, 10);
+      c.fillStyle = "#e9a23b"; c.fillRect(cx - 6, by - 17, 12, 2);
+      return;
+    }
+    case "naturalist": {
+      shadow(c, cx, by - 4, 14);
+      c.fillStyle = "#7d6a4a"; c.fillRect(x + 6, by - 15, w - 12, 12);
+      c.fillStyle = "#5f8f5a"; c.beginPath(); c.moveTo(x + 2, by - 13); c.lineTo(cx, by - 30); c.lineTo(x + w - 2, by - 13); c.closePath(); c.fill();
+      c.fillStyle = "#4b7547"; c.beginPath(); c.moveTo(cx, by - 30); c.lineTo(x + w - 2, by - 13); c.lineTo(cx + 3, by - 13); c.closePath(); c.fill();
+      // a table of samples out front
+      c.fillStyle = "#6b4c2c"; c.fillRect(x + w - 13, by - 6, 10, 2);
+      for (let i = 0; i < 3; i++) circle(c, x + w - 11 + i * 3.5, by - 7.5, 1.4, ["#7a3b33", "#e8e6df", "#2f8f5b"][i]);
+      c.fillStyle = busy ? "#ffd88a" : "#3a2a1a"; c.fillRect(x + 9, by - 11, 5, 5);
+      return;
+    }
+    case "rootcellar": {
+      shadow(c, cx, by - 3, 14);
+      c.fillStyle = "#6f8a4a"; c.beginPath(); c.ellipse(cx, by - 8, 14, 9, 0, Math.PI, 0); c.fill();
+      c.fillStyle = "#8a8a84"; c.beginPath(); c.arc(cx, by - 4, 7, Math.PI, 0); c.fill();
+      c.fillStyle = "#3a2a1a"; c.beginPath(); c.arc(cx, by - 4, 4.5, Math.PI, 0); c.fill();
+      return;
+    }
     case "solarfarm": {
       for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) {
         const px = x + 5 + k * 19, py = y + 10 + r * 26;

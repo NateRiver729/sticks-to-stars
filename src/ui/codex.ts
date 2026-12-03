@@ -14,9 +14,18 @@ import { esc, num } from "../core/format";
 import { fuzzy } from "../core/fuzzy";
 import type { Game } from "../game/game";
 import { JOB } from "../world/world";
+import { ELEMENTS, ELEMENT, CATEGORY_NAME, ELEMENT_SOURCE } from "../science/elements";
+import { MINERALS, MINERAL } from "../science/minerals";
+import { MATERIAL } from "../science/materials";
+import { PROCESSES, PROCESS } from "../science/processes";
+import { formulaHtml, massPercent } from "../science/chem";
+import { massText, gradeText } from "../science/measure";
+import { temp } from "../core/format";
 
-export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body";
-export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system" };
+export type EntryKind = "res" | "bld" | "job" | "tech" | "mission" | "part" | "node" | "body" | "min" | "el" | "proc";
+export const KIND_LABEL: Record<EntryKind, string> = { res: "Resources", bld: "Buildings", job: "Jobs", tech: "Technologies", mission: "Missions", part: "Spacecraft parts", node: "On the map", body: "Solar system", min: "Minerals", el: "Elements", proc: "Chemistry" };
+/** Entries you have to discover before you can read them. */
+export const LOCKABLE = new Set<EntryKind>(["min", "el"]);
 const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
 
 export interface Entry { kind: EntryKind; id: string; name: string; summary: string }
@@ -31,6 +40,9 @@ export const ENTRIES: Entry[] = [
   ...PARTS.map((p) => ({ kind: "part" as const, id: p.id, name: p.name, summary: p.description })),
   ...NODE_KINDS.map((n) => ({ kind: "node" as const, id: n.id, name: n.name, summary: `Gives ${RESOURCE_NAME[n.gives].toLowerCase()}` })),
   ...BODIES.map((b) => ({ kind: "body" as const, id: b.id, name: b.name, summary: b.facts })),
+  ...MINERALS.map((m) => ({ kind: "min" as const, id: m.id, name: m.name, summary: `${m.formula}. ${m.facts}` })),
+  ...ELEMENTS.map((e) => ({ kind: "el" as const, id: e.symbol, name: e.name, summary: `${e.symbol}, element ${e.z}. ${CATEGORY_NAME[e.category]}.` })),
+  ...PROCESSES.map((p) => ({ kind: "proc" as const, id: p.id, name: p.name, summary: `${p.equation}. ${p.facts}` })),
 ];
 export const ENTRY = new Map(ENTRIES.map((e) => [`${e.kind}:${e.id}`, e]));
 
@@ -63,12 +75,53 @@ export function users(r: ResourceId) {
 
 const list = (title: string, items: string[]) => items.length ? `<h4>${title}</h4><div class="cx-chips">${items.join("")}</div>` : "";
 
+const src = (s: string) => (s ? `<p class="cx-src">Source: ${esc(s)}</p>` : "");
+/** What a resource really is, from the science database. */
+function materialHTML(r: ResourceId, g: Game) {
+  const m = MATERIAL[r];
+  if (!m || !m.kgPerUnit) return "";
+  return `<h4>What it really is</h4><p><b>${esc(m.material)}</b>. ${esc(m.facts)}</p>
+    <div class="cx-facts"><span>1 unit ≈ ${massText(g, m.kgPerUnit)}</span><span>You have ${massText(g, (g.s.r[r] ?? 0) * m.kgPerUnit)}</span>${m.density ? `<span>Heap density ${m.density.toLocaleString("en-US")} kg/m³</span>` : ""}${m.halfLifeDays ? `<span>Half rots in ${m.halfLifeDays} days at 20 °C</span>` : ""}</div>
+    ${m.makeup.length ? `<table class="cx-table">${m.makeup.map(([what, pct]) => `<tr><td>${formulaHtml(esc(what))}</td><td>${g.has("fire_assay") || g.has("balance_scale") ? pct + "%" : pct >= 40 ? "mostly" : pct >= 10 ? "some" : "a little"}</td></tr>`).join("")}</table>` : ""}
+    ${m.minerals?.length ? list("Minerals in it", m.minerals.map((id) => link("min", id))) : ""}${src(m.source)}`;
+}
+
 /** The full article for an entry. */
 export function article(kind: EntryKind, id: string, g: Game): string {
   const e = ENTRY.get(`${kind}:${id}`);
   if (!e) return `<p class="hint">Nothing in the encyclopedia about that yet.</p>`;
   const head = `<div class="cx-kind">${KIND_LABEL[kind]}</div><h3>${esc(e.name)}</h3>`;
+  if (LOCKABLE.has(kind) && !g.knows(`${kind}:${id}`)) {
+    const how = kind === "min" ? `Your people haven't identified this mineral yet. Learn ${link("tech", "natural_history")}, build a ${link("bld", "naturalist")} and put someone to work gathering, digging or mining: now and then they bring back a sample to study.` : `Nobody has isolated this element yet. Elements become known as you identify minerals that contain them, and as your era reaches the year they were discovered${ELEMENT[id]?.discovered ? ` (${ELEMENT[id].discovered})` : ""}.`;
+    return `<div class="cx-kind">${KIND_LABEL[kind]}</div><h3 class="cx-locked">${kind === "el" ? esc(ELEMENT[id].symbol) + " · " : ""}Not identified yet</h3><p>${how}</p>`;
+  }
   switch (kind) {
+    case "min": {
+      const m = MINERAL[id];
+      const pct = massPercent(m.formula);
+      return `${head}<div class="cx-formula">${formulaHtml(m.formula)}</div><p>${esc(m.facts)}</p>
+        <div class="cx-facts"><span>Hardness ${m.mohs[0] === m.mohs[1] ? m.mohs[0] : `${m.mohs[0]}–${m.mohs[1]}`} (Mohs)</span><span>Density ${m.density} g/cm³</span><span>${m.system[0].toUpperCase() + m.system.slice(1)} crystals</span><span>${esc(m.luster)} luster</span><span>${esc(m.color)}</span>${m.oreOf ? `<span>Ore of ${esc(m.oreOf.toLowerCase())}</span>` : ""}</div>
+        <h4>What it's made of, by mass</h4><table class="cx-table">${Object.entries(pct).sort((a, b) => b[1] - a[1]).map(([el, p]) => `<tr><td>${link("el", el, `${ELEMENT[el].name} (${el})`)}</td><td>${gradeText(g, p)}</td></tr>`).join("")}</table>
+        ${m.bonus ? `<p class="good">Knowing it: ${esc(m.bonus.text)}.</p>` : ""}
+        ${list("Found in", m.found.map((n) => link("node", n)))}
+        <p class="hint">Identified on day ${Math.floor(g.s.known[`min:${id}`] / 1440) + 1}. ${g.s.samples[id] ? `${g.s.samples[id]} more samples waiting.` : ""}</p>${src(m.source)}`;
+    }
+    case "el": {
+      const el = ELEMENT[id];
+      const inMinerals = MINERALS.filter((m) => m.formula.match(new RegExp(`${el.symbol}(?![a-z])`)));
+      return `${head}<div class="cx-el"><b>${el.symbol}</b><span>${el.z}</span><small>${el.mass}</small></div>
+        <div class="cx-facts"><span>${CATEGORY_NAME[el.category]}</span><span>${el.phase === "unknown" ? "State unknown" : `${el.phase[0].toUpperCase() + el.phase.slice(1)} at room temperature`}</span><span>Atomic weight ${el.mass} g/mol</span>${el.group ? `<span>Group ${el.group}</span>` : ""}<span>Period ${el.period}</span>
+        ${el.density != null ? `<span>Density ${el.density < 0.01 ? `${(el.density * 1000).toPrecision(3)} g/L` : `${el.density} g/cm³`}</span>` : ""}${el.melt != null ? `<span>Melts at ${temp(el.melt)}</span>` : ""}${el.boil != null ? `<span>Boils at ${temp(el.boil)}</span>` : ""}
+        ${el.crust != null ? `<span>${el.crust >= 1000 ? `${(el.crust / 10000).toFixed(2)}% of the crust` : `${el.crust} mg per kg of crust`}</span>` : ""}<span>${el.discovered ? `Discovered ${el.discovered}` : "Known since ancient times"}</span>${el.radioactive ? `<span class="bad">Radioactive</span>` : ""}</div>
+        ${list("In minerals", inMinerals.map((m) => link("min", m.id)))}${src(ELEMENT_SOURCE)}`;
+    }
+    case "proc": {
+      const p = PROCESS[id];
+      const eq = p.equation.split(/\s*->\s*/).map((side) => side.split(" + ").map((t) => formulaHtml(esc(t))).join(" + ")).join(" → ");
+      return `${head}<div class="cx-formula">${eq}</div><p>${esc(p.facts)}</p>
+        <div class="cx-facts"><span>${p.tempC[0].toLocaleString("en-US")}–${p.tempC[1].toLocaleString("en-US")} °C</span></div>
+        ${list("Done by", p.jobs.map((j) => link("job", j)))}${src(p.source)}`;
+    }
     case "res": {
       const r = id as ResourceId, m = makers(r), u = users(r);
       return `${head}<p>You have <b>${num(g.s.r[r] ?? 0)}</b>.</p>
@@ -82,7 +135,8 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${list("Builds", u.buildings.map((b) => link("bld", b.id)))}
         ${list("Researches", u.techs.map((t) => link("tech", t.id)))}
         ${list("Spacecraft parts", u.parts.map((p) => link("part", p.id)))}
-        ${list("Missions", u.missions.map((x) => link("mission", x.id)))}`;
+        ${list("Missions", u.missions.map((x) => link("mission", x.id)))}
+        ${materialHTML(r, g)}`;
     }
     case "bld": {
       const b = BUILDING[id], jobs = JOBS.filter((j) => j.stations?.includes(id));
@@ -97,10 +151,11 @@ export function article(kind: EntryKind, id: string, g: Game): string {
       const j = JOB[id];
       const where = j.nodes ? j.nodes.map((n) => link("node", n)) : (j.stations ?? []).map((s) => link("bld", s));
       return `${head}<p>${esc(j.verb)}. ${j.surface === "moon" ? "On the Moon." : ""}</p>
-        <h4>Each worker, per second of work</h4><p>${j.inputs ? `Uses ${amounts(j.inputs)}<br>` : ""}Makes ${amounts(j.outputs)}</p>
+        <h4>Each worker, per game minute of work</h4><p>${j.inputs ? `Uses ${amounts(j.inputs)}<br>` : ""}Makes ${amounts(j.outputs)}</p>
         ${list(j.nodes ? "Works at" : "Works in", where)}
         <h4>Unlocked by</h4><p>${techName(j.requires)}</p>
-        ${j.pollution ? `<p class="bad">Pollutes Earth while working.</p>` : ""}`;
+        ${j.pollution ? `<p class="bad">Pollutes Earth while working.</p>` : ""}
+        ${list("The real chemistry", PROCESSES.filter((p) => p.jobs.includes(id)).map((p) => link("proc", p.id)))}`;
     }
     case "tech": {
       const t = TECH[id];
@@ -146,14 +201,18 @@ export function article(kind: EntryKind, id: string, g: Game): string {
 export function tip(kind: string, id: string, detail: boolean, g: Game): string | null {
   const e = ENTRY.get(`${kind}:${id}`);
   if (!e) return null;
+  if (LOCKABLE.has(kind as EntryKind) && !g.knows(`${kind}:${id}`)) return `<div class="tip-h"><b>${kind === "el" ? esc(ELEMENT[id].symbol) + " · " : ""}Not identified yet</b><span>${KIND_LABEL[kind as EntryKind].replace(/s$/, "")}</span></div>`;
   const head = `<div class="tip-h"><b>${esc(e.name)}</b><span>${KIND_LABEL[kind as EntryKind].replace(/s$/, "")}</span></div>`;
+  if (kind === "min") { const m = MINERAL[id]; return `${head}<div class="tip-row"><span>Formula</span><b>${formulaHtml(m.formula)}</b></div><div class="tip-row"><span>Hardness</span><b>${m.mohs.join("–")}</b></div><div class="tip-row"><span>Density</span><b>${m.density} g/cm³</b></div>${detail ? `<div class="tip-text">${esc(m.facts)}</div>` : ""}`; }
+  if (kind === "el") { const el = ELEMENT[id]; return `${head}<div class="tip-row"><span>Symbol</span><b>${el.symbol} · ${el.z}</b></div><div class="tip-row"><span>Weight</span><b>${el.mass} g/mol</b></div><div class="tip-row"><span>Type</span><b>${CATEGORY_NAME[el.category]}</b></div>`; }
   if (kind === "res") {
     const r = id as ResourceId, m = makers(r), u = users(r);
     const from = [...m.nodes.map((n) => n.name), ...m.jobs.map((j) => j.name)].slice(0, detail ? 12 : 3);
     const to = [...u.jobs.map((j) => j.name), ...u.buildings.map((b) => b.name), ...u.techs.map((t) => t.name)];
     return `${head}<div class="tip-row"><span>Have</span><b>${num(g.s.r[r] ?? 0)}${Number.isFinite(g.cap(r)) ? ` of ${num(g.cap(r))} storage` : ""}</b></div>
       <div class="tip-row"><span>From</span><b>${esc(from.join(", ") || "nothing yet")}</b></div>
-      <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>`;
+      <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>
+      ${MATERIAL[r]?.kgPerUnit ? `<div class="tip-row"><span>Really</span><b>${esc(MATERIAL[r].material)}, ${massText(g, (g.s.r[r] ?? 0) * MATERIAL[r].kgPerUnit)}</b></div>${detail ? `<div class="tip-text">${esc(MATERIAL[r].facts)}</div>` : ""}` : ""}`;
   }
   if (kind === "bld") {
     const b = BUILDING[id];
@@ -161,7 +220,7 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
   }
   if (kind === "job") {
     const j = JOB[id];
-    return `${head}<div class="tip-text">${esc(j.verb)}</div><div class="tip-row"><span>Makes</span><b>${Object.entries(j.outputs).map(([k, v]) => `${v}/s ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>${j.inputs ? `<div class="tip-row"><span>Uses</span><b>${Object.entries(j.inputs).map(([k, v]) => `${v}/s ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>` : ""}`;
+    return `${head}<div class="tip-text">${esc(j.verb)}</div><div class="tip-row"><span>Makes</span><b>${Object.entries(j.outputs).map(([k, v]) => `${v}/min ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>${j.inputs ? `<div class="tip-row"><span>Uses</span><b>${Object.entries(j.inputs).map(([k, v]) => `${v}/min ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>` : ""}`;
   }
   return `${head}<div class="tip-text">${esc(detail ? e.summary : e.summary.slice(0, 140))}</div>`;
 }
@@ -171,12 +230,17 @@ export class Codex {
   current: string | null = null;
   private history: string[] = [];
   private q = "";
+  /** open the periodic table window */
+  onTable: () => void = () => {};
+  /** re-draw the index (after discoveries) */
+  reindex() { this.renderIndex(); }
   constructor(private box: HTMLElement, private g: () => Game) {
     box.innerHTML = `<div class="cx"><div class="cx-side"><input type="search" class="cx-search" placeholder="Search the encyclopedia" aria-label="Search the encyclopedia"><div class="cx-index"></div></div><div class="cx-main"><div class="cx-nav"><button type="button" class="icon" data-back="1" data-tip="text:Back">‹</button></div><article class="cx-article"></article></div></div>`;
     const input = box.querySelector<HTMLInputElement>(".cx-search")!;
     input.addEventListener("input", () => { this.q = input.value; this.renderIndex(); });
     box.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
+      if (t.closest("[data-ptable]")) { this.onTable(); return; }
       const l = t.closest<HTMLElement>("[data-cx]");
       if (l) { e.preventDefault(); this.show(l.dataset.cx!); return; }
       if (t.closest("[data-back]") && this.history.length) { this.current = null; this.show(this.history.pop()!, false); }
@@ -200,11 +264,15 @@ export class Codex {
     let html = "";
     if (q) {
       const hits = ENTRIES.map((e) => ({ e, s: Math.max(fuzzy(q, e.name), fuzzy(q, e.summary) - 40) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 80);
-      html = hits.map(({ e }) => `<a class="cx-row" data-cx="${e.kind}:${e.id}"><span>${esc(e.name)}</span><small>${KIND_LABEL[e.kind].replace(/s$/, "")}</small></a>`).join("") || `<p class="hint">Nothing matches.</p>`;
+      const g = this.g();
+      html = hits.filter(({ e }) => !LOCKABLE.has(e.kind) || g.knows(`${e.kind}:${e.id}`)).map(({ e }) => `<a class="cx-row" data-cx="${e.kind}:${e.id}"><span>${esc(e.name)}</span><small>${KIND_LABEL[e.kind].replace(/s$/, "")}</small></a>`).join("") || `<p class="hint">Nothing matches.</p>`;
     } else {
+      const g = this.g();
       for (const k of Object.keys(KIND_LABEL) as EntryKind[]) {
         const rows = ENTRIES.filter((e) => e.kind === k);
-        html += `<details ${k === "res" ? "open" : ""}><summary>${KIND_LABEL[k]} <small>${rows.length}</small></summary>${rows.map((e) => `<a class="cx-row" data-cx="${e.kind}:${e.id}"><span>${esc(e.name)}</span></a>`).join("")}</details>`;
+        const lock = LOCKABLE.has(k);
+        const known = lock ? rows.filter((e) => g.knows(`${k}:${e.id}`)).length : rows.length;
+        html += `<details ${k === "res" ? "open" : ""}><summary>${KIND_LABEL[k]} <small>${lock ? `${known} of ${rows.length}` : rows.length}</small></summary>${k === "el" ? `<a class="cx-row" data-ptable="1"><span>▦ Open the periodic table</span></a>` : ""}${rows.map((e) => { const open = !lock || g.knows(`${k}:${e.id}`); return `<a class="cx-row ${open ? "" : "locked"}" data-cx="${e.kind}:${e.id}"><span>${open ? esc(e.name) : k === "el" ? `${esc(ELEMENT[e.id].symbol)} · ?` : "? Unknown mineral"}</span></a>`; }).join("")}</details>`;
       }
     }
     this.box.querySelector(".cx-index")!.innerHTML = html;

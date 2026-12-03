@@ -6,7 +6,7 @@ import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
-export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number; timeOfDay?: number; sunrise?: number; sunset?: number }
+export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number; timeOfDay?: number; sunrise?: number; sunset?: number; /** snow on the ground, 0..1 */ snow?: number; /** moonlight at night, 0..1 */ moon?: number }
 export interface Queued { kind: string; x: number; y: number }
 interface Particle { x: number; y: number; vx: number; vy: number; r: number; s: number; c: number }
 
@@ -206,6 +206,7 @@ export class Renderer {
   snowCover() {
     const e = this.env;
     if (!e || this.world.surface !== "earth") return 0;
+    if (e.snow != null) return e.snow; // from the real weather of the last few weeks
     if (e.season === 3) return Math.min(1, e.seasonProgress * 4) * (e.seasonProgress > 0.85 ? (1 - e.seasonProgress) / 0.15 * 0.6 + 0.4 : 1);
     if (e.season === 0 && e.seasonProgress < 0.12) return 0.4 * (1 - e.seasonProgress / 0.12);
     return 0;
@@ -334,10 +335,28 @@ export class Renderer {
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
       items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid), { stock, rocketReady }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
+    const sleepers = new Map<string, { x: number; y: number; n: number }>();
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
+      if (u.state === "sleep") {
+        // asleep indoors: hidden, with a few Zs drifting up from the roof
+        const k = `${Math.round(u.x)},${Math.round(u.y)}`, e = sleepers.get(k);
+        if (e) e.n++; else sleepers.set(k, { x: u.x, y: u.y, n: 1 });
+        if (u === this.selected) items.push({ y: u.y * T, draw: () => this.drawUnit(u) });
+        continue;
+      }
       items.push({ y: u.y * T, draw: () => this.drawUnit(u) });
     }
+    for (const s of sleepers.values()) items.push({ y: s.y * T + 1, draw: () => {
+      c.fillStyle = "rgba(230,232,255,.85)"; c.textAlign = "center";
+      for (let i = 0; i < Math.min(3, s.n + 1); i++) {
+        const ph = ((t * 0.35 + i / 3) % 1);
+        c.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+        c.font = `600 ${7 + ph * 5}px 'IBM Plex Sans', sans-serif`;
+        c.fillText("z", s.x * T + 6 + ph * 8 + Math.sin(ph * 6 + i) * 2, s.y * T - 26 - ph * 16);
+      }
+      c.globalAlpha = 1;
+    } });
     for (const u of this.multi) {
       if (!w.units.includes(u)) { this.multi.delete(u); continue; }
       c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(u.x * T, u.y * T + 1, 9, 4, 0, 0, 7); c.stroke();
@@ -428,7 +447,8 @@ export class Renderer {
   /** Night, weather and falling things, drawn over the whole screen. */
   private drawSky(env: Env, W: number, H: number, z: number, x0: number, y0: number, x1: number, y1: number, time: number) {
     const c = this.ctx, w = this.world, cam = this.cam;
-    const dark = settings.dayNight ? (1 - env.light) : 0;
+    // a full moon high in the sky lights the night a little (silvery, not warm)
+    const dark = settings.dayNight ? (1 - env.light) * (1 - 0.28 * (env.moon ?? 0)) : 0;
     const wx = settings.weather;
     const dt = Math.min(0.05, (time - (this.lastSky || time)) / 1000);
     this.lastSky = time;

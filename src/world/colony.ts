@@ -2,7 +2,8 @@
 import { MISSION, MISSIONS } from "../data/missions";
 import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
 import { FOOD_PER_PERSON, MOON_AIR, type Game } from "../game/game";
-import { World, type WorldSave } from "./world";
+import { World, NEEDS, type WorldSave } from "./world";
+import { moment, type Moment } from "../core/calendar";
 
 export interface ColonySave { earth: WorldSave; moon?: WorldSave; peopleEver: number }
 
@@ -12,6 +13,12 @@ export class Colony {
   onWin: () => void = () => {};
   /** a mission just changed state: the UI may want to react */
   onMission: (msg: string) => void = () => {};
+  /** everyone is dead */
+  onGameOver: () => void = () => {};
+  /** the calendar right now */
+  env: Moment;
+  /** firewood burned per game minute right now, for the UI */
+  fuelUse = 0;
 
   constructor(public game: Game, seed = Math.floor(Math.random() * 1e9), save?: ColonySave) {
     this.earth = new World(game, "earth", seed, save?.earth);
@@ -20,6 +27,40 @@ export class Colony {
     this.earth.elsewhere = () => (this.moon?.workers.length ?? 0) + this.inFlight;
     game.onLevel = () => this.earth.syncUnits();
     this.earth.syncUnits();
+    this.env = moment({ t: game.s.t, seed: this.earth.seed, loc: game.s.loc });
+    this.earth.env = this.env;
+    this.wire(this.earth);
+    if (this.moon) this.wire(this.moon);
+  }
+
+  /** Work out the date, time and weather again (after loading or jumping the clock). */
+  refreshEnv() {
+    this.env = moment({ t: this.game.s.t, seed: this.earth.seed, loc: this.game.s.loc });
+    this.earth.env = this.env;
+    if (this.moon) this.moon.env = this.env;
+  }
+  private wire(w: World) { w.onDeath = (_u, cause) => this.checkAlive(cause); }
+  get alive() { return this.earth.workers.length + (this.moon?.workers.length ?? 0) + this.inFlight; }
+  private checkAlive(cause: string) {
+    const g = this.game;
+    if (g.s.over || this.alive > 0) return;
+    g.s.over = { cause, t: g.s.t, year: Math.floor(g.s.year) };
+    g.log(`The last of your people is gone. The colony ends in year ${Math.floor(g.s.year)}.`, "bad");
+    this.onGameOver();
+  }
+
+  /** Keep the camp hearth burning when it's cold: sticks first, then wood. */
+  private burnFuel(dt: number) {
+    const g = this.game, air = this.earth.airC;
+    const people = this.earth.workers.length;
+    const need = air < 12 ? NEEDS.fuelPerDegree * (12 - air) * people * dt : 0;
+    let left = need;
+    for (const r of ["sticks", "wood"] as const) {
+      const take = Math.min(left, g.s.r[r]);
+      if (take > 0) { g.s.r[r] -= take; this.earth.track(r, -take); left -= take; }
+    }
+    this.fuelUse = need / dt;
+    this.earth.fireLit = need === 0 || left < need * 0.05;
   }
 
   serialize(): ColonySave {
@@ -31,9 +72,12 @@ export class Colony {
   surface(id: "earth" | "moon") { return id === "moon" ? this.moon : this.earth; }
 
   tick(dt: number) {
+    if (this.game.s.over) return;
+    this.refreshEnv();
+    this.burnFuel(dt);
     this.earth.tick(dt);
     this.moon?.tick(dt);
-    this.game.tick(dt, this.earth.pollution, this.moonPeople);
+    this.game.tick(dt, this.earth.pollution, this.moonPeople, this.env);
     this.earth.track("food", -this.game.population * FOOD_PER_PERSON * dt);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
     for (const m of [...this.game.s.missions]) {
@@ -98,6 +142,8 @@ export class Colony {
       case "moonSurvey": g.s.seen.moonSurveyed = 1; break;
       case "moonLanding":
         this.moon = new World(g, "moon", this.earth.seed + 1);
+        this.moon.env = this.env;
+        this.wire(this.moon);
         this.moon.addCrew(m.crew);
         g.s.builds.lander = 1;
         g.log("The Eagle has landed. You have a base on the Moon.", "hi");

@@ -2,7 +2,7 @@
 // so a save from any earlier version loads in this one. Add a step (never edit an old one) whenever the
 // shape of saved data changes. No DOM here.
 
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = Record<string, any>;
@@ -17,6 +17,25 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
     if (!(g.builds.camp >= 1)) g.builds.camp = 1;
     g.year = 1; // era-scaled years no longer exist; the calendar sets this on the first frame
     for (const w of [p.colony?.earth, p.colony?.moon]) if (w && !Array.isArray(w.piles)) w.piles = [];
+    p.game = g;
+    return p;
+  },
+  // v0.07 -> v0.08: the slow clock (one simulated second is a game minute, 365-day years), a start
+  // location, people who can die, and samples to study.
+  2: (p) => {
+    const g = p.game ?? {};
+    // keep the same year and time of year: old years were 4 seasons × 6 days × 120 s
+    const old = typeof p.cal === "number" ? p.cal : (g.t ?? 0);
+    g.t = (old / 2880) * 365 * 1440;
+    p.cal = g.t;
+    g.loc ??= "aegean";
+    g.dead ??= 0;
+    g.deaths ??= [];
+    g.over ??= null;
+    g.samples ??= {};
+    g.known ??= {};
+    g.study ??= 0;
+    for (const w of [p.colony?.earth, p.colony?.moon]) for (const u of w?.units ?? []) { u.hp ??= 100; u.rest ??= 1; u.warm ??= 1; }
     p.game = g;
     return p;
   },

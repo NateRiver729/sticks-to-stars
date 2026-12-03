@@ -1,6 +1,7 @@
 // Full-screen pages: main menu, pause menu, settings, saves, statistics, shortcuts and credits,
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
 import pkg from "../../package.json";
+import { LOCATIONS, type Location } from "../data/locations";
 const pkgVersion = pkg.version.replace(/^0\.0\./, "0.0");
 import { ui as uiSound, musicPlayer } from "../audio/audio";
 import { TRACKS, SITUATION_NAME, ERA_STYLE } from "../audio/tracks";
@@ -15,7 +16,7 @@ export interface ScreenHooks {
   hasGame: () => boolean;
   canContinue: () => boolean;
   continueGame: () => void;
-  newGame: () => void;
+  newGame: (loc: string) => void;
   loadSave: (id: string) => void;
   saveAs: (name: string) => void;
   resume: () => void;
@@ -49,8 +50,10 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "theme", label: "Theme", type: "select", options: [["dark", "Dark"], ["light", "Light"], ["auto", "Match Windows"]] },
     { key: "tooltipDelay", label: "Tooltip delay", type: "range", min: 0, max: 1200, step: 50, fmt: (v) => v + " ms" },
     { key: "numberFormat", label: "Numbers", type: "select", options: [["short", "Short (1.23M)"], ["full", "Full (1,234,567)"], ["scientific", "Scientific (1.23e6)"], ["engineering", "Engineering (1.23E6)"]] },
-    { key: "rateUnit", label: "Show rates per", type: "select", options: [["s", "Second"], ["min", "Minute"], ["h", "Hour"], ["day", "Day"]] },
-    { key: "tempUnit", label: "Temperature", type: "select", options: [["C", "Celsius"], ["K", "Kelvin"], ["F", "Fahrenheit"]] },
+    { key: "rateUnit", label: "Show rates per", type: "select", options: [["s", "Game second"], ["min", "Game minute"], ["h", "Game hour"], ["day", "Game day"]] },
+    { key: "amounts", label: "Show stock as", type: "select", options: [["count", "Counts (12 stones)"], ["mass", "Real mass (12 kg)"]], help: "Masses are guesses until you learn the balance scale" },
+    { key: "unitSystem", label: "Units", type: "select", options: [["metric", "Metric (kg, m)"], ["imperial", "Imperial (lb, ft)"]] },
+    { key: "tempUnit", label: "Temperature", type: "select", options: [["C", "Celsius"], ["K", "Kelvin"], ["F", "Fahrenheit"]], help: "Shown as words until you invent the thermometer" },
     { key: "dateStyle", label: "Date format", type: "select", options: [["year", "Year 1,234"], ["ce", "Year 1,234 of the colony"]] },
     { key: "showMinimap", label: "Minimap", type: "toggle" },
     { key: "showHotbar", label: "Hotbar", type: "toggle" },
@@ -73,8 +76,6 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "confirmPrompts", label: "Ask before deleting or quitting", type: "toggle" },
     { key: "hints", label: "Show hints", type: "toggle" },
     { key: "pauseOnBlur", label: "Pause when you switch to another window", type: "toggle" },
-    { key: "dayMinutes", label: "Length of a day", type: "range", min: 1, max: 10, step: 1, fmt: (v) => `${v} min` },
-    { key: "seasonLength", label: "Days per season", type: "range", min: 2, max: 20, step: 1, fmt: String },
   ] },
   { id: "controls", label: "Controls", fields: [
     { key: "panSpeed", label: "Camera speed", type: "range", min: 0.25, max: 3, step: 0.05, fmt: pct },
@@ -93,7 +94,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "captions", label: "Subtitles for sounds", type: "toggle" },
   ] },
 ];
-const PAUSE_LABELS: Record<string, string> = { disaster: "A disaster", arrival: "A mission arrives", era: "A new era", idle: "Someone is idle" };
+const PAUSE_LABELS: Record<string, string> = { disaster: "A disaster", death: "Someone dies", injury: "Someone gets hurt", hungry: "Food is about to run out", cold: "People are getting cold", storage: "Storage fills up", arrival: "A mission arrives", era: "A new era", idle: "Someone is idle", sample: "A sample is identified", dawn: "Morning comes" };
 
 export class Screens {
   page: string | null = null;
@@ -166,6 +167,7 @@ export class Screens {
     else if (p === "pause") html = this.pauseMenu();
     else if (p === "settings") html = this.settingsPage();
     else if (p === "saves" || p === "save") html = this.savesPage(p === "save");
+    else if (p === "newgame") html = this.page_("Where on Earth do you begin?", this.locationPicker(), true);
     else if (p === "stats") html = this.page_(`Statistics`, this.h.stats());
     else if (p === "keys") html = this.page_(`Keyboard shortcuts`, this.cheatSheet());
     else if (p === "credits") html = this.page_(`Credits`, this.credits());
@@ -181,6 +183,22 @@ export class Screens {
 
   private page_(title: string, body: string, wide = false) {
     return `<div class="scr-page ${wide ? "wide" : ""}" role="dialog" aria-label="${esc(title)}"><header class="scr-head"><button type="button" class="icon" data-go="back" data-tip="text:Back (Esc)">‹</button><h2>${esc(title)}</h2></header><div class="scr-body">${body}</div></div>`;
+  }
+
+  /** Real places with real weather. The climate strip shows each month's mean temperature. */
+  private locationPicker() {
+    const cell = (c: number) => { const k = Math.max(0, Math.min(1, (c + 30) / 60)); return `hsl(${Math.round(230 - k * 230)} 70% ${Math.round(38 + 12 * Math.sin(k * Math.PI))}%)`; };
+    const hemi = (l: Location) => `${Math.abs(l.lat).toFixed(1)}° ${l.lat >= 0 ? "N" : "S"}, ${Math.abs(l.lon).toFixed(1)}° ${l.lon >= 0 ? "E" : "W"}`;
+    return `<p class="hint">Every place uses its real climate: monthly temperatures, rain and day length. Winter matters. Food rots faster in the heat, and people freeze without firewood. If everyone dies, the colony is gone for good.</p>
+      <div class="loc-grid">${LOCATIONS.map((l) => {
+        const lo = Math.min(...l.tempC), hi = Math.max(...l.tempC), wet = l.wetDays.reduce((a, b) => a + b, 0);
+        return `<button type="button" class="loc-card" data-act="startat" data-loc="${l.id}">
+          <div class="loc-top"><b>${esc(l.name)}</b><span class="loc-diff d-${l.difficulty.toLowerCase()}">${l.difficulty}</span></div>
+          <div class="loc-where">${esc(l.station)}, ${esc(l.country)} · ${hemi(l)} · ${l.elevation.toLocaleString("en-US")} m</div>
+          <div class="loc-strip" aria-hidden="true">${l.tempC.map((c, i) => `<i style="background:${cell(c)}" title="${"JFMAMJJASOND"[i]} ${c.toFixed(0)} °C"></i>`).join("")}</div>
+          <div class="loc-facts"><span>Coldest month ${lo.toFixed(0)} °C</span><span>Warmest ${hi.toFixed(0)} °C</span><span>${wet} wet days a year</span><span>Köppen ${l.koppen}</span></div>
+          <p>${esc(l.blurb)}</p></button>`;
+      }).join("")}</div><p class="hint">Climate: ${esc(LOCATIONS[0].source.replace(/"[^"]+"/, "each city's"))}.</p>`;
   }
 
   private mainMenu() {
@@ -314,7 +332,8 @@ export class Screens {
     if (d.del) { const m = this.saves.get(d.del); if (m) this.confirm(`Delete “${m.name}”? This can't be undone.`, "Delete", () => { this.saves.remove(m.id); this.render(); }); return; }
     switch (d.act) {
       case "continue": this.close(); this.h.continueGame(); break;
-      case "new": if (this.h.hasGame()) this.confirm("Start a new game? Your current colony stays in its autosaves.", "New game", () => { this.close(); this.h.newGame(); }); else { this.close(); this.h.newGame(); } break;
+      case "new": this.show("newgame"); break;
+      case "startat": { const loc = b.dataset.loc!; const go = () => { this.stack = []; this.close(); this.h.newGame(loc); }; if (this.h.hasGame()) this.confirm("Start a new game? Your current colony stays in its autosaves.", "Start here", go); else go(); break; }
       case "resume": this.close(); break;
       case "mainmenu": this.stack = []; this.show("main"); this.stack = []; break;
       case "quit": this.confirm("Quit the game? It saves first.", "Quit", () => this.h.quit()); break;

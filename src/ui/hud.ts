@@ -19,6 +19,9 @@ import { VirtualTable } from "../core/table";
 import { PanelManager, type Panel } from "./panels";
 import type { Notifier } from "./notify";
 import { Codex } from "./codex";
+import { Almanac } from "./almanac";
+import { PeriodicTable } from "./ptable";
+import { locationOf, moment, MONTHS } from "../core/calendar";
 
 const $ = (id: string) => document.getElementById(id)!;
 export const fmt = (n: number) => num(n);
@@ -34,6 +37,8 @@ export function costHTML(r: Record<ResourceId, number>, c: Amounts) {
 
 export function doing(u: Unit) {
   const job = u.job ? JOB[u.job] : undefined;
+  if (u.state === "sleep") return (u.injured ?? 0) > 0 ? "Resting an injury" : u.ailing === "cold" ? "Asleep, shivering" : "Asleep";
+  if (u.then === "sleep") return (u.injured ?? 0) > 0 ? "Hurt: going to rest" : "Going to bed";
   if (!job) return u.state === "walk" ? "Walking" : "Idle";
   if (u.stranded) return `Needs a ${BUILDING[job.stations![0]].name.toLowerCase()}`;
   if (u.carry) return `${u.carry.hauled ? "Hauling" : "Carrying"} ${num(u.carry.amt)} ${lower(u.carry.res)}`;
@@ -41,6 +46,14 @@ export function doing(u: Unit) {
   if (u.state === "work") return "Working";
   if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
+}
+
+const AIL: Record<string, string> = { hungry: "Starving", cold: "Freezing", injured: "Injured", breathless: "No air!", thirsty: "Thirsty" };
+/** A small health bar with what is wrong, for lists and the selection panel. */
+export function healthHTML(u: Unit) {
+  const hp = Math.max(0, u.hp), col = hp > 60 ? "var(--good)" : hp > 30 ? "var(--warn)" : "var(--bad)";
+  const why = [u.ailing ? AIL[u.ailing] : "", u.rest < 0.2 ? "Exhausted" : "", u.warm < 0.4 && u.ailing !== "cold" ? "Cold" : ""].filter(Boolean).join(", ");
+  return `<span class="hpbar" data-tip="text:Health ${Math.round(hp)}%${why ? ` · ${why}` : ""} · Rest ${Math.round(u.rest * 100)}% · Warmth ${Math.round(u.warm * 100)}%"><i style="width:${hp}%;background:${col}"></i></span>${why ? `<small class="ail">${why}</small>` : ""}`;
 }
 
 /** What the HUD asks the game to do. main.ts supplies these so every order can be undone. */
@@ -73,8 +86,12 @@ export class Hud {
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
   panels: PanelManager;
-  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel; goalsP: Panel;
+  colonyP: Panel; selP: Panel; trackP: Panel; queueP: Panel; logP: Panel; alertsP: Panel; codexP: Panel; mapP: Panel; goalsP: Panel; almanacP: Panel; tableP: Panel;
   codex: Codex;
+  almanac: Almanac;
+  table: PeriodicTable;
+  /** why fast time stopped (filled by main) */
+  warpLog: { when: string; why: string }[] = [];
   pins: Pin[] = [];
   favorites: string[] = [];
   queue: QueueItem[] = [];
@@ -98,6 +115,8 @@ export class Hud {
     this.mapP = P.add({ id: "minimap", title: "Map", initial: { dock: "left", order: 3, weight: 0.85 }, minW: 180, minH: 180 });
     this.alertsP = P.add({ id: "alerts", title: "Notifications", initial: { dock: "float", x: 380, y: 70, w: 380, h: 480, open: false } });
     this.codexP = P.add({ id: "codex", title: "Encyclopedia", initial: { dock: "float", x: 300, y: 80, w: 720, h: 560, open: false }, minW: 480, minH: 320 });
+    this.almanacP = P.add({ id: "almanac", title: "Almanac", tabs: [{ id: "cal", label: "Calendar" }, { id: "sky", label: "Sky" }], initial: { dock: "float", x: 420, y: 70, w: 380, h: 600, open: false }, minW: 300, minH: 360 });
+    this.tableP = P.add({ id: "ptable", title: "Periodic table", initial: { dock: "float", x: 160, y: 90, w: 940, h: 560, open: false }, minW: 620, minH: 380 });
 
     this.colonyP.body.innerHTML = `<div class="tabpane" data-pane="stock"><div class="pane-tools"><input type="search" class="stock-q" placeholder="Filter resources" aria-label="Filter resources"><span class="tag" data-tip="text:Change this in Settings › Interface">per ${settings.rateUnit === "s" ? "second" : settings.rateUnit === "min" ? "minute" : settings.rateUnit === "h" ? "hour" : "day"}</span></div><div class="warn" id="warn"></div><div class="stock" id="res"></div></div>
       <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="people-table"></div></div>
@@ -105,6 +124,7 @@ export class Hud {
     this.people = new VirtualTable<Unit>([
       { key: "name", label: "Name", width: "minmax(0,1fr)", value: (u) => u.name, html: (u) => `<span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span> ${esc(u.name)}` },
       { key: "job", label: "Job", width: "minmax(0,1fr)", value: (u) => (u.job ? JOB[u.job].name : "Free"), html: (u) => (u.job ? `<span data-tip="job:${u.job}">${JOB[u.job].name}</span>` : `<span class="idle">Free</span>`) },
+      { key: "hp", label: "Health", width: "70px", value: (u) => u.hp, html: (u) => healthHTML(u) },
       { key: "doing", label: "Doing", width: "minmax(0,1.2fr)", value: (u) => doing(u) },
     ], [], { placeholder: "Search people", sort: "name" });
     this.people.rowClass = (u) => (this.r.selected === u || this.r.multi.has(u) ? "on" : "");
@@ -115,6 +135,10 @@ export class Hud {
     this.notes.bind(this.alertsP.body.querySelector(".ncenter")!);
     this.alertsP.onOpen = () => { this.notes.render(this.alertsP.body.querySelector(".ncenter")!); };
     this.codex = new Codex(this.codexP.body, () => this.c.game);
+    this.almanac = new Almanac(this.almanacP.body, () => this.c, () => this.warpLog);
+    this.almanacP.onTab = (t) => this.almanac.show(t as "cal" | "sky");
+    this.table = new PeriodicTable(this.tableP.body, () => this.c.game, (key: string) => this.act.codex(key));
+    this.codex.onTable = () => this.tableP.open();
     this.logP.body.innerHTML = `<div class="chron" id="log"></div>`;
     this.queueP.body.innerHTML = `<div class="queue" id="queue"></div>`;
     this.trackP.body.innerHTML = `<div class="tracker" id="tracker"></div>`;
@@ -143,6 +167,7 @@ export class Hud {
     new ResizeObserver(fit).observe(this.mapP.body);
     P.init();
     this.showTab(this.colonyP.tab);
+    this.almanac.show((this.almanacP.tab as "cal" | "sky") ?? "cal");
     try {
       const saved = JSON.parse(localStorage.getItem("sts-hud") ?? "{}");
       this.pins = saved.pins ?? [{ kind: "res", id: "food" }, { kind: "res", id: "knowledge" }];
@@ -297,9 +322,20 @@ export class Hud {
     const warn: string[] = [];
     const fullNow = (Object.entries(g.full) as [ResourceId, number][]).filter(([, t]) => s.t - t < 8).map(([k]) => lower(k));
     if (fullNow.length) warn.push(`Storage full: ${fullNow.join(", ")}. Build a stockpile or storehouse.`);
-    if (s.r.food <= 0) warn.push("Out of food: everyone works at 60%. Send someone to pick berries or farm.");
+    if (s.r.food <= 0) warn.push("Out of food: people are starving and will die in a few days. Send someone to pick berries or farm.");
+    else {
+      // earth rates already count eating; rot comes on top
+      const net = (this.c.earth.rates.food ?? 0) - g.spoiling;
+      const mins = net < 0 ? s.r.food / -net : Infinity;
+      if (mins < 12 * 60) warn.push(`Food runs out in about ${Math.max(1, Math.round(mins / 60))} game hours at this rate${g.spoiling > 0.02 ? ` (${rate(g.spoiling)} is rotting)` : ""}.`);
+    }
+    if (w.surface === "earth" && !w.fireLit) warn.push("The fire is out: no sticks or wood to burn. People get cold at night.");
+    const cold = w.workers.filter((u) => u.ailing === "cold").length;
+    if (cold) warn.push(`${cold} ${cold === 1 ? "person is" : "people are"} freezing. Keep firewood in stock and build shelter.`);
+    const hurt = w.workers.filter((u) => (u.injured ?? 0) > 0).length;
+    if (hurt) warn.push(`${hurt} hurt and resting.`);
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
-    if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE).toFixed(3)}%/s, it heals ${EARTH_RECOVERY}%/s).`);
+    if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE * 60).toFixed(2)}%/h, it heals ${(EARTH_RECOVERY * 60).toFixed(1)}%/h).`);
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
     const wt = warn.join(" ");
     if (this.keys.warn !== wt) { this.keys.warn = wt; $("warn").textContent = wt; }
@@ -311,6 +347,8 @@ export class Hud {
     if (this.trackP.visible) this.renderTracker();
     if (this.queueP.st.open) this.renderQueue();
     if (this.codexP.visible) this.codex.refresh();
+    if (this.almanacP.visible) this.almanac.refresh();
+    if (this.tableP.visible) this.table.refresh();
     if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
     this.renderHotbarState();
     this.renderInfo();
@@ -443,14 +481,21 @@ export class Hud {
       const btn = (id: string) => {
         const j = JOB[id];
         const noStation = j.stations && !j.stations.some((s) => g.s.builds[s]);
-        const what = j.hauls ? "Carries finished goods to storage" : (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + "/s";
+        const what = j.hauls ? "Carries finished goods to storage" : (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + " a minute";
         return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} data-tip="job:${id}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
       };
       box.innerHTML = `<div class="row-between"><span class="sub" id="seldo"></span><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" class="icon" aria-label="Close">✕</button></span></div>
+        <div class="selneeds" id="selneeds"></div>
         <div class="worklist">${jobs.map((j) => btn(j.id)).join("")}</div>`;
     }
     const job = u.job ? JOB[u.job] : undefined;
     const sd = document.getElementById("seldo"); if (sd) sd.textContent = (job ? job.name : "Free") + " · " + doing(u);
+    const sn = document.getElementById("selneeds");
+    if (sn) {
+      const bar = (label: string, v: number, col: string) => `<div class="need"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, v))}%;background:${col}"></b></i></div>`;
+      const h = bar("Health", u.hp, u.hp > 60 ? "var(--good)" : u.hp > 30 ? "var(--warn)" : "var(--bad)") + bar("Rest", u.rest * 100, "var(--info)") + (w.surface === "earth" ? bar("Warmth", u.warm * 100, u.warm > 0.4 ? "var(--ember)" : "var(--bad)") : "") + ((u.injured ?? 0) > 0 ? `<div class="need bad">Injured: back to work in about ${Math.ceil((u.injured ?? 0) / 60)} h</div>` : "");
+      if (sn.innerHTML !== h) sn.innerHTML = h;
+    }
   }
 
   /** A building's panel: who works here, buttons to add or remove people, copy/paste and demolish. */
@@ -492,7 +537,7 @@ export class Hud {
     if (jobs.length && cap) {
       const full = here.length >= cap;
       body = `<div class="row-between"><b>${jobs.map((j) => `<a data-cx="job:${j.id}" data-tip="job:${j.id}">${j.name}</a>`).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
-        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)}/s each</div>`}
+        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)} a minute each</div>`}
         <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
         <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
         ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
@@ -525,11 +570,30 @@ export class Hud {
     if (el.innerHTML !== html) { el.innerHTML = html; el.classList.toggle("on", !!html); }
   }
 
+  /** Everyone is dead. The save stays as it is; you can only load an older one or start again. */
+  showGameOver(load: () => void, fresh: () => void) {
+    const s = this.g.s, o = s.over!;
+    const loc = locationOf(s.loc);
+    const when = moment({ t: o.t, seed: this.c.earth.seed, loc: s.loc });
+    const days = Math.floor(o.t / 1440);
+    const causes: Record<string, number> = {};
+    for (const d of s.deaths) causes[d.cause] = (causes[d.cause] ?? 0) + 1;
+    $("overlaybox").innerHTML = `<div class="gameover"><div class="go-kicker">The colony is gone</div><h2>${esc(loc.name)}, ${when.dayOfMonth} ${MONTHS[when.month]}, year ${o.year}</h2>
+      <p>The last of your people died of ${esc(o.cause)}. The colony lasted ${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"}.</p>
+      <div class="go-stats"><div><b>${s.level}</b><span>people ever</span></div><div><b>${Object.keys(s.techs).length}</b><span>technologies</span></div><div><b>${Object.keys(s.known).filter((k) => k.startsWith("min:")).length}</b><span>minerals identified</span></div><div><b>${Object.values(s.flown).reduce((a, b) => a + b, 0)}</b><span>missions flown</span></div></div>
+      <h4>Remembered</h4><ul class="go-dead">${s.deaths.slice(0, 12).map((d) => `<li><b>${esc(d.name)}</b> <span>${esc(d.cause)}, day ${Math.floor(d.t / 1440) + 1}</span></li>`).join("")}</ul>
+      <p class="hint">${Object.entries(causes).map(([c, n]) => `${n} from ${esc(c)}`).join(" · ")}</p>
+      <div class="row-gap"><button type="button" class="primary" id="go-load">Load a save</button><button type="button" id="go-new">New game</button></div></div>`;
+    $("overlay").hidden = false;
+    $("go-load").onclick = () => { $("overlay").hidden = true; load(); };
+    $("go-new").onclick = () => { $("overlay").hidden = true; fresh(); };
+  }
+
   showWin() {
     const s = this.g.s;
     $("overlaybox").innerHTML = `<h2>Year ${fmtYear(s.year)}: Mars</h2>
       <p>The colony ship touches down on Mars. Behind them, Earth is at ${s.health.toFixed(0)}% health and ${this.c.moonPeople} people keep the Moon base running.</p>
-      <p>It started with one person picking up sticks. You reached level ${s.level}, discovered ${Object.keys(s.techs).length} technologies and flew ${Object.values(s.flown).reduce((a, b) => a + b, 0)} missions in ${Math.round(s.t / 60)} minutes.</p>
+      <p>It started with one person picking up sticks. You reached level ${s.level}, discovered ${Object.keys(s.techs).length} technologies and flew ${Object.values(s.flown).reduce((a, b) => a + b, 0)} missions in ${Math.round(s.t / 1440)} game days.</p>
       <p>This is where the game ends for now. Mars bases, the outer moons and other stars come in later updates.</p>
       <button type="button" class="primary" id="keep">Keep playing</button>`;
     $("overlay").hidden = false;

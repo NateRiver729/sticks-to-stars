@@ -33,10 +33,10 @@ export function num(n: number, f: NumberFormat = settings.numberFormat): string 
 
 function trim(s: string) { return s.includes(".") ? s.replace(/\.?0+$/, "") : s; }
 
-/** A per-second rate shown in the player's chosen unit. */
-export const RATE_MULT = { s: 1, min: 60, h: 3600, day: 86400 } as const;
-export function rate(perSecond: number, unit: keyof typeof RATE_MULT = settings.rateUnit, f?: NumberFormat) {
-  const v = perSecond * RATE_MULT[unit];
+/** A rate per game minute (one simulated second) shown in the player's chosen unit of game time. */
+export const RATE_MULT = { s: 1 / 60, min: 1, h: 60, day: 1440 } as const;
+export function rate(perMinute: number, unit: keyof typeof RATE_MULT = settings.rateUnit, f?: NumberFormat) {
+  const v = perMinute * RATE_MULT[unit];
   const s = Math.abs(v) < 10 ? trim(Math.abs(v).toFixed(Math.abs(v) < 1 ? 2 : 1)) : num(Math.abs(v), f);
   return `${v > 0 ? "+" : v < 0 ? "-" : ""}${s}/${unit}`;
 }
