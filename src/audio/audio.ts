@@ -1,15 +1,23 @@
 // All sound is made in code with the Web Audio API: no audio files.
-// sfx() plays short effects; the music is generated live and changes with the era and the view.
+// Buses: effects, interface, music and ambience, each with its own volume, into a master bus.
+import { settings, onSettings } from "../core/settings";
+import { Conductor, type MusicContext, type StingerKind } from "./music";
+import type { Out } from "./synth";
+import type { Track } from "./tracks";
 
-type Sfx = "click" | "order" | "deny" | "build" | "research" | "level" | "launch" | "arrive" | "chop" | "pick" | "dig" | "coin" | "alarm";
+export type Sfx = "click" | "order" | "deny" | "build" | "research" | "level" | "launch" | "arrive" | "chop" | "pick" | "dig" | "coin" | "alarm" | "thunder" | "demolish" | "undo";
+export type UiSound = "click" | "hover" | "open" | "close" | "toggle" | "notify" | "error" | "type";
 
 let ctx: AudioContext | null = null;
-let master: GainNode, sfxBus: GainNode, musicBus: GainNode, reverb: ConvolverNode;
+let master: GainNode, sfxBus: GainNode, uiBus: GainNode, musicBus: GainNode, ambBus: GainNode, reverb: ConvolverNode;
 let noiseBuf: AudioBuffer;
-const prefs = { sound: true, music: true };
-try { Object.assign(prefs, JSON.parse(localStorage.getItem("sts-audio") ?? "{}")); } catch { /* storage blocked */ }
-
-function savePrefs() { try { localStorage.setItem("sts-audio", JSON.stringify(prefs)); } catch { /* ignore */ } }
+let conductor: Conductor | null = null;
+let focused = true;
+/** called with a caption like "[Rocket engines roar]" when subtitles are on */
+export let onCaption: (text: string) => void = () => {};
+export function setCaptionHandler(f: (text: string) => void) { onCaption = f; }
+let trackListener: (t: Track | null) => void = () => {};
+export function onTrackChange(f: (t: Track | null) => void) { trackListener = f; conductor && (conductor.onChange = f); }
 
 /** Browsers only allow sound after the first click or key press. */
 export function unlockAudio() {
@@ -17,24 +25,47 @@ export function unlockAudio() {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
-  master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
-  sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sound ? 0.7 : 0; sfxBus.connect(master);
-  musicBus = ctx.createGain(); musicBus.gain.value = prefs.music ? 0.32 : 0; musicBus.connect(master);
-  // a soft hall reverb made from decaying noise
+  master = ctx.createGain(); master.connect(ctx.destination);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.connect(comp);
+  uiBus = ctx.createGain(); uiBus.connect(comp);
+  musicBus = ctx.createGain(); musicBus.connect(comp);
+  ambBus = ctx.createGain(); ambBus.connect(comp);
   reverb = ctx.createConvolver();
-  const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  const len = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
   reverb.buffer = ir;
-  const wet = ctx.createGain(); wet.gain.value = 0.35; reverb.connect(wet); wet.connect(master);
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const wet = ctx.createGain(); wet.gain.value = 0.32; reverb.connect(wet); wet.connect(comp);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  music.start();
+  applyVolumes(true);
+  const out: Out = { ctx, dest: musicBus, wet: reverb, noise: noiseBuf };
+  conductor = new Conductor(out, musicBus);
+  conductor.variety = settings.musicVariety;
+  conductor.onChange = trackListener;
+  conductor.setContext(pendingContext);
+  setInterval(() => { if (ctx?.state === "running") { conductor?.tick(); ambience.tick(); } }, 90);
+  ambience.start();
 }
 
-export function soundOn() { return prefs.sound; }
-export function musicOn() { return prefs.music; }
-export function toggleSound() { prefs.sound = !prefs.sound; savePrefs(); if (ctx) sfxBus.gain.setTargetAtTime(prefs.sound ? 0.7 : 0, ctx.currentTime, 0.05); return prefs.sound; }
-export function toggleMusic() { prefs.music = !prefs.music; savePrefs(); if (ctx) musicBus.gain.setTargetAtTime(prefs.music ? 0.32 : 0, ctx.currentTime, 0.3); return prefs.music; }
+const vol = (v: number) => v * v; // perceptual: sliders feel even
+export function applyVolumes(now = false) {
+  if (!ctx) return;
+  const t = ctx.currentTime, k = now ? 0.001 : 0.08;
+  const bg = settings.muteInBackground && !focused ? 0 : 1;
+  master.gain.setTargetAtTime(vol(settings.master) * bg, t, k);
+  sfxBus.gain.setTargetAtTime(vol(settings.effects) * 0.9, t, k);
+  uiBus.gain.setTargetAtTime(vol(settings.ui) * 0.8, t, k);
+  musicBus.gain.setTargetAtTime(vol(settings.music) * 0.9, t, k * 4);
+  ambBus.gain.setTargetAtTime(vol(settings.ambience), t, k * 4);
+}
+onSettings((k) => {
+  if (["master", "effects", "ui", "music", "ambience", "muteInBackground"].includes(k)) applyVolumes();
+  if (k === "musicVariety" && conductor) conductor.variety = settings.musicVariety;
+});
+addEventListener("blur", () => { focused = false; applyVolumes(); });
+addEventListener("focus", () => { focused = true; applyVolumes(); });
+document.addEventListener("visibilitychange", () => { focused = !document.hidden; applyVolumes(); });
 
 // ---------- building blocks ----------
 function tone(freq: number, t: number, dur: number, opts: { type?: OscillatorType; vol?: number; bus?: AudioNode; attack?: number; slide?: number; wet?: boolean; filter?: number } = {}) {
@@ -55,98 +86,148 @@ function tone(freq: number, t: number, dur: number, opts: { type?: OscillatorTyp
   o.start(t); o.stop(t + dur + 0.05);
 }
 
-function noise(t: number, dur: number, opts: { vol?: number; freq?: number; q?: number; type?: BiquadFilterType; bus?: AudioNode; sweep?: number } = {}) {
+function noise(t: number, dur: number, opts: { vol?: number; freq?: number; q?: number; type?: BiquadFilterType; bus?: AudioNode; sweep?: number; attack?: number } = {}) {
   if (!ctx) return;
   const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
   const f = ctx.createBiquadFilter(); f.type = opts.type ?? "bandpass"; f.frequency.setValueAtTime(opts.freq ?? 1000, t); f.Q.value = opts.q ?? 1;
   if (opts.sweep) f.frequency.exponentialRampToValueAtTime(opts.sweep, t + dur);
   const g = ctx.createGain();
-  g.gain.setValueAtTime(opts.vol ?? 0.3, t);
+  if (opts.attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(opts.vol ?? 0.3, t + opts.attack); }
+  else g.gain.setValueAtTime(opts.vol ?? 0.3, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(opts.bus ?? sfxBus);
   s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
 
 // ---------- effects ----------
-const lastPlayed: Partial<Record<Sfx, number>> = {};
-export function sfx(name: Sfx, vol = 1) {
-  if (!ctx || !prefs.sound) return;
+const CAPTIONS: Partial<Record<Sfx, string>> = {
+  launch: "[Rocket engines roar]", arrive: "[Arrival chime]", alarm: "[Alarm]", research: "[Discovery chime]",
+  level: "[Fanfare: someone new arrives]", build: "[Hammering]", thunder: "[Thunder]", demolish: "[Building comes down]",
+};
+const lastPlayed: Partial<Record<string, number>> = {};
+export function sfx(name: Sfx, v = 1) {
+  if (settings.captions && CAPTIONS[name]) onCaption(CAPTIONS[name]!);
+  if (!ctx || settings.effects <= 0) return;
   const t = ctx.currentTime;
-  // don't stack the same sound many times in one instant
-  if ((lastPlayed[name] ?? -1) > t - 0.05) return;
+  if ((lastPlayed[name] ?? -1) > t - 0.05) return; // don't stack the same sound in one instant
   lastPlayed[name] = t;
   switch (name) {
-    case "click": tone(900, t, 0.06, { type: "triangle", vol: 0.12 * vol }); break;
-    case "order": tone(520, t, 0.09, { type: "triangle", vol: 0.16 * vol }); tone(780, t + 0.06, 0.12, { type: "triangle", vol: 0.14 * vol }); break;
-    case "deny": tone(220, t, 0.18, { type: "square", vol: 0.06 * vol, filter: 900 }); tone(180, t + 0.09, 0.2, { type: "square", vol: 0.06 * vol, filter: 900 }); break;
-    case "build":
-      for (let i = 0; i < 3; i++) { noise(t + i * 0.13, 0.08, { vol: 0.35 * vol, freq: 700, q: 3 }); tone(160 - i * 10, t + i * 0.13, 0.1, { type: "triangle", vol: 0.2 * vol }); }
-      break;
-    case "research": [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.08, 0.6, { type: "sine", vol: 0.12 * vol, wet: true })); break;
-    case "level": [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.07, 0.9, { type: "triangle", vol: 0.12 * vol, wet: true })); break;
-    case "coin": tone(1320, t, 0.12, { type: "sine", vol: 0.06 * vol }); break;
-    case "chop": noise(t, 0.07, { vol: 0.22 * vol, freq: 1800, q: 2 }); tone(240, t, 0.07, { type: "triangle", vol: 0.12 * vol, slide: 0.6 }); break;
-    case "pick": tone(2400 + Math.random() * 400, t, 0.09, { type: "square", vol: 0.05 * vol, filter: 4000 }); noise(t, 0.05, { vol: 0.15 * vol, freq: 3500, q: 4 }); break;
-    case "dig": noise(t, 0.16, { vol: 0.2 * vol, freq: 500, q: 0.8, sweep: 250 }); break;
+    case "click": tone(900, t, 0.06, { type: "triangle", vol: 0.12 * v }); break;
+    case "order": tone(520, t, 0.09, { type: "triangle", vol: 0.16 * v }); tone(780, t + 0.06, 0.12, { type: "triangle", vol: 0.14 * v }); break;
+    case "deny": tone(220, t, 0.18, { type: "square", vol: 0.06 * v, filter: 900 }); tone(180, t + 0.09, 0.2, { type: "square", vol: 0.06 * v, filter: 900 }); break;
+    case "build": for (let i = 0; i < 3; i++) { noise(t + i * 0.13, 0.08, { vol: 0.35 * v, freq: 700, q: 3 }); tone(160 - i * 10, t + i * 0.13, 0.1, { type: "triangle", vol: 0.2 * v }); } break;
+    case "demolish": noise(t, 0.9, { vol: 0.4 * v, freq: 300, type: "lowpass", sweep: 80 }); for (let i = 0; i < 4; i++) noise(t + 0.1 + i * 0.09, 0.12, { vol: 0.2 * v, freq: 1500 - i * 200, q: 2 }); break;
+    case "undo": tone(700, t, 0.08, { type: "sine", vol: 0.1 * v, slide: 0.7 }); break;
+    case "research": [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.08, 0.6, { type: "sine", vol: 0.12 * v, wet: true })); break;
+    case "level": [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.07, 0.9, { type: "triangle", vol: 0.12 * v, wet: true })); break;
+    case "coin": tone(1320, t, 0.12, { type: "sine", vol: 0.06 * v }); break;
+    case "chop": noise(t, 0.07, { vol: 0.22 * v, freq: 1800, q: 2 }); tone(240, t, 0.07, { type: "triangle", vol: 0.12 * v, slide: 0.6 }); break;
+    case "pick": tone(2400 + Math.random() * 400, t, 0.09, { type: "square", vol: 0.05 * v, filter: 4000 }); noise(t, 0.05, { vol: 0.15 * v, freq: 3500, q: 4 }); break;
+    case "dig": noise(t, 0.16, { vol: 0.2 * v, freq: 500, q: 0.8, sweep: 250 }); break;
     case "launch":
-      noise(t, 6, { vol: 0.5 * vol, freq: 120, type: "lowpass", sweep: 60 });
-      noise(t, 3, { vol: 0.25 * vol, freq: 900, q: 0.5, sweep: 300 });
-      tone(55, t, 5, { type: "sawtooth", vol: 0.12 * vol, filter: 200, slide: 0.7, attack: 0.4 });
+      noise(t, 6, { vol: 0.5 * v, freq: 120, type: "lowpass", sweep: 60 });
+      noise(t, 3, { vol: 0.25 * v, freq: 900, q: 0.5, sweep: 300 });
+      tone(55, t, 5, { type: "sawtooth", vol: 0.12 * v, filter: 200, slide: 0.7, attack: 0.4 });
       break;
-    case "arrive": [659, 784, 988, 1319].forEach((f, i) => tone(f, t + i * 0.12, 1.2, { type: "sine", vol: 0.1 * vol, wet: true })); break;
-    case "alarm": for (let i = 0; i < 3; i++) tone(880, t + i * 0.3, 0.18, { type: "square", vol: 0.05 * vol, filter: 2000 }); break;
+    case "arrive": [659, 784, 988, 1319].forEach((f, i) => tone(f, t + i * 0.12, 1.2, { type: "sine", vol: 0.1 * v, wet: true })); break;
+    case "alarm": for (let i = 0; i < 3; i++) tone(880, t + i * 0.3, 0.18, { type: "square", vol: 0.05 * v, filter: 2000 }); break;
+    case "thunder": noise(t, 3.5, { vol: 0.45 * v, freq: 180, type: "lowpass", sweep: 50, attack: 0.08, bus: ambBus }); noise(t + 0.05, 0.4, { vol: 0.2 * v, freq: 900, q: 0.4, bus: ambBus }); break;
   }
 }
 
-// ---------- generative music ----------
-// A slow loop of chords from a scale. Early eras are warm plucks; later eras add synth arpeggios;
-// space views turn into a drifting drone with sparkles.
-type Mood = "earth" | "space";
-const SCALES = [[0, 2, 4, 7, 9], [0, 2, 3, 7, 8], [0, 2, 4, 7, 11], [0, 3, 5, 7, 10]];
-const PROGRESSIONS = [[0, 5, 3, 4], [0, 3, 5, 4], [0, 4, 5, 3]];
+/** Soft interface sounds on their own volume slider. */
+export function ui(name: UiSound) {
+  if (!ctx || settings.ui <= 0) return;
+  const t = ctx.currentTime;
+  if ((lastPlayed["ui" + name] ?? -1) > t - 0.03) return;
+  lastPlayed["ui" + name] = t;
+  const b = uiBus;
+  switch (name) {
+    case "click": tone(1200, t, 0.035, { type: "triangle", vol: 0.08, bus: b }); break;
+    case "hover": tone(2400, t, 0.02, { type: "sine", vol: 0.02, bus: b }); break;
+    case "open": tone(600, t, 0.08, { type: "sine", vol: 0.07, bus: b, slide: 1.6 }); break;
+    case "close": tone(900, t, 0.08, { type: "sine", vol: 0.06, bus: b, slide: 0.6 }); break;
+    case "toggle": tone(1000, t, 0.04, { type: "square", vol: 0.025, bus: b, filter: 2500 }); break;
+    case "notify": tone(880, t, 0.25, { type: "sine", vol: 0.07, bus: b, wet: true }); tone(1320, t + 0.08, 0.3, { type: "sine", vol: 0.05, bus: b, wet: true }); break;
+    case "error": tone(300, t, 0.12, { type: "triangle", vol: 0.08, bus: b }); break;
+    case "type": tone(1800 + Math.random() * 300, t, 0.015, { type: "square", vol: 0.012, bus: b, filter: 3000 }); break;
+  }
+}
 
-const music = {
-  era: 0,
-  mood: "earth" as Mood,
-  step: 0,
-  next: 0,
-  timer: 0 as number | ReturnType<typeof setInterval>,
-  start() {
-    if (!ctx) return;
-    this.next = ctx.currentTime + 0.3;
-    this.timer = setInterval(() => this.schedule(), 100);
-  },
-  schedule() {
-    if (!ctx || ctx.state !== "running") return;
-    const beat = this.mood === "space" ? 0.75 : this.era >= 5 ? 0.32 : 0.42;
-    while (this.next < ctx.currentTime + 0.4) { this.play(this.step, this.next, beat); this.step++; this.next += beat; }
-  },
-  play(step: number, t: number, beat: number) {
-    if (!prefs.music) return;
-    const scale = SCALES[this.mood === "space" ? 3 : Math.min(3, Math.floor(this.era / 3))];
-    const prog = PROGRESSIONS[Math.floor(step / 64) % PROGRESSIONS.length];
-    const bar = Math.floor(step / 16), inBar = step % 16;
-    const root = 146.83 * Math.pow(2, scale[prog[bar % 4] % scale.length] / 12); // around D3
-    const note = (deg: number, oct = 0) => root * Math.pow(2, (scale[((deg % 5) + 5) % 5] + 12 * (Math.floor(deg / 5) + oct)) / 12);
-    if (inBar === 0) {
-      // pad chord for the whole bar
-      for (const d of [0, 2, 4]) tone(note(d), t, beat * 16, { type: this.era >= 5 || this.mood === "space" ? "sawtooth" : "triangle", vol: 0.035, bus: musicBus, attack: beat * 4, filter: this.mood === "space" ? 600 : 900, wet: true });
-      tone(root / 2, t, beat * 15, { type: "sine", vol: 0.08, bus: musicBus, attack: 0.2 });
-    }
-    if (this.mood === "space") {
-      if (Math.random() < 0.18) tone(note(Math.floor(Math.random() * 7), 2), t, beat * 6, { type: "sine", vol: 0.03, bus: musicBus, wet: true, attack: 0.05 });
-      return;
-    }
-    // a little melody: mostly steps, sometimes rests
-    const r = Math.sin(step * 12.9898 + bar * 78.233) * 43758.5453, rnd = r - Math.floor(r);
-    if (inBar % 2 === 0 && rnd < 0.62) {
-      const deg = Math.floor(rnd * 9);
-      tone(note(deg, 1), t, beat * 2.5, { type: this.era >= 5 ? "square" : "triangle", vol: this.era >= 5 ? 0.025 : 0.05, bus: musicBus, filter: 2200, wet: true });
-    }
-    if (this.era >= 3 && inBar % 4 === 2) noise(t, 0.05, { vol: 0.04, freq: 7000, q: 1, bus: musicBus });
-    if (this.era >= 5) tone(note(inBar % 3 * 2, 0), t, beat * 0.9, { type: "sawtooth", vol: 0.015, bus: musicBus, filter: 1400 });
-    if (this.era >= 1 && inBar % 8 === 0) tone(60, t, 0.25, { type: "sine", vol: 0.1, bus: musicBus, slide: 0.5 });
-  },
+// ---------- music ----------
+let pendingContext: MusicContext = { situation: "menu", era: 0, season: 0 };
+export function setMusicContext(c: MusicContext) {
+  pendingContext = c;
+  conductor?.setContext(c);
+}
+export function stinger(kind: StingerKind) { if (settings.music > 0) conductor?.stinger(kind); }
+export const musicPlayer = {
+  current: () => conductor?.current?.track ?? null,
+  pinned: () => conductor?.pinned ?? null,
+  skip: () => conductor?.skip(),
+  choose: (id: string) => conductor?.choose(id),
+  unpin: () => conductor?.unpin(),
+  ready: () => !!conductor,
 };
 
-export function setMusicMood(era: number, mood: Mood) { music.era = era; music.mood = mood; }
+// ---------- ambience ----------
+export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number }
+
+const ambience = {
+  state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
+  wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
+  rain: null as GainNode | null, hum: null as GainNode | null,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0,
+  loop(freq: number, type: BiquadFilterType, q: number) {
+    const s = ctx!.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx!.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx!.createGain(); g.gain.value = 0;
+    s.connect(f); f.connect(g); g.connect(ambBus); s.start();
+    return { g, f };
+  },
+  start() {
+    const w = this.loop(500, "lowpass", 0.7); this.wind = w.g; this.windF = w.f;
+    this.rain = this.loop(5000, "highpass", 0.5).g;
+    this.hum = this.loop(90, "lowpass", 4).g;
+  },
+  tick() {
+    if (!ctx || !this.wind) return;
+    const s = this.state, t = ctx.currentTime, earth = s.surface === "earth";
+    const windy = earth ? 0.02 + (s.season === 2 ? 0.05 : s.season === 3 ? 0.07 : 0.015) + (s.weather === "storm" ? 0.12 * s.intensity : 0) + (s.weather === "snow" ? 0.04 * s.intensity : 0) : 0;
+    this.wind.gain.setTargetAtTime(windy, t, 1.5);
+    this.windF!.frequency.setTargetAtTime(350 + Math.sin(t * 0.13) * 200 + Math.sin(t * 0.37) * 90, t, 0.8);
+    const wet = earth && (s.weather === "rain" || s.weather === "storm") ? s.intensity * (s.weather === "storm" ? 0.22 : 0.13) : 0;
+    this.rain!.gain.setTargetAtTime(wet, t, 1.2);
+    this.hum!.gain.setTargetAtTime(s.surface === "moon" ? 0.12 : 0, t, 1);
+    if (!earth) return;
+    const quiet = wet > 0.05 || s.season === 3;
+    if (t > this.nextBird) {
+      this.nextBird = t + 1.5 + Math.random() * (s.season === 0 ? 3 : 6);
+      if (s.light > 0.6 && !quiet && s.season !== 3) this.bird(t);
+    }
+    if (t > this.nextCricket) {
+      this.nextCricket = t + 0.6 + Math.random() * 0.8;
+      if (s.light < 0.3 && (s.season === 1 || s.season === 2) && wet < 0.05) this.cricket(t);
+    }
+    if (t > this.nextOwl) {
+      this.nextOwl = t + 20 + Math.random() * 40;
+      if (s.light < 0.15) this.owl(t);
+    }
+    if (s.weather === "storm" && s.intensity > 0.4 && t > this.nextThunder) {
+      this.nextThunder = t + 8 + Math.random() * 18;
+      sfx("thunder", 0.6 + Math.random() * 0.4);
+    }
+  },
+  bird(t: number) {
+    const base = 2200 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) tone(base * (1 + Math.random() * 0.2), t + i * 0.11, 0.08, { type: "sine", vol: 0.03, bus: ambBus, slide: 1.3 + Math.random() * 0.4, attack: 0.01 });
+  },
+  cricket(t: number) {
+    for (let i = 0; i < 3; i++) tone(4400, t + i * 0.045, 0.03, { type: "sine", vol: 0.012, bus: ambBus });
+  },
+  owl(t: number) {
+    tone(380, t, 0.35, { type: "sine", vol: 0.035, bus: ambBus, slide: 0.85, attack: 0.08, wet: true });
+    tone(360, t + 0.55, 0.6, { type: "sine", vol: 0.03, bus: ambBus, slide: 0.85, attack: 0.1, wet: true });
+  },
+};
+export function setAmbience(s: AmbienceState) { ambience.state = s; }
