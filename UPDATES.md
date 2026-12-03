@@ -184,7 +184,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | J. Megastructures, disasters, disease, relativity and space weather | v6.33 to v6.63 | none | Megastructures at real material limits, physics-driven disasters, evolving pathogens, time dilation and radiation for every crew |
 | K. Oceans, accidents, asteroid capture and rogue planets | v6.64 to v6.84 | none | Deep-sea mining and undersea habitats, ocean colonies under alien ice, fire and explosion physics, capturing asteroids, starless worlds |
 | M. Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves | v6.85 to v6.99 | v7.0 | Layered spacesuits, Kessler cascades, mining every state of matter, antimatter traps, cryosleep and generation ship biology, low gravity health, real radio link budgets |
-| N. Forever | v7.01 onward | none | Updates that never stop |
+| N. Salvage, surveying, navigation and sample return | v7.01 to v7.12 | none | Wrecks that stay where they fall, maps built by surveying, navigation by stars and chronometers, rocks brought home and analyzed |
+| O. Forever | v7.13 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -741,15 +742,32 @@ These go deeper than the earlier versions (suits in v0.40 and v2.11, debris in v
 | v6.99 | Radio and dishes | Real link budgets: transmitter power, dish size, frequency and distance decide your data rate, so a probe at Neptune needs a bigger dish than one at the Moon |
 | v7.0 | Every system in full | Milestone release |
 
-## Phase 38: Forever
+## Phase 38: Salvage, surveying, navigation and sample return
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.01 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.02 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.03 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.04 | Very long research | Experiments that take decades or centuries of game time |
-| v7.05 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.01 | Wrecks stay where they fall | Dead probes, crashed landers, wrecked ships and abandoned stations persist at their real positions, in orbit or on the ground, slowly degrading from radiation, dust and corrosion |
+| v7.02 | Salvage operations | Reaching wrecks, making them safe (leftover fuel, pressure, radioactive sources) and stripping them for parts and materials, with each part's condition tracked |
+| v7.03 | Salvage at every scale | From a field of broken carts to derelict stations and dead starships, with recovered parts often worth more than raw ore because they're already made |
+| v7.04 | Surveying | Chains, compasses, theodolites and triangulation, then laser ranging, building maps of your land piece by piece |
+| v7.05 | Measuring the shape of a world | Geodesy on every world: its real shape, gravity field and reference grid, measured by you |
+| v7.06 | Mapmaking | Maps that start blank and fill in as you survey, from hand-drawn charts to satellite mapping, with errors until they're checked |
+| v7.07 | Positioning systems everywhere | GPS-style satellite constellations around each world you settle, with real orbital geometry and accuracy |
+| v7.08 | Navigation before satellites | Sundials, magnetic compasses (where a world has a magnetic field), sextants, ship chronometers and star sightings, each with real errors |
+| v7.09 | Navigation on other worlds | No magnetic field on Mars and different stars in the sky elsewhere, so each world needs its own methods |
+| v7.10 | Sample return | Collecting, sealing and bringing samples home from other worlds without contaminating them, as with real missions |
+| v7.11 | The analysis lab | Real instruments (mass spectrometers, electron microscopes, X-ray fluorescence and diffraction, isotope analysis) that reveal what a sample contains, at real precision |
+| v7.12 | Results drive discovery | What the lab finds updates the encyclopedia and unlocks the chains that use it, so a new world's chemistry is learned, not given |
+
+## Phase 39: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.13 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.14 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.15 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.16 | Very long research | Experiments that take decades or centuries of game time |
+| v7.17 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
