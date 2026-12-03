@@ -32,15 +32,17 @@
     <div class="stat" data-tip="text:Earth's health. Industry hurts it; it slowly heals."><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
   </div>
   <div class="tools">
-    <button type="button" class="icon" id="undobtn" data-tip="text:Undo">↶</button>
-    <button type="button" class="icon" id="redobtn" data-tip="text:Redo">↷</button>
+    <button type="button" class="icon ovf" id="undobtn" data-tip="text:Undo">↶</button>
+    <button type="button" class="icon ovf" id="redobtn" data-tip="text:Redo">↷</button>
     <button type="button" class="icon" id="bellbtn" data-tip="text:Notifications (N)">🔔<span class="badge dot-badge" id="bellbadge"></span></button>
-    <button type="button" class="icon" id="plannerbtn" data-tip="text:Planner: production plans, flows, bottlenecks, statistics and the atlas of goals (X)">▦</button>
-    <button type="button" class="icon" id="almanacbtn" data-tip="text:Almanac: calendar, forecast and the night sky (C)">☾</button>
-    <button type="button" class="icon" id="geobtn" data-tip="text:Geology view: the rocks under the map (V)">⛰</button>
-    <button type="button" class="icon" id="ptablebtn" data-tip="text:Periodic table (Y)">▦</button>
+    <button type="button" class="icon" id="plannerbtn" data-tip="text:Planner: production plans, flows, bottlenecks, statistics and the atlas of goals (X)">◫</button>
+    <button type="button" class="icon ovf" id="almanacbtn" data-tip="text:Almanac: calendar, forecast and the night sky (C)">☾</button>
+    <button type="button" class="icon ovf" id="geobtn" data-tip="text:Geology view: the rocks under the map (V)">⛰</button>
+    <button type="button" class="icon ovf" id="ptablebtn" data-tip="text:Periodic table (Y)">▦</button>
     <button type="button" class="icon" id="codexbtn" data-tip="text:Encyclopedia (J)">?</button>
     <button type="button" class="icon" id="palbtn" data-tip="text:Search everything (Ctrl K)">⌕</button>
+    <button type="button" class="icon" id="morebtn" hidden aria-haspopup="true" data-tip="text:More tools">⋯</button>
+    <div class="ovfmenu" id="ovfmenu" hidden></div>
     <button type="button" class="icon" id="menubtn" data-tip="text:Menu (Esc)">☰</button>
   </div>
 </header>

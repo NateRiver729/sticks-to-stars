@@ -68,7 +68,7 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   fullscreen: false,
-  windowSize: "1280x860",
+  windowSize: "max",
   renderScale: 1,
   frameCap: 60,
   quality: "high",

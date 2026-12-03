@@ -17,7 +17,8 @@ export function installErrorHandlers(onError: (msg: string) => void, quietMs = 3
     const now = Date.now();
     if (now - last > quietMs) { last = now; try { onError(msg); } catch { /* never throw from here */ } }
   };
-  addEventListener("error", (e) => report(e.message || String(e.error), e.error?.stack));
+  // the browser's harmless "ResizeObserver loop" notice is not a crash
+  addEventListener("error", (e) => { if (/ResizeObserver loop/.test(e.message ?? "")) return; report(e.message || String(e.error), e.error?.stack); });
   addEventListener("unhandledrejection", (e) => { const r = e.reason; report(r?.message ?? String(r), r?.stack); });
   return report;
 }

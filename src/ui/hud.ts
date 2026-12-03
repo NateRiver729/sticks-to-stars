@@ -178,14 +178,18 @@ export class Hud {
     const box = $("minimapbox"), cv = $("minimap") as HTMLCanvasElement;
     this.mapP.body.classList.add("map-body");
     this.mapP.body.appendChild(box);
+    box.classList.remove("ui"); // the window is already scaled: scaling again would double it
     const fit = () => {
       const b = this.mapP.body, bm = $("bookmarks").offsetHeight + 14;
-      const side = Math.max(60, Math.floor(Math.min(b.clientWidth - 12, b.clientHeight - bm)));
+      const side = Math.max(40, Math.floor(Math.min(b.clientWidth - 12, b.clientHeight - bm)));
       cv.style.width = cv.style.height = side + "px";
+      box.style.maxHeight = b.clientHeight - 12 + "px";
       const px = Math.min(720, Math.round(side * Math.min(2, devicePixelRatio || 1)));
       if (cv.width !== px) { cv.width = px; cv.height = px; }
     };
-    new ResizeObserver(fit).observe(this.mapP.body);
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(this.mapP.body);
+    addEventListener("resize", () => requestAnimationFrame(fit));
+    this.mapP.onOpen = () => requestAnimationFrame(fit);
     P.init();
     this.showTab(this.colonyP.tab);
     this.almanac.show((this.almanacP.tab as "cal" | "sky") ?? "cal");

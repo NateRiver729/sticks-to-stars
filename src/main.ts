@@ -203,8 +203,28 @@ function setView(v: View) {
   hud.rebuild();
   fitTop();
 }
+/** Squeeze the top bar onto one row: drop the least needed parts first, and fold rarely used tools into a ⋯ menu. */
+const TB_LEVELS = ["tb1", "tb2", "tb3", "tb4", "tb5", "tb6", "tb7", "tb8"];
+function foldTools(fold: boolean) {
+  const tools = document.querySelector(".tools")!, menu = $("ovfmenu"), more = $("morebtn");
+  const items = [...document.querySelectorAll<HTMLElement>(".tools .ovf")];
+  for (const b of items) {
+    if (fold && b.parentElement !== menu) { b.dataset.label = (b.dataset.tip ?? "").replace(/^text:/, "").replace(/\s*\(.*$/, "").replace(/:.*$/, ""); menu.appendChild(b); }
+    if (!fold && b.parentElement === menu) tools.insertBefore(b, more);
+  }
+  more.hidden = !fold;
+  if (!fold) menu.hidden = true;
+}
 function fitTop() {
-  const top = document.querySelector(".topbar")!.getBoundingClientRect().bottom;
+  const bar = document.querySelector<HTMLElement>(".topbar")!;
+  const oneRow = () => { const kids = [...bar.children].filter((k) => (k as HTMLElement).offsetParent !== null) as HTMLElement[]; return kids.every((k) => Math.abs(k.offsetTop - kids[0].offsetTop) < 12); };
+  bar.classList.remove(...TB_LEVELS); foldTools(false);
+  for (const lv of TB_LEVELS) {
+    if (oneRow()) break;
+    bar.classList.add(lv);
+    if (lv === "tb3") foldTools(true);
+  }
+  const top = bar.getBoundingClientRect().bottom;
   document.documentElement.style.setProperty("--top", Math.ceil(top + 8) + "px");
 }
 
@@ -827,6 +847,9 @@ document.querySelector(".views")!.addEventListener("click", (e) => {
 $("speeds").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-speed]"); if (b) setSpeed(Number(b.dataset.speed)); });
 $("pausebtn").onclick = togglePause;
 $("undobtn").onclick = undo;
+$("morebtn").onclick = (e) => { e.stopPropagation(); $("ovfmenu").hidden = !$("ovfmenu").hidden; };
+$("ovfmenu").addEventListener("click", () => { $("ovfmenu").hidden = true; });
+addEventListener("pointerdown", (e) => { if (!(e.target as HTMLElement).closest("#ovfmenu, #morebtn")) $("ovfmenu").hidden = true; });
 $("redobtn").onclick = redo;
 $("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
 $("codexbtn").onclick = () => hud.codexP.toggle();
@@ -959,8 +982,16 @@ async function applyWindow(k: string) {
   try {
     const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
     const win = getCurrentWindow();
-    if (k === "fullscreen") await win.setFullscreen(settings.fullscreen);
-    else { const [w, h] = settings.windowSize.split("x").map(Number); await win.setSize(new LogicalSize(w, h)); await win.center(); }
+    if (k === "fullscreen") { await win.setFullscreen(settings.fullscreen); return; }
+    if (settings.fullscreen) return;
+    if (settings.windowSize === "max") { await win.maximize(); return; }
+    await win.unmaximize();
+    // never bigger than the screen it's on (less the taskbar and title bar)
+    const { currentMonitor } = await import("@tauri-apps/api/window");
+    const mon = await currentMonitor();
+    let [w, h] = settings.windowSize.split("x").map(Number);
+    if (mon) { const sw = mon.size.width / mon.scaleFactor, sh = mon.size.height / mon.scaleFactor; w = Math.min(w, Math.floor(sw - 16)); h = Math.min(h, Math.floor(sh - 80)); }
+    await win.setSize(new LogicalSize(w, h)); await win.center();
   } catch {
     if (k === "fullscreen") { if (settings.fullscreen) void document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) void document.exitFullscreen(); }
   }
@@ -968,6 +999,8 @@ async function applyWindow(k: string) {
 onSettings((k) => applySettings(k));
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applySettings("theme"));
 applySettings();
+// the window opens the way it was left
+if (settings.fullscreen) void applyWindow("fullscreen"); else void applyWindow("windowSize");
 setCaptionHandler((text) => {
   if (!settings.captions) return;
   const el = $("caption"); el.textContent = text; el.classList.add("on");
@@ -1041,7 +1074,8 @@ function boot() {
 }
 installRipples();
 boot();
-new ResizeObserver(() => { fitTop(); hud.panels.apply(); }).observe(document.querySelector(".topbar")!);
+let fitQueued = false;
+new ResizeObserver(() => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTop(); hud.panels.apply(); }); }).observe(document.querySelector(".topbar")!);
 addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
 addEventListener("pointerdown", unlockAudio);
 (window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { game.s.t = t; colony.refreshEnv(); } });
@@ -1131,7 +1165,7 @@ function frame(now: number) {
     if (view === "space") solar.refreshPanel();
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
-    $("clock").innerHTML = `Y${env.year + 1} · <b>${dateText(env)}</b> · ${clockText(env)} · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}`;
+    $("clock").innerHTML = `<span class="ck-y">Y${env.year + 1} · </span><b>${dateText(env)}</b> · ${clockText(env)}<span class="ck-w"> · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}</span>`;
     $("clock").dataset.tip = `text:Year ${env.year + 1}, ${env.dayOfMonth} ${MONTHS[env.month]} · ${env.seasonName} · ${WEATHER_NAME[env.weather]} · ${locationOf(game.s.loc).name}. Click for the almanac (C)`;
     $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;
     $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;

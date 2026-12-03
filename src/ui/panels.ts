@@ -11,6 +11,9 @@ export interface PanelDef { id: string; title: string; tabs?: { id: string; labe
 
 const KEY = "sts-layout", NAMED = "sts-layouts";
 const scale = () => settings.uiScale;
+/** when a dock is too short for all its panels, these fold first */
+const FOLD_FIRST = ["log", "goals", "queue", "tracker", "sel", "minimap", "colony"];
+const MIN_BODY = 110, HEAD = 34, GAP = 8;
 
 export class Panel {
   el: HTMLElement;
@@ -35,6 +38,7 @@ export class Panel {
       const b = (e.target as HTMLElement).closest<HTMLElement>("button");
       if (!b) return;
       if (b.dataset.act === "close") this.close();
+      else if (b.dataset.act === "collapse" && this.el.classList.contains("autocol")) { this.mgr.prefer = this; uiSound("toggle"); this.mgr.apply(); }
       else if (b.dataset.act === "collapse") { this.st.collapsed = !this.st.collapsed; uiSound("toggle"); this.mgr.apply(); this.mgr.persist(); }
       else if (b.dataset.tab) this.setTab(b.dataset.tab);
     });
@@ -56,6 +60,8 @@ export class Panel {
     const was = this.st.open;
     this.st.open = true; this.st.collapsed = false;
     if (tab) this.setTab(tab);
+    if (!was && this.st.dock === "float") this.mgr.place(this);
+    if (this.st.dock !== "float") this.mgr.prefer = this;
     this.mgr.apply(); this.mgr.raise(this); this.mgr.persist();
     if (!was) { uiSound("open"); this.onOpen(); }
   }
@@ -71,6 +77,8 @@ export class PanelManager {
   private defaults: Layout | null = null;
   /** hide every panel, for full-screen views */
   suppressed = false;
+  /** the docked panel last opened or expanded: kept open when a short dock folds others */
+  prefer: Panel | null = null;
 
   constructor(private left: HTMLElement, private right: HTMLElement, private floating: HTMLElement, private preview: HTMLElement) {
     for (const side of ["left", "right"] as const) {
@@ -126,10 +134,11 @@ export class PanelManager {
       p.el.classList.toggle("floating", p.st.dock === "float");
       if (p.st.dock === "float") {
         if (p.el.parentElement !== this.floating) this.floating.appendChild(p.el);
-        const vw = innerWidth / scale(), vh = innerHeight / scale();
-        p.st.w = Math.min(p.st.w, vw - 20); p.st.h = Math.min(p.st.h, vh - 80);
-        p.st.x = Math.max(0, Math.min(vw - 80, p.st.x)); p.st.y = Math.max(50, Math.min(vh - 40, p.st.y));
-        Object.assign(p.el.style, { left: p.st.x + "px", top: p.st.y + "px", width: p.st.w + "px", height: p.st.collapsed ? "" : p.st.h + "px", flex: "" });
+        const vw = innerWidth / scale(), vh = innerHeight / scale(), top = this.topY();
+        // shown inside the screen whatever its size, without changing what was saved
+        const w = Math.min(p.st.w, vw - 16), h = Math.min(p.st.h, vh - top - 10);
+        const x = Math.max(4, Math.min(vw - w - 4, p.st.x)), y = Math.max(top, Math.min(vh - h - 6, p.st.y));
+        Object.assign(p.el.style, { left: x + "px", top: y + "px", width: w + "px", height: p.st.collapsed ? "" : h + "px", flex: "" });
       } else if (p.st.open) docked[p.st.dock].push(p);
     }
     for (const side of ["left", "right"] as const) {
@@ -141,10 +150,48 @@ export class PanelManager {
         Object.assign(p.el.style, { left: "", top: "", width: "", height: "", zIndex: "", flex: p.st.collapsed ? "0 0 auto" : `${p.st.weight} 1 0` });
       });
       dockEl.hidden = this.suppressed || !list.some((p) => !p.el.hidden);
-      dockEl.style.width = this.dockW[side] + "px";
+      dockEl.style.width = this.dockWidth(side) + "px";
+      this.fold(dockEl, list);
     }
-    document.documentElement.style.setProperty("--dock-left", (this.left.hidden ? 0 : this.dockW.left + 10) + "px");
-    document.documentElement.style.setProperty("--dock-right", (this.right.hidden ? 0 : this.dockW.right + 10) + "px");
+    document.documentElement.style.setProperty("--dock-left", (this.left.hidden ? 0 : this.dockWidth("left") + 10) + "px");
+    document.documentElement.style.setProperty("--dock-right", (this.right.hidden ? 0 : this.dockWidth("right") + 10) + "px");
+  }
+  /** a dock never takes more than its share of a small or zoomed screen, so the world stays visible */
+  dockWidth(side: "left" | "right") {
+    const vw = innerWidth / scale();
+    return Math.round(Math.max(200, Math.min(this.dockW[side], (vw - 360) / 2)));
+  }
+  /** top of the free area, below the top bar, in interface pixels */
+  topY() { const t = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top")) || 60; return t / scale(); }
+  /** When a dock is too short for every open panel, fold the least needed ones (just for now, nothing is saved). */
+  private fold(dockEl: HTMLElement, list: Panel[]) {
+    for (const p of list) p.el.classList.remove("autocol");
+    if (dockEl.hidden) return;
+    const avail = dockEl.clientHeight;
+    const need = () => list.reduce((a, p) => a + HEAD + GAP + (p.st.collapsed || p.el.classList.contains("autocol") ? 0 : MIN_BODY), 0);
+    const order = [...list].sort((a, b) => FOLD_FIRST.indexOf(a.def.id) - FOLD_FIRST.indexOf(b.def.id));
+    for (const p of order) {
+      if (need() <= avail) break;
+      if (p.st.collapsed || p === this.prefer) continue;
+      p.el.classList.add("autocol");
+      p.el.style.flex = "0 0 auto";
+    }
+  }
+  /** Put a window that's just been opened in the clear space between the docks, stepping it down from any already there. */
+  place(p: Panel) {
+    const vw = innerWidth / scale(), vh = innerHeight / scale(), top = this.topY() + 6;
+    const l = this.left.hidden ? 8 : this.dockWidth("left") + 24, r = vw - (this.right.hidden ? 8 : this.dockWidth("right") + 24);
+    let x0 = l, x1 = r;
+    if (x1 - x0 < Math.min(p.st.w, 420)) { x0 = 8; x1 = vw - 8; } // too narrow between the docks: use the whole screen
+    const w = Math.min(p.st.w, x1 - x0), h = Math.min(p.st.h, vh - top - 80);
+    const y0 = top + Math.max(0, (vh - top - 80 - h) / 3);
+    const others = [...this.panels.values()].filter((o) => o !== p && o.st.open && o.st.dock === "float" && !o.el.hidden).map((o) => o.el.getBoundingClientRect()).map((r) => ({ x: r.left / scale(), y: r.top / scale(), w: r.width / scale(), h: r.height / scale() }));
+    const overlap = (x: number, y: number) => others.reduce((a, o) => a + Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y, o.y)), 0);
+    // the middle if it's clear, else beside what's already open, else stepped down from it
+    const tries = [[x0 + (x1 - x0 - w) / 2, y0], [x1 - w, y0], [x0, y0], [vw - w - 8, y0], [8, y0]];
+    let [x, y] = tries.reduce((best, t) => (overlap(t[0], t[1]) < overlap(best[0], best[1]) - 1 ? t : best));
+    if (overlap(x, y) > w * h * 0.3) for (let i = 0; i < 8 && others.some((o) => Math.abs(o.x - x) < 30 && Math.abs(o.y - y) < 30); i++) { x += 28; y += 28; }
+    Object.assign(p.st, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
   }
 
   startDrag(p: Panel, e: PointerEvent) {

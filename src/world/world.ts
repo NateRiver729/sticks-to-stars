@@ -1449,7 +1449,10 @@ export class World {
   track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
 
   popup(x: number, y: number, text: string, color = "#e6e4dc") {
-    if (this.popups.length < 40) this.popups.push({ x, y, text, t: 0, color });
+    if (this.popups.length >= 40) return;
+    // several at once in the same spot: stack them so they don't print over each other
+    const crowd = this.popups.filter((p) => p.t < 1 && Math.abs(p.x - x) < 2 && Math.abs(p.y - p.t * 0.8 - y) < 0.4 + 0.5 * this.popups.length).length;
+    this.popups.push({ x, y: y - crowd * 0.45, text, t: 0, color });
   }
 
   private move(u: Unit, dt: number) {
