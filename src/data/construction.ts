@@ -44,6 +44,7 @@ export const STRUCTURE: Record<string, Structure> = {
   waterwheel: { kind: "timber", load: 12, life: 30 },
   windmill: { kind: "timber", load: 20, life: 40 },
   steamengine: { kind: "brick", load: 60, life: 50 },
+  workshop: { kind: "timber", load: 15, life: 40 },
   kiln: { kind: "stone", load: 40, life: 60 },
   house: { kind: "brick", load: 30, life: 100 },
   library: { kind: "brick", load: 50, life: 120 },

@@ -16,6 +16,7 @@ import { CROP } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
+import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
 import { ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_MIN, SICK_RATE, SICK_SPAN, WATER_PER_PERSON } from "../data/water";
@@ -82,7 +83,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting";
   timer: number;
   /** animation clock */
   anim: number;
@@ -110,8 +111,12 @@ export interface Unit {
 export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
   /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
-  /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>> }
+  /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>>;
+  /** a machine: the part in each slot, how worn each is, and a part being fitted */ machine?: MachineState }
+export interface MachineState { parts: Record<string, string>; cond: Record<string, number>; fit?: { slot: string; option: string; work: number; need: number; paid: boolean } }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
+/** inputs that are burned: machines that save fuel use less of these */
+const FUEL_RES = new Set(["wood", "charcoal", "coal"]);
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
@@ -356,6 +361,7 @@ export class World {
       if (g.has("concrete") && g.s.r.cement >= cement && st.load >= 30) { g.s.r.cement -= cement; pb.footing = "concrete"; pb.extra = { ...pb.extra, cement }; }
       else if (g.has("foundations") && st.load >= 15) pb.footing = "stone";
     }
+    if (DESIGNS[kind] && this.surface === "earth") pb.machine = { parts: defaultParts(kind), cond: Object.fromEntries(DESIGNS[kind].map((sl) => [sl.id, 1])) };
     if (kind === "mineshaft") {
       const n = this.depositNear(tx, ty)!;
       pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.grade, coal: n.type === "coal" };
@@ -535,7 +541,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     for (const n of this.nodes) {
       let re = NODE_KIND[n.type].regrow;
@@ -642,7 +648,9 @@ export class World {
 
   /** Work is dangerous: a small chance of getting hurt, scaled to the time worked. */
   private accident(u: Unit, job: Job, minutes: number) {
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60);
+    const cause = JOB_CAUSE[job.id] ?? "work";
+    const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.game.safetyMult(cause) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;
@@ -650,6 +658,7 @@ export class World {
     u.injured = 360 + this.game.random() * 1440;
     this.popup(u.x, u.y - 1, `${u.name} is hurt`, "#e2675c");
     if (u.hp > 0) { this.game.log(`${u.name} was hurt at work (${job.name.toLowerCase()}) and needs to rest.`, "bad"); this.onInjury(u); }
+    this.game.openInquiry(cause, `${u.name} hurt at work (${job.name.toLowerCase()})`);
   }
 
   /** Field workers who know to look sometimes bring back a rock sample. */
@@ -863,7 +872,7 @@ export class World {
   firedampRisk(b: PlacedBuilding) {
     const m = b.mine!;
     if (!m.coal) return 0;
-    return MINING.firedamp * (m.depth / 100) * (this.game.has("ventilation") ? 0.3 : 1) * (this.game.has("safety_lamp") ? 0.1 : 1);
+    return MINING.firedamp * (m.depth / 100) * (this.game.has("ventilation") ? 0.3 : 1) * (this.game.has("safety_lamp") ? 0.1 : 1) * this.game.safetyMult("firedamp");
   }
   private updateMines(dt: number) {
     for (const b of this.buildings) {
@@ -874,6 +883,7 @@ export class World {
       if (crew.length && this.game.random() < (this.firedampRisk(b) * dt) / DAY) {
         for (const u of crew) { u.hp -= 50; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a firedamp explosion"; this.onInjury(u); }
         this.game.log(`Firedamp exploded in the coal mine ${Math.round(m.depth)} m down. ${crew.length} hurt.`, "bad");
+        this.game.openInquiry("firedamp", `Firedamp explosion in the coal mine, ${Math.round(m.depth)} m down`);
         this.onBlast(b);
       }
     }
@@ -886,8 +896,9 @@ export class World {
     u.timer = 1; u.waiting = undefined;
     if (m.water > MINING.floodAt) { m.water = Math.max(0, m.water - (f * MINING.bail) / 600); u.waiting = "flooded"; return; }
     if (m.reserve <= 0) { u.timer = 0; u.waiting = "exhausted"; return; }
+    f *= this.designMult(b, "speed");
     const timber = (dm: number) => {
-      const need = dm * MINING.timberPerM;
+      const need = dm * MINING.timberPerM * this.designMult(b, "timber");
       if (g.s.r.wood < need) return false;
       g.s.r.wood -= need; this.track("wood", -need);
       return true;
@@ -934,19 +945,25 @@ export class World {
   /** wind at the sails, m/s */
   windAt(b: PlacedBuilding) { return (this.env?.wind ?? 4) * WIND.hub * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
   /** ½ρAv³Cp, with the air thinner up high; the sails don't turn in a calm and are furled in a gale */
-  windPower(v: number) {
-    if (v < WIND.cutIn || v > WIND.furl) return 0;
+  windPower(v: number, furl: number = WIND.furl) {
+    if (v < WIND.cutIn || v > furl) return 0;
     const rho = RHO_AIR * Math.exp(-locationOf(this.game.s.loc).elevation / 8500);
     return Math.min(WIND.rated, (0.5 * rho * WIND.area * v ** 3 * WIND.cp) / 1000);
   }
+  /** above this wind the sails must be furled */
+  furlAt(b: PlacedBuilding) { let f = WIND.furl; for (const o of this.partsOf(b)) if (o.furl) f = Math.max(f, o.furl); return f; }
   /** the best steam engine you know how to build */
   engineKind(): EngineKind { let e = ENGINES[0]; for (const k of ENGINES) if (this.game.has(k.tech)) e = k; return e; }
   engineFuel(): (typeof FUEL_ORDER)[number] | undefined { return FUEL_ORDER.find((k) => this.game.s.r[k] > 0.5); }
   engineCrewed(b: PlacedBuilding) { return this.units.some((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured); }
   /** kW this prime mover can give right now */
   primePower(b: PlacedBuilding) {
+    if (!this.machineRunning(b)) return 0;
+    return this.rawPower(b) * this.designMult(b, "out");
+  }
+  private rawPower(b: PlacedBuilding) {
     if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
-    if (b.kind === "windmill") return this.windPower(this.windAt(b));
+    if (b.kind === "windmill") return this.windPower(this.windAt(b), this.furlAt(b));
     if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
     return 0;
   }
@@ -1001,21 +1018,26 @@ export class World {
     const g = this.game;
     for (const s of sources) {
       if (s.kind !== "steamengine") continue;
-      const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel(), k = this.engineKind();
+      const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel();
       if (used <= 0 || !fuel) continue;
-      const kg = (used * 1000 * 60 * dt) / (k.eff * FUEL_MJ[fuel] * 1e6);
+      const kg = (used * 1000 * 60 * dt) / (this.engineEff(s) * FUEL_MJ[fuel] * 1e6);
       g.s.r[fuel] = Math.max(0, g.s.r[fuel] - kg); this.track(fuel, -kg);
-      if (g.random() < (k.boilerRisk * (0.5 + 4 * (s.wear ?? 0)) * dt) / DAY) this.boilerBurst(s);
+      if (g.random() < (this.boilerRisk(s) * dt) / DAY) this.boilerBurst(s);
     }
   }
   /** fuel an engine burns a day at full power, kg */
-  engineBurn(fuel = this.engineFuel() ?? "coal") { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (k.eff * FUEL_MJ[fuel] * 1e6); }
+  engineBurn(fuel = this.engineFuel() ?? "coal", b?: PlacedBuilding) { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (this.engineEff(b) * FUEL_MJ[fuel] * 1e6); }
+  /** how much of the fuel's heat this engine turns into work */
+  engineEff(b?: PlacedBuilding) { return this.engineKind().eff * (b ? this.designMult(b, "eff") : 1); }
+  /** chance a day the boiler bursts: the engine's pressure, its boiler and valve, wear, and what inquiries taught */
+  boilerRisk(b: PlacedBuilding) { return this.engineKind().boilerRisk * (0.5 + 4 * (b.wear ?? 0)) * this.designMult(b, "risk") * this.game.safetyMult("boiler"); }
   /** A boiler bursts: the engine house is wrecked and anyone near is scalded. */
   boilerBurst(b: PlacedBuilding) {
     const near = this.units.filter((u) => u.building === b.uid || Math.hypot(u.x - (b.x + 0.5), u.y - (b.y + 0.5)) < 2.5);
     if (!this.remove(b, 0.1)) return;
     for (const u of near) { u.hp -= 40; u.injured = Math.max(u.injured ?? 0, 3 * DAY); u.hurtBy = "a boiler explosion"; this.onInjury(u); }
     this.game.log(`A boiler burst and wrecked the engine house.${near.length ? ` ${near.length} scalded.` : ""}`, "bad");
+    this.game.openInquiry("boiler", "Boiler explosion at the engine house");
     this.onBlast(b);
   }
   /** what the colony's prime movers give and what's asked of them, kW */
@@ -1026,6 +1048,85 @@ export class World {
     for (const b of this.buildings) want += this.powerDemand(b);
     return { avail, used, want };
   }
+
+  // ---------- machines you design: parts, wear, breakdowns, refits ----------
+  /** the options fitted in each slot */
+  partsOf(b: PlacedBuilding): PartOption[] {
+    const m = b.machine;
+    if (!m) return [];
+    return Object.entries(m.parts).map(([slot, id]) => partOf(b.kind, slot, id)).filter((o): o is PartOption => !!o);
+  }
+  /** product of one effect over the fitted parts; worn-out parts slow the work */
+  designMult(b: PlacedBuilding, key: "speed" | "fuel" | "risk" | "out" | "eff" | "timber") {
+    let m = 1;
+    for (const o of this.partsOf(b)) m *= o[key] ?? 1;
+    if ((key === "speed" || key === "out") && b.machine && Object.values(b.machine.cond).some((c) => c < WORN)) m *= 0.8;
+    return m;
+  }
+  designHeat(b: PlacedBuilding) { let h = 0; for (const o of this.partsOf(b)) h += o.heat ?? 0; return h; }
+  /** a slot whose part has worn right through */
+  brokenSlot(b: PlacedBuilding) { const m = b.machine; if (!m) return undefined; return Object.keys(m.cond).find((k) => m.cond[k] <= 0); }
+  /** a machine that can work now: nothing broken and nothing being fitted */
+  machineRunning(b: PlacedBuilding) { return !b.machine || (!b.machine.fit && !this.brokenSlot(b)); }
+  /** Choose a different part for a slot. Paid now; the machine stops while it's fitted. */
+  setPart(b: PlacedBuilding, slot: string, option: string) {
+    const o = partOf(b.kind, slot, option), m = b.machine, g = this.game;
+    if (!o || !m || m.fit || m.parts[slot] === option || !g.has(o.requires) || !g.canAfford(o.cost)) return false;
+    g.pay(o.cost);
+    m.fit = { slot, option, work: 0, need: FIT_WORK, paid: true };
+    g.log(`Fitting a ${o.name.toLowerCase()} to the ${BUILDING[b.kind].name.toLowerCase()}.`);
+    return true;
+  }
+  /** what replacing a worn-out part takes: spare parts if there are enough, otherwise its materials (or a fifth of the building's) and twice the work */
+  replaceCost(b: PlacedBuilding, slot: string): { spares: number; cost: Partial<Record<ResourceId, number>> } {
+    const o = partOf(b.kind, slot, b.machine!.parts[slot])!;
+    if (o.spares > 0 && this.game.s.r.spares >= o.spares) return { spares: o.spares, cost: {} };
+    const raw = Object.keys(o.cost).length ? o.cost : Object.fromEntries(Object.entries(BUILDING[b.kind].cost).map(([k, v]) => [k, Math.ceil(v! * 0.2)]));
+    return { spares: 0, cost: raw };
+  }
+  /** Fitting work: start a replacement for a broken part, pay for it, then put the hours in. */
+  private fitWork(u: Unit | undefined, b: PlacedBuilding, f: number) {
+    const m = b.machine!, g = this.game;
+    if (!m.fit) {
+      const slot = this.brokenSlot(b);
+      if (!slot) return;
+      m.fit = { slot, option: m.parts[slot], work: 0, need: FIT_WORK, paid: false };
+    }
+    const fit = m.fit;
+    if (!fit.paid) {
+      const c = this.replaceCost(b, fit.slot);
+      if (c.spares) { g.s.r.spares -= c.spares; this.track("spares", -c.spares); }
+      else if (g.canAfford(c.cost)) { g.pay(c.cost); fit.need = FIT_WORK * 2; }
+      else { if (u) { u.timer = 0; u.waiting = "inputs"; } return; }
+      fit.paid = true;
+    }
+    if (u) { u.timer = 1; u.waiting = "fitting"; }
+    fit.work += f;
+    if (fit.work >= fit.need) {
+      const o = partOf(b.kind, fit.slot, fit.option);
+      m.parts[fit.slot] = fit.option; m.cond[fit.slot] = 1; m.fit = undefined;
+      g.log(`The ${BUILDING[b.kind].name.toLowerCase()} has a new ${o?.name.toLowerCase() ?? "part"}.`, "good");
+    }
+  }
+  /** Parts wear while their machine works; worn-through parts break. Machines with nobody to fit parts get millwrights in, slowly. */
+  private updateMachines(dt: number) {
+    for (const b of this.buildings) {
+      const m = b.machine;
+      if (!m) continue;
+      const crew = this.units.filter((u) => u.building === b.uid && u.state === "station");
+      if (m.fit || this.brokenSlot(b)) { if (!crew.length) this.fitWork(undefined, b, dt * 0.5); continue; }
+      const working = crew.some((u) => u.timer > 0) || (this.powerUsed.get(b.uid) ?? 0) > 0 || (b.kind === "waterwheel" || b.kind === "windmill") && (this.powerAvail.get(b.uid) ?? 0) > 0;
+      if (!working) continue;
+      for (const [slot, id] of Object.entries(m.parts)) {
+        const o = partOf(b.kind, slot, id);
+        if (!o || o.life >= 9999) continue;
+        const before = m.cond[slot] ?? 1;
+        m.cond[slot] = before - dt / (o.life * DAY);
+        if (before > 0 && m.cond[slot] <= 0) { this.game.log(`The ${o.name.toLowerCase()} of a ${BUILDING[b.kind].name.toLowerCase()} wore out. It stops until a new one is fitted.`, "bad"); this.onBreak(b, o); }
+      }
+    }
+  }
+  onBreak: (b: PlacedBuilding, o: PartOption) => void = () => {};
 
   // ---------- construction: ground, wear, collapse, bridges ----------
   /** What the ground under a building can carry, kPa: the rock, halved when waterlogged, more with footings. */
@@ -1078,7 +1179,8 @@ export class World {
     const def = BUILDING[b.kind];
     const inside = this.units.filter((u) => u.building === b.uid || (u.x >= b.x && u.x < b.x + def.size && u.y >= b.y && u.y < b.y + def.size + 0.5));
     if (!this.remove(b, 0.1)) { b.wear = 0.99; return; }
-    for (const u of inside) { u.hp -= 25; u.injured = Math.max(u.injured ?? 0, 2 * DAY); u.hurtBy = "a collapsing building"; this.onInjury(u); }
+    for (const u of inside) { u.hp -= 25 * this.game.safetyMult("collapse"); u.injured = Math.max(u.injured ?? 0, 2 * DAY); u.hurtBy = "a collapsing building"; this.onInjury(u); }
+    if (inside.length) this.game.openInquiry("collapse", `The ${def.name.toLowerCase()} collapsed on people inside`);
     this.game.log(`The ${def.name.toLowerCase()} collapsed${this.loadRatio(b) > 1 ? ": the ground under it gave way" : ""}.${inside.length ? ` ${inside.length} hurt.` : ""}`, "bad");
     this.onCollapse(b);
   }
@@ -1225,9 +1327,9 @@ export class World {
   /** automatic furnaces: what each is making now, and since when */
   autoPick = new Map<number, { id: string; t: number }>();
   /** Recipes this colony can make in this building right now (known, and hot enough). */
-  recipesOpen(job: Job) {
-    const g = this.game;
-    return (job.recipes ?? []).filter((r) => g.has(r.requires) && g.furnaceTemp(r.fuel) >= (r.minTemp ?? 0));
+  recipesOpen(job: Job, b?: PlacedBuilding) {
+    const g = this.game, heat = b ? this.designHeat(b) : 0;
+    return (job.recipes ?? []).filter((r) => g.has(r.requires) && g.furnaceTemp(r.fuel) + heat >= (r.minTemp ?? 0));
   }
   private canRun(r: Recipe) {
     const g = this.game;
@@ -1239,7 +1341,7 @@ export class World {
   }
   /** The recipe a building is on: the pinned one, or (automatic) whatever is shortest and has materials. */
   recipeFor(b: PlacedBuilding, job: Job): Recipe | undefined {
-    const open = this.recipesOpen(job);
+    const open = this.recipesOpen(job, b);
     if (b.recipe) return open.find((r) => r.id === b.recipe);
     const g = this.game, now = g.s.t;
     const cur = this.autoPick.get(b.uid);
@@ -1259,7 +1361,7 @@ export class World {
   private recipeBlocked(b: PlacedBuilding, job: Job): "inputs" | "heat" {
     if (b.recipe) {
       const r = job.recipes!.find((x) => x.id === b.recipe);
-      if (r && this.game.has(r.requires) && this.game.furnaceTemp(r.fuel) < (r.minTemp ?? 0)) return "heat";
+      if (r && this.game.has(r.requires) && this.game.furnaceTemp(r.fuel) + this.designHeat(b) < (r.minTemp ?? 0)) return "heat";
     }
     return "inputs";
   }
@@ -1526,6 +1628,10 @@ export class World {
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
         const use = POWER_USE[b.kind];
         if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b);
+        if (b.machine && job.id !== "shaftminer") {
+          if (b.machine.fit || this.brokenSlot(b)) { this.fitWork(u, b, f); this.accident(u, job, dt); return; }
+          f *= this.designMult(b, "speed");
+        } else if (b.machine && (b.machine.fit || this.brokenSlot(b))) { this.fitWork(u, b, f); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
@@ -1534,11 +1640,13 @@ export class World {
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
-        if (inputs) for (const [k, v] of Object.entries(inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
+        const fm = b.machine ? this.designMult(b, "fuel") : 1;
+        const need = (k: string, v: number) => v * (fm !== 1 && FUEL_RES.has(k) ? fm : 1);
+        if (inputs) for (const [k, v] of Object.entries(inputs)) f = Math.min(f, g.s.r[k as ResourceId] / need(k, v!));
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
         u.waiting = f > 0 ? undefined : "inputs";
         if (f <= 0) { if (rec && !b.recipe) this.autoPick.delete(b.uid); return; }
-        if (inputs) for (const [k, v] of Object.entries(inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
+        if (inputs) for (const [k, v] of Object.entries(inputs)) { const n = need(k, v!) * f; g.s.r[k as ResourceId] -= n; this.track(k as ResourceId, -n); }
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
         const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : "";

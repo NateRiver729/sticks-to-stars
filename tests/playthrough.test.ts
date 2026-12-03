@@ -17,6 +17,7 @@ import type { World } from "../src/world/world";
 const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "quarrier", "limeburner", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "miner", "smelter", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "miner", "smelter", "collier", "miner", "scholar", "thinker"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
 const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", collier: "clamp", farmer: "farm", herder: "pasture", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
+const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.knowledge ?? 0));
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
 export function play(seed: number, maxSeconds = 20 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
@@ -26,7 +27,8 @@ export function play(seed: number, maxSeconds = 20 * 3600, watch?: (sec: number,
   const w = c.earth;
   let sec = 0;
   for (; sec < maxSeconds && !g.s.won; sec++) {
-    for (const t of TECHS) if (g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
+    // cheapest first, so one big tech never starves the small ones
+    for (const t of BY_COST) if (g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
     if (g.population >= g.housing) {
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
@@ -87,6 +89,8 @@ function rebalance(g: Game, c: Colony) {
   const forage = Math.min(left, Math.max(units > 0 ? 1 : 0, Math.ceil((units - herd * 2) / 0.6)));
   want.forager = forage; left -= forage;
   if ((g.s.builds.farm ?? 0) > 0 && left > 4) { want.farmer = 2; left -= 2; }
+  // wood runs out first in a big colony: put a couple more people on the axes when it does
+  if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;
   for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > (want[j.id] ?? 0)) w.assign(j.id, -1);

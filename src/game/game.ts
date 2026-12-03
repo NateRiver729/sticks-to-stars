@@ -2,7 +2,8 @@
 // Production happens in the world (people walking and working); this file has no DOM.
 import { BUILDINGS } from "../data/buildings";
 import { ERAS, RESOURCES } from "../data/resources";
-import { TECHS } from "../data/techs";
+import { KNOWLEDGE_SCALE, TECHS } from "../data/techs";
+import { INQUIRY_COST, LESSON } from "../data/machines";
 import type { Amounts, ResourceId } from "../data/types";
 import { DAY, type Moment } from "../core/calendar";
 import { DEFAULT_LOCATION } from "../data/locations";
@@ -83,7 +84,12 @@ export interface GameState {
   vitC: number;
   /** share of food energy from each edible over the last week or so */
   diet: Record<string, number>;
+  /** accidents waiting for an inquiry */
+  inquiries?: Inquiry[];
+  /** cause -> how many inquiries have found something */
+  safety?: Record<string, number>;
 }
+export interface Inquiry { id: number; cause: string; what: string; t: number; count: number }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
@@ -170,6 +176,32 @@ export class Game {
   get freshShare() { let f = 0; for (const [k, v] of Object.entries(this.s.diet)) if (EDIBLE[k as ResourceId]?.fresh) f += v; return f; }
   get scurvy() { return this.s.vitC <= 0; }
   get foodFactor() { return 0.5 + 0.5 * (this.s.health / 100); }
+
+  /** accidents of this kind happen this much as often as at first: each finding cuts them by a quarter */
+  safetyMult(cause: string) { return 0.75 ** Math.min(4, this.s.safety?.[cause] ?? 0); }
+  /** An accident: open an inquiry into it, or add to the one already open for that cause. */
+  openInquiry(cause: string, what: string) {
+    if ((this.s.safety?.[cause] ?? 0) >= INQUIRY_COST.length) return;
+    const list = (this.s.inquiries ??= []);
+    const open = list.find((q) => q.cause === cause);
+    if (open) { open.count++; open.what = what; open.t = this.s.t; return; }
+    list.push({ id: Math.max(0, ...list.map((q) => q.id)) + 1, cause, what, t: this.s.t, count: 1 });
+  }
+  inquiryCost(cause: string) { return INQUIRY_COST[Math.min(INQUIRY_COST.length - 1, this.s.safety?.[cause] ?? 0)] * KNOWLEDGE_SCALE; }
+  /** Hold an inquiry: pay its knowledge, learn what went wrong, and that kind of accident gets rarer. Returns the finding. */
+  holdInquiry(id: number) {
+    const list = this.s.inquiries ?? [], q = list.find((x) => x.id === id);
+    if (!q) return undefined;
+    const cost = this.inquiryCost(q.cause);
+    if (this.s.r.knowledge < cost) return undefined;
+    this.s.r.knowledge -= cost;
+    const n = this.s.safety?.[q.cause] ?? 0;
+    (this.s.safety ??= {})[q.cause] = n + 1;
+    this.s.inquiries = list.filter((x) => x !== q);
+    const finding = LESSON[q.cause]?.findings[n] ?? "Take more care.";
+    this.log(`Inquiry into ${(LESSON[q.cause]?.name ?? q.cause).toLowerCase()}: ${finding} Such accidents are now a quarter rarer.`, "good");
+    return finding;
+  }
 
   canAfford(cost: Amounts) { return Object.entries(cost).every(([k, v]) => this.s.r[k as ResourceId] >= v!); }
   pay(cost: Amounts) { for (const [k, v] of Object.entries(cost)) this.s.r[k as ResourceId] -= v!; }

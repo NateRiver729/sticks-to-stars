@@ -3,6 +3,7 @@
 // and gives the smart tooltips their text.
 import { BEARING, BUILD_MATERIALS, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { ENGINES, POWER_USE, WHEELS, WIND } from "../data/power";
+import { DESIGNS } from "../data/machines";
 import { AQUIFER } from "../data/water";
 import { CROP, CROPS, EDIBLE, SOIL } from "../data/crops";
 import { phFactor } from "../world/farming";
@@ -167,6 +168,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
         ${powerHTML(id)}
+        ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }
     case "job": {

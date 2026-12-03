@@ -4,6 +4,7 @@
 // numbers a few times a second and only touches the page where something changed.
 import { MINING } from "../data/mining";
 import { POWER_USE, REACH } from "../data/power";
+import { DESIGNS, LESSON, WORN, partOf } from "../data/machines";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { CROP, CROPS } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
@@ -16,6 +17,7 @@ import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
 import { TECHS } from "../data/techs";
 import { ROAD_BY_KEY } from "../data/roads";
 import type { Amounts, Job, ResourceId } from "../data/types";
+const amountsText = (a: Partial<Record<string, number>>) => Object.entries(a).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
 const TECH_NAME = Object.fromEntries(TECHS.map((t) => [t.id, t.name.toLowerCase()])) as Record<string, string>;
 import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
@@ -55,7 +57,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -165,6 +167,7 @@ export class Hud {
       else if (k === "idle") this.act.nextIdle();
       else if (k === "job") this.act.codex(`job:${id}`);
       else if (k === "node") this.act.codex(`node:${id}`);
+      else if (k === "inq") { this.g.holdInquiry(Number(id)); this.renderGoals(); }
     });
     // the minimap lives in a window like everything else, so it goes wherever the layout puts it
     const box = $("minimapbox"), cv = $("minimap") as HTMLCanvasElement;
@@ -253,7 +256,8 @@ export class Hud {
     } else if (b && (d.assign || d.addnext)) {
       const u = d.assign ? w.units.find((x) => x.id === Number(d.assign)) : w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
       if (u) this.act.assign(u, b);
-    } else if (b && d.bact === "demolish") this.act.demolish(b);
+    } else if (b && d.part) { const [slot, opt] = d.part.split(":"); w.setPart(b, slot, opt); }
+    else if (b && d.bact === "demolish") this.act.demolish(b);
     else if (b && d.bact === "copy") this.act.copyStaff(b);
     else if (b && d.bact === "paste") this.act.pasteStaff(b);
     else if (b && d.bact === "fillall") this.act.fillAll(b.kind);
@@ -546,6 +550,10 @@ export class Hud {
     const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];
     const idle = w.workers.filter((u) => !u.job).length;
     if (g.foodDays < 5 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer" || u.job === "herder")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
+    for (const q of (s.inquiries ?? []).slice(0, 2)) {
+      const cost = g.inquiryCost(q.cause);
+      goals.push({ icon: "🔎", text: `Hold an inquiry: ${LESSON[q.cause]?.name.toLowerCase() ?? q.cause}`, sub: `${q.what}${q.count > 1 ? ` (and ${q.count - 1} more)` : ""}. Costs ${num(cost)} knowledge; each finding makes these accidents a quarter rarer.`, act: `inq:${q.id}`, pct: Math.min(1, s.r.knowledge / cost) });
+    }
     if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them", act: "idle:" });
     if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
     const tight = (Object.keys(s.r) as ResourceId[]).filter((k) => Number.isFinite(g.cap(k)) && s.r[k] >= g.cap(k) * 0.9);
@@ -563,10 +571,29 @@ export class Hud {
     if (el && el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
 
+  /** A machine's parts: one per slot, with how worn each is and what else could go in. */
+  private designHTML(b: PlacedBuilding) {
+    const w = this.w, g = this.g, m = b.machine!;
+    const fit = m.fit ? partOf(b.kind, m.fit.slot, m.fit.option) : undefined;
+    const rows = DESIGNS[b.kind].map((slot) => {
+      const cur = m.parts[slot.id], cond = m.cond[slot.id] ?? 1, o = partOf(b.kind, slot.id, cur)!;
+      const opts = slot.options.map((x) => {
+        const known = g.has(x.requires), afford = g.canAfford(x.cost), on = x.id === cur;
+        const fx = [x.speed && x.speed !== 1 ? `work ×${x.speed}` : "", x.fuel ? `fuel ×${x.fuel}` : "", x.heat ? `+${x.heat} °C` : "", x.out ? `power ×${x.out}` : "", x.eff ? `efficiency ×${x.eff}` : "", x.risk ? `risk ×${x.risk}` : "", x.furl ? `works to ${x.furl} m/s` : "", x.timber ? `timber ×${x.timber}` : "", x.life < 9999 ? `lasts ~${x.life} working days` : "never wears out"].filter(Boolean).join(", ");
+        return `<button type="button" class="rec ${on ? "on" : ""}" data-part="${slot.id}:${x.id}" ${on || !known || !afford || m.fit ? "disabled" : ""} data-tip="text:${esc(x.note)} ${fx}."><b>${esc(x.name)}</b><small>${on ? (o.life < 9999 ? `${Math.max(0, Math.round(cond * 100))}% left` : "fitted") : !known ? `needs ${TECH_NAME[x.requires!] ?? x.requires}` : Object.keys(x.cost).length ? amountsText(x.cost) : "free"}</small></button>`;
+      }).join("");
+      return `<div class="hint"><b>${esc(slot.name)}</b>${cond < WORN && o.life < 9999 ? ` <span class="short">${cond <= 0 ? "worn out" : "badly worn"}</span>` : ""}</div><div class="recs">${opts}</div>`;
+    }).join("");
+    const broken = w.brokenSlot(b);
+    const status = m.fit ? `Fitting ${fit?.name.toLowerCase() ?? "a part"}: ${Math.round((m.fit.work / m.fit.need) * 100)}%${m.fit.paid ? "" : " (waiting for materials)"}` : broken ? "Broken down: waiting for the part to be replaced" : "Working";
+    const sp = broken ? w.replaceCost(b, broken) : undefined;
+    return `<div class="recipes"><div class="row-between"><b>Design</b><span class="tag ${m.fit || broken ? "short" : ""}">${status}</span></div>${rows}<div class="hint">Changing a part stops the machine while it's fitted. Worn-out parts are replaced from ${g.s.r.spares >= 1 ? `spare parts (${num(g.s.r.spares)} in store)` : "spare parts made at a workshop, or from raw materials at twice the work"}.${sp ? ` This one needs ${sp.spares ? `${sp.spares} spare parts` : amountsText(sp.cost)}.` : ""}</div></div>`;
+  }
+
   /** A furnace's choice of what to make, with the heat each needs. */
   private recipeHTML(b: PlacedBuilding, job: Job, making: string) {
     const g = this.g;
-    const hot = (fuel?: "wood" | "charcoal") => g.furnaceTemp(fuel);
+    const hot = (fuel?: "wood" | "charcoal") => g.furnaceTemp(fuel) + this.w.designHeat(b);
     const rows = job.recipes!.map((r) => {
       const known = g.has(r.requires), warm = hot(r.fuel) >= (r.minTemp ?? 0);
       const why = !known ? `needs ${TECH_NAME[r.requires!] ?? r.requires}` : !warm ? `needs ${r.minTemp} °C` : "";
@@ -606,7 +633,7 @@ export class Hud {
     const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
     const recJob = jobs.find((j) => j.recipes);
     const making = recJob ? w.recipeFor(b, recJob)?.id ?? "" : "";
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${(w.powerAvail.get(b.uid) ?? 0).toFixed(1)}:${(w.powerIn.get(b.uid) ?? 0).toFixed(1)}:${b.mine ? Math.round(b.mine.depth * 10) + ":" + Math.round(b.mine.water) : ""}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${(w.powerAvail.get(b.uid) ?? 0).toFixed(1)}:${(w.powerIn.get(b.uid) ?? 0).toFixed(1)}:${b.mine ? Math.round(b.mine.depth * 10) + ":" + Math.round(b.mine.water) : ""}:${b.machine ? JSON.stringify(b.machine.parts) + Object.values(b.machine.cond).map((c) => Math.round(c * 50)).join() + (b.machine.fit ? Math.round((b.machine.fit.work / b.machine.fit.need) * 20) : "") + Math.floor(this.g.s.r.spares) : ""}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
@@ -636,6 +663,7 @@ export class Hud {
         <div class="soil"><span data-tip="text:Water table ${aq.depth} m down in ${esc(w.rockAt(b.x, b.y).name.toLowerCase())}">water in ${inflow.toFixed(1)} m³/day</span><span>pumps ${pump} m³/day</span><span class="${m.water > MINING.floodAt ? "short" : ""}">sump ${m.water.toFixed(1)} of ${MINING.floodAt} m³${m.water > MINING.floodAt ? ": flooded" : ""}</span><span class="${w.mineAir(b) < 1 ? "short" : ""}">${w.mineAir(b) < 1 ? "bad air: half speed" : "air good"}</span>${m.coal ? `<span class="${w.firedampRisk(b) > 0.001 ? "short" : ""}" data-tip="text:Methane from the coal explodes at 5–15% in air. Ventilation and the safety lamp make it rarer.">firedamp ${(w.firedampRisk(b) * 365 * 100).toFixed(0)}% a year</span>` : ""}</div>
         <div class="hint">Timbering uses ${MINING.timberPerM} wood per metre. ${inflow > pump && !this.g.has("horse_gin") ? "Water is coming in faster than you can pump: miners have to bail." : ""}</div></div>` + body;
     }
+    if (b.machine && w.surface === "earth") body = this.designHTML(b) + body;
     const prime = b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine";
     if (prime && w.surface === "earth") {
       const avail = w.powerAvail.get(b.uid) ?? 0, used = w.powerUsed.get(b.uid) ?? 0;

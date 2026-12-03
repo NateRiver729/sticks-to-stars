@@ -277,6 +277,14 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.strokeStyle = "#2a2018"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 2 + Math.cos(t * 2) * 4, by - 33 + Math.sin(t * 2) * 4); c.lineTo(cx - 2, by - 33); c.stroke();
       c.strokeStyle = "#c9b48a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 3, by - 33); c.lineTo(cx + 3, by - 10); c.stroke();
       return;
+    case "workshop":
+      shadow(c, cx, by - 4, 12);
+      c.fillStyle = "#7a5e40"; c.fillRect(cx - 12, by - 20, 24, 16);
+      c.fillStyle = "#5a4430"; c.beginPath(); c.moveTo(cx - 14, by - 20); c.lineTo(cx, by - 30); c.lineTo(cx + 14, by - 20); c.closePath(); c.fill();
+      c.fillStyle = "#3a2a1a"; c.fillRect(cx - 9, by - 14, 8, 10);
+      c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 12) * 40},60,1)` : "#2a1a14"; c.fillRect(cx + 3, by - 13, 6, 5); // the forge
+      c.fillStyle = "#4a4a4a"; c.fillRect(cx + 6, by - 34, 4, 12);
+      return;
     case "waterwheel": {
       shadow(c, cx, by - 4, 12);
       c.fillStyle = "#6e5232"; c.fillRect(cx - 12, by - 22, 7, 18); // the mill house

@@ -37,6 +37,7 @@ export const JOBS: Job[] = [
     ] },
   { id: "coalminer", name: "Coal miner", verb: "Mine coal", surface: "earth", color: "#4a4d55", requires: "coal", nodes: ["coal"], outputs: { coal: 1 }, pollution: 0.03 },
   { id: "engineman", name: "Engine man", verb: "Fire the boiler and mind the engine", surface: "earth", color: "#a0603a", requires: "steam_power", stations: ["steamengine"], outputs: { knowledge: 0.005 }, pollution: 0.03 },
+  { id: "smith", name: "Smith", verb: "Make spare parts at the workshop", surface: "earth", color: "#7a6a5a", requires: "metal_tools", stations: ["workshop"], inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
   { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.2, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05 },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.4, plastic: 0.3 }, pollution: 0.08 },
