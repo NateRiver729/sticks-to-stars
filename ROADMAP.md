@@ -671,6 +671,73 @@ The farther you look, the further back in time you see. Bigger telescopes and gr
 
 No faster-than-light travel, no wormholes and no warp drives. Everything in the universe follows physics as we currently understand it, and the open questions stay open.
 
+## The universe, even deeper
+
+### Real destinations next door
+
+These are real systems at their real distances, with what makes each one worth the trip. Details about their planets get updated as real astronomy learns more.
+
+| System | Distance | Why go |
+| --- | --- | --- |
+| Alpha Centauri A and B | About 4.4 light years | Two Sun-like stars, the closest real target for laser-sail probes |
+| Proxima Centauri | About 4.2 light years | A planet in the habitable zone, battered by flares from its red dwarf |
+| Barnard's Star | About 6 light years | Several small planets found recently, an old and quiet red dwarf |
+| Wolf 359 | About 7.9 light years | A small flare star, a hard test for shielding |
+| Sirius | About 8.6 light years | The brightest star in our sky, with a white dwarf companion |
+| Epsilon Eridani | About 10.5 light years | A young star with dust and debris belts and a giant planet |
+| Tau Ceti | About 12 light years | A Sun-like star with possible planets and a heavy debris disk |
+| Teegarden's Star | About 12.5 light years | Two Earth-mass planets in the habitable zone |
+| TRAPPIST-1 | About 40 light years | Seven Earth-sized planets, several in the habitable zone |
+| Vega | About 25 light years | A bright, fast-spinning star with a huge debris disk |
+
+### Close encounters
+
+Stars move, and some come close. Scholz's Star passed through the outer edge of our comet cloud about 70,000 years ago. Gliese 710 will pass much closer in about 1.3 million years, right through the Oort cloud, and could knock a shower of comets toward the inner system. In a long game you can see it coming, track it, and prepare planetary defense.
+
+### Our galactic neighborhood
+
+The solar system sits inside the Local Bubble, a region of hot, thin gas blown out by ancient supernovae. Inside that, it's passing through the Local Interstellar Cloud. As the Sun moves through denser or thinner regions over millions of years, the heliosphere shrinks or grows and the radiation reaching the planets changes.
+
+### Reading alien skies
+
+- **Spectroscopy of exoplanet atmospheres:** measure the gases in an atmosphere from starlight passing through it.
+- **Biosignatures:** oxygen and methane together, seasonal changes and other signs that life might be there. False positives are part of it, so you need more instruments to confirm.
+- **Climate on other worlds:** tidally locked planets with one side always in daylight, thick hazes, runaway greenhouses and frozen snowballs, all from real climate physics.
+
+### Strange system architectures
+
+Moons of exoplanets (exomoons), planets with rings far bigger than Saturn's, Trojan planets sharing an orbit, planets in resonance chains like TRAPPIST-1's, and systems in the middle of forming, with dust disks and baby planets you can watch take shape over millions of years.
+
+### Galactic archaeology
+
+The Milky Way is still eating smaller galaxies. The Sagittarius dwarf galaxy is being torn apart right now, and stellar streams in the halo are the leftovers of earlier ones. Old stars that are poor in metals record the galaxy's history. Exploring the halo reveals that history, along with resources from stars born elsewhere.
+
+### Seeding life
+
+- **Life's limits:** extremophiles show how tough life can be. Research the origin of life with real chemistry experiments.
+- **Directed panspermia:** send hardy microbes and seeds to dead or young worlds and start new biospheres.
+- **Planetary protection:** keep it off worlds that might already have native life.
+- **The ultimate legacy:** spread Earth's life across the galaxy, not just its people.
+
+### The energy ladder
+
+| Scale | Real power | What it means |
+| --- | --- | --- |
+| All of human civilization today | About 2 × 10¹³ W | Not yet Type I |
+| All the sunlight hitting Earth | About 1.7 × 10¹⁷ W | Kardashev Type I |
+| The Sun's total output | About 3.8 × 10²⁶ W | Type II, a full Dyson swarm |
+| The whole Milky Way | Roughly 10³⁶ to 10³⁷ W | Type III |
+
+### Computing at cosmic scale
+
+- **Physical limits:** real limits apply, like the Landauer limit on the energy needed to erase a bit of information. Colder computers can do more work per joule.
+- **Matrioshka brains:** layered Dyson swarms where every layer computes on the waste heat of the one inside it.
+- **Computing in the far future:** as the universe cools, computers get more efficient, so a late-game civilization can do more by waiting.
+
+### Exotic matter as research targets
+
+The "nuclear pasta" inside neutron star crusts, quark stars, strange matter and dark matter particles. Some of these are real. Others are open hypotheses, and the game treats them as unsolved research questions rather than inventing answers.
+
 ## Built into every version
 
 - **Each version adds a lot of real content.** Every version brings a major real system plus hundreds of new data entries (minerals, materials, recipes, crops, diseases), and the count grows with every release.
