@@ -38,7 +38,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "fullscreen", label: "Fullscreen", type: "toggle" },
     { key: "windowSize", label: "Window size", type: "select", options: [["max", "Fill the screen (maximized)"], ["1280x720", "1280 × 720"], ["1280x800", "1280 × 800"], ["1366x768", "1366 × 768"], ["1440x900", "1440 × 900"], ["1536x864", "1536 × 864"], ["1600x900", "1600 × 900"], ["1920x1080", "1920 × 1080"], ["2560x1440", "2560 × 1440"]], help: "Sizes bigger than your screen are shrunk to fit it" },
     { key: "renderScale", label: "Render resolution", type: "range", min: 0.5, max: 1.5, step: 0.25, fmt: pct, help: "Lower is faster on slow computers" },
-    { key: "frameCap", label: "Frame cap", type: "select", options: [[30, "30 fps"], [60, "60 fps"], [120, "120 fps"], [144, "144 fps"], [0, "Unlimited"]] },
+    { key: "frameCap", label: "Frame cap", type: "select", options: [[30, "30 fps"], [60, "60 fps"], [120, "120 fps"], [144, "144 fps"], [0, "Match the screen"]] },
     { key: "quality", label: "Effects quality", type: "select", options: [["low", "Low"], ["medium", "Medium"], ["high", "High"]] },
     { key: "animations", label: "Animations", type: "toggle" },
     { key: "weather", label: "Weather effects", type: "toggle", help: "Rain, snow, fog, leaves and lightning" },

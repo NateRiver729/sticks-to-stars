@@ -70,7 +70,7 @@ export const DEFAULTS: Settings = {
   fullscreen: false,
   windowSize: "max",
   renderScale: 1,
-  frameCap: 60,
+  frameCap: 0,
   quality: "high",
   animations: true,
   weather: true,
@@ -130,6 +130,8 @@ function loadSettings(): Settings {
       if (typeof DEFAULTS[k] === "object") Object.assign(s[k] as object, raw[k]);
       else if (typeof raw[k] === typeof DEFAULTS[k]) (s as unknown as Record<string, unknown>)[k] = raw[k];
     }
+    // before v0.27 the frame cap defaulted to 60: lift it so high-refresh screens get every frame
+    if (raw.fcv !== 2 && raw.frameCap === 60) s.frameCap = 0;
     // older v0.04 audio prefs
     const old = JSON.parse(localStorage.getItem("sts-audio") ?? "null");
     if (old && raw.music === undefined) { if (old.music === false) s.music = 0; if (old.sound === false) s.effects = 0; }
@@ -161,7 +163,7 @@ export function resetSettings(keys?: (keyof Settings)[]) {
 
 export function onSettings(l: Listener) { listeners.push(l); }
 
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignore */ } }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify({ ...settings, fcv: 2 })); } catch { /* ignore */ } }
 
 /** Device pixels per CSS pixel for canvases, after the render-resolution setting. */
 export function dpr() { return Math.max(0.5, devicePixelRatio * settings.renderScale); }

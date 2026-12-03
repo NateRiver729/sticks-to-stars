@@ -177,15 +177,44 @@ const LOOKS: Record<string, () => Look> = {
 
 const fallback = (color: string): Look => { const c = hex(color); return { spinDays: 1, paint: rocky(c, mix(c, [0, 0, 0], 0.55), 7, 0.8, 5) }; };
 
-interface Map2 { w: number; h: number; surf: Uint8ClampedArray; cloud?: Uint8ClampedArray; look: Look }
+interface Map2 { w: number; h: number; surf: Uint8ClampedArray; cloud?: Uint8ClampedArray; look: Look; /** bumped when a sharper map arrives */ v?: number }
 const maps = new Map<string, Map2>();
+
+/** the big worlds get a sharp map painted in the background once a quick one is showing */
+const SHARP: Record<string, number> = { earth: 2048, jupiter: 1024, saturn: 1024, sun: 1024, mars: 1024 };
+let painter: Worker | null | undefined;
+function sharpen(id: string, color: string) {
+  if (painter === undefined) {
+    painter = null;
+    try {
+      if (typeof Worker !== "undefined") {
+        painter = new Worker(new URL("./planetWorker.ts", import.meta.url), { type: "module" });
+        painter.onmessage = (e: MessageEvent<{ id: string; w: number; surf: Uint8ClampedArray; cloud?: Uint8ClampedArray }>) => {
+          const m = maps.get(e.data.id);
+          if (!m) return;
+          m.w = e.data.w; m.h = e.data.w / 2; m.surf = e.data.surf; m.cloud = e.data.cloud; m.v = (m.v ?? 0) + 1;
+          for (const k of [...spheres.keys()]) if (k.startsWith(e.data.id)) spheres.delete(k);
+        };
+        painter.onerror = () => { painter = null; };
+      }
+    } catch { painter = null; }
+  }
+  painter?.postMessage({ id, color, w: SHARP[id] });
+}
 
 function mapFor(id: string, color: string): Map2 {
   let m = maps.get(id);
   if (m) return m;
+  const big = id in SHARP;
+  m = paintMap(id, color, id === "earth" ? 768 : big ? 512 : 256);
+  maps.set(id, m);
+  if (big) sharpen(id, color);
+  return m;
+}
+/** paint a world's surface (and clouds) into an equirectangular map w pixels wide */
+export function paintMap(id: string, color: string, w: number): Map2 {
   const look = (LOOKS[id] ?? (() => fallback(color)))();
-  const big = id === "earth" || id === "jupiter" || id === "saturn" || id === "sun" || id === "mars";
-  const w = id === "earth" ? 768 : big ? 512 : 256, h = w / 2;
+  const h = w / 2;
   const surf = new Uint8ClampedArray(w * h * 3), cloud = look.clouds ? new Uint8ClampedArray(w * h) : undefined;
   for (let j = 0; j < h; j++) {
     const lat = Math.PI / 2 - ((j + 0.5) / h) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
@@ -196,9 +225,7 @@ function mapFor(id: string, color: string): Map2 {
       if (cloud) cloud[j * w + i] = look.clouds!(x, y, z, lat, lon)[2];
     }
   }
-  m = { w, h, surf, cloud, look };
-  maps.set(id, m);
-  return m;
+  return { w, h, surf, cloud, look };
 }
 
 interface Cached { cv: HTMLCanvasElement; key: string; at: number }
@@ -209,11 +236,118 @@ const spheres = new Map<string, Cached>();
  * towards the Sun; `ms` is the date, so each world turns at its real rate (seen from above the ecliptic,
  * the spin is shown as the map sliding across the disc).
  */
+// ---------- the GPU path ----------
+// Spheres drawn by a fragment shader every frame, so a globe turns smoothly at the screen's own refresh rate.
+// Falls back to the CPU renderer below where WebGL2 isn't available.
+const VS = `#version 300 es
+in vec2 p; out vec2 n; void main() { n = p; gl_Position = vec4(p, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 n; out vec4 o;
+uniform sampler2D tex; uniform float spin, night, emissive, hasCloud, cloudShift, spec; uniform vec3 L; uniform vec2 tilt; uniform vec3 rim;
+void main() {
+  vec2 q2 = vec2(n.x, -n.y); float q = dot(q2, q2);
+  if (q > 1.0) { o = vec4(0.0); return; }
+  float nz = sqrt(1.0 - q);
+  float ty = -q2.y * tilt.x + nz * tilt.y, tz = nz * tilt.x + q2.y * tilt.y;
+  float lat = asin(clamp(ty, -1.0, 1.0));
+  float u = fract(atan(q2.x, tz) / 6.2831853 + 0.5 + spin), v = 0.5 - lat / 3.14159265;
+  vec3 col = texture(tex, vec2(u, v)).rgb;
+  if (hasCloud > 0.5) { float a = texture(tex, vec2(fract(u + cloudShift), v)).a; col = mix(col, vec3(0.98, 0.99, 1.0), a); }
+  float lit;
+  if (emissive > 0.5) lit = 0.55 + 0.45 * sqrt(nz);
+  else {
+    float dd = dot(vec3(q2, nz), L);
+    lit = night + (1.0 - night) * smoothstep(-0.08, 0.35, dd);
+    lit *= 0.82 + 0.18 * nz;
+    // sunlight glinting off open water
+    if (spec > 0.0) { float water = smoothstep(0.05, 0.25, col.b - max(col.r, col.g)); vec3 h = normalize(L + vec3(0.0, 0.0, 1.0)); col += spec * water * pow(max(0.0, dot(vec3(q2, nz), h)), 60.0) * vec3(1.0, 0.95, 0.85); }
+  }
+  float a = q > 0.97 ? clamp((1.0 - q) / 0.03, 0.0, 1.0) : 1.0;
+  col *= lit;
+  // air scatters sunlight at the limb: a thin bright rim on the day side
+  if (emissive < 0.5) col += rim * pow(1.0 - nz, 2.5) * smoothstep(-0.2, 0.6, dot(vec3(q2, nz), L));
+  o = vec4(col * a, a);
+}`;
+let gl: WebGL2RenderingContext | null | undefined, glCanvas: HTMLCanvasElement, glProg: WebGLProgram, glU: Record<string, WebGLUniformLocation | null> = {};
+const glTex = new WeakMap<Map2, { t: WebGLTexture; v: number }>();
+function glInit() {
+  if (gl !== undefined) return gl;
+  gl = null;
+  try {
+    if (typeof document === "undefined") return null;
+    glCanvas = document.createElement("canvas");
+    const g = glCanvas.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!g) return null;
+    const sh = (type: number, src: string) => { const s = g.createShader(type)!; g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s) ?? "shader"); return s; };
+    const pr = g.createProgram()!;
+    g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error("link");
+    g.useProgram(pr);
+    const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+    const loc = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+    for (const k of ["tex", "spin", "night", "emissive", "hasCloud", "cloudShift", "spec", "L", "tilt", "rim"]) glU[k] = g.getUniformLocation(pr, k);
+    glProg = pr; gl = g;
+  } catch { gl = null; }
+  return gl;
+}
+function textureFor(g: WebGL2RenderingContext, m: Map2) {
+  const had = glTex.get(m);
+  if (had && had.v === (m.v ?? 0)) return had.t;
+  if (had) g.deleteTexture(had.t);
+  let t: WebGLTexture;
+  const px = new Uint8Array(m.w * m.h * 4);
+  for (let i = 0; i < m.w * m.h; i++) { px[i * 4] = m.surf[i * 3]; px[i * 4 + 1] = m.surf[i * 3 + 1]; px[i * 4 + 2] = m.surf[i * 3 + 2]; px[i * 4 + 3] = m.cloud ? m.cloud[i] : 0; }
+  t = g.createTexture()!;
+  g.bindTexture(g.TEXTURE_2D, t);
+  g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, m.w, m.h, 0, g.RGBA, g.UNSIGNED_BYTE, px);
+  g.generateMipmap(g.TEXTURE_2D);
+  g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+  g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+  g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
+  g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+  glTex.set(m, { t, v: m.v ?? 0 });
+  return t;
+}
+/** draw a globe with the GPU; false if it can't */
+function drawGL(c: CanvasRenderingContext2D, m: Map2, id: string, x: number, y: number, r: number, light: number, spin: number, night: number) {
+  const g = glInit();
+  if (!g) return false;
+  const scale = Math.abs(c.getTransform().a) || 1;
+  const size = Math.min(2048, Math.max(8, Math.ceil(r * 2 * scale)));
+  if (glCanvas.width !== size) { glCanvas.width = size; glCanvas.height = size; }
+  g.viewport(0, 0, size, size);
+  g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+  g.useProgram(glProg);
+  g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, textureFor(g, m)); g.uniform1i(glU.tex, 0);
+  const tilt = m.look.tilt ?? 0;
+  const lx = Math.cos(light) * 0.92, ly = Math.sin(light) * 0.92, lz = 0.38, ll = Math.hypot(lx, ly, lz);
+  g.uniform1f(glU.spin, spin); g.uniform1f(glU.night, night); g.uniform1f(glU.emissive, id === "sun" ? 1 : 0);
+  g.uniform1f(glU.hasCloud, m.cloud ? 1 : 0); g.uniform1f(glU.cloudShift, spin * 0.15);
+  g.uniform1f(glU.spec, id === "earth" ? 0.35 : 0);
+  const at = m.look.atmo; g.uniform3f(glU.rim, at ? (at[0] / 255) * at[3] * 0.9 : 0, at ? (at[1] / 255) * at[3] * 0.9 : 0, at ? (at[2] / 255) * at[3] * 0.9 : 0);
+  g.uniform3f(glU.L, lx / ll, ly / ll, lz / ll); g.uniform2f(glU.tilt, Math.cos(tilt * 0.35), Math.sin(tilt * 0.35));
+  g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  c.drawImage(glCanvas, x - r, y - r, r * 2, r * 2);
+  return true;
+}
+
 export function drawWorld(c: CanvasRenderingContext2D, id: string, color: string, x: number, y: number, r: number, light: number, ms: number, opts: { night?: number; minRefreshMs?: number; slot?: string } = {}) {
   const m = mapFor(id, color);
   const size = Math.min(640, Math.max(8, Math.ceil(r * 2)));
   const spin = m.look.spinDays ? ((ms / 86_400_000) / m.look.spinDays) % 1 : 0;
   const key = `${size}|${Math.round(((spin + 1) % 1) * 720)}|${Math.round(light * 40)}`;
+  const atmo0 = m.look.atmo;
+  if (r > 2 && glInit()) {
+    if (atmo0 && r > 3) {
+      const g = c.createRadialGradient(x, y, r * 0.92, x, y, r * 1.18);
+      g.addColorStop(0, `rgba(${atmo0[0]},${atmo0[1]},${atmo0[2]},${atmo0[3]})`); g.addColorStop(1, `rgba(${atmo0[0]},${atmo0[1]},${atmo0[2]},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.18, 0, TAU); c.fill();
+    }
+    drawGL(c, m, id, x, y, r, light, (spin + 1) % 1, opts.night ?? 0.05);
+    return;
+  }
   const sk = id + (opts.slot ?? "");
   let ch = spheres.get(sk);
   const now = performance.now();
