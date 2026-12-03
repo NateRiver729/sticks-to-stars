@@ -5,7 +5,8 @@ export type ResourceId =
   | "sticks" | "stones" | "fiber" | "food" | "knowledge" | "wood" | "clay" | "bricks"
   | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts"
   | "regolith" | "ice" | "oxygen" | "water" | "helium3"
-  | "copperore" | "tinore" | "leadore";
+  | "copperore" | "tinore" | "leadore"
+  | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -41,6 +42,24 @@ export interface NodeKind {
   regrow?: number;
 }
 
+/** One thing a station job can make, chosen per building (or automatically). */
+export interface Recipe {
+  id: string;
+  name: string;
+  requires?: string;
+  /** per worker per game minute */
+  inputs: Amounts;
+  outputs: Amounts;
+  /** what the furnace burns, which sets how hot it gets */
+  fuel?: "wood" | "charcoal";
+  /** °C the furnace must reach */
+  minTemp?: number;
+  /** the ore whose grade scales the first output */
+  ore?: ResourceId;
+  /** the real chemistry, ids in science/processes */
+  process?: string[];
+}
+
 export interface Job {
   id: string;
   name: string;
@@ -62,6 +81,8 @@ export interface Job {
   inputs?: Amounts;
   /** Produced per worker per second. */
   outputs: Amounts;
+  /** Station jobs with several products: each building makes one at a time. */
+  recipes?: Recipe[];
   /** Earth damage per worker. */
   pollution?: number;
 }

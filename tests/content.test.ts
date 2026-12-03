@@ -29,7 +29,7 @@ describe("content: ids", () => {
     const check = (where: string, a?: Amounts) => { for (const k of resIn(a)) if (!RES.has(k)) bad.push(`${where}: ${k}`); };
     for (const b of BUILDINGS) check(`building ${b.id}`, b.cost);
     for (const t of TECHS) check(`tech ${t.id}`, t.cost);
-    for (const j of JOBS) { check(`job ${j.id} in`, j.inputs); check(`job ${j.id} out`, j.outputs); }
+    for (const j of JOBS) { check(`job ${j.id} in`, j.inputs); check(`job ${j.id} out`, j.outputs); for (const r of j.recipes ?? []) { check(`recipe ${j.id}/${r.id} in`, r.inputs); check(`recipe ${j.id}/${r.id} out`, r.outputs); } }
     for (const p of PARTS) check(`part ${p.id}`, p.cost);
     for (const m of MISSIONS) { check(`mission ${m.id}`, m.cost); check(`mission ${m.id} reward`, m.reward.resources); }
     for (const n of NODE_KINDS) if (!RES.has(n.gives)) bad.push(`node ${n.id}: ${n.gives}`);
@@ -79,8 +79,11 @@ describe("content: the tech tree", () => {
       let grew = true;
       while (grew) {
         grew = false;
-        for (const j of JOBS) {
+        // a job with recipes counts as one job per recipe
+        const variants = JOBS.flatMap((j) => j.recipes ? j.recipes.map((r) => ({ ...j, inputs: r.inputs, outputs: r.outputs, recipeNeeds: r.requires })) : [{ ...j, recipeNeeds: undefined as string | undefined }]);
+        for (const j of variants) {
           if (j.requires && !known.has(j.requires)) continue;
+          if (j.recipeNeeds && !known.has(j.recipeNeeds)) continue;
           if (j.stations && !j.stations.some((st) => { const b = BLD.get(st)!; return b.max === 0 || !b.requires || known.has(b.requires); })) continue;
           if (j.nodes && !j.nodes.some((n) => { const k = NODE_KINDS.find((x) => x.id === n)!; return !k.requires || known.has(k.requires); })) continue;
           if (!resIn(j.inputs).every((r) => s.has(r))) continue;
@@ -108,11 +111,25 @@ describe("content: the tech tree", () => {
   });
 });
 
+describe("content: recipes", () => {
+  it("points every recipe at a real tech and process, and keeps alloys' mass in balance", async () => {
+    const { PROCESS } = await import("../src/science/processes");
+    for (const j of JOBS) for (const r of j.recipes ?? []) {
+      if (r.requires) expect(TECH.has(r.requires), r.id).toBe(true);
+      for (const p of r.process ?? []) expect(PROCESS[p], `${r.id}: ${p}`).toBeTruthy();
+      const inMass = Object.entries(r.inputs).filter(([k]) => k !== "charcoal" && k !== "wood").reduce((a, [, v]) => a + v!, 0);
+      const outMass = Object.values(r.outputs).reduce((a, v) => a + v!, 0);
+      // smelting can't make more metal and slag than the ore it started with
+      expect(outMass, r.id).toBeLessThanOrEqual(inMass + 1e-9);
+    }
+  });
+});
+
 describe("content: numbers", () => {
   it("has only positive, finite amounts", () => {
     const all: [string, Amounts | undefined][] = [
       ...BUILDINGS.map((b) => [`b:${b.id}`, b.cost] as [string, Amounts]), ...TECHS.map((t) => [`t:${t.id}`, t.cost] as [string, Amounts]),
-      ...JOBS.flatMap((j) => [[`j:${j.id}:in`, j.inputs], [`j:${j.id}:out`, j.outputs]] as [string, Amounts | undefined][]),
+      ...JOBS.flatMap((j) => [[`j:${j.id}:in`, j.inputs], [`j:${j.id}:out`, j.outputs], ...(j.recipes ?? []).flatMap((r) => [[`r:${r.id}:in`, r.inputs], [`r:${r.id}:out`, r.outputs]])] as [string, Amounts | undefined][]),
       ...PARTS.map((p) => [`p:${p.id}`, p.cost] as [string, Amounts]),
     ];
     for (const [where, a] of all) for (const [k, v] of Object.entries(a ?? {})) expect(Number.isFinite(v) && v! > 0, `${where} ${k}=${v}`).toBe(true);

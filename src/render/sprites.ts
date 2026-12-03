@@ -262,6 +262,19 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#a9a393"; for (let i = 0; i < 5; i++) c.fillRect(x + 10 + i * ((w - 24) / 4), by - 32, 4, 27);
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4);
       return;
+    case "clamp": {
+      // a turf-covered mound of stacked wood, smouldering
+      shadow(c, cx, by - 3, 15);
+      c.fillStyle = "#5b4a33"; c.beginPath(); c.ellipse(cx, by - 5, 14, 11, 0, Math.PI, 0); c.lineTo(cx + 14, by - 3); c.lineTo(cx - 14, by - 3); c.fill();
+      c.fillStyle = "#6f8a3e"; for (const [a, b] of [[-8, -10], [-2, -14], [5, -11], [9, -7], [-11, -6]]) { c.beginPath(); c.ellipse(cx + a, by + b, 3.2, 1.8, 0, 0, 7); c.fill(); }
+      c.fillStyle = "#2a2220"; c.fillRect(cx - 2, by - 16, 4, 3);
+      if (busy) for (let i = 0; i < 3; i++) {
+        const k = (t * 0.6 + i / 3) % 1;
+        c.fillStyle = `rgba(190,190,190,${0.35 * (1 - k)})`;
+        c.beginPath(); c.arc(cx + Math.sin(t * 2 + i) * 3 + k * 4, by - 18 - k * 18, 2.5 + k * 4, 0, 7); c.fill();
+      }
+      return;
+    }
     case "furnace":
       shadow(c, cx, by - 3, 13);
       c.fillStyle = "#6d6a66"; c.fillRect(x + 6, by - 20, w - 12, 17);
@@ -473,4 +486,5 @@ export const RESOURCE_COLOR: Record<string, string> = {
   steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
+  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",
 };

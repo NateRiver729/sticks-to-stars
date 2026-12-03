@@ -2,7 +2,7 @@
 // so a save from any earlier version loads in this one. Add a step (never edit an old one) whenever the
 // shape of saved data changes. No DOM here.
 
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = Record<string, any>;
@@ -36,6 +36,17 @@ const STEPS: Record<number, (p: Raw) => Raw> = {
     g.known ??= {};
     g.study ??= 0;
     for (const w of [p.colony?.earth, p.colony?.moon]) for (const u of w?.units ?? []) { u.hp ??= 100; u.rest ??= 1; u.warm ??= 1; }
+    p.game = g;
+    return p;
+  },
+  // v0.08 -> v0.10: ore grades, and metals made from charcoal. A colony that could already smelt
+  // keeps smelting: it gets the new steps of the metal tree it would otherwise be missing.
+  3: (p) => {
+    const g = p.game ?? {};
+    g.grade ??= {};
+    const t = (g.techs ??= {});
+    if (t.smelting != null) for (const id of ["charcoal_burning", "bellows", "iron_smelting", "bronze_working"]) t[id] ??= t.smelting;
+    if (t.mining != null) for (const id of ["prospecting"]) t[id] ??= t.mining;
     p.game = g;
     return p;
   },

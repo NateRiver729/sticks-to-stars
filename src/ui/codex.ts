@@ -67,7 +67,7 @@ export function makers(r: ResourceId) {
 /** Things that use a resource. */
 export function users(r: ResourceId) {
   return {
-    jobs: JOBS.filter((j) => has(j.inputs, r)),
+    jobs: JOBS.filter((j) => has(j.inputs, r) || (j.recipes ?? []).some((x) => has(x.inputs, r))),
     buildings: BUILDINGS.filter((b) => b.max !== 0 && has(b.cost, r)),
     techs: TECHS.filter((t) => has(t.cost, r)),
     missions: MISSIONS.filter((m) => has(m.cost, r)),
@@ -153,7 +153,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
       const j = JOB[id];
       const where = j.nodes ? j.nodes.map((n) => link("node", n)) : (j.stations ?? []).map((s) => link("bld", s));
       return `${head}<p>${esc(j.verb)}. ${j.surface === "moon" ? "On the Moon." : ""}</p>
-        <h4>Each worker, per game minute of work</h4><p>${j.inputs ? `Uses ${amounts(j.inputs)}<br>` : ""}Makes ${amounts(j.outputs)}</p>
+        ${j.recipes ? `<h4>What they can make, each worker per game minute</h4><table class="cx-table">${j.recipes.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.requires ? `<br><small>${techName(r.requires)}</small>` : ""}</td><td>${amounts(r.inputs)} → ${amounts(r.outputs)}${r.minTemp ? `<br><small>at ${r.minTemp.toLocaleString("en-US")} °C or hotter</small>` : ""}</td></tr>`).join("")}</table><p class="hint">Metal from ore is for ore of normal grade; richer ore gives more.</p>` : `<h4>Each worker, per game minute of work</h4><p>${j.inputs ? `Uses ${amounts(j.inputs)}<br>` : ""}Makes ${amounts(j.outputs)}</p>`}
         ${list(j.nodes ? "Works at" : "Works in", where)}
         <h4>Unlocked by</h4><p>${techName(j.requires)}</p>
         ${j.pollution ? `<p class="bad">Pollutes Earth while working.</p>` : ""}

@@ -8,7 +8,8 @@ import { BUILDING, BUILDINGS } from "../data/buildings";
 import { NODE_KIND } from "../data/nodes";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
 import { TECHS } from "../data/techs";
-import type { Amounts, ResourceId } from "../data/types";
+import type { Amounts, Job, ResourceId } from "../data/types";
+const TECH_NAME = Object.fromEntries(TECHS.map((t) => [t.id, t.name.toLowerCase()])) as Record<string, string>;
 import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
@@ -46,7 +47,7 @@ export function doing(u: Unit) {
   if (u.carry) return `${u.carry.hauled ? "Hauling" : "Carrying"} ${num(u.carry.amt)} ${lower(u.carry.res)}`;
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -246,6 +247,7 @@ export class Hud {
     else if (b && d.bact === "copy") this.act.copyStaff(b);
     else if (b && d.bact === "paste") this.act.pasteStaff(b);
     else if (b && d.bact === "fillall") this.act.fillAll(b.kind);
+    else if (b && d.recipe !== undefined) { b.recipe = d.recipe || undefined; w.autoPick.delete(b.uid); }
     else if (d.b) this.act.place(d.b);
     this.refresh();
   }
@@ -524,6 +526,21 @@ export class Hud {
     if (el && el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
 
+  /** A furnace's choice of what to make, with the heat each needs. */
+  private recipeHTML(b: PlacedBuilding, job: Job, making: string) {
+    const g = this.g;
+    const hot = (fuel?: "wood" | "charcoal") => g.furnaceTemp(fuel);
+    const rows = job.recipes!.map((r) => {
+      const known = g.has(r.requires), warm = hot(r.fuel) >= (r.minTemp ?? 0);
+      const why = !known ? `needs ${TECH_NAME[r.requires!] ?? r.requires}` : !warm ? `needs ${r.minTemp} °C` : "";
+      const io = `${perSec(r.inputs)} → ${perSec(r.outputs)}`;
+      return `<button type="button" class="rec ${b.recipe === r.id ? "on" : ""} ${making === r.id ? "now" : ""}" data-recipe="${r.id}" ${known && warm ? "" : "disabled"} data-tip="text:${io} a minute each${r.minTemp ? `. Needs ${r.minTemp} °C` : ""}"><b>${r.name}</b><small>${why || (making === r.id ? "making now" : r.minTemp ? `${r.minTemp} °C` : "")}</small></button>`;
+    }).join("");
+    const t = hot("charcoal");
+    return `<div class="recipes"><div class="row-between"><b>Makes</b><span class="tag" data-tip="text:Wood fire about 850 °C, charcoal about 1,150 °C. Bellows add 150 °C.">${g.s.r.charcoal > 0 || g.has("charcoal_burning") ? `${t.toLocaleString("en-US")} °C with charcoal` : `${hot("wood")} °C with wood`}</span></div>
+      <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
+  }
+
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
     const w = this.w, def = BUILDING[b.kind];
     const jobs = w.jobsAt(b.kind);
@@ -531,7 +548,9 @@ export class Hud {
     const cap = def.capacity ?? 0;
     const others = w.workers.filter((u) => !here.includes(u)).sort((a, c) => (a.job ? 1 : 0) - (c.job ? 1 : 0));
     const pile = w.piles.get(b.uid) ?? {}, pileTxt = Object.entries(pile).filter(([, v]) => v! >= 0.5).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
-    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}`;
+    const recJob = jobs.find((j) => j.recipes);
+    const making = recJob ? w.recipeFor(b, recJob)?.id ?? "" : "";
+    const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     const facts = [def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
@@ -539,12 +558,13 @@ export class Hud {
     if (jobs.length && cap) {
       const full = here.length >= cap;
       body = `<div class="row-between"><b>${jobs.map((j) => `<a data-cx="job:${j.id}" data-tip="job:${j.id}">${j.name}</a>`).join(" / ")}</b><span class="tag">${here.length} of ${cap < 99 ? cap : "any"}</span></div>
-        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)} a minute each</div>`}
+        ${jobs.length > 1 ? `<div class="hint">${jobs.map((j) => j.verb).join(" · ")}</div>` : jobs[0].recipes ? "" : `<div class="hint">${jobs[0].verb}: ${(jobs[0].inputs ? perSec(jobs[0].inputs) + " → " : "") + perSec(jobs[0].outputs)} a minute each</div>`}
         <div class="slots">${here.map((u) => `<div class="slot"><span class="dot" style="background:${JOB[u.job!].color}"></span><span>${u.name}</span><span class="tag">${doing(u)}</span><button type="button" data-unassign="${u.id}">Remove</button></div>`).join("") || `<div class="hint">Nobody works here yet.</div>`}</div>
         <button type="button" class="primary" data-addnext="1" ${full || !others.some((u) => !u.job) ? "disabled" : ""}>Add the next free person</button>
         ${full ? `<div class="hint">Full. Build another ${def.name.toLowerCase()} for more workers.</div>` : others.length ? `<div class="hint">Or pick someone (people with a job will switch):</div><div class="pick">${others.map((u) => `<button type="button" data-assign="${u.id}"><span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span>${u.name}<small>${u.job ? JOB[u.job].name : "free"}</small></button>`).join("")}</div>` : ""}`;
     } else body = `<div class="hint">Nobody works in a ${def.name.toLowerCase()}.</div>`;
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
+    if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
       <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;

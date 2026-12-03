@@ -3,7 +3,7 @@
 import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
-import type { Job, ResourceId, Surface } from "../data/types";
+import type { Job, Recipe, ResourceId, Surface } from "../data/types";
 import { gradeFactor, type Game } from "../game/game";
 import { generateMap, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
@@ -52,7 +52,7 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
-export const DANGER: Record<string, number> = { prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -74,7 +74,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full";
+  waiting?: "inputs" | "full" | "heat";
   timer: number;
   /** animation clock */
   anim: number;
@@ -95,7 +95,9 @@ export interface Unit {
   hurtBy?: string;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number }
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** the one recipe it makes, or automatic when unset */ recipe?: string }
+/** stock levels automatic furnaces aim for, so they make whatever is shortest */
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80 };
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
 
@@ -599,6 +601,49 @@ export class World {
     this.onSample(u, pick.id);
   }
 
+  // ---------- recipes ----------
+  /** automatic furnaces: what each is making now, and since when */
+  autoPick = new Map<number, { id: string; t: number }>();
+  /** Recipes this colony can make in this building right now (known, and hot enough). */
+  recipesOpen(job: Job) {
+    const g = this.game;
+    return (job.recipes ?? []).filter((r) => g.has(r.requires) && g.furnaceTemp(r.fuel) >= (r.minTemp ?? 0));
+  }
+  private canRun(r: Recipe) {
+    const g = this.game;
+    if (!Object.entries(r.inputs).every(([k, v]) => g.s.r[k as ResourceId] >= v!)) return false;
+    // automatic furnaces stop well short of filling storage with one metal
+    const out = Object.keys(r.outputs)[0] as ResourceId;
+    if (g.s.r[out] >= (RECIPE_TARGET[out] ?? 100) * 2.5) return false;
+    return Object.keys(r.outputs).some((k) => k !== "slag" && g.s.r[k as ResourceId] < g.cap(k as ResourceId) - 1);
+  }
+  /** The recipe a building is on: the pinned one, or (automatic) whatever is shortest and has materials. */
+  recipeFor(b: PlacedBuilding, job: Job): Recipe | undefined {
+    const open = this.recipesOpen(job);
+    if (b.recipe) return open.find((r) => r.id === b.recipe);
+    const g = this.game, now = g.s.t;
+    const cur = this.autoPick.get(b.uid);
+    if (cur && now - cur.t < 30) { const r = open.find((x) => x.id === cur.id); if (r) return r; }
+    let best: Recipe | undefined, score = Infinity;
+    for (const r of open) {
+      if (!this.canRun(r)) continue;
+      const out = Object.keys(r.outputs)[0] as ResourceId;
+      const sc = g.s.r[out] / (RECIPE_TARGET[out] ?? 100);
+      if (sc < score) { score = sc; best = r; }
+    }
+    if (best) this.autoPick.set(b.uid, { id: best.id, t: now });
+    else this.autoPick.delete(b.uid);
+    return best;
+  }
+  /** Why a furnace has nothing it can make. */
+  private recipeBlocked(b: PlacedBuilding, job: Job): "inputs" | "heat" {
+    if (b.recipe) {
+      const r = job.recipes!.find((x) => x.id === b.recipe);
+      if (r && this.game.has(r.requires) && this.game.furnaceTemp(r.fuel) < (r.minTemp ?? 0)) return "heat";
+    }
+    return "inputs";
+  }
+
   // ---------- prospecting ----------
   private get cellsW() { return Math.ceil(this.w / SURVEY_CELL); }
   cellOf(x: number, y: number) { return Math.floor(y / SURVEY_CELL) * this.cellsW + Math.floor(x / SURVEY_CELL); }
@@ -835,7 +880,7 @@ export class World {
         const b = this.buildings.find((x) => x.uid === u.building);
         if (!job || !b) { u.state = "idle"; return; }
         const pile = this.pileOf(b.uid);
-        const physical = Object.keys(job.outputs).some((k) => !ABSTRACT.has(k));
+        const physical = Object.keys(job.outputs).some((k) => !ABSTRACT.has(k)) || !!job.recipes;
         if (physical && pileTotal(pile) >= BUFFER) {
           u.timer = 0; u.waiting = "full";
           // nobody hauls here: carry a load to storage yourself
@@ -844,17 +889,22 @@ export class World {
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
         if (job.id === "farmer") f *= (this.env ? this.env.growth : 1) * outdoors; // crops need warmth, and fields are outside
-        if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
+        // furnaces: one recipe at a time, picked by the player or by what's shortest
+        const rec = job.recipes ? this.recipeFor(b, job) : undefined;
+        if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
+        const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
+        if (inputs) for (const [k, v] of Object.entries(inputs)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
         u.timer = f > 0 ? 1 : 0; // 1 = busy (for animation), 0 = waiting on inputs
         u.waiting = f > 0 ? undefined : "inputs";
-        if (f <= 0) return;
-        if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
+        if (f <= 0) { if (rec && !b.recipe) this.autoPick.delete(b.uid); return; }
+        if (inputs) for (const [k, v] of Object.entries(inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
-        const rich = job.inputs?.ore && job.outputs.metal ? gradeFactor(g.s, "ore") : 1;
-        for (const [k, v] of Object.entries(job.outputs)) {
+        const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : "";
+        const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : 1;
+        for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === "metal" ? rich : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           this.track(k as ResourceId, amt); made += amt;
         }

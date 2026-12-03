@@ -640,3 +640,12 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 #geobtn.on { color: var(--ember); }
 .cx-rockbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
 .cx-rockbar span { display: block; height: 100%; }
+
+/* ---------- v0.10: furnace recipes ---------- */
+.recipes { margin: 4px 0 10px; }
+.recipes .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 6px; }
+.recipes .rec { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; text-align: left; border-radius: 8px; }
+.recipes .rec small { opacity: .65; font-size: .78em; }
+.recipes .rec.on { outline: 2px solid var(--ember); outline-offset: -2px; }
+.recipes .rec.now:not(.on) { box-shadow: inset 3px 0 0 var(--ember); }
+.recipes .rec:disabled { opacity: .45; }

@@ -14,12 +14,12 @@ import { rng } from "../src/world/map";
 import type { World } from "../src/world/world";
 
 // What the bot wants each worker doing, in priority order after food.
-const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "smelter", "woodcutter", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
+const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "scholar", "thinker"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
-const STATION_BUILDING: Record<string, string> = { farmer: "farm", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
+const STATION_BUILDING: Record<string, string> = { collier: "clamp", farmer: "farm", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
-export function play(seed: number, maxSeconds = 10 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
+export function play(seed: number, maxSeconds = 20 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
   const random = rng(seed);
   const g = new Game(freshState(), random);
   const c = new Colony(g, seed);
@@ -31,7 +31,7 @@ export function play(seed: number, maxSeconds = 10 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "farm", "kiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad"]) {
+    for (const id of ["campfire", "farm", "kiln", "clamp", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "farm" ? Math.ceil(w.jobCount("farmer") / 3) + 1 : id === "library" ? 3 : id === "warehouse" ? 2 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -102,7 +102,7 @@ describe("full playthrough", () => {
     expect(g.s.won).toBe(true);
     expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 8);
     expect(minutes).toBeGreaterThan(150); // the game should take a while
-    expect(minutes).toBeLessThan(600);
+    expect(minutes).toBeLessThan(1200); // v0.10: metals from charcoal made the game longer
   });
 });
 
@@ -146,7 +146,7 @@ describe("world", () => {
 
 describe("saving", () => {
   it("a colony with a Moon base survives a save and load", () => {
-    const { g, c } = play(3, 8 * 3600);
+    const { g, c } = play(3, 13 * 3600);
     expect(c.moon).toBeTruthy();
     const json = JSON.parse(JSON.stringify({ game: g.s, colony: c.serialize() }));
     const g2 = new Game(json.game);
