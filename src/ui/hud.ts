@@ -600,7 +600,7 @@ export class Hud {
   /** A furnace's choice of what to make, with the heat each needs. */
   private recipeHTML(b: PlacedBuilding, job: Job, making: string) {
     const g = this.g;
-    const hot = (fuel?: "wood" | "charcoal") => g.furnaceTemp(fuel) + this.w.designHeat(b);
+    const hot = (fuel?: "wood" | "charcoal" | "coke") => g.furnaceTemp(fuel) + this.w.buildingHeat(b);
     const rows = job.recipes!.map((r) => {
       const known = g.has(r.requires), warm = hot(r.fuel) >= (r.minTemp ?? 0);
       const why = !known ? `needs ${TECH_NAME[r.requires!] ?? r.requires}` : !warm ? `needs ${r.minTemp} °C` : "";

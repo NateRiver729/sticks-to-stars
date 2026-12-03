@@ -61,7 +61,7 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
-export const DANGER: Record<string, number> = { chemist: 0.008, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { furnaceman: 0.008, coker: 0.004, chemist: 0.008, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -116,8 +116,8 @@ export interface PlacedBuilding { uid: number; kind: string; x: number; y: numbe
 export interface MachineState { parts: Record<string, string>; cond: Record<string, number>; fit?: { slot: string; option: string; work: number; need: number; paid: boolean } }
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
-const FUEL_RES = new Set(["wood", "charcoal", "coal"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120 };
+const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number }
@@ -1066,6 +1066,8 @@ export class World {
     return m;
   }
   designHeat(b: PlacedBuilding) { let h = 0; for (const o of this.partsOf(b)) h += o.heat ?? 0; return h; }
+  /** heat a building adds over its fuel: its parts, and for a blast furnace its tall stack and a powered blast */
+  buildingHeat(b: PlacedBuilding) { let h = this.designHeat(b); if (b.kind === "blastfurnace") h += 100 + 200 * this.powerShare(b); return h; }
   /** a slot whose part has worn right through */
   brokenSlot(b: PlacedBuilding) { const m = b.machine; if (!m) return undefined; return Object.keys(m.cond).find((k) => m.cond[k] <= 0); }
   /** a machine that can work now: nothing broken and nothing being fitted */
@@ -1123,7 +1125,7 @@ export class World {
         const o = partOf(b.kind, slot, id);
         if (!o || o.life >= 9999) continue;
         const before = m.cond[slot] ?? 1;
-        m.cond[slot] = before - dt / (o.life * DAY);
+        m.cond[slot] = before - dt / (o.life * DAY * (this.game.has("alloy_steels") ? 1.5 : 1));
         if (before > 0 && m.cond[slot] <= 0) { this.game.log(`The ${o.name.toLowerCase()} of a ${BUILDING[b.kind].name.toLowerCase()} wore out. It stops until a new one is fitted.`, "bad"); this.onBreak(b, o); }
       }
     }
@@ -1332,7 +1334,7 @@ export class World {
   lastRecipe = new Map<number, Recipe>();
   /** Recipes this colony can make in this building right now (known, and hot enough). */
   recipesOpen(job: Job, b?: PlacedBuilding) {
-    const g = this.game, heat = b ? this.designHeat(b) : 0;
+    const g = this.game, heat = b ? this.buildingHeat(b) : 0;
     return (job.recipes ?? []).filter((r) => g.has(r.requires) && g.furnaceTemp(r.fuel) + heat >= (r.minTemp ?? 0));
   }
   private canRun(r: Recipe) {
@@ -1365,7 +1367,7 @@ export class World {
   private recipeBlocked(b: PlacedBuilding, job: Job): "inputs" | "heat" {
     if (b.recipe) {
       const r = job.recipes!.find((x) => x.id === b.recipe);
-      if (r && this.game.has(r.requires) && this.game.furnaceTemp(r.fuel) + this.designHeat(b) < (r.minTemp ?? 0)) return "heat";
+      if (r && this.game.has(r.requires) && this.game.furnaceTemp(r.fuel) + this.buildingHeat(b) < (r.minTemp ?? 0)) return "heat";
     }
     return "inputs";
   }

@@ -55,6 +55,7 @@ export const POWER_USE: Record<string, PowerUse> = {
   kiln: { kW: 1.5, job: "brickmaker", boost: 0.2, what: "A pug mill to mix the clay" },
   limekiln: { kW: 1, job: "limeburner", boost: 0.15, what: "Stone crushers" },
   mineshaft: { kW: 3, job: "shaftminer", boost: 0.4, what: "Winding gear, and pumps below the water table" },
+  blastfurnace: { kW: 8, job: "furnaceman", boost: 0.2, what: "Blowing engines: a harder, hotter blast" },
   steelmill: { kW: 15, job: "steelworker", boost: 0.3, what: "Rolling mills and blowing engines" },
   refinery: { kW: 10, job: "refiner", boost: 0.2, what: "Pumps and stills" },
   chipfab: { kW: 10, job: "engineer", boost: 0.2, what: "Clean-room fans and furnaces" },

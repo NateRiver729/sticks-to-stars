@@ -9,7 +9,8 @@ export type ResourceId =
   | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag"
   | "grain" | "pulses" | "milk"
   | "limestone" | "lime" | "cement" | "spares"
-  | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid";
+  | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid"
+  | "coke" | "pigiron" | "tar";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -54,7 +55,7 @@ export interface Recipe {
   inputs: Amounts;
   outputs: Amounts;
   /** what the furnace burns, which sets how hot it gets */
-  fuel?: "wood" | "charcoal";
+  fuel?: "wood" | "charcoal" | "coke";
   /** °C the furnace must reach */
   minTemp?: number;
   /** the ore whose grade scales the first output */

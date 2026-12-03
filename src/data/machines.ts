@@ -47,6 +47,24 @@ export interface PartOption {
 export interface Slot { id: string; name: string; options: PartOption[] }
 
 export const DESIGNS: Record<string, Slot[]> = {
+  // Blast furnaces: cold blast; Neilson's hot blast (1828) cut coal per tonne of iron by about a
+  // third; Cowper's regenerative stoves (1857) heat the blast to 800 °C+. Carbon hearth blocks
+  // (1900s) outlast firebrick. Skip hoists replaced barrow-men on the charging bridge.
+  blastfurnace: [
+    { id: "blast", name: "Blast", options: [
+      { id: "cold", name: "Cold blast", cost: {}, life: 9999, spares: 0, note: "Air blown in as it comes." },
+      { id: "hot", name: "Hot-blast stoves", requires: "hot_blast", cost: { bricks: 60, metal: 30 }, life: 300, spares: 3, heat: 100, fuel: 0.65, note: "Neilson's iron pipes over a fire heat the blast to about 150 °C: hotter, and a third less fuel." },
+      { id: "cowper", name: "Cowper stoves", requires: "open_hearth", cost: { bricks: 120, metal: 40 }, life: 600, spares: 4, heat: 200, fuel: 0.55, note: "Tall towers of firebrick checkerwork, heated by the furnace's own gas and then blown through: the blast goes in at 800 °C." },
+    ] },
+    { id: "hearth", name: "Hearth", options: [
+      { id: "firebrick", name: "Firebrick hearth", cost: { bricks: 30 }, life: 200, spares: 3, note: "Fireclay brick under the molten iron. Slowly eaten away." },
+      { id: "carbon", name: "Carbon blocks", requires: "byproduct_ovens", cost: { coke: 40, bricks: 20 }, life: 800, spares: 4, heat: 30, note: "Baked carbon doesn't dissolve in slag: a hearth that lasts a whole campaign." },
+    ] },
+    { id: "charging", name: "Charging", options: [
+      { id: "barrows", name: "Barrows", cost: {}, life: 9999, spares: 0, note: "Fillers wheel ore, fuel and flux across the bridge to the top." },
+      { id: "skip", name: "Skip hoist", requires: "steam_power", cost: { metal: 40, wood: 20 }, life: 300, spares: 2, speed: 1.3, note: "Cars run up an incline to tip the charge in." },
+    ] },
+  ],
   furnace: [
     { id: "lining", name: "Lining", options: [
       { id: "clay", name: "Clay lining", cost: { clay: 15 }, life: 40, spares: 1, note: "Clay daubed inside the shaft. Burns away and has to be relined every few weeks of work." },
@@ -147,7 +165,7 @@ export const LESSON = Object.fromEntries(LESSONS.map((l) => [l.cause, l])) as Re
 /** which kind of accident each job has */
 export const JOB_CAUSE: Record<string, string> = {
   woodcutter: "felling", miner: "mining", shaftminer: "mining", coalminer: "mining", quarrier: "mining", moonminer: "mining",
-  smelter: "furnace", brickmaker: "furnace", glassmaker: "furnace", chemist: "chemicals", limeburner: "furnace", collier: "furnace", steelworker: "furnace", engineman: "boiler",
+  smelter: "furnace", furnaceman: "furnace", coker: "furnace", brickmaker: "furnace", glassmaker: "furnace", chemist: "chemicals", limeburner: "furnace", collier: "furnace", steelworker: "furnace", engineman: "boiler",
 };
 /** knowledge an inquiry costs, by how many have been held into that cause before */
 export const INQUIRY_COST = [40, 80, 160, 320];

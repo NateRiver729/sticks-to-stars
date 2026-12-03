@@ -305,6 +305,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${170 + Math.sin(t * 8) * 40},80,1)` : "#2a1a14"; c.beginPath(); c.arc(cx, by - 8, 4, Math.PI, 0); c.fill();
       c.fillStyle = "rgba(143,209,216,0.9)"; c.fillRect(cx + 7, by - 9, 3, 5);
       return;
+    case "cokeoven":
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#8a4a34"; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(cx - 9 + i * 9, by - 4, 5, Math.PI, 0); c.fill(); } // a row of beehives
+      c.fillStyle = "#6a3a2a"; c.fillRect(cx - 14, by - 5, 28, 2);
+      c.fillStyle = busy ? `rgba(255,${120 + Math.sin(t * 7) * 40},40,1)` : "#2a1a14"; for (let i = 0; i < 3; i++) c.fillRect(cx - 10 + i * 9, by - 6, 2, 2);
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.3 + i / 3) % 1; c.fillStyle = `rgba(70,66,64,${0.5 * (1 - k)})`; c.beginPath(); c.arc(cx - 9 + i * 9, by - 10 - k * 16, 2 + k * 4, 0, 7); c.fill(); }
+      return;
+    case "blastfurnace":
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a7a68"; c.beginPath(); c.moveTo(cx - 16, by - 4); c.lineTo(cx - 9, by - 52); c.lineTo(cx + 9, by - 52); c.lineTo(cx + 16, by - 4); c.closePath(); c.fill(); // the stack
+      c.fillStyle = "#6a5a4a"; c.fillRect(cx - 11, by - 56, 22, 5);
+      c.strokeStyle = "#5a4430"; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 9, by - 50); c.lineTo(x + w - 6, by - 50); c.lineTo(x + w - 6, by - 4); c.stroke(); // charging bridge
+      c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 10) * 50},40,1)` : "#2a1a14"; c.beginPath(); c.arc(cx, by - 8, 5, Math.PI, 0); c.fill(); // tap hole
+      if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
+      return;
     case "chemworks":
       shadow(c, cx, by - 3, w / 2 - 4);
       c.fillStyle = "#7a7064"; c.fillRect(x + 6, by - 24, w * 0.55, 20); // lead chambers

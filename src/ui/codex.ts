@@ -26,6 +26,7 @@ import { MINERALS, MINERAL } from "../science/minerals";
 import { MATERIAL } from "../science/materials";
 import { PROCESSES, PROCESS } from "../science/processes";
 import { dG, K, onsetT, reactionData } from "../science/thermo";
+import { A1, EUTECTOID, EUTECTIC, EUTECTIC_T, C_MAX_AUSTENITE, FE_MELT, CARBON, a3, acm, liquidus, solidus, ironName, quenchHardness, temperedHardness, annealedHardness } from "../science/steel";
 import { formulaHtml, massPercent } from "../science/chem";
 import { massText, gradeText } from "../science/measure";
 import { temp } from "../core/format";
@@ -74,6 +75,25 @@ function thermoHTML(eq: string, tC: number, driven?: string) {
   const goes = g < 0;
   const sci = (x: number) => (x > 1e4 || x < 1e-3 ? x.toExponential(1).replace("e+", " × 10^").replace("e-", " × 10^-") : x.toPrecision(3));
   return `<h4>Thermodynamics</h4><table class="cx-table"><tr><td>Heat of reaction ΔH</td><td>${d.dh.toFixed(1)} kJ (${d.dh < 0 ? "gives off heat" : "takes in heat"})</td></tr><tr><td>Entropy change ΔS</td><td>${d.ds.toFixed(1)} J/K</td></tr><tr><td>ΔG at ${tC.toLocaleString("en-US")} °C</td><td>${g.toFixed(1)} kJ: ${goes ? "goes by itself" : driven ? `uphill, driven by ${esc(driven)}` : "uphill"}</td></tr><tr><td>Equilibrium constant K</td><td>${sci(k)}</td></tr>${on && d.dh > 0 && d.ds > 0 ? `<tr><td>Goes by itself above</td><td>${Math.round(on - 273.15).toLocaleString("en-US")} °C</td></tr>` : on && d.dh < 0 && d.ds < 0 ? `<tr><td>Goes by itself below</td><td>${Math.round(on - 273.15).toLocaleString("en-US")} °C</td></tr>` : ""}</table><p class="hint">ΔG = ΔH − TΔS from standard data (NIST-JANAF, CRC), ignoring heat capacities.</p>`;
+}
+
+/** The iron–carbon phase diagram, drawn from science/steel, with each iron product marked. */
+function ironCarbonHTML() {
+  const W = 420, H = 230, cMax = 5, tLo = 500, tHi = 1600;
+  const X = (c: number) => 34 + (c / cMax) * (W - 44), Y = (t: number) => H - 22 - ((t - tLo) / (tHi - tLo)) * (H - 34);
+  const line = (f: (c: number) => number, a: number, b: number) => { const p: string[] = []; for (let i = 0; i <= 40; i++) { const c = a + ((b - a) * i) / 40; p.push(`${X(c).toFixed(1)},${Y(f(c)).toFixed(1)}`); } return `<polyline points="${p.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.5"/>`; };
+  const label = (c: number, t: number, s: string) => `<text x="${X(c).toFixed(1)}" y="${Y(t).toFixed(1)}" font-size="10" fill="currentColor" text-anchor="middle">${s}</text>`;
+  const ticks = [0, 1, 2, 3, 4, 5].map((c) => `<text x="${X(c)}" y="${H - 8}" font-size="9" fill="currentColor" text-anchor="middle">${c}%</text>`).join("") + [600, 800, 1000, 1200, 1400].map((t) => `<text x="30" y="${Y(t) + 3}" font-size="9" fill="currentColor" text-anchor="end">${t}</text>`).join("");
+  const marks = Object.entries(CARBON).map(([r, c]) => `<line x1="${X(c)}" x2="${X(c)}" y1="${Y(tLo)}" y2="${Y(tHi)}" stroke="#c97a4a" stroke-dasharray="3 3"/><text x="${X(c) + 3}" y="${Y(tHi) + 10}" font-size="9" fill="#c97a4a">${esc(RESOURCE_NAME[r as ResourceId] ?? r)}</text>`).join("");
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="cx-chart" style="width:100%;max-width:${W}px">${marks}
+    ${line(liquidus, 0, cMax)}${line(solidus, 0, C_MAX_AUSTENITE)}${line(a3, 0, EUTECTOID)}${line(acm, EUTECTOID, C_MAX_AUSTENITE)}
+    <line x1="${X(C_MAX_AUSTENITE)}" x2="${X(cMax)}" y1="${Y(EUTECTIC_T)}" y2="${Y(EUTECTIC_T)}" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="${X(0.02)}" x2="${X(cMax)}" y1="${Y(A1)}" y2="${Y(A1)}" stroke="currentColor" stroke-width="1.5"/>
+    ${label(2.5, 1450, "liquid")}${label(1, 1050, "austenite")}${label(3.6, 950, "austenite + cementite")}${label(0.35, 620, "ferrite + pearlite")}${label(2.9, 620, "pearlite + cementite")}
+    <line x1="34" x2="34" y1="${Y(tHi)}" y2="${Y(tLo)}" stroke="currentColor"/><line x1="34" x2="${W - 10}" y1="${Y(tLo)}" y2="${Y(tLo)}" stroke="currentColor"/>${ticks}</svg>`;
+  const rows = [0.1, 0.2, 0.4, 0.6, 0.8, 1.2].map((c) => `<tr><td>${c}% C</td><td>${esc(ironName(c))}</td><td>${Math.round(annealedHardness(c))}</td><td>${Math.round(quenchHardness(c))}</td><td>${Math.round(temperedHardness(c, 400))}</td></tr>`).join("");
+  return `<h4>Iron and carbon</h4>${svg}<p class="hint">°C against carbon, slowly cooled. Pure iron melts at ${FE_MELT.toLocaleString("en-US")} °C; at ${EUTECTIC}% carbon it melts at only ${EUTECTIC_T.toLocaleString("en-US")} °C, which is why a blast furnace's iron runs out liquid. Steel is iron with up to ${C_MAX_AUSTENITE}% carbon: hot it is all austenite, and below ${A1} °C it turns to ferrite and pearlite (ASM Handbook vol. 3, 1992).</p>
+    <table class="cx-table"><tr><th>Carbon</th><th>Called</th><th>Annealed HRC</th><th>Quenched</th><th>Tempered 400 °C</th></tr>${rows}</table><p class="hint">Rockwell C hardness. Quenching from red heat makes martensite, far harder the more carbon there is; tempering trades some back for toughness (Krauss, 2005).</p>`;
 }
 
 /** Power section of a building's article: what a prime mover gives, or what its machines need. */
@@ -167,7 +187,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${list("Researches", u.techs.map((t) => link("tech", t.id)))}
         ${list("Spacecraft parts", u.parts.map((p) => link("part", p.id)))}
         ${list("Missions", u.missions.map((x) => link("mission", x.id)))}
-        ${materialHTML(r, g)}`;
+        ${materialHTML(r, g)}${r === "steel" || r === "pigiron" ? ironCarbonHTML() : ""}`;
     }
     case "bld": {
       const b = BUILDING[id], jobs = JOBS.filter((j) => j.stations?.includes(id));

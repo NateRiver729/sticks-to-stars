@@ -54,7 +54,27 @@ export const JOBS: Job[] = [
       { id: "leblanc", name: "Leblanc soda", requires: "leblanc_process", inputs: { salt: 0.23, acid: 0.19, limestone: 0.2, coal: 0.06 }, outputs: { sodaash: 0.17 }, fuel: "charcoal", minTemp: 900, process: ["leblanc_saltcake", "leblanc_black_ash"], pollution: 0.06 },
       { id: "solvay", name: "Solvay soda", requires: "solvay_process", inputs: { salt: 0.25, limestone: 0.22, coal: 0.05 }, outputs: { sodaash: 0.2 }, fuel: "charcoal", minTemp: 900, process: ["solvay"], pollution: 0.005 },
     ] },
-  { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.2, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05 },
+  // beehive ovens give about 60% of the coal as coke; by-product ovens about 70%, plus 3-4% tar
+  { id: "coker", name: "Coker", verb: "Bake coal into coke", surface: "earth", color: "#5a5a60", requires: "coke_making", stations: ["cokeoven"], outputs: { coke: 0.3, tar: 0.018 },
+    recipes: [
+      { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018 }, process: ["coking"], pollution: 0.005 },
+      { id: "beehive", name: "Beehive ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.3 }, process: ["coking"], pollution: 0.04 },
+    ] },
+  // hematite ore at the reference grade is about 55% iron; pig iron is about 94% iron
+  { id: "furnaceman", name: "Furnaceman", verb: "Charge and tap the blast furnace", surface: "earth", color: "#d0602a", requires: "blast_furnace", stations: ["blastfurnace"], outputs: { pigiron: 0.55, slag: 0.3 }, pollution: 0.02,
+    recipes: [
+      { id: "coke", name: "Coke pig iron", requires: "coke_smelting", inputs: { ore: 1.0, coke: 0.5, limestone: 0.15 }, outputs: { pigiron: 0.55, slag: 0.3 }, fuel: "coke", minTemp: 1450, ore: "ore", process: ["iron_carbon", "lime_burning"] },
+      { id: "charcoal", name: "Charcoal pig iron", inputs: { ore: 1.0, charcoal: 0.8, limestone: 0.15 }, outputs: { pigiron: 0.55, slag: 0.3 }, fuel: "charcoal", minTemp: 1400, ore: "ore", process: ["iron_carbon", "lime_burning"] },
+    ] },
+  // the best method known goes first; crucible steel from wrought iron needs nothing but the mill
+  { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05,
+    recipes: [
+      { id: "oxygen", name: "Basic oxygen", requires: "oxygen_steelmaking", inputs: { pigiron: 0.7, metal: 0.2 }, outputs: { steel: 0.82, slag: 0.06 }, process: ["charcoal", "bessemer"], pollution: 0.01 },
+      { id: "openhearth", name: "Open hearth", requires: "open_hearth", inputs: { pigiron: 0.4, metal: 0.2, coal: 0.15 }, outputs: { steel: 0.56, slag: 0.04 }, process: ["iron_carbon", "charcoal"] },
+      { id: "bessemer", name: "Bessemer steel", requires: "bessemer", inputs: { pigiron: 0.6 }, outputs: { steel: 0.54, slag: 0.06 }, process: ["bessemer", "charcoal"], pollution: 0.03 },
+      { id: "crucible", name: "Crucible steel", inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, process: ["charcoal"] },
+      { id: "puddling", name: "Puddled iron", requires: "puddling", inputs: { pigiron: 0.4, coal: 0.3 }, outputs: { metal: 0.36, slag: 0.04 }, process: ["puddling"] },
+    ] },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.4, plastic: 0.3 }, pollution: 0.08 },
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },

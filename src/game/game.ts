@@ -261,8 +261,8 @@ export class Game {
   }
 
   /** How hot a furnace gets on this fuel, °C. Wood about 850, charcoal 1,150, bellows +150. */
-  furnaceTemp(fuel: "wood" | "charcoal" = "charcoal") {
-    return (fuel === "charcoal" ? 1150 : 850) + (this.has("bellows") ? 150 : 0);
+  furnaceTemp(fuel: "wood" | "charcoal" | "coke" = "charcoal") {
+    return (fuel === "coke" ? 1250 : fuel === "charcoal" ? 1150 : 850) + (this.has("bellows") ? 150 : 0);
   }
 
   /** How fast stored food rots right now, as a fraction per game minute. */
