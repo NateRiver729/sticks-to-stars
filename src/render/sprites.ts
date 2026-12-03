@@ -103,6 +103,39 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       }
       return;
     }
+    // ----- the Moon -----
+    case "regolith": {
+      const k = s * (0.6 + 0.4 * frac);
+      c.fillStyle = "#8e8e95"; c.beginPath(); c.ellipse(x, y - 5, 13 * k, 6 * k, 0, 0, 7); c.fill();
+      c.fillStyle = "#b4b4bb"; c.beginPath(); c.ellipse(x - 2, y - 7, 8 * k, 3.5 * k, 0, 0, 7); c.fill();
+      for (const [a, b] of [[-8, -4], [6, -6], [2, -3]]) circle(c, x + a * k, y + b * k, 1.2 * k, "#6f6f76");
+      if (busy) for (let i = 0; i < 3; i++) circle(c, x + Math.sin(t * 9 + i * 2) * 8, y - 10 - ((t * 2 + i / 3) % 1) * 10, 1.4, "rgba(200,200,210,.6)");
+      return;
+    }
+    case "ilmenite": {
+      const k = s * (0.65 + 0.35 * frac);
+      shadow(c, x, y - 3, 12 * k);
+      c.fillStyle = "#3d3f47";
+      c.beginPath(); c.moveTo(x - 12 * k, y - 3); c.lineTo(x - 7 * k, y - 15 * k); c.lineTo(x + 4 * k, y - 17 * k); c.lineTo(x + 12 * k, y - 8 * k); c.lineTo(x + 11 * k, y - 3); c.closePath(); c.fill();
+      for (const [a, b] of [[-4, -9], [3, -13], [7, -6], [-7, -5]]) circle(c, x + a * k, y + b * k, 1.6 * k, "#b9c2d6");
+      if (busy) circle(c, x + 2 * k, y - 13 * k, 2.4 * k + Math.sin(t * 20) * 0.6, "rgba(220,230,255,.7)");
+      return;
+    }
+    case "ice": {
+      const k = s * (0.6 + 0.4 * frac);
+      c.fillStyle = "rgba(160,215,240,.85)";
+      c.beginPath(); c.moveTo(x - 10 * k, y - 3); c.lineTo(x - 6 * k, y - 13 * k); c.lineTo(x, y - 9 * k); c.lineTo(x + 5 * k, y - 16 * k); c.lineTo(x + 10 * k, y - 3); c.closePath(); c.fill();
+      c.fillStyle = "rgba(235,250,255,.9)"; c.beginPath(); c.moveTo(x + 5 * k, y - 16 * k); c.lineTo(x + 7 * k, y - 8 * k); c.lineTo(x + 3 * k, y - 8 * k); c.closePath(); c.fill();
+      if (Math.sin(t * 2 + x) > 0.9) circle(c, x - 5 * k, y - 11 * k, 1.5, "#fff");
+      return;
+    }
+    case "helium3": {
+      c.fillStyle = "#2c2c33"; c.beginPath(); c.ellipse(x, y - 5, 13 * s, 5.5 * s, 0, 0, 7); c.fill();
+      const glow = 0.25 + 0.2 * Math.sin(t * 2 + x * 0.1);
+      c.fillStyle = `rgba(200,160,255,${glow * frac + 0.1})`; c.beginPath(); c.ellipse(x, y - 6, 9 * s, 3.5 * s, 0, 0, 7); c.fill();
+      if (busy) { c.fillStyle = "#c0c4cf"; c.fillRect(x - 2, y - 18, 4, 12); c.fillStyle = "#d9b8ff"; c.fillRect(x - 4, y - 20, 8, 3); }
+      return;
+    }
   }
 }
 
@@ -232,6 +265,61 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (extra.rocketReady) drawRocket(c, cx, y + w / 2 + 6, 1, 0, t);
       return;
     }
+    // ----- the Moon -----
+    case "lander": {
+      shadow(c, cx, by - 4, w / 2);
+      c.strokeStyle = "#b8bcc6"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(cx - 10, by - 20); c.lineTo(x + 6, by - 4); c.moveTo(cx + 10, by - 20); c.lineTo(x + w - 6, by - 4); c.stroke();
+      c.fillStyle = "#d9b44a"; c.fillRect(cx - 14, by - 30, 28, 14);
+      c.fillStyle = "#c8ccd4"; c.beginPath(); c.moveTo(cx - 10, by - 30); c.lineTo(cx - 7, by - 44); c.lineTo(cx + 7, by - 44); c.lineTo(cx + 10, by - 30); c.fill();
+      c.fillStyle = "#2b2f38"; c.fillRect(cx - 4, by - 41, 8, 5);
+      c.strokeStyle = "#e6e4dc"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 8, by - 44); c.lineTo(cx + 8, by - 56); c.stroke();
+      c.fillStyle = "#c0392b"; c.fillRect(cx + 8, by - 56, 9, 5); c.fillStyle = "#eef0f5"; c.fillRect(cx + 8, by - 53, 9, 2);
+      return;
+    }
+    case "habitat": {
+      shadow(c, cx, by - 3, w / 2);
+      const g = c.createLinearGradient(x, by - 40, x + w, by);
+      g.addColorStop(0, "#f2f3f6"); g.addColorStop(1, "#a7abb5");
+      c.fillStyle = g; c.beginPath(); c.arc(cx, by - 6, w / 2 - 4, Math.PI, 0); c.fill();
+      c.fillStyle = "#5c6270"; c.fillRect(x + 4, by - 7, w - 8, 4);
+      c.fillStyle = "#ffd88a"; for (let i = 0; i < 3; i++) c.fillRect(cx - 14 + i * 12, by - 18, 5, 4);
+      c.fillStyle = "#3b4150"; c.fillRect(cx - 4, by - 12, 8, 9);
+      return;
+    }
+    case "o2plant": {
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#c8ccd4"; c.fillRect(x + 6, by - 24, w - 26, 21);
+      for (const a of [w - 16, w - 8]) { c.fillStyle = "#7cc9d8"; c.beginPath(); c.roundRect(x + a - 5, by - 34, 10, 31, 5); c.fill(); }
+      c.fillStyle = busy ? `rgb(255,${120 + Math.sin(t * 10) * 40},60)` : "#3a3f4a"; c.fillRect(x + 12, by - 16, 12, 6);
+      if (busy) for (let i = 0; i < 3; i++) circle(c, x + w - 12, by - 38 - ((t + i / 3) % 1) * 14, 2, "rgba(124,201,216,.5)");
+      return;
+    }
+    case "waterplant": {
+      shadow(c, cx, by - 3, 13);
+      c.fillStyle = "#c8ccd4"; c.fillRect(x + 6, by - 18, w - 12, 15);
+      c.fillStyle = "#5a9de0"; c.beginPath(); c.arc(cx, by - 18, 9, Math.PI, 0); c.fill();
+      if (busy) { c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.arc(cx - 3, by - 21 - Math.sin(t * 4) * 2, 2, 0, 7); c.fill(); }
+      return;
+    }
+    case "moonlab": {
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#d9dce4"; c.fillRect(x + 6, by - 20, w - 12, 17);
+      c.save(); c.translate(cx, by - 26); c.rotate(-0.6 + Math.sin(t * 0.2) * 0.3);
+      c.fillStyle = "#eef0f5"; c.beginPath(); c.ellipse(0, 0, 18, 7, 0, Math.PI, 0); c.fill();
+      c.strokeStyle = "#8a93a6"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -12); c.stroke();
+      c.restore();
+      return;
+    }
+    case "solarfarm": {
+      for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) {
+        const px = x + 5 + k * 19, py = y + 10 + r * 26;
+        c.strokeStyle = "#8a8f99"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 7, py + 12); c.lineTo(px + 7, py + 18); c.stroke();
+        c.fillStyle = "#24407a"; c.beginPath(); c.moveTo(px, py + 12); c.lineTo(px + 3, py); c.lineTo(px + 17, py); c.lineTo(px + 14, py + 12); c.closePath(); c.fill();
+        c.strokeStyle = "rgba(160,200,255,.5)"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(px + 8.5, py); c.lineTo(px + 7, py + 12); c.moveTo(px + 1.5, py + 6); c.lineTo(px + 15.5, py + 6); c.stroke();
+      }
+      return;
+    }
   }
 }
 
@@ -250,7 +338,7 @@ export function drawRocket(c: C, x: number, y: number, scale: number, thrust: nu
 }
 
 // ---------- people ----------
-export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: "axe" | "pick" | "none"; isPlayer?: boolean; selected?: boolean; sitting?: boolean }
+export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: "axe" | "pick" | "none"; isPlayer?: boolean; selected?: boolean; sitting?: boolean; suit?: boolean }
 
 export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   if (g.selected) { c.strokeStyle = "#e9a23b"; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, 9, 3.6, 0, 0, 7); c.stroke(); }
@@ -278,8 +366,14 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   c.restore();
   c.strokeStyle = g.skin; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 2.5 * g.facing, body - 13); c.lineTo(x - 3 * g.facing - swing * 1.5, body - 8); c.stroke();
   // head
-  circle(c, x, body - 19, 3.6, g.skin);
-  c.fillStyle = g.hair; c.beginPath(); c.arc(x, body - 20, 3.7, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  if (g.suit) { // helmet with a gold visor; the shirt colour shows as a stripe
+    circle(c, x, body - 19, 4.6, "#eef0f5");
+    c.fillStyle = "#d9a83a"; c.beginPath(); c.ellipse(x + 1.2 * g.facing, body - 19, 2.8, 2.2, 0, 0, 7); c.fill();
+    c.fillStyle = "#cfd3dc"; c.fillRect(x - 4 - 3 * g.facing, body - 16, 3, 7);
+  } else {
+    circle(c, x, body - 19, 3.6, g.skin);
+    c.fillStyle = g.hair; c.beginPath(); c.arc(x, body - 20, 3.7, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+  }
   if (g.carry) { c.fillStyle = g.carry; c.beginPath(); c.roundRect(x - 4 - 3 * g.facing, body - 17, 6, 7, 1.5); c.fill(); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.stroke(); }
   if (g.isPlayer) { // a little banner so you can always spot yourself
     c.fillStyle = "#e9a23b"; c.beginPath(); c.moveTo(x - 3.5, body - 28); c.lineTo(x + 3.5, body - 28); c.lineTo(x, body - 24); c.closePath(); c.fill();
@@ -288,5 +382,7 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
 
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
-  ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff",
+  ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
+  steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
 };

@@ -11,55 +11,67 @@
 <canvas id="world"></canvas>
 
 <header class="top">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.02</span></div>
-  <div class="stat"><span class="k">Year</span><span class="v" id="year">0</span></div>
-  <div class="stat"><span class="k">Era</span><span class="v" id="band">Survival</span></div>
-  <div class="stat"><span class="k">Time</span><span class="v" id="scale"></span></div>
-  <div class="stat"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
-  <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
-  <div class="stat"><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
-  <div class="controls">
-    <button id="solarbtn" type="button" hidden>Solar system</button>
-    <button id="fast" type="button" title="Run the simulation 10 times faster">Speed x10</button>
-    <button id="reset" type="button">New game</button>
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.03</span></div>
+  <nav class="views" role="tablist" aria-label="Views">
+    <button type="button" class="view on" data-view="earth" id="vt-earth">Earth <span class="badge" id="earthbadge"></span></button>
+    <button type="button" class="view" data-view="moon" id="vt-moon" hidden>Moon <span class="badge" id="moonbadge"></span></button>
+    <button type="button" class="view" data-view="space" id="vt-space" hidden>Solar system</button>
+    <button type="button" class="view" data-view="missions" id="vt-missions" hidden>Missions <span class="badge" id="missionbadge"></span></button>
+    <button type="button" class="view" data-view="tech" id="vt-tech">Tech tree <span class="badge" id="techbadge"></span></button>
+  </nav>
+  <div class="stats">
+    <div class="stat"><span class="k">Year</span><span class="v" id="year">0</span></div>
+    <div class="stat"><span class="k">Era</span><span class="v" id="band">Survival</span></div>
+    <div class="stat"><span class="k">Time</span><span class="v" id="scale"></span></div>
+    <div class="stat"><span class="k" id="lvl">Level 1</span><div class="bar"><i id="xpbar"></i></div></div>
+    <div class="stat"><span class="k">People</span><span class="v" id="pop">1</span></div>
+    <div class="stat"><span class="k" id="healthk">Earth 100%</span><div class="bar health"><i id="healthbar"></i></div></div>
+    <div class="controls">
+      <button id="fast" type="button" title="Run the simulation 10 times faster">Speed ×10</button>
+      <button id="reset" type="button">New game</button>
+    </div>
   </div>
 </header>
 
-<aside class="side">
+<aside class="side" id="side">
   <section class="stock" id="res"></section>
   <nav class="tabs" role="tablist">
     <button type="button" class="tab on" data-tab="people">People <span id="idlebadge" class="badge"></span></button>
     <button type="button" class="tab" data-tab="build">Build</button>
-    <button type="button" class="tab" data-tab="research">Research <span id="techbadge" class="badge"></span></button>
   </nav>
   <section class="pane" id="pane-people">
-    <p class="hint">Click a worker on the map to select them, then click a tree, rock or building to give them that job. Or use + and −.</p>
-    <div class="row-between"><span>Idle workers</span><span class="idle" id="idle">0</span></div>
     <div class="warn" id="warn"></div>
-    <div class="jobs" id="jobs"></div>
+    <div class="selected" id="selected"></div>
+    <div class="roster" id="roster"></div>
   </section>
   <section class="pane" id="pane-build" hidden>
     <p class="hint">Pick a building, then click the map to place it. Hold Shift to place several. Right-click or Esc cancels.</p>
     <div class="list" id="builds"></div>
   </section>
-  <section class="pane" id="pane-research" hidden>
-    <div class="list" id="techs"></div>
-    <div class="done-techs" id="donetechs"></div>
-  </section>
 </aside>
 
+<div class="flights" id="flights"></div>
 <div class="info" id="info"></div>
 <div class="chron" id="log"></div>
-<div class="help" id="help">Drag to move around · scroll to zoom · Space to find yourself · Esc to select yourself</div>
+<div class="help" id="help">Drag to move around · scroll to zoom · Space to find who is selected · Esc to select yourself</div>
+
+<section class="view-pane" id="view-space" hidden>
+  <canvas id="solar"></canvas>
+  <div class="solar-bar"><span id="solardate"></span><span id="solarspeed"><button type="button" data-spd="0">Pause</button><button type="button" data-spd="1" class="on">1×</button><button type="button" data-spd="10">10×</button><button type="button" data-spd="100">100×</button></span><span class="hint">Drag to pan · scroll to zoom · click a planet, moon or comet</span></div>
+  <aside class="solar-panel" id="solarpanel"></aside>
+</section>
+
+<section class="view-pane" id="view-missions" hidden>
+  <div class="mission-list" id="flightlist"></div>
+  <div class="mission-main">
+    <canvas id="flightcam"></canvas>
+    <div class="flight-info" id="flightinfo"></div>
+  </div>
+</section>
+
+<section class="view-pane" id="view-tech" hidden></section>
 
 <div class="overlay" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
-<div class="overlay" id="solar" hidden>
-  <div class="box wide">
-    <div class="row-between"><h2>Solar system</h2><button type="button" id="solarclose">Close</button></div>
-    <canvas id="sky"></canvas>
-    <p class="hint" id="skynote"></p>
-  </div>
-</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

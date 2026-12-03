@@ -5,12 +5,25 @@ import { ERAS, RESOURCES } from "../data/resources";
 import { TECHS } from "../data/techs";
 import type { Amounts, ResourceId } from "../data/types";
 
-export const FOOD_PER_PERSON = 0.2;
+export const FOOD_PER_PERSON = 0.12;
 export const EARTH_RECOVERY = 0.02;
-export const POLLUTION_DAMAGE = 0.1;
+export const POLLUTION_DAMAGE = 0.025;
+/** oxygen and water each Moon worker uses per second */
+export const MOON_AIR = 0.015;
 
 export type LogKind = "" | "hi" | "good" | "bad";
 export interface LogEntry { m: string; c: LogKind }
+
+export interface ActiveMission {
+  uid: number;
+  id: string;
+  /** seconds since launch */
+  t: number;
+  /** names of the crew on board */
+  crew: string[];
+  /** starting angle for the drawing of the flight */
+  seed: number;
+}
 
 export interface GameState {
   r: Record<ResourceId, number>;
@@ -27,12 +40,16 @@ export interface GameState {
   log: LogEntry[];
   won: boolean;
   seen: Record<string, number>;
+  missions: ActiveMission[];
+  /** mission id -> times completed */
+  flown: Record<string, number>;
+  nextMission: number;
 }
 
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
   r.food = 30;
-  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {} };
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1 };
 }
 
 export function migrate(saved: Partial<GameState>): GameState {
@@ -41,7 +58,7 @@ export function migrate(saved: Partial<GameState>): GameState {
   return s;
 }
 
-export const xpNeed = (level: number) => Math.round(8 * Math.pow(level, 1.6));
+export const xpNeed = (level: number) => Math.round(14 * Math.pow(level, 1.72));
 
 const DISASTERS = [
   "An asteroid strikes the ocean.",
@@ -82,7 +99,11 @@ export class Game {
   /** Hunger and crowding slow everyone down. */
   get efficiency() {
     const p = this.population, h = this.housing;
-    return (p > h ? h / p : 1) * (this.s.r.food > 0 ? 1 : 0.4);
+    return (p > h ? h / p : 1) * (this.s.r.food > 0 ? 1 : 0.6);
+  }
+  /** On the Moon you also need air and water. */
+  get moonEfficiency() {
+    return this.efficiency * (this.s.r.oxygen > 0 && this.s.r.water > 0 ? 1 : 0.5);
   }
   get foodFactor() { return 0.5 + 0.5 * (this.s.health / 100); }
 
@@ -131,18 +152,22 @@ export class Game {
   }
 
   /** Eating, the clock, and Earth. Pollution comes from the world's workers. */
-  tick(dt: number, pollution: number) {
+  tick(dt: number, pollution: number, moonPeople = 0) {
     const s = this.s;
     if (s.won) return;
     s.r.food = Math.max(0, s.r.food - this.population * FOOD_PER_PERSON * dt);
+    if (moonPeople) {
+      s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
+      s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
+    }
     const yps = this.yearsPerSecond;
     s.year += yps * dt;
     s.t += dt;
-    const solar = Math.pow(s.year / 2e6, 2) * 0.05; // the Sun slowly brightens over deep time
+    const solar = Math.pow(s.year / 6e6, 2) * 0.03; // the Sun slowly brightens over deep time
     s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE - solar) * dt));
 
     const sats = s.builds.satellite ?? 0;
-    if (this.era >= 3 && this.random() < (0.0015 * dt * Math.min(yps, 40)) / 10 / (1 + sats)) {
+    if (this.era >= 3 && this.random() < (0.0006 * dt * Math.min(yps, 40)) / 10 / (1 + sats)) {
       const hit = 4 + this.random() * 10;
       s.health = Math.max(0, s.health - hit);
       this.log(`${DISASTERS[Math.floor(this.random() * DISASTERS.length)]} Earth health -${hit.toFixed(0)}%.`, "bad");

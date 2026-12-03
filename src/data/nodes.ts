@@ -1,15 +1,19 @@
 import type { NodeKind } from "./types";
 
 export const NODE_KINDS: NodeKind[] = [
-  { id: "deadwood", name: "Fallen branches", gives: "sticks", amount: 40, regrow: 0.05 },
-  { id: "rock", name: "Loose rocks", gives: "stones", amount: 80 },
-  { id: "grass", name: "Tall grass", gives: "fiber", amount: 30, regrow: 0.06 },
-  { id: "berry", name: "Berry bush", gives: "food", amount: 30, regrow: 0.08 },
-  { id: "tree", name: "Tree", gives: "wood", requires: "stone_tools", amount: 60, regrow: 0.02 },
-  { id: "clay", name: "Clay bank", gives: "clay", requires: "pottery", amount: 300 },
-  { id: "ore", name: "Ore outcrop", gives: "ore", requires: "mining", amount: 600 },
-  { id: "coal", name: "Coal seam", gives: "coal", requires: "coal", revealedBy: "coal", amount: 1500 },
-  { id: "oil", name: "Oil seep", gives: "oil", requires: "oil_drilling", revealedBy: "oil_drilling", amount: 4000 },
+  { id: "deadwood", name: "Fallen branches", surface: "earth", gives: "sticks", amount: 30, regrow: 0.03 },
+  { id: "rock", name: "Loose rocks", surface: "earth", gives: "stones", amount: 60 },
+  { id: "grass", name: "Tall grass", surface: "earth", gives: "fiber", amount: 24, regrow: 0.04 },
+  { id: "berry", name: "Berry bush", surface: "earth", gives: "food", amount: 40, regrow: 0.08 },
+  { id: "tree", name: "Tree", surface: "earth", gives: "wood", requires: "stone_tools", amount: 50, regrow: 0.03 },
+  { id: "clay", name: "Clay bank", surface: "earth", gives: "clay", requires: "pottery", amount: 300 },
+  { id: "ore", name: "Ore outcrop", surface: "earth", gives: "ore", requires: "mining", amount: 1200 },
+  { id: "coal", name: "Coal seam", surface: "earth", gives: "coal", requires: "coal", revealedBy: "coal", amount: 3000 },
+  { id: "oil", name: "Oil seep", surface: "earth", gives: "oil", requires: "oil_drilling", revealedBy: "oil_drilling", amount: 9000 },
+  { id: "regolith", name: "Regolith drift", surface: "moon", gives: "regolith", amount: 1500 },
+  { id: "ilmenite", name: "Ilmenite boulder", surface: "moon", gives: "ore", amount: 500 },
+  { id: "ice", name: "Shadowed ice", surface: "moon", gives: "ice", requires: "ice_mining", amount: 1200 },
+  { id: "helium3", name: "Helium-3 field", surface: "moon", gives: "helium3", requires: "helium3", revealedBy: "helium3", amount: 800 },
 ];
 
 export const NODE_KIND = Object.fromEntries(NODE_KINDS.map((n) => [n.id, n])) as Record<NodeKind["id"], NodeKind>;

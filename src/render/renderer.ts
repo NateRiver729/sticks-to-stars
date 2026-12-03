@@ -1,7 +1,7 @@
 // Draws the world onto the main canvas each frame.
 import { BUILDING } from "../data/buildings";
 import { JOB, type Unit, type World, BUILD_RADIUS } from "../world/world";
-import { MAP_H, MAP_W, Tile } from "../world/map";
+import { Tile } from "../world/map";
 import { drawBuilding, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, T } from "./sprites";
 
 export interface Camera { x: number; y: number; zoom: number }
@@ -9,13 +9,14 @@ export interface Camera { x: number; y: number; zoom: number }
 const SKIN = ["#e0b48f", "#c68d63", "#8d5a3b", "#f1c9a5", "#a8714b"];
 const HAIR = ["#2b1d14", "#5a3a22", "#1c1c1c", "#a0662e", "#d9c08a"];
 
-const TILE_COLORS: Record<number, [number, number, number]> = {
-  [Tile.Water]: [44, 92, 136],
-  [Tile.Sand]: [214, 196, 140],
-  [Tile.Grass]: [104, 150, 72],
-  [Tile.Forest]: [74, 118, 56],
-  [Tile.Hill]: [132, 126, 110],
+type RGB = [number, number, number];
+const PALETTE: Record<"earth" | "moon", Record<number, RGB>> = {
+  earth: { [Tile.Water]: [44, 92, 136], [Tile.Sand]: [214, 196, 140], [Tile.Grass]: [104, 150, 72], [Tile.Forest]: [74, 118, 56], [Tile.Hill]: [132, 126, 110] },
+  // shadowed crater floor, dark mare, grey highland, bright ejecta, crater rim
+  moon: { [Tile.Water]: [52, 54, 62], [Tile.Sand]: [96, 96, 102], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [178, 178, 184], [Tile.Hill]: [124, 122, 126] },
 };
+/** terrain is pre-painted at this many pixels per tile, then scaled up */
+const TP = 16;
 
 export class Renderer {
   cam: Camera;
@@ -25,43 +26,72 @@ export class Renderer {
   placing: string | null = null;
   selected: Unit | null = null;
 
+  private cams = new Map<World, Camera>();
+  private terrains = new Map<World, HTMLCanvasElement>();
+
   constructor(private canvas: HTMLCanvasElement, private world: World) {
     this.ctx = canvas.getContext("2d")!;
-    this.terrain = this.paintTerrain();
-    this.cam = { x: (world.camp.x + 1) * T, y: (world.camp.y + 1) * T, zoom: 1.6 };
+    this.cam = this.camFor(world);
+    this.terrain = this.terrainFor(world);
   }
 
-  private paintTerrain() {
-    const w = this.world;
-    const cv = document.createElement("canvas");
-    cv.width = MAP_W * T; cv.height = MAP_H * T;
-    const c = cv.getContext("2d")!;
-    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-      const t = w.tiles[y * MAP_W + x], s = w.shade[y * MAP_W + x];
-      const [r, g, b] = TILE_COLORS[t];
-      const k = 0.9 + s * 0.18;
-      c.fillStyle = `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`;
-      c.fillRect(x * T, y * T, T, T);
-    }
-    // soften: blend each tile into its neighbours a little (via a blurred copy), then add texture
+  get current() { return this.world; }
+
+  /** Switch which surface is shown. Each keeps its own camera. */
+  setWorld(w: World) {
+    if (w === this.world) return;
+    this.world = w;
+    this.cam = this.camFor(w);
+    this.terrain = this.terrainFor(w);
+    this.placing = null;
+    this.selected = w.player ?? w.workers[0] ?? null;
+  }
+
+  private camFor(w: World) {
+    let c = this.cams.get(w);
+    if (!c) { c = { x: (w.camp.x + 1) * T, y: (w.camp.y + 1) * T, zoom: 1.6 }; this.cams.set(w, c); }
+    return c;
+  }
+  private terrainFor(w: World) {
+    let t = this.terrains.get(w);
+    if (!t) { t = this.paintTerrain(w); this.terrains.set(w, t); }
+    return t;
+  }
+
+  private paintTerrain(w: World) {
+    const W = w.w, H = w.h, pal = PALETTE[w.surface];
+    // 1px per tile, then scaled up smoothly so biomes blend
     const soft = document.createElement("canvas");
-    soft.width = MAP_W; soft.height = MAP_H;
+    soft.width = W; soft.height = H;
     const sc = soft.getContext("2d")!;
-    sc.drawImage(cv, 0, 0, MAP_W, MAP_H);
-    c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-    c.drawImage(soft, 0, 0, MAP_W, MAP_H, 0, 0, MAP_W * T, MAP_H * T);
-    c.globalAlpha = 1;
+    const img = sc.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      const [r, g, b] = pal[w.tiles[i]];
+      const k = 0.9 + w.shade[i] * 0.18;
+      img.data[i * 4] = r * k; img.data[i * 4 + 1] = g * k; img.data[i * 4 + 2] = b * k; img.data[i * 4 + 3] = 255;
+    }
+    sc.putImageData(img, 0, 0);
+    const cv = document.createElement("canvas");
+    cv.width = W * TP; cv.height = H * TP;
+    const c = cv.getContext("2d")!;
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(soft, 0, 0, W, H, 0, 0, W * TP, H * TP);
     const rand = mulberry(w.seed);
-    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-      const t = w.tiles[y * MAP_W + x];
-      if (t === Tile.Grass || t === Tile.Forest) {
-        for (let i = 0; i < 5; i++) {
-          c.strokeStyle = t === Tile.Forest ? "rgba(40,80,30,.45)" : "rgba(150,190,100,.4)"; c.lineWidth = 1;
-          const px = x * T + rand() * T, py = y * T + rand() * T;
-          c.beginPath(); c.moveTo(px, py); c.lineTo(px + (rand() - 0.5) * 3, py - 3 - rand() * 3); c.stroke();
+    const k = TP / T;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = w.tiles[y * W + x];
+      if (w.surface === "moon") {
+        // pebbles and tiny craters
+        if (rand() < 0.25) { c.fillStyle = "rgba(60,60,66,.45)"; c.beginPath(); c.arc(x * TP + rand() * TP, y * TP + rand() * TP, 0.6 + rand() * 1.4, 0, 7); c.fill(); }
+        if (t === Tile.Hill) { c.fillStyle = "rgba(220,220,226,.25)"; c.fillRect(x * TP + rand() * TP, y * TP + rand() * TP, 2, 1); }
+      } else if (t === Tile.Grass || t === Tile.Forest) {
+        for (let i = 0; i < 3; i++) {
+          c.strokeStyle = t === Tile.Forest ? "rgba(40,80,30,.45)" : "rgba(150,190,100,.4)"; c.lineWidth = 0.6;
+          const px = x * TP + rand() * TP, py = y * TP + rand() * TP;
+          c.beginPath(); c.moveTo(px, py); c.lineTo(px + (rand() - 0.5) * 3 * k, py - (3 + rand() * 3) * k); c.stroke();
         }
       } else if (t === Tile.Hill) {
-        for (let i = 0; i < 3; i++) { c.fillStyle = "rgba(90,86,76,.5)"; c.fillRect(x * T + rand() * T, y * T + rand() * T, 2, 2); }
+        for (let i = 0; i < 2; i++) { c.fillStyle = "rgba(90,86,76,.5)"; c.fillRect(x * TP + rand() * TP, y * TP + rand() * TP, 1, 1); }
       }
     }
     return cv;
@@ -82,8 +112,8 @@ export class Renderer {
 
   clampCamera() {
     this.cam.zoom = Math.max(0.6, Math.min(3, this.cam.zoom));
-    this.cam.x = Math.max(0, Math.min(MAP_W * T, this.cam.x));
-    this.cam.y = Math.max(0, Math.min(MAP_H * T, this.cam.y));
+    this.cam.x = Math.max(0, Math.min(this.world.w * T, this.cam.x));
+    this.cam.y = Math.max(0, Math.min(this.world.h * T, this.cam.y));
   }
 
   draw(time: number) {
@@ -92,26 +122,29 @@ export class Renderer {
     const dpr = devicePixelRatio;
     const W = this.canvas.width, H = this.canvas.height;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = "#1d3f5e"; c.fillRect(0, 0, W, H);
+    const moon = w.surface === "moon";
+    c.fillStyle = moon ? "#05060a" : "#1d3f5e"; c.fillRect(0, 0, W, H);
+    if (moon) for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + ((i * 37) % 7) / 10})`; c.fillRect((i * 997) % W, (i * 631) % H, 1.5, 1.5); }
     const z = cam.zoom * dpr;
     c.setTransform(z, 0, 0, z, W / 2 - cam.x * z, H / 2 - cam.y * z);
     c.imageSmoothingEnabled = true;
 
     // visible area in tiles
-    const x0 = Math.max(0, Math.floor((cam.x - W / 2 / z) / T) - 2), x1 = Math.min(MAP_W, Math.ceil((cam.x + W / 2 / z) / T) + 2);
-    const y0 = Math.max(0, Math.floor((cam.y - H / 2 / z) / T) - 2), y1 = Math.min(MAP_H, Math.ceil((cam.y + H / 2 / z) / T) + 3);
-    c.drawImage(this.terrain, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+    const MW = w.w;
+    const x0 = Math.max(0, Math.floor((cam.x - W / 2 / z) / T) - 2), x1 = Math.min(w.w, Math.ceil((cam.x + W / 2 / z) / T) + 2);
+    const y0 = Math.max(0, Math.floor((cam.y - H / 2 / z) / T) - 2), y1 = Math.min(w.h, Math.ceil((cam.y + H / 2 / z) / T) + 3);
+    c.drawImage(this.terrain, x0 * TP, y0 * TP, (x1 - x0) * TP, (y1 - y0) * TP, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
 
     // glinting water
     c.strokeStyle = "rgba(220,240,255,.22)"; c.lineWidth = 1.2;
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      if (w.tiles[y * MAP_W + x] !== Tile.Water) continue;
+    if (!moon) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (w.tiles[y * MW + x] !== Tile.Water) continue;
       const p = Math.sin(t * 1.5 + x * 1.7 + y * 2.3);
       if (p > 0.6) { const px = x * T + 8 + Math.sin(x * 3.1) * 6, py = y * T + 12 + Math.cos(y * 2.7) * 6; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8, py); c.stroke(); }
     }
 
     // a dying Earth browns the land
-    const decay = 1 - g.s.health / 100;
+    const decay = moon ? 0 : 1 - g.s.health / 100;
     if (decay > 0.02) { c.fillStyle = `rgba(120,86,40,${decay * 0.45})`; c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); }
 
     // build area while placing
@@ -134,7 +167,7 @@ export class Renderer {
       items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id)) });
     }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
-    const rocketReady = w.canBuild("satellite") || w.canBuild("colonyship");
+    const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
@@ -184,7 +217,7 @@ export class Renderer {
         c.fillStyle = `rgba(220,220,225,${0.4 * (1 - age)})`;
         c.beginPath(); c.arc(l.x * T + Math.sin(i * 7) * age * 30, l.y * T + 6 - lift * 0.3 * age, 6 + age * 22, 0, 7); c.fill();
       }
-      drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "colonyship" ? 1.6 : 1, Math.min(1, l.t), t);
+      drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "mars_colony" ? 1.6 : l.kind === "satellite" || l.kind === "sounding" ? 0.8 : 1.2, Math.min(1, l.t), t);
     }
 
     // floating numbers
@@ -198,7 +231,7 @@ export class Renderer {
 
     // haze over everything when Earth is very sick
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (w.pollution > 0.3 || decay > 0.4) {
+    if (!moon && (w.pollution > 0.3 || decay > 0.4)) {
       c.fillStyle = `rgba(110,100,80,${Math.min(0.25, w.pollution * 0.08 + Math.max(0, decay - 0.4) * 0.3)})`;
       c.fillRect(0, 0, W, H);
     }
@@ -206,7 +239,7 @@ export class Renderer {
 
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
-    const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => n === "ore" || n === "coal" || n === "rock") ? "pick" : "none";
+    const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice"].includes(n)) ? "pick" : "none";
     const working = u.state === "work" || u.state === "gather" || (u.state === "station" && u.timer > 0) || u.state === "think";
     drawGuy(this.ctx, u.x * T, u.y * T, {
       shirt: u.isPlayer ? "#e9a23b" : job?.color ?? "#9a9488",
@@ -220,6 +253,7 @@ export class Renderer {
       tool: u.isPlayer && u.state === "gather" ? "pick" : tool,
       isPlayer: u.isPlayer,
       selected: this.selected === u,
+      suit: this.world.surface === "moon",
       sitting: u.state === "think" || (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
     });
   }

@@ -1,18 +1,19 @@
-// The living world: map, buildings and the people walking around in it.
-// No DOM here either, so tests can run whole games.
-import { BUILDING, BUILDINGS } from "../data/buildings";
+// A living surface (Earth or the Moon): map, buildings and the people walking around in it.
+// No DOM here, so tests can run whole games.
+import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
-import type { Job, ResourceId } from "../data/types";
+import type { Job, ResourceId, Surface } from "../data/types";
 import type { Game } from "../game/game";
-import { generateMap, MAP_H, MAP_W, Tile, type ResourceNode } from "./map";
+import { generateMap, type ResourceNode } from "./map";
 import { findPath } from "./path";
 
-export const WALK_SPEED = 2.6; // tiles per second
-export const WORK_TIME = 3; // seconds to gather one load
-export const LOAD = 3; // a load is this many seconds' worth of a job's output rate
-export const STRIKE_TIME = 0.55; // seconds per swing when you gather by hand
-export const BUILD_RADIUS = 22; // how far from camp you can build
+export const WALK_SPEED = 2.4; // tiles per second
+export const WORK_TIME = 6; // seconds to gather one load
+export const LOAD = 2; // a load is this many seconds' worth of a job's output rate (per second of work)
+export const STRIKE_TIME = 1.1; // seconds per swing when you gather by hand
+export const THINK_TIME = 1.6;
+export const BUILD_RADIUS = 26; // how far from camp you can build
 
 export type UnitState = "idle" | "walk" | "work" | "station" | "gather" | "think" | "hold";
 export type Then = "work" | "deliver" | "station" | "gather" | "think" | "idle" | "hold";
@@ -51,11 +52,16 @@ export interface WorldSave {
   nextId: number;
 }
 
-const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
+export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
+
+export const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<string, Job>;
 
 export class World {
+  w: number;
+  h: number;
   tiles: Uint8Array;
   shade: Float32Array;
+  blocks: (t: number) => boolean;
   nodes: ResourceNode[];
   nodeById = new Map<number, ResourceNode>();
   buildings: PlacedBuilding[] = [];
@@ -70,13 +76,19 @@ export class World {
   rates: Partial<Record<ResourceId, number>> = {};
   private flow: Partial<Record<ResourceId, number>> = {};
   private flowT = 0;
-  onWin: () => void = () => {};
+  /** people who exist but aren't on this surface (Moon base, in flight) */
+  elsewhere: () => number = () => 0;
+  /** called when a new person arrives (so names stay unique across surfaces) */
+  nameFor: (n: number) => string = (n) => NAMES[n % NAMES.length] + (n >= NAMES.length ? ` ${Math.floor(n / NAMES.length) + 1}` : "");
+  peopleEver = 0;
 
-  constructor(public game: Game, seed = Math.floor(Math.random() * 1e9), save?: WorldSave) {
+  constructor(public game: Game, public surface: Surface = "earth", seed = Math.floor(Math.random() * 1e9), save?: WorldSave) {
     this.seed = save?.seed ?? seed;
-    const map = generateMap(this.seed);
+    const map = generateMap(this.seed, surface);
+    this.w = map.w; this.h = map.h;
     this.tiles = map.tiles;
     this.shade = map.shade;
+    this.blocks = map.blocks;
     this.nodes = map.nodes;
     this.camp = map.camp;
     if (save) {
@@ -84,13 +96,13 @@ export class World {
       this.buildings = save.buildings;
       this.nextId = save.nextId;
       for (const u of save.units) this.units.push({ ...u, state: "idle", then: "idle", path: [], timer: 0, anim: this.game.random() * 10, facing: 1 });
-    } else {
+    } else if (surface === "earth") {
       this.buildings.push({ uid: this.nextId++, kind: "camp", x: this.camp.x, y: this.camp.y });
       this.units.push(this.newUnit("You", this.camp.x + 2.5, this.camp.y + 1, true));
+    } else {
+      this.buildings.push({ uid: this.nextId++, kind: "lander", x: this.camp.x, y: this.camp.y });
     }
     for (const n of this.nodes) this.nodeById.set(n.id, n);
-    game.onLevel = () => this.syncUnits();
-    this.syncUnits();
   }
 
   serialize(): WorldSave {
@@ -107,28 +119,49 @@ export class World {
     return { id: this.nextId++, name, x, y, isPlayer, job: null, state: "idle", then: "idle", path: [], timer: this.game.random() * 2, anim: this.game.random() * 10, facing: 1 };
   }
 
-  get player() { return this.units.find((u) => u.isPlayer)!; }
+  get player() { return this.units.find((u) => u.isPlayer); }
   get workers() { return this.units.filter((u) => !u.isPlayer); }
 
-  /** One new person per level, arriving at camp. */
+  /** One new person per level, arriving at camp (Earth only). */
   syncUnits() {
-    while (this.workers.length < this.game.workers) {
-      const n = this.workers.length;
-      const name = NAMES[n % NAMES.length] + (n >= NAMES.length ? ` ${Math.floor(n / NAMES.length) + 1}` : "");
-      const u = this.newUnit(name, this.camp.x + 1 + (this.game.random() - 0.5) * 2, this.camp.y + 2.2);
+    if (this.surface !== "earth") return;
+    while (this.workers.length + this.elsewhere() < this.game.workers) {
+      const u = this.newUnit(this.nameFor(this.peopleEver++), this.camp.x + 1 + (this.game.random() - 0.5) * 2, this.camp.y + 2.2);
       this.units.push(u);
-      this.popup(u.x, u.y - 0.6, "new worker", "#e9a23b");
+      this.popup(u.x, u.y - 0.6, `${u.name} arrives`, "#e9a23b");
     }
+  }
+
+  /** Crew boarding a rocket: idle workers leave this surface. */
+  takeCrew(n: number): string[] | null {
+    const idle = this.workers.filter((u) => !u.job);
+    if (idle.length < n) return null;
+    const crew = idle.slice(0, n);
+    this.units = this.units.filter((u) => !crew.includes(u));
+    return crew.map((u) => u.name);
+  }
+
+  /** Crew arriving: they walk out of the lander / camp. */
+  addCrew(names: string[]) {
+    const c = this.storages()[0] ?? { x: this.camp.x, y: this.camp.y };
+    names.forEach((name, i) => {
+      const u = this.newUnit(name, c.x + 1 + (i - 1) * 0.6, c.y + 2.3);
+      this.units.push(u);
+      this.popup(u.x, u.y - 0.8, `${name} is here`, "#e9a23b");
+    });
   }
 
   // ---------- queries ----------
   isRevealed(n: ResourceNode) { return this.game.has(NODE_KIND[n.type].revealedBy); }
   canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires); }
-  tileAt(x: number, y: number) { return this.tiles[y * MAP_W + x]; }
+  tileAt(x: number, y: number) { return this.tiles[y * this.w + x]; }
   center(b: PlacedBuilding) { const s = BUILDING[b.kind].size; return { x: b.x + s / 2, y: b.y + s / 2 }; }
   jobCount(jobId: string) { return this.workers.filter((u) => u.job === jobId).length; }
   get idleWorkers() { return this.workers.filter((u) => !u.job).length; }
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
+  jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
+  private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
+  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency : this.game.efficiency) * this.game.workMultiplier; }
 
   nodeAt(tx: number, ty: number) {
     return this.nodes.find((n) => n.x === tx && n.y === ty && n.amount >= 1 && this.isRevealed(n));
@@ -146,7 +179,7 @@ export class World {
   // ---------- building ----------
   canBuild(kind: string) {
     const b = BUILDING[kind];
-    if (!b || b.max === 0 || !this.game.has(b.requires) || !this.game.canAfford(b.cost)) return false;
+    if (!b || b.surface !== this.surface || b.max === 0 || !this.game.has(b.requires) || !this.game.canAfford(b.cost)) return false;
     if (b.needsBuilding && !this.game.s.builds[b.needsBuilding]) return false;
     return !(b.max && (this.game.s.builds[kind] ?? 0) >= b.max);
   }
@@ -156,8 +189,9 @@ export class World {
     const c = { x: this.camp.x + 1, y: this.camp.y + 1 };
     if (Math.hypot(tx + size / 2 - c.x, ty + size / 2 - c.y) > BUILD_RADIUS) return false;
     for (let y = ty; y < ty + size; y++) for (let x = tx; x < tx + size; x++) {
-      if (x < 1 || y < 1 || x >= MAP_W - 1 || y >= MAP_H - 1) return false;
-      if (this.tileAt(x, y) === Tile.Water) return false;
+      if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return false;
+      const t = this.tileAt(x, y);
+      if (this.blocks(t) || (this.surface === "moon" && t === 0)) return false; // no building in water or in a crater
       if (this.buildingAt(x, y)) return false;
       if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
     }
@@ -171,13 +205,13 @@ export class World {
     this.buildings.push({ uid: this.nextId++, kind, x: tx, y: ty });
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
     this.game.gainXP(3);
-    this.game.log(`Built a ${b.name.toLowerCase()}.`);
+    this.game.log(`Built a ${b.name.toLowerCase()}${this.surface === "moon" ? " on the Moon" : ""}.`);
     this.popup(tx + b.size / 2, ty, b.name, "#e6e4dc");
     this.game.onStructureChange();
     return true;
   }
 
-  /** Find a free spot near camp (used by tests and the "auto" option). */
+  /** Find a free spot near camp (used by tests). */
   autoPlace(kind: string) {
     if (!this.canBuild(kind)) return false;
     const c = { x: this.camp.x, y: this.camp.y };
@@ -189,41 +223,42 @@ export class World {
     return false;
   }
 
-  /** Satellites and the colony ship launch from the pad. */
-  launch(kind: string) {
-    const b = BUILDING[kind];
-    if (!b.needsBuilding || !this.canBuild(kind)) return false;
-    const pad = this.buildings.find((x) => x.kind === b.needsBuilding)!;
+  /** Satellites launch straight from the pad. */
+  launchSatellite() {
+    if (!this.canBuild("satellite")) return false;
+    const b = BUILDING.satellite;
     this.game.pay(b.cost);
-    this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
+    this.game.s.builds.satellite = (this.game.s.builds.satellite ?? 0) + 1;
     this.game.gainXP(5);
-    const c = this.center(pad);
-    this.launches.push({ kind, t: 0, x: c.x, y: c.y });
-    if (b.satellite) this.game.log(`Satellite ${this.game.s.builds[kind]} reaches orbit.`, "good");
-    if (b.winsGame) {
-      this.game.s.won = true;
-      this.game.log(`The colony ship leaves Earth in year ${Math.floor(this.game.s.year).toLocaleString("en-US")}.`, "hi");
-      setTimeout(() => this.onWin(), 3500);
-    }
+    this.rocketFx("satellite");
+    this.game.log(`Satellite ${this.game.s.builds.satellite} reaches orbit.`, "good");
     this.game.onStructureChange();
     return true;
   }
 
+  rocketFx(kind: string) {
+    const pad = this.buildings.find((x) => x.kind === "launchpad");
+    if (!pad) return;
+    const c = this.center(pad);
+    this.launches.push({ kind, t: 0, x: c.x, y: c.y });
+  }
+
   // ---------- orders ----------
+  /** Used by tests: give a job to the idle worker nearest camp, or take one away. */
   assign(jobId: string, delta: number) {
-    const job = JOBS.find((j) => j.id === jobId);
-    if (!job || !this.game.has(job.requires)) return false;
+    const job = JOB[jobId];
+    if (!job || job.surface !== this.surface || !this.game.has(job.requires)) return false;
     const pool = delta > 0 ? this.workers.filter((u) => !u.job) : this.workers.filter((u) => u.job === jobId);
     if (!pool.length) return false;
-    // move the person closest to camp
     const c = this.camp;
     pool.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
     this.setJob(pool[0], delta > 0 ? jobId : null);
     return true;
   }
 
-  private setJob(u: Unit, jobId: string | null) {
-    if (u.carry) { this.deliver(u); }
+  setJob(u: Unit, jobId: string | null) {
+    if (u.isPlayer) return;
+    if (u.carry) this.deliver(u);
     u.job = jobId;
     u.orderNode = undefined;
     u.node = undefined;
@@ -232,6 +267,7 @@ export class World {
     u.state = "idle";
     u.path = [];
     u.timer = 0;
+    if (jobId) this.popup(u.x, u.y - 1, JOB[jobId].name, JOB[jobId].color);
   }
 
   /** Click on the map with a unit selected (or yourself). Returns a short note for the UI. */
@@ -241,7 +277,7 @@ export class World {
     if (u.isPlayer) {
       if (node) {
         if (!this.canHarvest(node)) return `Needs ${needsName(node)}`;
-        this.walk(u, node.x, node.y, "gather");
+        this.walk(u, node.x + 0.5, node.y + 0.85, "gather");
         u.node = node.id;
         return `Gathering ${NODE_KIND[node.type].name.toLowerCase()}`;
       }
@@ -254,24 +290,24 @@ export class World {
       return "";
     }
     if (node) {
-      const job = JOBS.find((j) => j.nodes?.includes(node.type) && this.game.has(j.requires));
+      const job = this.jobsHere().find((j) => j.nodes?.includes(node.type));
       if (!job || !this.canHarvest(node)) return `Needs ${needsName(node)}`;
       this.setJob(u, job.id);
       u.orderNode = node.id;
-      return `${u.name} is now a ${job.name.toLowerCase()}`;
+      return `${u.name}: ${job.verb.toLowerCase()}`;
     }
     if (bld) {
-      const job = JOBS.find((j) => j.stations?.includes(bld.kind) && j.id !== "thinker" && this.game.has(j.requires))
-        ?? (this.game.has("language") && (bld.kind === "campfire" || bld.kind === "camp") ? JOBS.find((j) => j.id === "thinker") : undefined);
-      if (job) { this.setJob(u, job.id); u.building = bld.uid; return `${u.name} is now a ${job.name.toLowerCase()}`; }
+      const job = this.jobsHere().find((j) => j.stations?.includes(bld.kind) && j.id !== "thinker")
+        ?? (this.game.has("language") && (bld.kind === "campfire" || bld.kind === "camp") ? JOB.thinker : undefined);
+      if (job) { this.setJob(u, job.id); u.building = bld.uid; return `${u.name}: ${job.verb.toLowerCase()}`; }
     }
     this.setJob(u, null);
     this.walk(u, tx + 0.5, ty + 0.5, "hold");
-    return `${u.name} has no job`;
+    return `${u.name} waits here`;
   }
 
   private walk(u: Unit, x: number, y: number, then: Then) {
-    const p = findPath(this.tiles, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5);
+    const p = findPath(this.tiles, this.w, this.h, this.blocks, u.x - 0.5, u.y - 0.5, x - 0.5, y - 0.5);
     u.path = p ? p.map(([px, py]) => [px + 0.5, py + 0.5] as [number, number]) : [];
     if (u.path.length) u.path[u.path.length - 1] = [x, y];
     u.state = "walk";
@@ -281,9 +317,8 @@ export class World {
 
   // ---------- simulation ----------
   tick(dt: number) {
-    const g = this.game;
     for (const n of this.nodes) { const re = NODE_KIND[n.type].regrow; if (re && n.amount < n.max) n.amount = Math.min(n.max, n.amount + re * dt); }
-    const eff = g.efficiency * g.workMultiplier;
+    const eff = this.efficiency;
     let pollution = 0;
     for (const u of this.units) {
       u.anim += dt;
@@ -292,28 +327,26 @@ export class World {
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
     }
     this.pollution = pollution;
-    g.tick(dt, pollution);
-    this.track("food", -g.population * 0.2 * dt);
     for (const p of this.popups) p.t += dt;
-    this.popups = this.popups.filter((p) => p.t < 1.4);
+    this.popups = this.popups.filter((p) => p.t < 1.6);
     for (const l of this.launches) l.t += dt;
-    this.launches = this.launches.filter((l) => l.t < 6);
+    this.launches = this.launches.filter((l) => l.t < 7);
     this.flowT += dt;
-    if (this.flowT >= 2) {
+    if (this.flowT >= 3) {
       const r: Partial<Record<ResourceId, number>> = {};
       for (const [k, v] of Object.entries(this.flow)) r[k as ResourceId] = v! / this.flowT;
       this.rates = r; this.flow = {}; this.flowT = 0;
     }
   }
 
-  private track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
+  track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
 
   popup(x: number, y: number, text: string, color = "#e6e4dc") {
     if (this.popups.length < 40) this.popups.push({ x, y, text, t: 0, color });
   }
 
   private move(u: Unit, dt: number) {
-    let left = WALK_SPEED * dt * (u.isPlayer ? 1.15 : 1);
+    let left = WALK_SPEED * dt * (u.isPlayer ? 1.15 : 1) * (this.surface === "moon" ? 0.8 : 1);
     while (left > 0 && u.path.length) {
       const [tx, ty] = u.path[0];
       const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
@@ -326,7 +359,7 @@ export class World {
 
   private nearestStorage(u: Unit) {
     let best = this.buildings[0], bd = Infinity;
-    for (const b of this.buildings) if (BUILDING[b.kind].storage) { const c = this.center(b); const d = Math.hypot(c.x - u.x, c.y - u.y); if (d < bd) { bd = d; best = b; } }
+    for (const b of this.storages()) { const c = this.center(b); const d = Math.hypot(c.x - u.x, c.y - u.y); if (d < bd) { bd = d; best = b; } }
     return best;
   }
 
@@ -334,7 +367,7 @@ export class World {
     if (!u.carry) return;
     const got = this.game.add(u.carry.res, u.carry.amt);
     this.track(u.carry.res, got);
-    this.game.gainXP(got * 0.3);
+    this.game.gainXP(got * 0.2);
     this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
     u.carry = undefined;
   }
@@ -387,7 +420,7 @@ export class World {
   private wander(u: Unit) {
     const a = this.game.random() * Math.PI * 2, r = 1.5 + this.game.random() * 2.5;
     const x = Math.round(this.camp.x + 1 + Math.cos(a) * r), y = Math.round(this.camp.y + 1 + Math.sin(a) * r);
-    if (this.tileAt(x, y) !== Tile.Water) this.walk(u, x + 0.5, y + 0.5, "idle");
+    if (x > 0 && y > 0 && x < this.w && y < this.h && !this.blocks(this.tileAt(x, y))) this.walk(u, x + 0.5, y + 0.5, "idle");
   }
 
   private step(u: Unit, dt: number, eff: number) {
@@ -397,16 +430,16 @@ export class World {
       case "walk":
         if (this.move(u, dt)) {
           u.timer = 0;
-          if (u.then === "deliver") { this.deliver(u); u.state = "idle"; }
-          else u.state = u.then === "work" ? "work" : u.then === "station" ? "station" : u.then === "gather" ? "gather" : u.then === "think" ? "think" : u.then === "hold" ? "hold" : "idle";
-          if (u.state === "idle") u.timer = -(1 + this.game.random() * 2); // rest a moment
+          if (u.then === "deliver") { this.deliver(u); u.state = "idle"; u.timer = -(1 + this.game.random() * 2); }
+          else if (u.then === "idle") { u.state = "idle"; u.timer = -(1 + this.game.random() * 3); }
+          else u.state = u.then;
         }
         return;
 
       case "gather": { // you, gathering by hand
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!n || !this.canHarvest(n)) { u.state = "hold"; u.node = undefined; return; }
-        if (Math.hypot(n.x + 0.5 - u.x, n.y + 0.5 - u.y) > 1.2) { this.walk(u, n.x + 0.5, n.y + 0.5, "gather"); return; }
+        if (Math.hypot(n.x + 0.5 - u.x, n.y + 0.85 - u.y) > 1.2) { this.walk(u, n.x + 0.5, n.y + 0.85, "gather"); return; }
         u.timer += dt;
         if (u.timer >= STRIKE_TIME) {
           u.timer -= STRIKE_TIME;
@@ -423,7 +456,7 @@ export class World {
 
       case "think":
         u.timer += dt;
-        if (u.timer >= 0.8) { u.timer -= 0.8; const got = g.add("knowledge", g.handMultiplier * 0.5); this.track("knowledge", got); g.gainXP(1); this.popup(u.x, u.y - 1, `+${fmtAmt(got)} idea`, "#9db3ff"); }
+        if (u.timer >= THINK_TIME) { u.timer -= THINK_TIME; const got = g.add("knowledge", g.handMultiplier * 0.5); this.track("knowledge", got); g.gainXP(1); this.popup(u.x, u.y - 1, `+${fmtAmt(got)} idea`, "#9db3ff"); }
         return;
 
       case "hold":
@@ -436,7 +469,7 @@ export class World {
         if (u.timer >= WORK_TIME) {
           const res = NODE_KIND[n.type].gives;
           const rate = job.outputs[res] ?? 1;
-          const take = Math.min(n.amount, rate * WORK_TIME * LOAD);
+          const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
           u.carry = { res, amt: take };
           u.node = undefined;
@@ -456,7 +489,7 @@ export class World {
         if (job.inputs) for (const [k, v] of Object.entries(job.inputs)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
         let made = 0;
         for (const [k, v] of Object.entries(job.outputs)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; }
-        g.gainXP(made * 0.3);
+        g.gainXP(made * 0.2);
         return;
       }
 
@@ -464,7 +497,7 @@ export class World {
         u.timer += dt;
         if (u.timer < 0) return;
         if (u.isPlayer) { u.state = "hold"; return; }
-        if (!job) { if (u.timer > 2) this.wander(u); return; }
+        if (!job) { if (u.timer > 3) this.wander(u); return; }
         if (job.nodes) {
           const n = this.pickNode(u, job);
           if (!n) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
@@ -486,14 +519,9 @@ export class World {
   }
 }
 
-const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<string, Job>;
-export { JOB };
-
 function needsName(n: ResourceNode) {
   const req = NODE_KIND[n.type].requires;
   return req ? req.replace(/_/g, " ") : "nothing";
 }
 
-function fmtAmt(n: number) { return n >= 10 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ""); }
-
-export { MAP_W, MAP_H, BUILDINGS };
+export function fmtAmt(n: number) { return n >= 10 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, ""); }
