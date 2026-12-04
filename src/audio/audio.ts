@@ -178,13 +178,13 @@ export const musicPlayer = {
 
 // ---------- ambience ----------
 export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.82: what grazes the pastures here */ herd?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
-export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean; /** v0.84: fields standing ripe or being reaped */ ripe?: number }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean; /** v0.84: fields standing ripe or being reaped */ ripe?: number; /** v0.90: river ice, cm */ ice?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0, nextPick: 0, nextBlast: 0, nextAnvil: 0, nextHerd: 0, nextLoom: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0, nextPick: 0, nextBlast: 0, nextAnvil: 0, nextHerd: 0, nextLoom: 0, nextIce: 0,
   machine: null as GainNode | null,
   lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
@@ -213,7 +213,7 @@ const ambience = {
     this.hum!.gain.setTargetAtTime(s.surface === "moon" ? 0.12 : 0, t, 1);
     const nr = s.near, close = Math.min(1.4, Math.max(0.4, s.zoom));
     // water lapping on the bank, swelling and falling like small waves
-    const lap = earth && nr ? Math.min(1, nr.shore * 6 + nr.water * 0.4) * close : 0;
+    const lap = earth && nr && !((nr.ice ?? 0) > 0.5) ? Math.min(1, nr.shore * 6 + nr.water * 0.4) * close : 0; // v0.90: no lapping under ice
     this.lap!.gain.setTargetAtTime(lap * (0.05 + 0.035 * Math.sin(t * 0.9) + 0.02 * Math.sin(t * 2.3)), t, 0.3);
     this.lapF!.frequency.setTargetAtTime(380 + 160 * Math.sin(t * 0.9), t, 0.3);
     // a fire's soft roar under its crackle
@@ -329,10 +329,24 @@ const ambience = {
       this.nextLoom = t + 1.5 + Math.random() * 2;
       if (nr.looms) this.loom(t, Math.min(1, nr.looms) * close);
     }
+    // v0.90: thick ice sings as it cracks in the cold: falling, laser-like chirps and a deep boom
+    if ((nr.ice ?? 0) >= 5 && nr.water + nr.shore > 0.02 && t > this.nextIce) {
+      this.nextIce = t + 7 + Math.random() * 20;
+      this.iceSing(t, Math.min(1, (nr.water + nr.shore * 3) * 2) * close);
+    }
     if (t > this.nextVoice) {
       this.nextVoice = t + 6 + Math.random() * 14;
       if (nr.people > 0 && s.light > 0.25 && close > 0.9) this.voice(t, nr.people);
     }
+  },
+  /** a crack running through river ice: the high frequencies arrive first, so it falls like a ricochet */
+  iceSing(t: number, k: number) {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const d = i * (0.15 + Math.random() * 0.3);
+      tone(2600 + Math.random() * 1500, t + d, 0.35 + Math.random() * 0.2, { type: "sine", vol: 0.012 * k, bus: ambBus, wet: true, slide: 0.12 });
+    }
+    if (Math.random() < 0.5) tone(48 + Math.random() * 20, t, 1.4, { type: "sine", vol: 0.04 * k, bus: ambBus, slide: 0.7 });
   },
   /** an iron pick biting stone at the bottom of a shaft: a bright tink and a dull knock */
   pick(t: number, k: number) {

@@ -38,6 +38,7 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
+import { ICE, stepIce } from "../science/ice";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
@@ -192,6 +193,8 @@ export interface Popup { x: number; y: number; text: string; t: number; color: s
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean }
 
 export interface WorldSave {
+  /** v0.90: river ice, cm */
+  ice?: number;
   seed: number;
   amounts: number[];
   buildings: PlacedBuilding[];
@@ -275,6 +278,8 @@ export class World {
   private stackOf?: number;
   /** where the wind blows toward, radians (0 = east) */
   windDir = 0;
+  /** v0.90: ice on the river, cm */
+  riverIce = 0;
   /** resource -> per-second rate over the last couple of seconds */
   rates: Partial<Record<ResourceId, number>> = {};
   private flow: Partial<Record<ResourceId, number>> = {};
@@ -309,6 +314,7 @@ export class World {
     this.nodes = map.nodes;
     this.camp = map.camp;
     this.seen = new Uint8Array(this.w * this.h);
+    this.riverIce = save?.ice ?? 0;
     if (save?.seen) this.loadSeen(save.seen);
     else if (save) { this.seen.fill(1); this.seenCount = this.seen.length; }
     else this.reveal(this.camp.x + 1, this.camp.y + 1, 7);
@@ -344,6 +350,7 @@ export class World {
       roads: this.roadList(),
       seen: this.seenCount >= this.seen.length ? undefined : this.packSeen(),
       size: [this.w, this.h],
+      ice: this.riverIce > 0.05 ? Math.round(this.riverIce * 10) / 10 : undefined,
     };
   }
 
@@ -811,6 +818,13 @@ export class World {
     if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
+    if (this.surface === "earth" && this.env) {
+      const was = this.riverIce;
+      this.riverIce = stepIce(this.riverIce, this.env.meanC, dt / DAY);
+      if (was < ICE.wheelStop && this.riverIce >= ICE.wheelStop) this.game.log("The river is icing over. The water wheels stand still and the boats are frozen in until the thaw.", "bad");
+      else if (was >= ICE.foot && this.riverIce < ICE.foot && this.riverIce > 0) this.game.log("The river ice is rotting in the thaw: no longer safe to walk on.");
+      else if (was > 0 && this.riverIce === 0) this.game.log("The ice is out: the river runs free again.", "good");
+    }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     // only what has been picked at grows back (a few dozen nodes, not the whole forest)
     this.regrowing ??= new Set(this.nodes.filter((n) => NODE_KIND[n.type].regrow && n.amount < n.max));
@@ -983,9 +997,11 @@ export class World {
   /** how much a wild food node gives this season, against its yearly mean */
   seasonYield(type: string) {
     const y = SEASON_YIELD[type], e = this.env;
-    if (!y || !e) return 1;
+    // v0.90: through a hole in the ice, or not at all while it is too thin to stand on
+    const ice = type === "fish" && this.riverIce > 0.5 ? (this.riverIce >= ICE.foot ? 0.4 : 0.15) : 1;
+    if (!y || !e) return ice;
     const swing = Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25));
-    return 1 + (y[e.season] - 1) * swing;
+    return (1 + (y[e.season] - 1) * swing) * ice;
   }
   /** The crop a field would sow now: the one the player pinned, if the season allows, or the best one. */
   cropToSow(b: PlacedBuilding) {
@@ -1432,7 +1448,8 @@ export class World {
   /** how full the river runs this month, 0..1: less in the dry months, nothing when it's frozen */
   riverFlow() {
     const e = this.env;
-    if (e && e.meanC < -3) return 0;
+    // v0.90: ice in the race stops the wheel long before the river freezes solid
+    if (this.riverIce >= ICE.wheelStop) return 0;
     const wet = locationOf(this.game.s.loc).wetDays, top = Math.max(...wet);
     const m = e?.month ?? 3;
     return top <= 0 ? 1 : Math.min(1.2, 0.45 + (0.55 * wet[m]) / top + Math.min(0.2, this.rainRecent / 200));
@@ -1927,10 +1944,12 @@ export class World {
   /** The ground as walkers see it: bridged water counts as land. */
   walkTiles() {
     if (this.surface !== "earth") return this.tiles;
-    if (this.walkCache?.v === this.roadVersion) return this.walkCache.tiles;
+    // v0.90: ice thick enough to bear a person is a road across the river
+    const iced = this.riverIce >= ICE.foot, v = this.roadVersion * 2 + (iced ? 1 : 0);
+    if (this.walkCache?.v === v) return this.walkCache.tiles;
     const t = this.tiles.slice();
-    for (let i = 0; i < t.length; i++) if (ROADS[this.roads[i]]?.bridge) t[i] = 2;
-    this.walkCache = { v: this.roadVersion, tiles: t };
+    for (let i = 0; i < t.length; i++) if (ROADS[this.roads[i]]?.bridge || (iced && t[i] === Tile.Water)) t[i] = 2;
+    this.walkCache = { v, tiles: t };
     return t;
   }
 
@@ -2113,6 +2132,7 @@ export class World {
       if (shed === undefined) continue;
       const sid = shed >= 0 ? shed : undefined;
       if (v.rail) {
+        if (v.rail === "canal" && this.riverIce >= ICE.wheelStop) continue; // v0.90: iced in
         const route = this.railRoute(b, v.rail);
         if (!route || route.length < 3) continue;
         const fuel = this.tripFuel(v.id, sid, route.length * 2 * TILE_M, Math.min(amt, v.payload), CRR.rail);

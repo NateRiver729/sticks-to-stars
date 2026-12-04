@@ -445,12 +445,39 @@ export class Renderer {
     setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc), treesOf(this.world.game.s.loc));
     setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);
     if (!moon) {
-      const frozen = (this.env?.season === 3) && this.snowCover() > 0.6;
+      // v0.90: river ice, grey and glassy while thin, white and snow-dusted once it bears weight
+      const ice = w.riverIce, frozen = ice > 0.5, snow = frozen ? this.snowCover() : 0;
+      if (frozen) {
+        // one sheet over all the water in view, following the shore: a round core per tile, joined to its wet neighbours
+        const wet = (x: number, y: number) => w.tiles[y * MW + x] === Tile.Water;
+        c.save(); c.beginPath();
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          if (!wet(x, y)) continue;
+          const X = x * T, Y = y * T;
+          c.moveTo(X + T / 2 + T * 0.58, Y + T / 2); c.arc(X + T / 2, Y + T / 2, T * 0.58, 0, Math.PI * 2);
+          if (wet(x + 1, y)) c.rect(X + T / 2, Y + T * 0.02, T, T * 0.96);
+          if (wet(x, y + 1)) c.rect(X + T * 0.02, Y + T / 2, T * 0.96, T);
+          if (wet(x + 1, y) && wet(x, y + 1) && wet(x + 1, y + 1)) c.rect(X + T / 2, Y + T / 2, T, T);
+        }
+        c.clip("nonzero");
+        const a = Math.min(0.9, 0.3 + ice / 25);
+        c.fillStyle = ice < 10 ? `rgba(150,175,190,${a})` : `rgba(${Math.round(205 + snow * 40)},${Math.round(222 + snow * 28)},${Math.round(234 + snow * 18)},${a})`;
+        c.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+        // cracks and pressure ridges, the same each winter, and a fishing hole here and there
+        c.strokeStyle = ice < 10 ? "rgba(70,95,115,.5)" : "rgba(120,150,175,.55)"; c.lineWidth = 0.8;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          if (!wet(x, y)) continue;
+          const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1, hh = h < 0 ? -h : h;
+          c.beginPath(); c.moveTo(x * T + hh * T, y * T); c.lineTo(x * T + (1 - hh) * T * 0.8, y * T + T * 0.55); c.lineTo(x * T + T * (0.3 + hh * 0.5), y * T + T); c.stroke();
+          if (hh > 0.6) { c.beginPath(); c.moveTo(x * T, y * T + hh * T); c.lineTo(x * T + T * 0.45, y * T + T * (1 - hh * 0.6)); c.stroke(); }
+          if (ice >= 10 && hh > 0.88) { c.fillStyle = "rgba(30,40,50,.55)"; c.beginPath(); c.ellipse(x * T + 14, y * T + 16, 3, 1.8, 0, 0, 7); c.fill(); }
+        }
+        c.restore();
+      }
       c.lineWidth = 1.2;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (!frozen) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         if (w.tiles[y * MW + x] !== Tile.Water) continue;
         const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1, hh = h < 0 ? -h : h;
-        if (frozen) continue;
         for (let k = 0; k < 2; k++) {
           const p = Math.sin(t * 1.5 + x * 1.7 + y * 2.3 + k * 2.1);
           if (p > 0.55) {

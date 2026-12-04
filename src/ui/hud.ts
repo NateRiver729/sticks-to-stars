@@ -51,6 +51,7 @@ import { QUEST, isDone, isOpen, progress } from "../game/questbook";
 import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
+import { ICE, iceBears } from "../science/ice";
 import { SMOG, STACK_H, TALL_STACK_M, airWord, compass } from "../science/air";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -426,6 +427,7 @@ export class Hud {
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
     if (this.w.surface === "earth" && this.w.mud > 0.5) warn.push("The ground is muddy: people are slower off the roads.");
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE * 60).toFixed(2)}%/h, it heals ${(EARTH_RECOVERY * 60).toFixed(1)}%/h).`);
+    if (w.surface === "earth" && w.riverIce >= ICE.wheelStop) warn.push(`The river is frozen: ${w.riverIce.toFixed(0)} cm of ice${w.riverIce >= ICE.foot ? `, strong enough for ${iceBears(w.riverIce)}: people walk across` : ", too thin to walk on"}. Water wheels stand still and boats are iced in.`);
     if (w.surface === "earth" && w.worstAir > SMOG.threshold) { const bad = w.units.filter((u) => (u.smog ?? 0) > SMOG.threshold).length; warn.push(`${airWord(w.worstAir, 0) === "clean" ? "Smoky" : airWord(w.worstAir, 0)[0].toUpperCase() + airWord(w.worstAir, 0).slice(1)}: ${bad} ${bad === 1 ? "person breathes" : "people breathe"} up to ${num(w.worstAir)} µg/m³ of smoke and SO₂ (WHO guide ${SMOG.whoSmoke}). Bronchitis follows. The wind blows toward the ${compass(w.windDir)}: live upwind of the chimneys${this.g.has("tall_chimneys") ? "" : ", or learn Tall chimneys"}.`); }
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
     const wt = warn.join(" ");
@@ -750,7 +752,7 @@ export class Hud {
     if (prime && w.surface === "earth") {
       const avail = w.powerAvail.get(b.uid) ?? 0, used = w.powerUsed.get(b.uid) ?? 0;
       let what = "", why = "";
-      if (b.kind === "waterwheel") { const k = w.wheelKind(b), flow = w.riverFlow(); what = k.name; why = `${esc(k.note)} ${k.flow} m³/s falling ${k.head} m at ${Math.round(k.eff * 100)}% efficiency. ${flow <= 0 ? "The river is frozen." : `The river is running at ${Math.round(flow * 100)}% this month.`}`; }
+      if (b.kind === "waterwheel") { const k = w.wheelKind(b), flow = w.riverFlow(); what = k.name; why = `${esc(k.note)} ${k.flow} m³/s falling ${k.head} m at ${Math.round(k.eff * 100)}% efficiency. ${flow <= 0 ? `Ice in the race: ${w.riverIce.toFixed(0)} cm on the river. Frazil and anchor ice clog the wheel long before the river is solid; it turns again after the thaw.` : `The river is running at ${Math.round(flow * 100)}% this month.`}`; }
       else if (b.kind === "windmill") { const v = w.windAt(b); what = `Wind ${v.toFixed(1)} m/s at the sails`; why = v < 3 ? "Too calm to turn the sails." : v > 15 ? "Sails furled: the wind is too strong." : `Power grows with the cube of the wind: twice the wind, eight times the power.${w.tileAt(b.x, b.y) === 4 ? " On a hill, the wind is a quarter stronger." : ""}`; }
       else if (b.kind === "powerstation") { const fuel = w.engineFuel(); what = "Steam turbine and generator"; why = `${(w.turbineEff(b) * 100).toFixed(0)}% of the fuel's heat becomes electricity${w.coolingWater(b) ? "" : " (warm condenser: build by water or a cooling tower)"}. ${w.engineWaste(b) > 0 ? `Throwing away ${num(w.engineWaste(b))} kW of heat. ` : ""}${!fuel ? "No coal, charcoal or wood to burn." : ""} Needs 2 engine men for full power.`; }
       else { const k = w.engineKind(), fuel = w.engineFuel(); what = k.name; why = `${esc(k.note)} At full power it burns ${num(w.engineBurn())} kg of ${lower((fuel ?? "coal") as ResourceId)} a day (${(w.engineEff(b) * 100).toFixed(1)}% efficient; Carnot allows ${(w.engineCarnot(b) * 100).toFixed(0)}% at ${k.bar} bar). ${w.engineWaste(b) > 0 ? `Throwing away ${num(w.engineWaste(b))} kW of heat. ` : ""}${w.coolingWater(b) ? "" : "No cold water near: the condenser runs warm and wastes fuel. Build by a river, a well or a cooling tower."}${!w.engineCrewed(b) ? " Needs an engine man." : !fuel ? " No coal, charcoal or wood to burn." : ""}`; }

@@ -467,3 +467,33 @@ describe("v0.89 woods", () => {
     expect(w.fuelMJ("wood")).toBeGreaterThan(low);
   });
 });
+
+describe("v0.90 river ice", () => {
+  it("ice grows with the square root of the frost, stops the wheels, bears walkers, and melts", async () => {
+    const { stepIce, ICE, iceBears } = await import("../src/science/ice");
+    let h = 0;
+    for (let d = 0; d < 30; d++) h = stepIce(h, -10, 1);
+    expect(h).toBeCloseTo(ICE.alpha * Math.sqrt(300), 5); // Stefan: 4× the frost, 2× the ice
+    let h4 = 0;
+    for (let d = 0; d < 120; d++) h4 = stepIce(h4, -10, 1);
+    expect(h4 / h).toBeCloseTo(2, 5);
+    expect(stepIce(20, 5, 2)).toBeCloseTo(15, 5);
+    expect(stepIce(2, 10, 5)).toBe(0);
+    expect(iceBears(12)).toContain("foot");
+    const g = new Game(freshState(), rng(4));
+    const c = new Colony(g, 4);
+    const w = c.earth;
+    const flow = w.riverFlow();
+    expect(flow).toBeGreaterThan(0);
+    const fish = w.seasonYield("fish");
+    w.riverIce = 12;
+    expect(w.riverFlow()).toBe(0);
+    expect(w.seasonYield("fish")).toBeLessThan(fish * 0.5);
+    const water = w.tiles.findIndex((t) => t === 0);
+    expect(water).toBeGreaterThanOrEqual(0);
+    expect(w.walkTiles()[water]).not.toBe(0);
+    expect(w.serialize().ice).toBe(12);
+    w.riverIce = 0;
+    if (water >= 0) expect(w.walkTiles()[water]).toBe(w.tiles[water]);
+  });
+});

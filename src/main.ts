@@ -1148,7 +1148,7 @@ function soundscape(w: World): Soundscape {
     else if (b.kind === "engineshed") rail++;
   }
   const k = Math.max(1, n);
-  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1.4, fires * 0.6 + wild_fire * 0.08), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0, mines: Math.min(1, mines * 0.6), smith: Math.min(1, smith * 0.6), herd: Math.min(1, herd * 0.6), looms: Math.min(1, looms * 0.6), blasting: w.game.has("blasting"), firesetting: w.game.has("fire_setting"), ripe };
+  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1.4, fires * 0.6 + wild_fire * 0.08), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0, mines: Math.min(1, mines * 0.6), smith: Math.min(1, smith * 0.6), herd: Math.min(1, herd * 0.6), looms: Math.min(1, looms * 0.6), blasting: w.game.has("blasting"), firesetting: w.game.has("fire_setting"), ripe, ice: w.surface === "earth" ? w.riverIce : 0 };
 }
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
 let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;

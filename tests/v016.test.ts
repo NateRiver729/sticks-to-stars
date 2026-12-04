@@ -1,4 +1,5 @@
 // v0.16: water, wind and steam. Wheels on the bank, windmills, steam engines and the machines they drive.
+import { stepIce } from "../src/science/ice";
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
 import { Colony } from "../src/world/colony";
@@ -81,8 +82,10 @@ describe("v0.16 water wheels", () => {
     const bank = spot(w, "waterwheel")!;
     w.place("waterwheel", bank.x, bank.y);
     const b = placed(w, "waterwheel");
-    w.env = { ...w.env!, meanC: -30 };
+    // v0.90: two days at -30 °C put 17 cm of ice on the river (Stefan's law); the thaw clears it
+    w.riverIce = stepIce(0, -30, 2);
     expect(w.primePower(b)).toBe(0);
+    w.riverIce = stepIce(w.riverIce, 12, 5);
     w.env = { ...w.env!, meanC: 12 };
     expect(w.primePower(b)).toBeGreaterThan(0);
   });
