@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { forecastSkill, forecastWeather } from "../game/forecast";
 import { KNAP, knapName } from "../science/rocks";
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
 import { HALL, KROLL } from "../science/lightmetals";
@@ -44,7 +45,7 @@ import { nextGoal } from "../game/mainline";
 import { QUEST, isDone, isOpen, progress } from "../game/questbook";
 import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
-import { locationOf, moment, MONTHS } from "../core/calendar";
+import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
 
 const $ = (id: string) => document.getElementById(id)!;
 export const fmt = (n: number) => num(n);
@@ -595,6 +596,15 @@ export class Hud {
     const e = w.env;
     if (e && w.surface === "earth" && !g.has("farming") && e.season === 2 && (e.seasonProgress ?? 0) > 0.5 && g.foodDays < 20 && w.seasonYield("berry") !== 1)
       goals.push({ icon: "❄️", text: "Winter is coming: lay in food", sub: `Berry bushes give ${Math.round(w.seasonYield("berry") * 100)}% now and far less in winter. ${g.has("preserving") ? "Smoked and dried food keeps." : "Smoking and drying would make food keep."}`, act: g.has("preserving") ? "node:berry" : "tech:preserving" });
+    // v0.64: a storm in tomorrow's forecast
+    if (w.surface === "earth" && e) {
+      const sk = forecastSkill(g);
+      if (sk.days >= 1) {
+        const tm = moment({ t: s.t + DAY, seed: w.seed, loc: s.loc });
+        const wx = forecastWeather(w.seed, tm.day, 1, tm.weather, sk.acc);
+        if (wx === "storm" && e.weather !== "storm") goals.push({ icon: "⛈️", text: "A storm is coming tomorrow", sub: `${sk.name} says so. Outdoor work slows in a storm and rivers can flood; bring in what you need today.` });
+      }
+    }
     // v0.63: woven clothes wear out
     if (w.surface === "earth" && g.has("looms") && s.r.cloth <= 0.5 && g.population >= 4) goals.push({ icon: "🧵", text: "Out of linen: clothes are wearing thin", sub: `People lose 2 °C of warmth until weavers make more cloth (about ${Math.max(1, Math.round(g.population * 3))} kg a year for ${g.population} people).`, act: w.buildings.some((b) => b.kind === "loomhouse" || b.kind === "textilemill") ? "job:weaver" : "build:loomhouse" });
     for (const q of (s.inquiries ?? []).slice(0, 2)) {

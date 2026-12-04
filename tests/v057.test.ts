@@ -93,3 +93,19 @@ describe("v0.63 clothes wear out", () => {
     expect(w.clothesWarmth).toBe(7);
   });
 });
+
+describe("v0.64 forecasts", () => {
+  it("see further and more surely as the colony learns", async () => {
+    const { forecastSkill, forecastWeather } = await import("../src/game/forecast");
+    const g = new Game(freshState(), rng(1));
+    expect(forecastSkill(g).days).toBe(0);
+    g.s.techs.sky_watching = 1; const lore = forecastSkill(g);
+    g.s.techs.weather_forecasting = 1; const nwp = forecastSkill(g);
+    expect(nwp.days).toBeGreaterThan(lore.days);
+    let right = 0;
+    for (let d = 0; d < 2000; d++) if (forecastWeather(5, d, 1, "rain", lore.acc) === "rain") right++;
+    expect(right / 2000).toBeGreaterThan(lore.acc - 0.05);
+    expect(right / 2000).toBeLessThan(lore.acc + 0.05);
+    expect(forecastWeather(5, 10, 0, "storm", 0.1)).toBe("storm");
+  });
+});

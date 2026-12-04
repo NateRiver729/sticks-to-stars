@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.63**, the mill. Woven clothes now wear out: once people dress in linen they go through about 3 kg of cloth a person a year, and if the linen runs out they lose its 2 °C of warmth (What now warns you). For a big town, the power loom unlocks the textile mill, four storeys of mules and looms on a line shaft where each powered weaver makes three times the cloth. Tanneries can also use power now, for a bark mill.
+This is **v0.64**, reading the weather. The 7-day forecast is no longer free: at first nobody can tell what tomorrow brings. Sky watching gives weather lore for tomorrow (right about 2 times in 3), a new barometer tech sees 2 days ahead, the telegraph's weather maps 3 days, computer forecasts 5 days, and with a weather satellite up, 7 days at 97%. Forecasts can be wrong, more so further out. What now warns you when a storm is forecast for tomorrow.
+
+v0.63 was, the mill. Woven clothes now wear out: once people dress in linen they go through about 3 kg of cloth a person a year, and if the linen runs out they lose its 2 °C of warmth (What now warns you). For a big town, the power loom unlocks the textile mill, four storeys of mules and looms on a line shaft where each powered weaver makes three times the cloth. Tanneries can also use power now, for a bark mill.
 
 v0.62 was, storage jars. Potters now work at a potter's yard from the start of the Settlement era, coiling and firing storage jars from clay and firewood. Each sealed jar keeps 20 food, and food in jars rots half as fast. Jars crack over time (about one in 300 a day), so potters stay busy; glazed ware in the Metal age halves the breakage, and the wheel speeds potters up. The almanac shows how much of your food is in jars.
 

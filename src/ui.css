@@ -598,6 +598,7 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .fc span { color: var(--muted); font-size: .9em; }
 .fc b { font-size: 1.4em; font-weight: 400; }
 .fc small.lo { color: var(--muted); }
+.fc.unknown { opacity: .45; }
 .alm-events, .alm-log { list-style: none; padding: 0; margin: 0; font-size: .88em; }
 .alm-events li { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
 .alm-events li span { color: var(--ember); font-family: var(--mono); font-size: .9em; }

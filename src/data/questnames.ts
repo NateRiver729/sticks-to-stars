@@ -176,6 +176,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "build:potteryard": "Coil by Coil",
   "staff:potter": "Hands in the Clay",
   "make:pots": "Sealed Against the Rats",
+  "tech:barometer": "A Falling Glass",
   "tech:glazes": "A Skin of Glass",
   "build:teststand": "Bolted Down and Burning",
   "make:rubber": "White Tears of the Tree",

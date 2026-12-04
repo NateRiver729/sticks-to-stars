@@ -10,6 +10,7 @@ import { FIGURES, nextPhase, phaseName, skyAt, type SkyNow } from "../science/sk
 import { feelsLike, tempText } from "../science/measure";
 import type { Colony } from "../world/colony";
 import { EAT_ORDER, POT_HOLDS } from "../game/game";
+import { forecastSkill, forecastWeather } from "../game/forecast";
 
 const ICON: Record<string, string> = { clear: "☀", cloudy: "☁", rain: "☂", storm: "⚡", snow: "❄", fog: "≋" };
 const DIRS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
@@ -40,7 +41,7 @@ export class Almanac {
   private renderCal() {
     const col = this.c(), g = col.game, e = col.env;
     // most of this only changes every game hour; redraw then (or when warp stops are added)
-    const key = `${Math.floor(g.s.t / 60)}|${this.warpLog().length}|${g.s.missions.length}|${g.s.deaths.length}|${g.has("thermometer")}`;
+    const key = `${Math.floor(g.s.t / 60)}|${this.warpLog().length}|${g.s.missions.length}|${g.s.deaths.length}|${g.has("thermometer")}|${forecastSkill(g).name}`;
     if (key === this.keyCal) return;
     this.keyCal = key;
     const seed = col.earth.seed, loc = g.s.loc;
@@ -51,11 +52,15 @@ export class Almanac {
     const inDays = (d: number) => (d < 1 ? `in ${Math.max(1, Math.round(d * 24))} h` : `in ${Math.round(d)} days`);
 
     // forecast: noon-ish weather, afternoon high, dawn low
-    const days: string[] = [];
+    // v0.64: how far ahead you can see depends on what you know
+    const skill = forecastSkill(g), days: string[] = [];
     for (let d = 0; d < 7; d++) {
       const base = dayStart + d * DAY;
       const hi = at(base + 0.62 * DAY), lo = at(base + 0.2 * DAY), mid = at(base + 0.5 * DAY);
-      days.push(`<div class="fc ${d === 0 ? "today" : ""}"><span>${d === 0 ? "Today" : MONTHS[mid.month].slice(0, 3) + " " + mid.dayOfMonth}</span><b data-tip="text:${WEATHER_NAME[mid.weather]}">${ICON[mid.weather]}</b><small>${esc(short(g, hi.kelvin))}</small><small class="lo">${esc(short(g, lo.kelvin))}</small></div>`);
+      const label = d === 0 ? "Today" : MONTHS[mid.month].slice(0, 3) + " " + mid.dayOfMonth;
+      if (d > skill.days) { days.push(`<div class="fc unknown"><span>${label}</span><b data-tip="text:Too far ahead to tell">?</b><small>&nbsp;</small><small class="lo">&nbsp;</small></div>`); continue; }
+      const wx = forecastWeather(seed, mid.day, d, mid.weather, skill.acc);
+      days.push(`<div class="fc ${d === 0 ? "today" : ""}"><span>${label}</span><b data-tip="text:${WEATHER_NAME[wx]}${d ? ` (forecast)` : ""}">${ICON[wx]}</b><small>${esc(short(g, hi.kelvin))}</small><small class="lo">${esc(short(g, lo.kelvin))}</small></div>`);
     }
 
     // coming up
@@ -97,7 +102,7 @@ export class Almanac {
       </div></div>`;
     const log = this.warpLog();
     this.body.querySelector(".alm-cal")!.innerHTML = `${today}
-      <h4>Next 7 days</h4><div class="forecast">${days.join("")}</div>
+      <h4>Next 7 days</h4><div class="forecast">${days.join("")}</div><p class="hint">${esc(skill.name)}: ${esc(skill.how)}.${skill.days ? ` ${skill.days} day${skill.days > 1 ? "s" : ""} ahead, right about ${Math.round(skill.acc * 100)}% of the time for tomorrow.` : ""}</p>
       <h4>Coming up</h4><ul class="alm-events">${ev.slice(0, 9).map(([d, t]) => `<li><span>${gameDate(d)}</span><b>${esc(t)}</b><small>${inDays(d)}</small></li>`).join("")}</ul>
       <h4>Why fast time stopped</h4>${log.length ? `<ul class="alm-log">${log.slice(0, 8).map((l) => `<li><small>${esc(l.when)}</small> ${esc(l.why)}</li>`).join("")}</ul>` : `<p class="hint">Nothing yet. Choose what stops it in Settings › Gameplay.</p>`}
       ${g.s.deaths.length ? `<h4>Remembered</h4><ul class="alm-log">${g.s.deaths.slice(0, 10).map((d) => `<li><b>${esc(d.name)}</b> <small>${esc(d.cause)}, ${dateText(at(d.t))} year ${at(d.t).year + 1}</small></li>`).join("")}</ul>` : ""}`;
