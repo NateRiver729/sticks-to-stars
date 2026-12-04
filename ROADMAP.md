@@ -920,8 +920,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
 15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
 16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
-17. **Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives (v7.47 to v7.58).** See below.
-18. **Forever (v7.59 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+17. **Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe (v7.47 to v7.59).** See below.
+18. **Forever (v7.60 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1086,9 +1086,22 @@ Twelve layers of hidden engineering that real industry can't run without. Like e
 - **Shelf life and stock.** Chemicals, food, medicine and batteries that degrade at real rates, cryogenic fuel that boils off, stock buffers and delivery lead times.
 - **More launchers and fusion types.** Railguns and coilguns, muon-catalyzed fusion, and proton-boron fusion that gives off almost no neutrons, with honest limits on each.
 
+### The universe is alive
+
+This is the core of the space game. The universe is not a picture: everything in it runs on its own clock, the way it does in real life, and every map shows the current state for the current game year.
+
+- **Every star has a birth date.** Each star, real or generated, has an age, mass and composition, and changes as it ages: main sequence, subgiant, red giant, white dwarf, neutron star or black hole, on real timescales. Its color, brightness and size on the map follow from that.
+- **Stars are born.** Gas clouds collapse into new clusters at real rates. Nebulae glow, form stars and blow away over a few million years.
+- **Stars die.** Supernovae, novae, planetary nebulae and kilonovae happen at real rates. A star you settled can swell and swallow its inner planets.
+- **Everything moves.** Stars drift with real proper motions and orbit the galactic center (once every ~230 million years for the Sun), so constellations slowly change shape and neighbors come and go. Galaxies drift and merge; Andromeda really hits the Milky Way.
+- **Planets and small bodies change too.** Orbits evolve, comets break up, moons spiral in or out, atmospheres are lost, and seasons and climates shift.
+- **Light lag is honest.** What you see of a distant place is how it looked when the light left. A star that already exploded can still shine on your map until the news arrives.
+- **Nothing is scripted.** No event is placed for drama. Things happen because the physics says they happen, at real rates, everywhere in the infinite universe.
+
 ### Rules that hold after 1.0
 
 - **Go anywhere.** Every map is navigable, and every system appears on worlds across the whole universe, real and generated.
+- **The universe is alive.** Every star, planet, galaxy and cloud ages, moves, forms and dies on its own real clock, and every map shows its state for the current game year.
 - **No story.** Every addition is a system. Records and statistics take the place of narrative.
 - **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
 - **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.

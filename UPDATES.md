@@ -188,8 +188,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
 | P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
 | Q. Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors | v7.40 to v7.46 | none | Hidden radiation, moving sand, natural fire, ocean planets, super-Earth gravity wells, asteroid microgravity, what lies inside gas giants |
-| R. Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives | v7.47 to v7.58 | none | The hidden engineering under every industry, from tool precision and inspection to blasting, bearings, waste, clean rooms and shelf life |
-| S. Forever | v7.59 onward | none | Updates that never stop |
+| R. Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe | v7.47 to v7.59 | none | The hidden engineering under every industry, from tool precision and inspection to blasting, bearings, waste, clean rooms and shelf life |
+| S. Forever | v7.60 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -814,7 +814,7 @@ Like everything else, each of these appears on worlds across the whole universe 
 | v7.45 | Tiny-world gravity | On small asteroids you can throw a rock, or jump, faster than escape velocity. Everything must be anchored, dust floats for hours, and mining works differently |
 | v7.46 | Inside giant planets | Metallic hydrogen, helium rain in Saturn and possible diamond rain in Uranus and Neptune, studied with deep probes, with unproven parts labeled |
 
-## Phase 42: Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives
+## Phase 42: Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe
 
 Like everything else, each of these appears on worlds across the whole universe wherever the physics applies.
 
@@ -832,16 +832,17 @@ Like everything else, each of these appears on worlds across the whole universe 
 | v7.56 | Vibration and sound | Resonance that shakes machines, bridges and rockets apart (pogo oscillation included), balancing and damping, and noise limits |
 | v7.57 | Ground that moves | Landslides, limestone sinkholes, permafrost thawing under buildings, and subsidence above mines and pumped-out aquifers |
 | v7.58 | Shelf life, stock and new drives | Chemicals, food, medicine and batteries that degrade at real rates, boil-off, stock buffers and lead times. Plus railguns, coilguns, muon-catalyzed fusion and proton-boron fusion, with honest limits |
+| v7.59 | The living universe | Every star, planet, galaxy and gas cloud, real or generated, runs on its own clock: stars are born in collapsing clouds, age by their real mass and composition, swell and die as supernovae or white dwarfs; everything drifts and orbits, constellations change shape, galaxies merge. Every map shows the current game year, seen through real light lag. This rule also applies to every earlier update |
 
 ## Phase 43: Forever
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.59 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.60 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.61 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.62 | Very long research | Experiments that take decades or centuries of game time |
-| v7.63 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.60 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.61 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.62 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.63 | Very long research | Experiments that take decades or centuries of game time |
+| v7.64 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
