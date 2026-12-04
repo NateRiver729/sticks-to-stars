@@ -2,6 +2,7 @@
 // No DOM here, so tests can run whole games.
 import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
 import { faunaOf, herdOf } from "../data/fauna";
+import { TEXT_BONUS, TEXTS_PER_SCHOLAR, mediumOf } from "../data/writing";
 import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
@@ -2372,6 +2373,19 @@ export class World {
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
+        if (job.id === "scholar" && g.s.r.texts > 0) f *= 1 + TEXT_BONUS * Math.min(1, g.s.r.texts / (TEXTS_PER_SCHOLAR * Math.max(1, this.jobCount("scholar"))));
+        if (job.id === "scribe") {
+          // the local medium goes in; texts come out
+          const med = mediumOf(g.s.loc, g.has("paper"));
+          for (const [k, v] of Object.entries(med.uses)) f = Math.min(f, g.s.r[k as ResourceId] / v!);
+          u.timer = f > 0 ? 1 : 0; u.waiting = f > 0 ? undefined : "inputs";
+          if (f <= 0) return;
+          for (const [k, v] of Object.entries(med.uses)) { g.s.r[k as ResourceId] -= v! * f; this.track(k as ResourceId, -v! * f); }
+          const amt = (job.outputs.texts ?? 0) * f;
+          pile.texts = (pile.texts ?? 0) + amt; this.track("texts", amt);
+          if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b);
+          return;
+        }
         if (job.id === "herder") {
           f *= Math.max(0.3, this.env ? this.env.growth : 1); // animals give less on winter hay
           const herd = herdOf(g.s.loc, g.has("crop_exchange"));

@@ -249,3 +249,29 @@ describe("v0.78 salt in irrigated fields", () => {
     expect(f.ece!).toBeLessThan(2);
   });
 });
+
+describe("v0.79 written down", () => {
+  it("each place writes on its own medium, and paper replaces them all", async () => {
+    const { mediumOf } = await import("../src/data/writing");
+    expect(mediumOf("aegean", false).name).toBe("clay tablets");
+    expect(mediumOf("nile", false).name).toBe("papyrus");
+    expect(mediumOf("andes", false).name).toBe("khipu");
+    expect(mediumOf("amazon", false).life).toBeLessThan(mediumOf("aegean", false).life / 10);
+    expect(mediumOf("kyoto", true).name).toBe("paper");
+  });
+  it("scribes turn clay into texts, scholars learn faster with them, and texts wear out", () => {
+    const g = new Game(freshState(), rng(5));
+    const c = new Colony(g, 5);
+    const w = c.earth;
+    for (const t of ["fire", "language", "stone_tools", "shelter", "farming", "pottery", "writing"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { clay: 500, bricks: 500, knowledge: 500, food: 5000, wood: 500 });
+    expect(w.autoPlace("library")).toBeTruthy();
+    w.assign("scribe", 1);
+    for (let i = 0; i < 3000; i++) c.tick(1);
+    expect(g.s.r.texts).toBeGreaterThan(0);
+    const t = g.s.r.texts;
+    w.assign("scribe", -1);
+    for (let i = 0; i < 2 * DAY; i++) c.tick(1);
+    expect(g.s.r.texts).toBeLessThan(t);
+  });
+});

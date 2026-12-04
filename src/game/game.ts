@@ -1,5 +1,6 @@
 // The economy: stockpile, levels, techs, time and Earth's health.
 // Production happens in the world (people walking and working); this file has no DOM.
+import { mediumOf } from "../data/writing";
 import { BUILDINGS } from "../data/buildings";
 import { ERAS, RESOURCES } from "../data/resources";
 import { KNOWLEDGE_SCALE, TECHS } from "../data/techs";
@@ -387,6 +388,7 @@ export class Game {
     // v0.69: gas lamps burn town gas until electric light replaces them
     if (this.has("gas_lighting") && !this.has("incandescent_lamp") && s.r.gas > 0) s.r.gas = Math.max(0, s.r.gas - (this.population * GAS_PER_PERSON_DAY * dt) / DAY);
     // jars crack and get dropped: about one in 300 a day, half that once glazed
+    if (s.r.texts > 0) s.r.texts -= s.r.texts * dt / (DAY * mediumOf(s.loc, this.has("paper")).life);
     if (s.r.pots > 0) s.r.pots -= s.r.pots * (this.has("glazes") ? 0.5 : 1) * dt / (DAY * POT_LIFE_DAYS);
     if (moonPeople) {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
