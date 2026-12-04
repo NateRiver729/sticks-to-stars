@@ -35,7 +35,8 @@ export type NodeType =
   | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
   | "regolith" | "ice" | "ilmenite" | "helium3"
   | "coppervein" | "galena" | "tinlode" | "placer"
-  | "game" | "fish" | "flint";
+  | "game" | "fish" | "flint"
+  | "obsidian" | "saltlick" | "meteorite";
 
 export interface NodeKind {
   id: NodeType;
@@ -106,6 +107,8 @@ export interface Job {
   inputs?: Amounts;
   /** Produced per worker per second. */
   outputs: Amounts;
+  /** rare side finds fetched on order (not counted as this job's products) */
+  finds?: Amounts;
   /** Station jobs with several products: each building makes one at a time. */
   recipes?: Recipe[];
   /** Earth damage per worker. */

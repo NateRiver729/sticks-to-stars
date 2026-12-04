@@ -238,6 +238,18 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
       else if (rockAt(x, y) === "limestone" && t !== Tile.Sand && p < 0.006) place("flint", x, y, rs);
     }
     ensure("game", 3, 8, 22, rs, (x, y) => tiles[y * w + x] === Tile.Grass || tiles[y * w + x] === Tile.Forest);
+    // ---- v0.57: rare finds, far out: obsidian on volcanic rock, salt licks, and one or two fallen stars. Their own stream too. ----
+    const rf = rng(seed * 31 + 5);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const t = tiles[y * w + x], p = rf();
+      if (t === Tile.Water || Math.abs(x - camp.x) + Math.abs(y - camp.y) < 16) continue;
+      if (rockAt(x, y) === "basalt" && t !== Tile.Sand && p < 0.0025) place("obsidian", x, y, rf);
+      else if ((t === Tile.Grass || t === Tile.Sand) && p > 0.9993) place("saltlick", x, y, rf);
+    }
+    for (let k = 0, tries = 0; k < 2 && tries < 500; tries++) {
+      const x = 1 + Math.floor(rf() * (w - 2)), y = 1 + Math.floor(rf() * (h - 2));
+      if (Math.hypot(x - camp.x, y - camp.y) > 45 && place("meteorite", x, y, rf)) k++;
+    }
     ensure("fish", 2, 6, 30, rs, shore);
   } else {
     ensure("regolith", 6, 3, 10);

@@ -83,6 +83,9 @@ export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipe
 export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** v0.40: hides that come home with each unit of meat (a deer: about 4 kg of hide to 50 kg of meat, scaled to the game's units) */
 export const HIDE_PER_FOOD = 0.15;
+/** v0.57: volcanic glass, the sharpest edge there is (an obsidian flake edge is a few nanometres across), and as good as flint for tools */
+const OBSIDIAN = { q: 1, stone: "obsidian, volcanic glass" };
+export const RARE_FINDS = new Set(["obsidian", "saltlick", "meteorite"]);
 /** v0.41: wild food follows the year (spring, summer, autumn, winter): berries ripen late in summer and are gone by winter,
  *  game is fattest in autumn, fish run upriver in spring and autumn. Near the equator the swing is small. */
 export const SEASON_YIELD: Record<string, number[]> = { berry: [0.8, 1.2, 1.3, 0.7], game: [0.9, 1, 1.25, 0.85], fish: [1.35, 0.85, 1.25, 0.6] };
@@ -430,7 +433,7 @@ export class World {
   }
   /** Stones carry their rock: the best edge-stone ever brought home sets how good stone tools are. */
   private noteToolstone(u: Unit, n: ResourceNode) {
-    const k = n.type === "flint" ? KNAP.limestone : KNAP[this.rockAt(n.x, n.y).id];
+    const k = n.type === "flint" ? KNAP.limestone : n.type === "obsidian" ? OBSIDIAN : KNAP[this.rockAt(n.x, n.y).id];
     if (!k) return;
     const g = this.game;
     if (g.s.toolstone == null || k.q > g.s.toolstone + 1e-9) {
@@ -2043,7 +2046,8 @@ export class World {
       if (n && this.canHarvest(n)) return n;
       u.orderNode = undefined;
     }
-    let types = job.nodes!;
+    // v0.57: rare finds far out (fallen stars, salt licks, obsidian) are only fetched when you send someone
+    let types = job.nodes!.filter((t) => !RARE_FINDS.has(t));
     if (types.length > 1) {
       // gatherers fetch whatever the camp is shortest on
       const r = this.game.s.r;
@@ -2190,12 +2194,14 @@ export class World {
           if (u.hp <= 0) return;
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
-          const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type);
+          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2 * this.basketLoad(job.id));
           n.amount -= take;
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);
           if (res === "stones" && this.surface === "earth") this.noteToolstone(u, n);
           if (res === "food" && n.type === "berry") this.tasteRisk(u);
+          if (n.type === "meteorite" && !this.game.s.seen["meteorite"]) { this.game.s.seen["meteorite"] = 1; this.game.log(`${u.name} found a fallen star: a lump of iron and nickel that came from the sky. People hammered meteoric iron into beads and blades thousands of years before anyone smelted ore (a dagger in Tutankhamun's tomb is made of it).`, "good"); }
+          if (n.type === "saltlick" && !this.game.s.seen["saltlick"]) { this.game.s.seen["saltlick"] = 1; this.game.log(`${u.name} found a salt lick where animals come to the ground. Salt keeps meat and fish.`, "good"); }
           if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
           u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined };
           this.checkZone(n, n.amount + take);

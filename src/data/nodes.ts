@@ -18,6 +18,10 @@ export const NODE_KINDS: NodeKind[] = [
   { id: "game", name: "Game trail", surface: "earth", gives: "food", requires: "spears", amount: 60, regrow: 0.025 },
   { id: "fish", name: "Fishing spot", surface: "earth", gives: "food", requires: "fishing", amount: 80, regrow: 0.05 },
   { id: "flint", name: "Flint nodules", surface: "earth", gives: "stones", amount: 90 },
+  // v0.57: rare finds out in the unknown
+  { id: "obsidian", name: "Obsidian flow", surface: "earth", gives: "stones", amount: 70 },
+  { id: "saltlick", name: "Salt lick", surface: "earth", gives: "salt", amount: 40, regrow: 0.004 },
+  { id: "meteorite", name: "Fallen star", surface: "earth", gives: "metal", amount: 18 },
   { id: "regolith", name: "Regolith drift", surface: "moon", gives: "regolith", amount: 1500 },
   { id: "ilmenite", name: "Ilmenite boulder", surface: "moon", gives: "ore", amount: 500 },
   { id: "ice", name: "Shadowed ice", surface: "moon", gives: "ice", requires: "ice_mining", amount: 1200 },

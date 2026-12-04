@@ -153,6 +153,33 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       c.fillStyle = "#6b4a2c"; c.fillRect(x + 7 * k, y - 12 * k, 1.6 * k, 9 * k); // a marker stake on the bank
       return;
     }
+    case "obsidian": { // v0.57: a black glassy flow, conchoidal fractures catching the light
+      shadow(c, x, y - 2, 11 * s);
+      c.fillStyle = "#16141a"; c.beginPath(); c.moveTo(x - 11 * s, y - 2); c.lineTo(x - 6 * s, y - 11 * s); c.lineTo(x + 2 * s, y - 13 * s); c.lineTo(x + 10 * s, y - 6 * s); c.lineTo(x + 9 * s, y - 1); c.closePath(); c.fill();
+      c.fillStyle = "#2c2836"; c.beginPath(); c.moveTo(x - 6 * s, y - 11 * s); c.lineTo(x + 2 * s, y - 13 * s); c.lineTo(x - 1 * s, y - 6 * s); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(180,190,230,.55)"; c.lineWidth = 0.8;
+      for (const [ax, ay, r] of [[-3, -7, 3], [4, -6, 2.5], [0, -10, 1.8]]) { c.beginPath(); c.arc(x + ax * s, y + ay * s, r * s, -2.4, -0.6); c.stroke(); }
+      c.fillStyle = `rgba(220,230,255,${0.35 + 0.3 * Math.sin(t * 1.3 + x)})`; c.fillRect(x - 1 * s, y - 11 * s, 1.5 * s, 1.5 * s); // a glint
+      for (let i = 0; i < Math.round(frac * 4); i++) { c.fillStyle = "#1e1b24"; c.beginPath(); c.ellipse(x - 9 * s + i * 5 * s, y - 0.5, 1.6 * s, 0.9 * s, 0.4, 0, 7); c.fill(); }
+      return;
+    }
+    case "saltlick": { // v0.57: a white crust on bare trampled ground, hoofprints all round it
+      c.fillStyle = "rgba(120,100,70,.45)"; c.beginPath(); c.ellipse(x, y - 4, 13 * s, 6 * s, 0, 0, 7); c.fill();
+      c.fillStyle = `rgba(245,242,232,${0.5 + 0.45 * frac})`; c.beginPath(); c.ellipse(x - 1 * s, y - 5, 8 * s * (0.5 + 0.5 * frac), 3.5 * s, 0.1, 0, 7); c.fill();
+      c.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 5; i++) c.fillRect(x - 6 * s + i * 3 * s, y - 6 - (i % 2) * 1.5, 1.2, 1.2);
+      c.fillStyle = "rgba(70,50,30,.5)"; for (let i = 0; i < 6; i++) { const a = i * 1.05; c.beginPath(); c.ellipse(x + Math.cos(a) * 11 * s, y - 4 + Math.sin(a) * 5 * s, 0.9 * s, 1.3 * s, 0, 0, 7); c.fill(); }
+      return;
+    }
+    case "meteorite": { // v0.57: a fallen star: a pitted, rust-streaked iron lump in a shallow crater
+      c.fillStyle = "rgba(90,70,50,.45)"; c.beginPath(); c.ellipse(x, y - 3, 14 * s, 6 * s, 0, 0, 7); c.fill();
+      c.strokeStyle = "rgba(60,45,30,.6)"; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y - 3, 14 * s, 6 * s, 0, 3.4, 6.0); c.stroke();
+      const k = s * (0.6 + 0.4 * frac);
+      c.fillStyle = "#3e3a38"; c.beginPath(); c.moveTo(x - 7 * k, y - 3); c.quadraticCurveTo(x - 8 * k, y - 11 * k, x - 1 * k, y - 12 * k); c.quadraticCurveTo(x + 8 * k, y - 11 * k, x + 7 * k, y - 4); c.closePath(); c.fill();
+      c.fillStyle = "#7a4a2a"; c.beginPath(); c.ellipse(x + 3 * k, y - 6 * k, 3 * k, 2 * k, 0.4, 0, 7); c.fill(); // rust
+      c.fillStyle = "#252220"; for (const [ax, ay] of [[-3, -8], [1, -10], [-1, -5], [4, -9]]) { c.beginPath(); c.arc(x + ax * k, y + ay * k, 1.1 * k, 0, 7); c.fill(); } // regmaglypts, thumbprints from the fall
+      c.fillStyle = "rgba(200,210,220,.6)"; c.fillRect(x - 4 * k, y - 10 * k, 1.5 * k, 1 * k);
+      return;
+    }
     case "flint": { // flint nodules weathering out of chalky ground: black glassy knobs in white cortex
       const k = s * (0.6 + 0.4 * frac);
       shadow(c, x, y - 2, 11 * k, 3.5 * k);
