@@ -73,7 +73,8 @@ export const BUILDINGS: Building[] = [
   { id: "o2plant", name: "Oxygen plant", description: "Bakes oxygen out of regolith. Up to 3 technicians.", surface: "moon", requires: "regolith_processing", cost: { steel: 40, regolith: 50 }, size: 2, capacity: 3 },
   { id: "waterplant", name: "Ice melter", description: "Turns lunar ice into water. Up to 3 technicians.", surface: "moon", requires: "ice_mining", cost: { steel: 35, regolith: 30 }, size: 1, capacity: 3 },
   { id: "moonlab", name: "Lunar observatory", description: "+15% knowledge. Up to 4 scientists.", surface: "moon", requires: "lunar_landing", cost: { steel: 60, chips: 30, regolith: 60 }, size: 2, max: 2, knowledgeBoost: 0.15, capacity: 4 },
-  { id: "solarfarm", name: "Solar array", description: "Two weeks of sunlight a month. Moon workers +20%.", surface: "moon", requires: "regolith_processing", cost: { steel: 30, chips: 15 }, size: 2, workBoost: 0.2 },
+  { id: "solarfarm", name: "Solar array", description: "Silicon panels tracking a Sun that takes two weeks to cross the sky. Moon workers +20% each in the lunar day, nothing in the two-week night.", surface: "moon", requires: "regolith_processing", cost: { steel: 30, chips: 15 }, size: 2 },
+  { id: "moonreactor", name: "Fission surface power", description: "A small uranium reactor buried in regolith for shielding, with Stirling engines and radiators: tens of kilowatts, day and night (NASA Kilopower; the KRUSTY test ran in 2018). The base works through the lunar night, and +10% always.", surface: "moon", requires: "nuclear_power", cost: { steel: 60, chips: 30 }, size: 1, max: 2 },
 ];
 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b])) as Record<string, Building>;

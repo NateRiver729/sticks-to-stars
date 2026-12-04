@@ -679,6 +679,21 @@ export class Renderer {
       c.fillRect(0, 0, W, H);
     }
     if (!moon && env) this.drawSky(env, W, H, z, x0, y0, x1, y1, time);
+    if (moon && settings.dayNight) {
+      // v0.66: the two-week lunar night, lit faintly blue by a full Earth overhead, with the base's lamps glowing
+      const night = 1 - w.lunarSun;
+      if (night > 0.02) {
+        c.fillStyle = `rgba(6,10,26,${night * 0.55})`; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = "lighter";
+        for (const b of w.buildings) {
+          const size = BUILDING[b.kind].size, px = W / 2 + ((b.x + size / 2) * T - this.cam.x) * z, py = H / 2 + ((b.y + size / 2) * T - this.cam.y) * z, r = (30 + size * 20) * z;
+          if (px < -r || py < -r || px > W + r || py > H + r) continue;
+          const gr = c.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, `rgba(200,220,255,${0.22 * night})`); gr.addColorStop(1, "rgba(200,220,255,0)");
+          c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2);
+        }
+        c.globalCompositeOperation = "source-over";
+      }
+    }
     if (this.dragBox) {
       const b = this.dragBox;
       c.fillStyle = "rgba(121,180,221,.12)"; c.strokeStyle = "rgba(121,180,221,.9)"; c.lineWidth = 1 * dpr;

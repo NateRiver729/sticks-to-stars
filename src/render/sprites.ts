@@ -1060,6 +1060,15 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#3a2a1a"; c.beginPath(); c.arc(cx, by - 4, 4.5, Math.PI, 0); c.fill();
       return;
     }
+    case "moonreactor": { // v0.66: a reactor buried under a regolith berm, a mast of radiator fins glowing faintly
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#8a8a90"; c.beginPath(); c.ellipse(cx, by - 6, w * 0.42, 7, 0, Math.PI, 0); c.fill();
+      c.fillStyle = "#6e6e74"; c.beginPath(); c.ellipse(cx + 3, by - 6, w * 0.3, 5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = "#c9ccd2"; c.fillRect(cx - 1.5, by - 30, 3, 22);
+      for (let k = 0; k < 4; k++) { const yy = by - 28 + k * 5; c.fillStyle = "#dfe2e8"; c.fillRect(cx - 9, yy, 7, 3); c.fillRect(cx + 2, yy, 7, 3); c.fillStyle = `rgba(255,140,80,${0.15 + 0.1 * Math.sin(t * 0.8 + k)})`; c.fillRect(cx - 9, yy + 2, 18, 1); }
+      c.fillStyle = "#e9a23b"; c.fillRect(cx - 4, by - 9, 8, 2); // the trefoil-yellow hatch
+      return;
+    }
     case "solarfarm": {
       for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) {
         const px = x + 5 + k * 19, py = y + 10 + r * 26;

@@ -123,3 +123,14 @@ describe("v0.65 more roads", () => {
     expect(ROAD_BY_KEY.asphalt.speed).toBeGreaterThan(ROAD_BY_KEY.paved.speed);
   });
 });
+
+describe("v0.66 the lunar night", () => {
+  it("a near-side base has noon at full moon and midnight at new moon", async () => {
+    const { lunarSunAt, lunarDaysToTurn } = await import("../src/world/world");
+    expect(lunarSunAt(Date.UTC(2000, 0, 21, 4, 40))).toBe(1); // full moon
+    expect(lunarSunAt(Date.UTC(2000, 0, 6, 18, 14))).toBe(0); // new moon
+    expect(lunarSunAt(Date.UTC(2024, 3, 8, 18, 21))).toBe(0); // new moon of the April 2024 eclipse
+    const t = lunarDaysToTurn(Date.UTC(2000, 0, 6, 18, 14));
+    expect(t).toBeGreaterThan(7); expect(t).toBeLessThan(7.6);
+  });
+});

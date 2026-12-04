@@ -35,6 +35,20 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
+const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
+/** v0.66: sunlight at a base in the middle of the Moon's near side, 0..1, from the real lunar phase */
+export function lunarSunAt(skyMs: number) {
+  const age = (((skyMs - NEW_MOON_MS) / SYNODIC_MS) % 1 + 1) % 1;
+  const alt = -Math.cos(2 * Math.PI * age);
+  return Math.max(0, Math.min(1, (alt + 0.05) / 0.1));
+}
+/** days until the lunar day or night changes */
+export function lunarDaysToTurn(skyMs: number) {
+  const age = (((skyMs - NEW_MOON_MS) / SYNODIC_MS) % 1 + 1) % 1;
+  const next = age < 0.25 ? 0.25 : age < 0.75 ? 0.75 : 1.25;
+  return ((next - age) * SYNODIC_MS) / 86_400_000;
+}
+
 export const WALK_SPEED = 2.4; // tiles per second
 export const WORK_TIME = 6; // seconds to gather one load
 export const LOAD = 2; // a load is this many seconds' worth of a job's output rate (per second of work)
@@ -426,7 +440,15 @@ export class World {
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
   jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
   private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
-  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency : this.game.efficiency) * this.game.workMultiplier; }
+  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency) * this.game.workMultiplier; }
+  /** v0.66: sunlight at the base, 0..1. A near-side base faces Earth, so its noon is at full moon and its midnight at new moon (a synodic month of 29.53 days). */
+  get lunarSun() { const e = this.env; return e ? lunarSunAt(e.skyMs) : 1; }
+  /** v0.66: how the base's power holds up: solar arrays by day; the two-week night is cold and dark unless there's a reactor or stored reactants */
+  get lunarPower() {
+    const sun = this.lunarSun, arrays = this.buildings.filter((b) => b.kind === "solarfarm").length, reactor = this.buildings.some((b) => b.kind === "moonreactor");
+    const night = reactor ? 1 : this.game.has("fuel_cells") ? 0.8 : 0.6;
+    return sun * (1 + 0.2 * arrays) + (1 - sun) * night + (reactor ? 0.1 : 0);
+  }
 
   nodeAt(tx: number, ty: number) {
     return this.nodes.find((n) => n.x === tx && n.y === ty && n.amount >= 1 && this.isRevealed(n));

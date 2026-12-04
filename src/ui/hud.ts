@@ -3,6 +3,7 @@
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
 import { forecastSkill, forecastWeather } from "../game/forecast";
+import { lunarDaysToTurn } from "../world/world";
 import { KNAP, knapName } from "../science/rocks";
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
 import { HALL, KROLL } from "../science/lightmetals";
@@ -599,6 +600,12 @@ export class Hud {
     const e = w.env;
     if (e && w.surface === "earth" && !g.has("farming") && e.season === 2 && (e.seasonProgress ?? 0) > 0.5 && g.foodDays < 20 && w.seasonYield("berry") !== 1)
       goals.push({ icon: "❄️", text: "Winter is coming: lay in food", sub: `Berry bushes give ${Math.round(w.seasonYield("berry") * 100)}% now and far less in winter. ${g.has("preserving") ? "Smoked and dried food keeps." : "Smoking and drying would make food keep."}`, act: g.has("preserving") ? "node:berry" : "tech:preserving" });
+    // v0.66: the lunar night
+    if (w.surface === "moon" && w.env) {
+      const sun = w.lunarSun, turn = lunarDaysToTurn(w.env.skyMs), reactor = w.buildings.some((b) => b.kind === "moonreactor");
+      if (sun < 0.5 && !reactor) goals.push({ icon: "🌑", text: `Lunar night: sunrise in ${Math.max(1, Math.round(turn))} days`, sub: `No sunlight for the arrays: the base works at ${Math.round(w.lunarPower * 100)}%. ${g.has("nuclear_power") ? "A fission reactor keeps it running through the night." : "Fuel cells or a reactor would carry it through."}`, act: g.has("nuclear_power") ? "build:moonreactor" : g.has("fuel_cells") ? undefined : "tech:fuel_cells" });
+      else if (sun >= 0.5 && turn < 3 && !reactor) goals.push({ icon: "🌗", text: `Sunset in ${Math.max(1, Math.round(turn))} days`, sub: "Two weeks of dark and −170 °C follow. Stock up while the arrays still give power." });
+    }
     // v0.64: a storm in tomorrow's forecast
     if (w.surface === "earth" && e) {
       const sk = forecastSkill(g);
