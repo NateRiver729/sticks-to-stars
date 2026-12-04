@@ -59,7 +59,7 @@ describe("v0.17 designs", () => {
 
   it("parts change what the machine does: a downdraught kiln burns less wood per brick", () => {
     const a = setup(), b = setup();
-    for (const s of [a, b]) s.g.s.techs.engineering = 1;
+    for (const s of [a, b]) { s.g.s.techs.engineering = 1; s.g.s.r.bricks = 0; } // v0.125: a full brick store stops the kiln
     const ka = placed(a.w, "kiln"), kb = placed(b.w, "kiln");
     kb.machine!.parts.type = "downdraught";
     for (const [s, k] of [[a, ka], [b, kb]] as const) s.w.assignTo(s.w.workers[0], k, "brickmaker");

@@ -1,6 +1,7 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
-import { CARRY, drinkL, waterWalk } from "../science/drinking";
+import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
+import { knapShare, stonePerDay } from "../science/knapping";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
@@ -517,7 +518,7 @@ export class World {
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
   jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
   private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
-  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency * (1 - this.waterTime)) * this.game.workMultiplier; }
+  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency * (1 - this.waterTime) * (1 - this.knapTime)) * this.game.workMultiplier; }
   /** v0.124: what people carry water home in */
   get waterCarry() { const g = this.game; return g.has("pottery") ? "jar" : g.has("water_skins") ? "skin" : "none"; }
   /** v0.124: share of the working day spent walking to water and back (none once wells serve everyone) */
@@ -525,6 +526,18 @@ export class World {
     if (this.surface !== "earth" || !this.env) return 0;
     if (this.game.has("wells") || (this.workers.length && this.wellCapacity >= this.workers.length)) return 0; // a well dug in camp
     return waterWalk(this.distToWater(this.camp.x + 1, this.camp.y + 1), WALK_SPEED, drinkL(this.env.meanC ?? 15), CARRY[this.waterCarry]);
+  }
+  /** v0.125: true when there was no stone left to knap fresh edges today */
+  bluntEdges = false;
+  /** v0.125: share of the working day spent knapping fresh edges */
+  get knapTime() { return this.surface === "earth" ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges) : 0; }
+  /** v0.125: once a day, each worker knaps away a little stone */
+  private knap() {
+    const need = stonePerDay((t) => this.game.has(t)) * this.workers.length, r = this.game.s.r;
+    if (need <= 0) { this.bluntEdges = false; return; }
+    const had = r.stones ?? 0;
+    r.stones = Math.max(0, had - need);
+    this.bluntEdges = had < need;
   }
   /** v0.66: sunlight at the base, 0..1. A near-side base faces Earth, so its noon is at full moon and its midnight at new moon (a synodic month of 29.53 days). */
   get lunarSun() { const e = this.env; return e ? lunarSunAt(e.skyMs) : 1; }
@@ -2036,7 +2049,7 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
-      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); }
+      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); }
     }
   }
   /** v0.121: hours each person spent working out beyond the camp today, weighted for the dark */
@@ -2860,6 +2873,8 @@ export class World {
         if (!job || !b) { u.state = "idle"; return; }
         const pile = this.pileOf(b.uid);
         const physical = Object.keys(job.outputs).some((k) => !ABSTRACT.has(k)) || !!job.recipes;
+        // v0.125: storage already full of everything this job makes: don't burn inputs on goods that would be thrown away
+        if (physical && !job.recipes && Object.keys(job.inputs ?? {}).length && Object.keys(job.outputs).every((k) => ABSTRACT.has(k) || g.s.r[k as ResourceId] >= g.cap(k as ResourceId) - 1)) { u.timer = 0; u.waiting = "full"; return; }
         if (physical && pileTotal(pile) >= BUFFER) {
           u.timer = 0; u.waiting = "full";
           // nobody hauls here: carry a load to storage yourself

@@ -1194,3 +1194,22 @@ describe("v0.124 drinking water", () => {
     expect(w.waterTime).toBeLessThan(t0);
   });
 });
+
+describe("v0.125 stone edges wear out", () => {
+  it("knapping costs stone and time, less with better methods, none with iron", async () => {
+    const { stonePerDay, knapShare, edgePerKg } = await import("../src/science/knapping");
+    const has = (...t: string[]) => (x: string) => t.includes(x);
+    expect(stonePerDay(has())).toBe(0);
+    const pebble = stonePerDay(has("stone_tools")), axe = stonePerDay(has("stone_tools", "hand_axes"));
+    expect(axe).toBeLessThan(pebble / 3);
+    expect(edgePerKg(has("blades", "prepared_cores"))).toBeGreaterThan(edgePerKg(has("prepared_cores")));
+    expect(stonePerDay(has("stone_tools", "metal_tools"))).toBe(0);
+    expect(knapShare(has("stone_tools"), 16)).toBeGreaterThan(0.01);
+    expect(knapShare(has("stone_tools"), 16, true)).toBeGreaterThan(knapShare(has("stone_tools"), 16));
+    const g = new Game(freshState(), rng(2));
+    const c = new Colony(g, 2);
+    expect(c.earth.knapTime).toBe(0);
+    g.s.techs.stone_tools = 1; g.techVersion++;
+    expect(c.earth.knapTime).toBeGreaterThan(0);
+  });
+});

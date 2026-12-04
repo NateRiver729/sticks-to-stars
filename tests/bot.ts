@@ -30,7 +30,7 @@ export const SIDE = new Set(["rain_capes", "torches", "sundials", "water_clocks"
   "reflecting_telescope", "great_refractors", "astrophotography"]);
 
 /** dt: the sim step in seconds. 0.1 matches the game; bigger steps play the same game far faster */
-export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void, dt = 0.1, pace = 1) {
+export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number, g: Game, c: Colony) => void, dt = 0.1, pace = 1) {
   const stride = Math.max(1, dt), sub = Math.round(stride / dt);
   const random = rng(seed);
   const g = new Game(Object.assign(freshState(), { pace }), random);
