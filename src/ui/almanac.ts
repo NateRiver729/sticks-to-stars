@@ -1,6 +1,7 @@
 // The almanac window: today's date, weather and daylight, a week's forecast, what's coming up
 // (moon phases, solstices, first frost, missions, launch windows), why fast time last stopped,
 // and a live chart of the real sky over the camp.
+import { knownBody, skyMapOpen } from "../game/sky";
 import { DAY, dateText, moment, timeText, WEATHER_NAME, MONTHS, type Moment } from "../core/calendar";
 import { esc, rate } from "../core/format";
 import { helio } from "../data/ephemeris";
@@ -75,7 +76,7 @@ export class Almanac {
     if (thaw > 0) ev.push([thaw, "The thaw: plants start growing again"]);
     if (growEnd > 0) ev.push([growEnd, "Growing season ends: berries stop coming back"]);
     for (const m of g.s.missions) ev.push([((m.duration ?? MISSION[m.id].duration) - m.t) / DAY, `${MISSION[m.id].name} arrives`]);
-    const win = marsWindow(e.skyMs);
+    const win = skyMapOpen(g) ? marsWindow(e.skyMs) : -1;
     if (win >= 0) ev.push([win, "Mars launch window opens (Hohmann transfer)"]);
     const net = g.foodNet(col.earth.rates);
     if (net < 0 && g.hasFood) ev.push([g.foodUnits / -net / DAY, "Food runs out at this rate"]);
@@ -101,19 +102,19 @@ export class Almanac {
   }
 
   private renderSky() {
-    const col = this.c(), e = col.env;
+    const col = this.c(), e = col.env, g = col.game;
     const cv = this.body.querySelector<HTMLCanvasElement>(".sky-cv")!;
     const side = Math.max(160, Math.min(this.body.clientWidth - 16, this.body.clientHeight - 120));
     const dpr = Math.min(2, devicePixelRatio || 1);
     if (cv.width !== Math.round(side * dpr)) { cv.width = cv.height = Math.round(side * dpr); cv.style.width = cv.style.height = side + "px"; }
     if (!this.sky || Math.abs(e.skyMs - this.skyAtMs) > 60_000) { this.sky = skyAt(e.skyMs, e.lat, e.lon); this.skyAtMs = e.skyMs; }
-    drawSky(cv, this.sky, e);
+    drawSky(cv, this.sky, e, (name) => knownBody(g, name.toLowerCase()));
     const s = this.sky;
     const up = s.planets.filter((p) => p.alt > 0);
     this.body.querySelector(".sky-info")!.innerHTML = `<div class="alm-grid">
       <span>Sun</span><b>${s.sun.alt > 0 ? `${Math.round(s.sun.alt)}° up in the ${dir(s.sun.az)}` : `${Math.round(-s.sun.alt)}° below the horizon`}</b>
       <span>Moon</span><b>${phaseName(s.moon.age)}, ${Math.round(s.moon.lit * 100)}% lit, ${s.moon.alt > 0 ? `${Math.round(s.moon.alt)}° up in the ${dir(s.moon.az)}` : "below the horizon"}</b>
-      <span>Planets up</span><b>${up.length ? up.map((p) => `${p.name} (${dir(p.az)})`).join(", ") : "None right now"}</b>
+      <span>${g.has("sky_watching") ? "Planets up" : "Wandering lights"}</span><b>${up.length ? up.map((p) => `${knownBody(g, p.name.toLowerCase()) ? p.name : "an unknown light"} (${dir(p.az)})`).join(", ") : "None right now"}</b>
     </div><p class="hint">The real sky over ${Math.abs(e.lat).toFixed(1)}° ${e.lat >= 0 ? "N" : "S"}: Sun, Moon and planets from orbital elements, the 60 brightest stars from the Yale Bright Star Catalogue. North is up, east is left, as if you lay on your back.</p>`;
   }
 }
@@ -139,7 +140,7 @@ function marsWindow(ms: number) {
 }
 
 /** A dome chart: zenith in the middle, horizon round the edge. */
-function drawSky(cv: HTMLCanvasElement, s: SkyNow, e: Moment) {
+function drawSky(cv: HTMLCanvasElement, s: SkyNow, e: Moment, known: (name: string) => boolean = () => true) {
   const c = cv.getContext("2d")!, W = cv.width, R = W / 2 - W * 0.06, cx = W / 2, cy = W / 2;
   c.clearRect(0, 0, W, W);
   const sunAlt = s.sun.alt;
@@ -177,7 +178,7 @@ function drawSky(cv: HTMLCanvasElement, s: SkyNow, e: Moment) {
     if (vis <= 0) continue;
     const p = pos(pl.alt, pl.az), r = Math.max(1.4, 3 - pl.mag * 0.5) * W / 400;
     c.globalAlpha = vis; c.fillStyle = pl.color; c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fill();
-    c.fillStyle = "#ffe9b0"; c.font = `600 ${Math.round(W / 38)}px system-ui`; c.fillText(pl.name, p.x + r + 3, p.y - 3);
+    if (known(pl.name)) { c.fillStyle = "#ffe9b0"; c.font = `600 ${Math.round(W / 38)}px system-ui`; c.fillText(pl.name, p.x + r + 3, p.y - 3); }
     c.globalAlpha = 1;
   }
   if (s.moon.alt > -1) {

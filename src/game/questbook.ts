@@ -14,9 +14,12 @@ import { MINERALS } from "../science/minerals";
 import { ELEMENTS } from "../science/elements";
 import { DAY } from "../core/calendar";
 import type { Game } from "./game";
+import { CHAPTERS, MILESTONES, QUEST_NAMES } from "../data/questnames";
+import { MAIN_TECHS } from "./mainline";
+import { bodiesKnown } from "./sky";
 
 /** what quests measure against, worked out once per check */
-export interface QuestCtx { g: Game; jobs: Record<string, number>; kW: number; /** "kind:slot:option" for every part fitted somewhere */ parts: Set<string> }
+export interface QuestCtx { g: Game; jobs: Record<string, number>; kW: number; /** "kind:slot:option" for every part fitted somewhere */ parts: Set<string>; /** share of Earth seen, 0..1 */ explored?: number }
 export interface QuestDef {
   id: string;
   /** era, 0 = Survival */
@@ -24,6 +27,8 @@ export interface QuestDef {
   /** a heading within the chapter: "Research", "Copper", "Buildings", ... */
   group: string;
   title: string;
+  /** what it asks, plainly ("Learn Pottery"), when the title is a name */
+  task?: string;
   desc: string;
   /** quests that must be done first */
   req: string[];
@@ -51,21 +56,38 @@ export const DAY_STEPS = [1e3];
 const rungIdx = (n: number) => { let k = 0; MAKE_STEPS.forEach((m, i) => { if (m <= n) k = i; }); return k; };
 export const RECIPE_STEPS = [1, 1e4];
 
+/** the technologies big enough to have a gathering quest before them: the main line, and the dearest fifth
+ *  of each era */
+export const BIG_TECHS = new Set<string>(MAIN_TECHS);
+for (let e = 0; e <= lastEra; e++) {
+  const ts = TECHS.filter((t) => t.era === e).sort((a, b) => (b.cost.knowledge ?? 0) - (a.cost.knowledge ?? 0));
+  ts.slice(0, Math.max(1, Math.round(ts.length / 5))).forEach((t) => BIG_TECHS.add(t.id));
+}
+
 function build(): QuestDef[] {
   const q: QuestDef[] = [];
   // ---- research ----
   for (const t of TECHS) q.push({ id: `tech:${t.id}`, chapter: t.era, group: "Research", title: `Learn ${t.name}`, desc: t.description, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: 1, measure: (c) => (c.g.has(t.id) ? 1 : 0) });
-  // one gathering quest before each technology: get everything it costs into store
+  // one gathering quest, only before the big technologies (the main line and the dearest fifth of each
+  // era): get everything it costs into store at once
   const handMade = new Set(["fire", "stone_tools", "language", "shelter"]);
   for (const t of TECHS) {
     const parts = Object.entries(t.cost).filter(([, v]) => v! > 0);
-    if (handMade.has(t.id) || !parts.length) continue;
+    if (handMade.has(t.id) || !parts.length || !BIG_TECHS.has(t.id)) continue;
     const list = parts.map(([k, v]) => `${fmt(v!)} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
     q.push({ id: `prep:${t.id}`, chapter: t.era, group: "Research", title: `Gather for ${t.name}`, desc: `Have it all in store at once: ${list}.`, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: parts.length, measure: (c) => (c.g.has(t.id) ? parts.length : parts.filter(([k, v]) => (c.g.s.r[k as ResourceId] ?? 0) >= v!).length) });
   }
   for (let e = 0; e <= lastEra; e++) {
     const all = TECHS.filter((t) => t.era === e);
-    if (all.length) q.push({ id: `era:${e}`, chapter: e, group: "Research", title: `Learn every ${ERAS[e].name} technology`, desc: `All ${all.length} of them: ${all.map((t) => t.name).join(", ")}.`, req: e > 0 && TECHS.some((t) => t.era === e - 1) ? [`era:${e - 1}`] : [], goal: all.length, measure: (c) => all.filter((t) => c.g.has(t.id)).length });
+    if (all.length) q.push({ id: `era:${e}`, chapter: e, group: "Research", title: `Learn every ${ERAS[e].name} technology`, desc: `All ${all.length} of them: ${all.map((t) => t.name).join(", ")}.`, req: [`start:${e}`], goal: all.length, measure: (c) => all.filter((t) => c.g.has(t.id)).length });
+    // the way into each main line: open as soon as the line before it is finished
+    const ch = CHAPTERS[e];
+    if (ch) q.push({ id: `start:${e}`, chapter: e, group: "Research", title: ch.start, task: `Begin ${ch.name}`, desc: ch.startWhy, req: [e === 0 ? "fs:camp" : `era:${e - 1}`], goal: 1, measure: () => 1 });
+  }
+  // goals on each main line that aren't technologies: going out, growing, surviving, looking up
+  for (const m of MILESTONES) {
+    const measure = m.kind === "explore" ? (c: QuestCtx) => c.explored ?? 0 : m.kind === "people" ? (c: QuestCtx) => c.g.population : m.kind === "days" ? (c: QuestCtx) => c.g.s.t / DAY : (c: QuestCtx) => bodiesKnown(c.g);
+    q.push({ id: m.id, chapter: m.era, group: "Milestones", title: m.name, task: m.task, desc: m.why, req: [`start:${m.era}`], goal: m.goal, measure });
   }
   // ---- making things ----
   for (const r of RESOURCES) {
@@ -161,6 +183,15 @@ for (const f of FIRST_STEPS) {
   if (d) { d.title = f.title; d.desc = f.desc; d.reward = f.reward; d.links = f.links; d.group = "First steps"; d.chapter = 0; }
   else QUESTS_RAW.push({ id: f.id, title: f.title, desc: f.desc, chapter: 0, group: "First steps", reward: f.reward, links: f.links, ...f.def! });
 }
+
+// ---- names: the main lines' quests by name, with what they ask kept as the task ----
+for (const d of QUESTS_RAW) {
+  const key = d.id.replace(/:1$/, "");
+  const name = QUEST_NAMES[key];
+  if (d.id.startsWith("era:")) { const ch = CHAPTERS[Number(d.id.slice(4))]; if (ch) { d.task = d.title; d.title = ch.end; } continue; }
+  if (name) { d.task = d.title; d.title = name; }
+}
+for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.slice(5)}`); if (t?.task) { d.task = d.title; d.title = `Stockpile: ${t.title}`; } }
 
 export const QUESTS: QuestDef[] = QUESTS_RAW;
 export const QUEST = Object.fromEntries(QUESTS.map((x) => [x.id, x])) as Record<string, QuestDef>;

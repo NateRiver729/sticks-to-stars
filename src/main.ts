@@ -14,6 +14,7 @@ import { T } from "./render/sprites";
 import { Hud, type QueueItem } from "./ui/hud";
 import { MissionsView } from "./ui/missions";
 import { SolarView } from "./ui/solar";
+import { skyMapOpen } from "./game/sky";
 import { TechTree } from "./ui/techtree";
 import { QuestTree } from "./ui/questtree";
 import { Notifier, type Category } from "./ui/notify";
@@ -188,6 +189,10 @@ function saveAs(name: string) {
 function setView(v: View) {
   if (v === "moon" && !colony.moon) v = "earth";
   if (v === "missions" && !game.has("rocketry")) v = "earth";
+  if (v === "space" && !skyMapOpen(game)) {
+    notes.push("discovery", game.has("sky_watching") ? "Five wandering lights cross the stars, but nobody knows what they are or where. Astronomy will put the Sun in the middle and make a map." : "Above you: the Sun by day, the Moon and the stars by night. Nobody knows what they are. Watch the sky (Sky watching) to begin.", when());
+    if (view === "space") v = "earth"; else return;
+  }
   const was = view;
   view = v;
   document.querySelectorAll<HTMLButtonElement>(".view").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
@@ -722,7 +727,7 @@ function click(e: MouseEvent) {
   }
   const b = w.buildingAt(t.x, t.y);
   if (b) { actions.openBuilding(b); return; }
-  const node = w.nodeAt(t.x, t.y);
+  const node = w.nodeSeenAt(t.x, t.y);
   // with several people selected, send them all to this resource
   if (node && renderer.multi.size > 1) {
     let n = 0;
@@ -754,7 +759,7 @@ canvas.addEventListener("contextmenu", (e) => {
   if (renderer.road) { actions.road(null); hud.rebuild(); return; }
   const w = world(), t = tileFromEvent(e), k = (id: string) => pretty(keyFor(id));
   const items: MenuItem[] = [];
-  const u = w.unitAt(t.px, t.py), b = w.buildingAt(t.x, t.y), node = w.nodeAt(t.x, t.y);
+  const u = w.unitAt(t.px, t.py), b = w.buildingAt(t.x, t.y), node = w.nodeSeenAt(t.x, t.y);
   const many = renderer.multi.size > 1 ? [...renderer.multi] : null;
   if (u) {
     items.push({ head: `${u.name} · ${u.job ? JOB[u.job].name : "free"}` });
@@ -802,7 +807,7 @@ canvas.addEventListener("dblclick", (e) => {
   const w = world(), t = tileFromEvent(e);
   const u = w.unitAt(t.px, t.py);
   if (u) { actions.follow(u); return; }
-  const node = w.nodeAt(t.x, t.y);
+  const node = w.nodeSeenAt(t.x, t.y);
   if (node && !renderer.placing) { const idle = w.workers.filter((x) => !x.job); if (idle.length) sendAll(idle, node, t); }
 });
 canvas.addEventListener("wheel", (e) => {
@@ -1213,6 +1218,7 @@ function frame(now: number) {
     tips.refresh();
     if (surface) renderFlights();
     if (view === "space") solar.refreshPanel();
+    { const vt = $("vt-space"), open = skyMapOpen(game), t = open ? "Solar system" : "The sky ?"; if (vt.textContent !== t) { vt.textContent = t; vt.classList.toggle("unknown", !open); } }
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
     if (view === "quests") qtree.refresh();

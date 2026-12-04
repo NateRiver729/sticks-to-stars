@@ -798,3 +798,8 @@ body:not(.surface) .nextgoal { display: none; }
 .qb-rank.r1, .rk.r1 { color: #8a90a3; } .qb-rank.r2, .rk.r2 { color: #c08a52; } .qb-rank.r3, .rk.r3 { color: #cfd6e4; }
 .qb-rank.r4, .rk.r4 { color: #f4d27a; } .qb-rank.r5, .rk.r5 { color: #c79bff; text-shadow: 0 0 8px rgba(199,155,255,.6); }
 .tt-legend .rk { font-size: 10px; margin: 0 3px 0 8px; }
+
+/* views you haven't discovered yet */
+.view.unknown { opacity: .55; font-style: italic; }
+
+.qb-task { font-size: 13px; color: var(--text-dim, #b8bccb); margin-top: 1px; }

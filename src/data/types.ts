@@ -96,6 +96,8 @@ export interface Job {
   repairs?: boolean;
   /** Prospectors walk the land searching for buried ore. */
   prospects?: boolean;
+  /** walks out to the edge of the known land and looks */
+  explores?: boolean;
   /** Shirt color for workers with this job. */
   color: string;
   /** Consumed per worker per second. */

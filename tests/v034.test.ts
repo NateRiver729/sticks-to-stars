@@ -2,7 +2,7 @@
 // for every quest; and the detailed ground.
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
-import { QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
+import { BIG_TECHS, QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
 import { PAGES, PAGE_OF, tableCell, prestigeOf, whyOf } from "../src/game/questpages";
 import { MAIN_TECHS } from "../src/game/mainline";
 import { ELEMENTS } from "../src/science/elements";
@@ -55,9 +55,9 @@ describe("v0.34 quest book chapters", () => {
     for (const t of MAIN_TECHS) expect(whyOf(`tech:${t}`)).toMatch(/main line/);
     for (const q of QUESTS.filter((x) => x.id.startsWith("make:"))) expect(whyOf(q.id).length, q.id).toBeGreaterThan(10);
   });
-  it("each technology has one gathering quest before it, and each era page climbs in difficulty tiers", () => {
+  it("only the big technologies have a gathering quest before them, and each main line has a start and an end", () => {
     for (const q of QUESTS.filter((x) => x.id.startsWith("tech:") && x.group !== "First steps")) {
-      expect(QUESTS.filter((x) => x.id === `prep:${q.id.slice(5)}`).length, q.id).toBe(1);
+      expect(QUESTS.filter((x) => x.id === `prep:${q.id.slice(5)}`).length, q.id).toBe(BIG_TECHS.has(q.id.slice(5)) ? 1 : 0);
     }
     expect(QUESTS.some((x) => x.id.startsWith("bprep:"))).toBe(false);
     for (const p of PAGES.filter((x) => x.id.startsWith("road:"))) {
@@ -67,8 +67,10 @@ describe("v0.34 quest book chapters", () => {
       for (const id of p.quests.filter((x) => x.startsWith("tech:"))) for (const r of QUEST[id].req) if (p.at[r]) expect(p.at[id].x, `${id} after ${r}`).toBeGreaterThanOrEqual(p.at[r].x);
       // a gathering quest sits just before its technology
       for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
-      // no page sections: quests carry their own prestige instead
-      expect(p.labels?.length ?? 0).toBe(0);
+      // a clear way in and way out, and no page sections: quests carry their own prestige instead
+      expect(p.labels?.map((l) => l.text)).toEqual(["Start", "End"]);
+      // every quest on a main line has a real name, not just what it asks
+      for (const id of p.quests) if (!id.startsWith("prep:")) expect(QUEST[id].task, `${id} has a name`).toBeTruthy();
     }
     // progression outweighs the optional ladders
     const n = (pre: string) => PAGES.filter((p) => p.id.startsWith(pre)).reduce((a, p) => a + p.quests.length, 0);

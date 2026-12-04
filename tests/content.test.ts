@@ -136,7 +136,7 @@ describe("content: numbers", () => {
   });
   it("gives every job some output and every station job a building with room", () => {
     for (const j of JOBS) {
-      if (!j.hauls) expect(resIn(j.outputs).length, j.id).toBeGreaterThan(0);
+      if (!j.hauls && !j.explores) expect(resIn(j.outputs).length, j.id).toBeGreaterThan(0);
       for (const s of j.stations ?? []) expect(BLD.get(s)!.capacity ?? 0, `${j.id} at ${s}`).toBeGreaterThan(0);
     }
   });

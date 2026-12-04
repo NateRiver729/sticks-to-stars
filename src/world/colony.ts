@@ -82,7 +82,7 @@ export class Colony {
     for (const w of [this.earth, this.moon]) if (w) for (const u of w.units) if (u.job) jobs[u.job] = (jobs[u.job] ?? 0) + 1;
     const parts = new Set<string>();
     for (const w of [this.earth, this.moon]) if (w) for (const b of w.buildings) if (b.machine) for (const [sl, o] of Object.entries(b.machine.parts)) parts.add(`${b.kind}:${sl}:${o}`);
-    return { g: this.game, jobs, kW: this.earth.powerTotals().avail, parts };
+    return { g: this.game, jobs, kW: this.earth.powerTotals().avail, parts, explored: this.earth.explored };
   }
   checkQuests() {
     const done = checkQuests(this.questCtx());

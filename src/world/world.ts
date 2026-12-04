@@ -98,6 +98,8 @@ export interface Unit {
   carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number };
   /** the square a prospector is searching */
   survey?: number;
+  /** where a scout is heading, into the unknown */
+  explore?: { x: number; y: number };
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
@@ -171,6 +173,8 @@ export interface WorldSave {
   surveyed?: number[];
   /** roads and worn paths: [tile index, road id] */
   roads?: [number, number][];
+  /** the land people have seen, one bit per tile, base64 (older saves: all of it) */
+  seen?: string;
 }
 
 export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
@@ -186,6 +190,14 @@ export class World {
   rock: Uint8Array;
   /** buried deposits that have been found */
   found = new Set<number>();
+  /** the land someone has laid eyes on: 1 seen, 0 still unknown. You start knowing only the camp. */
+  seen: Uint8Array;
+  seenCount = 0;
+  /** bumps whenever more land is seen, so the renderer can redraw the fog */
+  seenVersion = 0;
+  /** someone saw new land (tiles newly seen) */
+  onSee: (n: number) => void = () => {};
+  private lastTile = new Map<number, number>();
   /** squares that have been searched */
   surveyed = new Set<number>();
   /** someone found a buried deposit */
@@ -243,6 +255,10 @@ export class World {
     this.blocks = map.blocks;
     this.nodes = map.nodes;
     this.camp = map.camp;
+    this.seen = new Uint8Array(this.w * this.h);
+    if (save?.seen) this.loadSeen(save.seen);
+    else if (save) { this.seen.fill(1); this.seenCount = this.seen.length; }
+    else this.reveal(this.camp.x + 1, this.camp.y + 1, 7);
     if (save) {
       save.amounts.forEach((a, i) => { if (this.nodes[i]) this.nodes[i].amount = a; });
       this.buildings = save.buildings;
@@ -273,7 +289,60 @@ export class World {
       found: this.found.size ? [...this.found] : undefined,
       surveyed: this.surveyed.size ? [...this.surveyed] : undefined,
       roads: this.roadList(),
+      seen: this.seenCount >= this.seen.length ? undefined : this.packSeen(),
     };
+  }
+
+  // ---------- the unknown ----------
+  /** Lay eyes on everything within r tiles. Returns how many tiles were new. */
+  reveal(cx: number, cy: number, r: number) {
+    let n = 0;
+    const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(this.w - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(this.h - 1, Math.ceil(cy + r));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * this.w + x;
+      if (this.seen[i] || (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 > r * r) continue;
+      this.seen[i] = 1; n++;
+    }
+    if (n) { this.seenCount += n; this.seenVersion++; if (this.surface === "earth") this.onSee(n); }
+    return n;
+  }
+  isSeen(x: number, y: number) { return this.seen[Math.floor(y) * this.w + Math.floor(x)] === 1; }
+  /** share of the map seen, 0..1 */
+  get explored() { return this.seenCount / this.seen.length; }
+  /** how far a person can see: further from high ground, and for scouts */
+  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout"))) : 3) + (this.game.has("pathfinding") ? 1 : 0); }
+  private sight(u: Unit) {
+    const t = Math.floor(u.y) * this.w + Math.floor(u.x);
+    if (this.lastTile.get(u.id) === t) return;
+    this.lastTile.set(u.id, t);
+    // seeing new land is worth a little: the unknown pulls you out of camp
+    const n = this.reveal(u.x, u.y, this.sightOf(u));
+    if (n && this.surface === "earth") this.game.gainXP(n * 0.03);
+  }
+  private packSeen() {
+    const b = new Uint8Array(Math.ceil(this.seen.length / 8));
+    for (let i = 0; i < this.seen.length; i++) if (this.seen[i]) b[i >> 3] |= 1 << (i & 7);
+    let str = ""; for (let i = 0; i < b.length; i++) str += String.fromCharCode(b[i]);
+    return btoa(str);
+  }
+  private loadSeen(s: string) {
+    const str = atob(s);
+    for (let i = 0; i < this.seen.length; i++) if ((str.charCodeAt(i >> 3) >> (i & 7)) & 1) { this.seen[i] = 1; this.seenCount++; }
+  }
+  /** The nearest unknown land a scout can walk to: an unseen tile next to a seen one. */
+  private pickFrontier(u: Unit): { x: number; y: number } | undefined {
+    let best: { x: number; y: number } | undefined, bd = Infinity;
+    const W = this.w;
+    for (let y = 1; y < this.h - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      if (this.seen[i] || this.tiles[i] === Tile.Water || this.blocks(i)) continue;
+      if (!(this.seen[i - 1] || this.seen[i + 1] || this.seen[i - W] || this.seen[i + W])) continue;
+      // other scouts spread out; a little dice keeps them from all taking the same line
+      let d = Math.hypot(x - u.x, y - u.y) + this.game.random() * 6;
+      for (const o of this.units) if (o !== u && o.explore && Math.hypot(o.explore.x - x, o.explore.y - y) < 10) d += 25;
+      if (d < bd) { bd = d; best = { x, y }; }
+    }
+    return best;
   }
 
   private newUnit(name: string, x: number, y: number): Unit {
@@ -346,6 +415,8 @@ export class World {
   nodeAt(tx: number, ty: number) {
     return this.nodes.find((n) => n.x === tx && n.y === ty && n.amount >= 1 && this.isRevealed(n));
   }
+  /** a node you can see (the map hides what's under the unknown) */
+  nodeSeenAt(tx: number, ty: number) { return this.isSeen(tx, ty) ? this.nodeAt(tx, ty) : undefined; }
   buildingAt(tx: number, ty: number) {
     return this.buildings.find((b) => { const s = BUILDING[b.kind].size; return tx >= b.x && ty >= b.y && tx < b.x + s && ty < b.y + s; });
   }
@@ -614,6 +685,7 @@ export class World {
       if (cause) { dying.push([u, cause]); continue; }
       this.sleepCycle(u, night);
       this.step(u, dt, eff * this.paceOf(u), outdoors);
+      this.sight(u);
       const job = u.job ? JOB[u.job] : undefined;
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
       if (u.state === "station" && u.building != null && job?.recipes) { const rp = this.lastRecipe.get(u.building); if (rp?.pollution) pollution += rp.pollution * (this.game.has("gas_towers") ? 0.1 : 1); }
@@ -1886,7 +1958,8 @@ export class World {
         let claims = 0;
         for (const o of this.units) if (o !== u && o.node === n.id) claims++;
         if (claims >= 2) continue;
-        const d = Math.hypot(n.x - u.x, n.y - u.y) + claims * 3;
+        // land nobody has seen yet is a last resort: they go looking only when nothing known is left
+        const d = Math.hypot(n.x - u.x, n.y - u.y) + claims * 3 + (this.seen[n.y * this.w + n.x] ? 0 : 60);
         if (d < bd) { bd = d; best = n; }
       }
       if (best) return best;
@@ -2119,6 +2192,14 @@ export class World {
           u.fix = b.uid;
           const size = BUILDING[b.kind].size;
           this.walk(u, b.x + size / 2 + (this.game.random() - 0.5) * 0.6, b.y + size + 0.2, "repair");
+          return;
+        }
+        if (job.explores) {
+          const t = this.pickFrontier(u);
+          if (!t) { if (u.timer > 3) { u.timer = 0; this.wander(u); } return; }
+          u.explore = t;
+          this.walk(u, t.x + 0.5, t.y + 0.5, "idle");
+          if (!u.path.length) { this.reveal(t.x, t.y, 2); u.explore = undefined; }
           return;
         }
         if (job.prospects) {

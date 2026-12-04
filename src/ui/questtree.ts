@@ -1,6 +1,7 @@
 // The quest book. Chapters down the left; each chapter is one page of quests drawn as icons and joined
 // by lines, so you can see at a glance what's done, what's open now and what it leads to. Click a quest
 // for what it asks, why it matters, what it gives and where it goes next.
+import { MS_ICON, START_ICON, TECH_ICON } from "./questicons";
 import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
 import { PAGES, PAGE, PAGE_OF, currentPage, prestigeOf, PRESTIGE_NAME, PRESTIGE_WHY, whyOf, type QuestPage } from "../game/questpages";
 import { MAIN_TECHS } from "../game/mainline";
@@ -16,7 +17,7 @@ import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
-const CW = 116, CH = 110, ICON = 58;
+const CW = 128, CH = 116, ICON = 58;
 /** a quest's tile size by its prestige: Common, Notable, Major, Epic, Legendary */
 const SIZE = { 1: 44, 2: 50, 3: 58, 4: 66, 5: 78 } as const;
 /** frame colour for each prestige rank */
@@ -68,7 +69,7 @@ const icons = new Map<string, HTMLCanvasElement>();
 export function iconFor(id: string): HTMLCanvasElement {
   const [kind, a] = id.split(":");
   const res = kind === "prep" || kind === "bprep" ? id.split(":")[2] : a;
-  const key = (kind === "prep" || kind === "bprep") && res === "knowledge" ? "knowledge" : kind === "make" || kind === "hold" || kind === "day" || kind === "prep" || kind === "bprep" ? `res:${res}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") ? id : kind;
+  const key = (kind === "prep" || kind === "bprep") && res === "knowledge" ? "knowledge" : kind === "make" || kind === "hold" || kind === "day" || kind === "prep" || kind === "bprep" ? `res:${res}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") || kind === "tech" || kind === "start" || kind === "ms" ? id : kind;
   let cv = icons.get(key);
   if (cv) return cv;
   cv = document.createElement("canvas");
@@ -104,7 +105,10 @@ export function iconFor(id: string): HTMLCanvasElement {
       c.fillStyle = col; c.beginPath(); c.moveTo(32, 10); c.lineTo(50, 26); c.lineTo(44, 52); c.lineTo(20, 52); c.lineTo(14, 26); c.closePath(); c.fill();
       c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(32, 10); c.lineTo(50, 26); c.lineTo(32, 30); c.closePath(); c.fill();
       c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.moveTo(32, 30); c.lineTo(44, 52); c.lineTo(20, 52); c.closePath(); c.fill();
-    } else emoji(({ tech: "💡", mission: "🚀", level: "🧑", days: "☀️", power: "⚡", known: "📖", recipe: "⚗️", era: "⭐", hub: "🔎", fs: "✋" } as Record<string, string>)[kind] ?? "❔");
+    } else if (kind === "tech" && TECH_ICON[a]) emoji(TECH_ICON[a]);
+    else if (kind === "start") emoji(START_ICON[Number(a)] ?? "🌅", 34);
+    else if (kind === "ms") emoji(MS_ICON[a] ?? "🏁");
+    else emoji(({ tech: "💡", mission: "🚀", level: "🧑", days: "☀️", power: "⚡", known: "📖", recipe: "⚗️", era: "⭐", hub: "🔎", fs: "✋" } as Record<string, string>)[kind] ?? "❔");
   } catch { emoji("❔"); }
   icons.set(key, cv);
   return cv;
@@ -162,7 +166,7 @@ export class QuestTree {
     new ResizeObserver(() => this.draw()).observe(this.cv);
   }
 
-  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 22 }; }
+  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 48 }; }
   private zoomAt(f: number, sx: number, sy: number) {
     const w = this.toWorld(sx, sy);
     this.cam.z = Math.max(0.15, Math.min(2, this.cam.z * f));
@@ -293,9 +297,29 @@ export class QuestTree {
       if (st === "done") { x.fillStyle = COL.done; x.beginPath(); x.arc(l + I - 4, top + I - 4, 9, 0, 7); x.fill(); x.strokeStyle = "#0a0c12"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(l + I - 8.5, top + I - 4); x.lineTo(l + I - 5, top + I - 1); x.lineTo(l + I + 0.5, top + I - 8); x.stroke(); }
       else if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(0,0,0,.5)"; x.fillRect(l + 6, top + I - 8, I - 12, 4); x.fillStyle = COL.open; x.fillRect(l + 6, top + I - 8, (I - 12) * (this.prog[id] ?? 0), 4); }
       if (d.reward && st !== "done") { x.font = `14px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", l + 6, top + 6); }
-      if (labels) {
-        x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top";
-        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + I + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5) + i * 13));
+    }
+    // the way in and the way out: a banner over each
+    for (const L of p.labels ?? []) {
+      if (!L.of || !p.at[L.of]) continue;
+      const { x: cx, y: cy } = this.cell(L.of), rank = prestigeOf(L.of), I = SIZE[rank];
+      const by = cy - I / 2 - (rank >= 5 ? 34 : rank >= 4 ? 22 : 16);
+      const text = L.text.toUpperCase();
+      x.font = `800 14px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+      const tw = x.measureText(text).width + 22, end = L.text === "End";
+      x.fillStyle = end ? "#3a2a12" : "#16301f"; x.strokeStyle = end ? COL.main : COL.done; x.lineWidth = 2;
+      x.beginPath(); x.roundRect(cx - tw / 2, by - 12, tw, 24, 12); x.fill(); x.stroke();
+      x.fillStyle = end ? COL.main : COL.done; x.fillText(text, cx, by + 1);
+    }
+    // names last, over everything, each on a dark halo so lines and frames never cut through them
+    if (labels) {
+      x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
+      for (const id of p.quests) {
+        const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", rank = prestigeOf(id), I = SIZE[rank];
+        const y0 = cy + I / 2 + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5);
+        lines(x, QUEST[id].title, CW - 14).slice(0, 2).forEach((s, i) => {
+          x.lineWidth = 4; x.strokeStyle = COL.bg; x.strokeText(s, cx, y0 + i * 13);
+          x.fillStyle = st === "locked" ? COL.muted : COL.text; x.fillText(s, cx, y0 + i * 13);
+        });
       }
     }
   }
@@ -315,7 +339,7 @@ export class QuestTree {
       const leads = QUESTS.filter((q) => q.req.includes(d.id) || q.links?.includes(d.id));
       const why = whyOf(d.id);
       const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
-      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3><span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
+      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3>${d.task ? `<div class="qb-task">${esc(d.task)}</div>` : ""}<span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
         <p class="hint">${PRESTIGE_WHY[prestigeOf(d.id)]}</p>
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
         ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}

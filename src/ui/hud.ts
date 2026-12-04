@@ -608,7 +608,7 @@ export class Hud {
     for (const { id, pct } of open.slice(0, Math.max(2, 6 - goals.length))) {
       const d = QUEST[id];
       const n = d.goal > 1 ? `${num(Math.min(d.goal, d.measure(ctx)))}/${num(d.goal)} · ` : "";
-      goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${"★".repeat(prestigeOf(id))} ${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
+      goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${"★".repeat(prestigeOf(id))} ${d.task ? `${d.task} · ` : ""}${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
     }
     const html = goals.slice(0, 7).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
     const el = document.getElementById("goals");
@@ -773,7 +773,7 @@ export class Hud {
     const w = this.w, h = this.r.hoverTile;
     let html = "";
     if (h) {
-      const n = w.nodeAt(h.x, h.y);
+      const n = w.nodeSeenAt(h.x, h.y);
       const b = w.buildingAt(h.x, h.y);
       const u = w.unitAt(h.x + 0.5, h.y + 0.5);
       if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}`;

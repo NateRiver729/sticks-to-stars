@@ -327,6 +327,7 @@ export class Renderer {
     const sx = W / w.w, sy = H / w.h;
     const snow = this.snowCover();
     if (snow > 0) { c.globalAlpha = snow * 0.6; c.fillStyle = "#eef2f8"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; c.drawImage(this.fogFor(w), 0, 0, W, H); }
     for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect(b.x * sx, b.y * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
     for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect(u.x * sx - 1, u.y * sy - 1, 2.5, 2.5); }
     const r = this.canvas.getBoundingClientRect(), z = this.cam.zoom;
@@ -594,7 +595,7 @@ export class Renderer {
       c.fillRect(tx * T, ty * T, size * T, size * T);
       c.strokeStyle = !ok ? "#e2675c" : soft ? "#e6aa3c" : "#7cc98a"; c.lineWidth = 2; c.strokeRect(tx * T, ty * T, size * T, size * T);
     } else if (this.hoverTile) {
-      const node = w.nodeAt(this.hoverTile.x, this.hoverTile.y);
+      const node = w.nodeSeenAt(this.hoverTile.x, this.hoverTile.y);
       if (node) { c.strokeStyle = w.canHarvest(node) ? "rgba(255,255,255,.7)" : "rgba(226,103,92,.8)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse((node.x + 0.5) * T, (node.y + 0.85) * T, 13, 5, 0, 0, 7); c.stroke(); }
     }
 
@@ -608,6 +609,13 @@ export class Renderer {
         c.beginPath(); c.arc(l.x * T + Math.sin(i * 7) * age * 30, l.y * T + 6 - lift * 0.3 * age, 6 + age * 22, 0, 7); c.fill();
       }
       drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "mars_colony" ? 1.6 : l.kind === "satellite" || l.kind === "sounding" ? 0.8 : 1.2, Math.min(1, l.t), t);
+    }
+
+    // the unknown: land nobody has seen yet lies under a dark veil with a soft edge
+    if (w.seenCount < w.seen.length) {
+      const fog = this.fogFor(w);
+      c.imageSmoothingEnabled = true;
+      c.drawImage(fog, 0, 0, w.w * T, w.h * T);
     }
 
     // floating numbers
@@ -633,6 +641,29 @@ export class Renderer {
       const rx = Math.min(b.x0, b.x1) * dpr, ry = Math.min(b.y0, b.y1) * dpr, rw = Math.abs(b.x1 - b.x0) * dpr, rh = Math.abs(b.y1 - b.y0) * dpr;
       c.fillRect(rx, ry, rw, rh); c.strokeRect(rx, ry, rw, rh);
     }
+  }
+
+  private fog?: { c: OffscreenCanvas | HTMLCanvasElement; v: number; w: World };
+  /** One pixel per tile: how unknown it is, blurred over two tiles so the edge of the known world is soft. */
+  private fogFor(w: World) {
+    if (this.fog && this.fog.v === w.seenVersion && this.fog.w === w) return this.fog.c;
+    const cv = this.fog?.w === w ? this.fog.c : (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w.w, w.h) : Object.assign(document.createElement("canvas"), { width: w.w, height: w.h }));
+    const x = cv.getContext("2d") as CanvasRenderingContext2D;
+    const img = x.createImageData(w.w, w.h), d = img.data, S = w.seen, W = w.w, H = w.h;
+    for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
+      let un = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const yy = ty + dy, xx = tx + dx;
+        if (yy < 0 || xx < 0 || yy >= H || xx >= W) continue;
+        n++; if (!S[yy * W + xx]) un++;
+      }
+      const a = S[ty * W + tx] ? (un / n) * 0.75 : 0.82 + (un / n) * 0.18;
+      const o = (ty * W + tx) * 4;
+      d[o] = 8; d[o + 1] = 10; d[o + 2] = 16; d[o + 3] = Math.round(a * 255);
+    }
+    x.putImageData(img, 0, 0);
+    this.fog = { c: cv, v: w.seenVersion, w };
+    return cv;
   }
 
   /** Night, weather and falling things, drawn over the whole screen. */

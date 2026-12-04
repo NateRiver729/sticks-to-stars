@@ -4,6 +4,7 @@
 // real time by default, with warps from a minute to a year per second.
 import { drawWorld, drawRings, drawFaintRing, warmMaps } from "../render/planets";
 import { BODIES, BODY } from "../data/bodies";
+import { knownBody } from "../game/sky";
 import { MISSION, MISSIONS } from "../data/missions";
 import type { Colony } from "../world/colony";
 import { costHTML } from "./hud";
@@ -127,7 +128,7 @@ export class SolarView {
   focus(id: string) {
     const b = BODY[id], r = this.canvas.getBoundingClientRect();
     this.follow = id;
-    const kids = BODIES.filter((x) => x.parent === id && MOONS[x.id]);
+    const kids = BODIES.filter((x) => x.parent === id && MOONS[x.id] && this.knows(x.id));
     const span = id === "sun" ? 1.8 * AU_KM : kids.length ? Math.max(...kids.map((k) => MOONS[k.id].a)) * 1.3 : b.type === "moon" ? RADIUS_KM[id] * 12 : RADIUS_KM[id] * 40;
     this.zoomGoal = clamp((Math.min(r.width - 380, r.height) / 2) / span, ZMIN, ZMAX);
     this.zoomAnchor = null;
@@ -180,6 +181,8 @@ export class SolarView {
       if (p && o) this.pos[b.id] = { x: p.x + o.x, y: p.y + o.y, z: p.z };
     }
   }
+  /** only what has been found is on the map */
+  knows(id: string) { return knownBody(this.colony.game, id); }
   positionOf(id: string) { this.place(); return this.pos[id]; }
 
   private stepZoom(k: number) {
@@ -216,7 +219,7 @@ export class SolarView {
     if (this.showOrbits) {
       c.lineWidth = 1;
       for (const b of BODIES) {
-        if (!b.parent) continue;
+        if (!b.parent || !this.knows(b.id)) continue;
         const sel = b.id === this.sel;
         if (b.parent === "sun") {
           let o = this.orbits.get(b.id);
@@ -283,7 +286,7 @@ export class SolarView {
     const order = [...BODIES].sort((a, b) => (RADIUS_KM[a.id] ?? 0) - (RADIUS_KM[b.id] ?? 0));
     for (const b of order) {
       const p = this.pos[b.id];
-      if (!p) continue;
+      if (!p || !this.knows(b.id)) continue;
       const s = S(p);
       const real = (RADIUS_KM[b.id] ?? 1) * z;
       // in true-size mode tiny worlds stay tiny; otherwise everything gets a visible dot
@@ -381,7 +384,7 @@ export class SolarView {
     const dist = b.parent === "sun" ? `${fmtKm(sunD)} from the Sun now` : parent ? `${fmtKm(MOONS[b.id]?.a ?? 0)} from ${parent.name}` : "The centre";
     const fromEarth = p && e && b.id !== "earth" ? `<span>From Earth</span><b>${fmtKm(dist2(p, e))} · ${fmtLight(dist2(p, e))}</b>` : "";
     const radius = RADIUS_KM[b.id] ? `<span>Radius</span><b>${Math.round(RADIUS_KM[b.id]).toLocaleString("en-US")} km</b>` : "";
-    const kids = BODIES.filter((x) => x.parent === b.id);
+    const kids = BODIES.filter((x) => x.parent === b.id && this.knows(x.id));
     const mHTML = missions.map((m) => {
       const why = c.blocker(m.id);
       const flown = g.s.flown[m.id] ?? 0;
