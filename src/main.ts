@@ -14,6 +14,7 @@ import { T } from "./render/sprites";
 import { Hud, type QueueItem } from "./ui/hud";
 import { MissionsView } from "./ui/missions";
 import { SolarView } from "./ui/solar";
+const MINERAL_NAME = (id: string) => (MINERAL[id]?.name ?? id).toLowerCase();
 import { skyMapOpen } from "./game/sky";
 import { TechTree } from "./ui/techtree";
 import { QuestTree } from "./ui/questtree";
@@ -142,6 +143,7 @@ function wireSurvival(w: World) {
   const before = w.onDeath;
   w.onDeath = (u, cause) => { before(u, cause); sfx("alarm"); notes.push("people", `${u.name} died of ${cause}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("death", `${u.name} died`); };
   w.onSick = (u) => { const d = DISEASE[u.disease ?? "dysentery"]; notes.push("people", `${u.name} has ${d.name.toLowerCase()}${d.route === "water" ? " from dirty water" : d.route === "wound" ? " from a wound" : ""}${u.treated ? " and is being nursed" : ""}.`, when(), { surface: w.surface, x: u.x, y: u.y }); event("sick", `${u.name} fell sick`); };
+  w.onZone = (n, from, to) => { notes.push("discovery", `The ${MINERAL_NAME(from)} at this deposit is worked out: below it lies ${MINERAL_NAME(to)}, leaner primary ore.`, when(), { surface: w.surface, x: n.x, y: n.y }); };
   w.onCollapse = (b) => { sfx("alarm"); notes.push("disaster", `A ${BUILDING[b.kind].name.toLowerCase()} collapsed.`, when(), { surface: w.surface, x: b.x, y: b.y }); event("disaster", "a building collapsed"); };
   w.onBlast = (b) => { sfx("alarm"); notes.push("disaster", "Firedamp exploded in a coal mine.", when(), { surface: w.surface, x: b.x, y: b.y }); event("disaster", "a mine explosion"); };
   w.onFlood = () => { notes.push("disaster", "The river has flooded the low ground.", when()); event("flood", "the river flooded"); };

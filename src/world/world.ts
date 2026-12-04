@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { gradeAt, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
 import { VEHICLE, VEHICLES, type Vehicle } from "../data/vehicles";
@@ -10,7 +11,7 @@ import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, Recipe, ResourceId, Surface } from "../data/types";
 import { FOOD_UNITS, gradeFactor, type Game } from "../game/game";
-import { generateMap, Tile, type ResourceNode } from "./map";
+import { generateMap, MAP_SIZE, OLD_MAP_SIZE, Tile, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
 import { DAY } from "../core/calendar";
@@ -175,9 +176,14 @@ export interface WorldSave {
   roads?: [number, number][];
   /** the land people have seen, one bit per tile, base64 (older saves: all of it) */
   seen?: string;
+  /** map size in tiles (saves before v0.36 have none: they were 150 x 110) */
+  size?: [number, number];
 }
 
 export const NAMES = ["Ash", "Bram", "Cora", "Dov", "Esk", "Fen", "Gil", "Hal", "Ivo", "Jun", "Kai", "Lir", "Mo", "Nell", "Oro", "Pim", "Quin", "Rhea", "Sol", "Tam", "Uma", "Vel", "Wren", "Xan", "Yara", "Zed"];
+
+/** tiles per side of the cells nodes are filed in for the nearest-node search */
+const BUCKET = 16;
 
 export const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<string, Job>;
 
@@ -245,7 +251,8 @@ export class World {
 
   constructor(public game: Game, public surface: Surface = "earth", seed = Math.floor(Math.random() * 1e9), save?: WorldSave) {
     this.seed = save?.seed ?? seed;
-    const map = generateMap(this.seed, surface);
+    const size = save ? (save.size ? { w: save.size[0], h: save.size[1] } : OLD_MAP_SIZE[surface]) : MAP_SIZE[surface];
+    const map = generateMap(this.seed, surface, size);
     this.w = map.w; this.h = map.h;
     this.tiles = map.tiles;
     this.shade = map.shade;
@@ -290,6 +297,7 @@ export class World {
       surveyed: this.surveyed.size ? [...this.surveyed] : undefined,
       roads: this.roadList(),
       seen: this.seenCount >= this.seen.length ? undefined : this.packSeen(),
+      size: [this.w, this.h],
     };
   }
 
@@ -415,6 +423,53 @@ export class World {
   nodeAt(tx: number, ty: number) {
     return this.nodes.find((n) => n.x === tx && n.y === ty && n.amount >= 1 && this.isRevealed(n));
   }
+  /** the ore's grade and mineral now: deposits get leaner and turn from oxide to sulfide as they're worked */
+  gradeNow(n: ResourceNode) { return n.grade == null ? 0 : gradeAt(n.grade, n.amount / Math.max(1, n.max)); }
+  mineralNow(n: ResourceNode) { return n.mineral ? mineralAt(n.mineral, n.amount / Math.max(1, n.max)) : undefined; }
+  /** someone dug through into the primary ore */
+  onZone: (n: ResourceNode, from: string, to: string) => void = () => {};
+  private checkZone(n: ResourceNode, before: number) {
+    if (!n.mineral || n.max <= 0) return;
+    const a = mineralAt(n.mineral, before / n.max), b = mineralAt(n.mineral, n.amount / n.max);
+    if (a !== b) this.onZone(n, a, b);
+  }
+  private byType?: Map<string, ResourceNode[]>;
+  private regrowing?: Set<ResourceNode>;
+  /** every node of one kind (the list is built once; node kinds only change when the map is made) */
+  nodesOf(type: string) {
+    if (!this.byType) { this.byType = new Map(); for (const n of this.nodes) { let l = this.byType.get(n.type); if (!l) this.byType.set(n.type, (l = [])); l.push(n); } }
+    return this.byType.get(type) ?? [];
+  }
+  private buckets = new Map<string, ResourceNode[][]>();
+  /** Nodes of one kind in square cells of BUCKET tiles, so the nearest can be found without looking at all of them. */
+  private bucketsOf(type: string) {
+    let b = this.buckets.get(type);
+    if (!b) {
+      const bw = Math.ceil(this.w / BUCKET), bh = Math.ceil(this.h / BUCKET);
+      b = Array.from({ length: bw * bh }, () => []);
+      for (const n of this.nodesOf(type)) b[Math.floor(n.y / BUCKET) * bw + Math.floor(n.x / BUCKET)].push(n);
+      this.buckets.set(type, b);
+    }
+    return b;
+  }
+  /** The best node of a kind by score (distance plus penalties, never less than the distance), searching
+   *  outward ring by ring and stopping once no further ring could beat it. */
+  private nearestNode(type: string, x: number, y: number, score: (n: ResourceNode) => number) {
+    const b = this.bucketsOf(type), bw = Math.ceil(this.w / BUCKET), bh = Math.ceil(this.h / BUCKET);
+    const bx = Math.floor(x / BUCKET), by = Math.floor(y / BUCKET);
+    let best: ResourceNode | undefined, bd = Infinity;
+    for (let r = 0; r < Math.max(bw, bh); r++) {
+      if (best && bd <= (r - 1) * BUCKET) break;
+      for (let j = by - r; j <= by + r; j++) {
+        if (j < 0 || j >= bh) continue;
+        for (let i = bx - r; i <= bx + r; i++) {
+          if (i < 0 || i >= bw || (Math.abs(i - bx) !== r && Math.abs(j - by) !== r)) continue;
+          for (const n of b[j * bw + i]) { const d = score(n); if (d < bd) { bd = d; best = n; } }
+        }
+      }
+    }
+    return best;
+  }
   /** a node you can see (the map hides what's under the unknown) */
   nodeSeenAt(tx: number, ty: number) { return this.isSeen(tx, ty) ? this.nodeAt(tx, ty) : undefined; }
   buildingAt(tx: number, ty: number) {
@@ -487,7 +542,7 @@ export class World {
     if (DESIGNS[kind] && this.surface === "earth") pb.machine = { parts: defaultParts(kind), cond: Object.fromEntries(DESIGNS[kind].map((sl) => [sl.id, 1])) };
     if (kind === "mineshaft") {
       const n = this.depositNear(tx, ty)!;
-      pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.grade, coal: n.type === "coal" };
+      pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.grade != null ? this.gradeNow(n) : undefined, coal: n.type === "coal" };
     }
     this.buildings.push(pb);
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
@@ -668,9 +723,11 @@ export class World {
     if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
-    for (const n of this.nodes) {
+    // only what has been picked at grows back (a few dozen nodes, not the whole forest)
+    this.regrowing ??= new Set(this.nodes.filter((n) => NODE_KIND[n.type].regrow && n.amount < n.max));
+    for (const n of this.regrowing) {
       let re = NODE_KIND[n.type].regrow;
-      if (!re || n.amount >= n.max) continue;
+      if (!re || n.amount >= n.max) { this.regrowing.delete(n); continue; }
       if (n.type === "berry" || n.type === "grass" || n.type === "tree") re *= growth; // nothing grows in the cold
       n.amount = Math.min(n.max, n.amount + re * dt);
     }
@@ -1950,18 +2007,17 @@ export class World {
       const r = this.game.s.r;
       types = [...types].sort((a, b) => r[NODE_KIND[a].gives] - r[NODE_KIND[b].gives]);
     }
+    const claims = new Map<number, number>();
+    for (const o of this.units) if (o !== u && o.node != null) claims.set(o.node, (claims.get(o.node) ?? 0) + 1);
     for (const type of types) {
-      let best: ResourceNode | undefined, bd = Infinity;
-      for (const n of this.nodes) {
-        if (n.type !== type || !this.canHarvest(n)) continue;
-        if (job.rocks && !job.rocks.includes(this.rockAt(n.x, n.y).id)) continue;
-        let claims = 0;
-        for (const o of this.units) if (o !== u && o.node === n.id) claims++;
-        if (claims >= 2) continue;
+      const best = this.nearestNode(type, u.x, u.y, (n) => {
+        if (!this.canHarvest(n)) return Infinity;
+        if (job.rocks && !job.rocks.includes(this.rockAt(n.x, n.y).id)) return Infinity;
+        const k = claims.get(n.id) ?? 0;
+        if (k >= 2) return Infinity;
         // land nobody has seen yet is a last resort: they go looking only when nothing known is left
-        const d = Math.hypot(n.x - u.x, n.y - u.y) + claims * 3 + (this.seen[n.y * this.w + n.x] ? 0 : 60);
-        if (d < bd) { bd = d; best = n; }
-      }
+        return Math.hypot(n.x - u.x, n.y - u.y) + k * 3 + (this.seen[n.y * this.w + n.x] ? 0 : 60);
+      });
       if (best) return best;
     }
     return undefined;
@@ -2095,7 +2151,9 @@ export class World {
           const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
-          u.carry = { res, amt: take, grade: n.grade ?? (n.type === "ilmenite" ? 0.3 : undefined) };
+          if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);
+          u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined };
+          this.checkZone(n, n.amount + take);
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);
           this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");

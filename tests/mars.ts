@@ -9,7 +9,7 @@ export function reachesMars(seed: number, dt = 1) {
   const { g, minutes } = play(seed, 26 * 3600, undefined, dt);
   expect(g.s.won).toBe(true);
   // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry, early computers; light metals and some early science are left alone)
-  expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - SIDE.size - 25);
+  expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - SIDE.size - 40); // v0.36: leaner deep ore leaves a few more late side techs unbought
   expect(minutes).toBeGreaterThan(150); // the game should take a while
   expect(minutes).toBeLessThan(1600); // v0.10: metals from charcoal made the game longer; v0.22: the bot researches every cheap tech on the way
 }

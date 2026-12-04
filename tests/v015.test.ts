@@ -18,7 +18,9 @@ function setup(seed = 4) {
 function shaftSite(w: Colony["earth"], types = SHAFT_DEPOSITS) {
   const camp = w.camp;
   const nodes = w.nodes.filter((n) => types.includes(n.type) && w.isRevealed(n)).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y));
-  for (const n of nodes) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (w.canPlace("mineshaft", n.x + dx, n.y + dy)) return { x: n.x + dx, y: n.y + dy, n };
+  // a spot beside one of these deposits and no other kind (a shaft works the deposit beside it)
+  const other = (x: number, y: number) => w.nodes.some((o) => !types.includes(o.type) && SHAFT_DEPOSITS.includes(o.type) && Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1);
+  for (const n of nodes) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (w.canPlace("mineshaft", n.x + dx, n.y + dy) && !other(n.x + dx, n.y + dy)) return { x: n.x + dx, y: n.y + dy, n };
   return null;
 }
 

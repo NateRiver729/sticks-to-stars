@@ -6,9 +6,12 @@ import { MINERAL } from "../science/minerals";
 import { massPercent } from "../science/chem";
 
 export const MAP_SIZE: Record<Surface, { w: number; h: number }> = {
-  earth: { w: 150, h: 110 },
+  // v0.36: four times the land of v0.35 (150 x 110), so there is a world to go out and find
+  earth: { w: 300, h: 220 },
   moon: { w: 90, h: 70 },
 };
+/** the size older saves were made with */
+export const OLD_MAP_SIZE: Record<Surface, { w: number; h: number }> = { earth: { w: 150, h: 110 }, moon: { w: 90, h: 70 } };
 
 /** On the Moon: Sand = dark mare, Grass = grey highland, Forest = bright ejecta, Hill = crater rim, Water = shadowed crater floor. */
 export enum Tile { Water, Sand, Grass, Forest, Hill }
@@ -71,8 +74,8 @@ export interface MapData {
   blocks: (t: number) => boolean;
 }
 
-export function generateMap(seed: number, surface: Surface = "earth"): MapData {
-  const { w, h } = MAP_SIZE[surface];
+export function generateMap(seed: number, surface: Surface = "earth", size = MAP_SIZE[surface]): MapData {
+  const { w, h } = size;
   const r = rng(seed * 7 + 3);
   const tiles = new Uint8Array(w * h);
   const shade = new Float32Array(w * h);

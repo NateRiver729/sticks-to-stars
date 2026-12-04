@@ -780,7 +780,7 @@ export class Hud {
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
-        const ore = n.grade != null ? ` · ${MINERAL[n.mineral!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, n.grade)}` : "";
+        const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}` : "";
         const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}` : "";
         html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${need}`;
       } else if (b) {

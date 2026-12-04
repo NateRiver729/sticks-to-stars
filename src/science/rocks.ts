@@ -54,6 +54,19 @@ export const ORE_TYPES: OreType[] = [
   { node: "placer", metal: "Sn", res: "tinore", minerals: [["cassiterite", 1]], grade: [0.3, 0.6] },
 ];
 export const ORE_TYPE = Object.fromEntries(ORE_TYPES.map((o) => [o.node, o])) as Record<string, OreType>;
+/** Ore bodies change as you dig. Near the surface, rain and air leach the rock and leave an oxidised,
+ *  often enriched zone (malachite, azurite and native copper over a copper sulfide body; goethite in an
+ *  iron gossan). Below it lies the primary ore: leaner, and sulfide. What lies beneath each oxide. */
+export const DEEP_MINERAL: Record<string, string> = { malachite: "chalcopyrite", azurite: "chalcopyrite", copper: "chalcopyrite", goethite: "siderite" };
+/** share of a deposit that is the rich upper zone (Guilbert & Park, The Geology of Ore Deposits, 1986) */
+export const UPPER_ZONE = 0.4;
+/** How rich the ore is now, with `left` of the deposit still in the ground (1 = untouched). The upper zone
+ *  is worked at the full grade; below it the grade falls to 55% at the bottom. */
+export function gradeAt(grade: number, left: number) {
+  if (left >= 1 - UPPER_ZONE) return grade;
+  return grade * (0.55 + 0.45 * Math.max(0, left) / (1 - UPPER_ZONE));
+}
+export function mineralAt(mineral: string, left: number) { return left < 1 - UPPER_ZONE ? DEEP_MINERAL[mineral] ?? mineral : mineral; }
 /** the grade a smelter's recipe is balanced for, per ore resource */
 export const REF_GRADE: Record<string, number> = { ore: 0.45, copperore: 0.15, tinore: 0.4, leadore: 0.3 };
 

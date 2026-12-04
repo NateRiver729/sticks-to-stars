@@ -26,7 +26,7 @@ const PALETTE: Record<"earth" | "moon", Record<number, RGB>> = {
   moon: { [Tile.Water]: [52, 54, 62], [Tile.Sand]: [96, 96, 102], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [178, 178, 184], [Tile.Hill]: [124, 122, 126] },
 };
 /** terrain is pre-painted at this many pixels per tile, then scaled up */
-const TP = 16;
+const TP = 8;
 
 export class Renderer {
   cam: Camera;
