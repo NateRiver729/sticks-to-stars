@@ -30,3 +30,14 @@ describe("v0.44 clothes against the cold", () => {
     g.s.techs.looms = 1; expect(w.clothesWarmth).toBe(9);
   });
 });
+
+describe("v0.47 data hygiene", () => {
+  it("no two techs, jobs or buildings share an id", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    const { BUILDINGS } = await import("../src/data/buildings");
+    for (const list of [TECHS, JOBS, BUILDINGS] as { id: string }[][]) {
+      const ids = list.map((x) => x.id);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    }
+  });
+});

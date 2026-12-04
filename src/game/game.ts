@@ -305,6 +305,8 @@ export class Game {
     if (this.has("preserving")) k *= 0.4;
     if (this.has("storage_pits")) k *= 0.9; // v0.42
     if (this.has("cheese")) k *= 0.9;
+    if (this.has("refrigeration")) k *= 0.85; // v0.47
+    if (this.has("canning")) k *= 0.9;
     if (this.s.known["min:halite"]) k *= 0.85;
     return k;
   }

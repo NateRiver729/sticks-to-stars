@@ -20,7 +20,8 @@ export const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys"
   "fire_keeping", "fire_drill", "strike_a_light", "earth_ovens", "digging_sticks", "hand_axes", "prepared_cores", "hafting", "birch_tar", "blades", "microliths", "bone_tools", "eyed_needles", "sewn_clothing", "water_skins", "snares", "spears", "spear_thrower", "bow", "fishing", "nets", "baskets", "ochre", "pathfinding", "reading_land", "rafts",
   // v0.42: the Neolithic side roads
   "wild_cereals", "sickles", "storage_pits", "domestic_einkorn", "flax", "spindle_whorls", "looms", "goats", "dairying", "cheese", "manuring", "ard", "mudbrick", "plaster", "megaliths", "native_copper", "sails",
-  // v0.45: the Forge side roads; v0.46: Industry side roads
+  // v0.45: the Forge side roads; v0.46: Industry side roads; v0.47: oil side roads
+  "kerosene_lamps", "cable_tool_drilling", "tricone_bit", "drilling_mud", "blowout_preventer", "seismic_survey", "pipelines", "fractionating_tower", "octane_rating", "asphalt_roads", "vulcanization", "refrigeration", "tractors", "canning",
   "newcomen_engine", "boring_mill", "screw_lathe", "interchangeable_parts", "canals", "puddled_clay", "crucible_steel", "rolling_mill", "gas_lighting", "chlorine_bleach", "spinning_jenny", "power_loom", "mine_surveying", "geological_maps", "portland_cement", "factory_system",
   "annealing", "crucibles", "casting_moulds", "arsenical_copper", "lost_wax", "tin_prospecting", "sheet_metal", "bloomery_craft", "tongs_and_anvils", "carburizing", "quenching", "tempering", "pattern_welding", "iron_ploughshare", "horse_harness", "horseshoes",
   "reflecting_telescope", "great_refractors", "astrophotography"]);
