@@ -22,6 +22,15 @@ export function stonePerDay(has: (t: string) => boolean, q?: number) {
   if (!has("stone_tools") || has("metal_tools")) return 0;
   return (EDGE_M_DAY / edgePerKg(has)) * stoneWear(q);
 }
+/** v0.146: metres of working edge in a kilogram of finished, retouched tools from the knapping floor */
+export const TOOL_EDGE_M_KG = 2;
+/** kg of finished stone tools each person wears out in a day (0 once iron tools take over) */
+export function toolWearPerDay(has: (t: string) => boolean, q?: number) {
+  if (!has("stone_tools") || has("metal_tools")) return 0;
+  return (EDGE_M_DAY / TOOL_EDGE_M_KG) * stoneWear(q);
+}
+/** v0.146: how many blanks a core gives against middling stone: fine flint breaks true, coarse stone shatters */
+export const blankYield = (q = 0.5) => (0.6 + 0.4 * Math.max(0, Math.min(1, q))) / 0.8;
 /** share of the working day spent knapping; worn edges (no stone to hand) take longer to work with */
 export function knapShare(has: (t: string) => boolean, awakeH: number, short = false, q?: number) {
   const kg = stonePerDay(has, q);

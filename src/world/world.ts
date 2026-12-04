@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { knapShare, stonePerDay } from "../science/knapping";
+import { blankYield, knapShare, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -219,7 +219,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -537,10 +537,16 @@ export class World {
   /** v0.125: true when there was no stone left to knap fresh edges today */
   bluntEdges = false;
   /** v0.125: share of the working day spent knapping fresh edges */
-  get knapTime() { return this.surface === "earth" ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges, this.game.s.toolstone) : 0; }
-  /** v0.125: once a day, each worker knaps away a little stone */
+  get knapTime() { return this.surface === "earth" && this.selfKnap ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges, this.game.s.toolstone) : 0; }
+  /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
+  selfKnap = true;
+  /** v0.125: once a day, each worker knaps away a little stone. v0.146: unless the knapping floor's tools cover them */
   private knap() {
-    const need = stonePerDay((t) => this.game.has(t), this.game.s.toolstone) * this.workers.length, r = this.game.s.r;
+    const has = (t: string) => this.game.has(t), r = this.game.s.r;
+    const wear = toolWearPerDay(has, this.game.s.toolstone) * this.workers.length;
+    if (wear > 0 && (r.stonetools ?? 0) >= wear) { r.stonetools -= wear; this.track("stonetools", -wear); this.selfKnap = false; this.bluntEdges = false; return; }
+    this.selfKnap = true;
+    const need = stonePerDay(has, this.game.s.toolstone) * this.workers.length;
     if (need <= 0) { this.bluntEdges = false; return; }
     const had = r.stones ?? 0;
     r.stones = Math.max(0, had - need);
@@ -2433,6 +2439,7 @@ export class World {
     // slag does the job of stone in a road bed
     const cost = { ...r.cost };
     if (cost.stones && this.game.s.r.slag >= cost.stones) { this.game.s.r.slag -= cost.stones; delete cost.stones; }
+    if (cost.stones && this.game.s.r.debitage >= cost.stones) { this.game.s.r.debitage -= cost.stones; delete cost.stones; } // v0.146: knapping waste packs a road bed too
     this.game.pay(cost);
     this.roads[y * this.w + x] = r.id;
     this.roadVersion++;
@@ -3014,7 +3021,7 @@ export class World {
         if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "pots" && job.id === "potter" ? (1 - firingLoss((t) => g.has(t), this.env?.weather === "rain" || this.env?.weather === "storm")) / (1 - REF_FIRING_LOSS) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (k === "pots" && job.id === "potter" ? (1 - firingLoss((t) => g.has(t), this.env?.weather === "rain" || this.env?.weather === "storm")) / (1 - REF_FIRING_LOSS) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

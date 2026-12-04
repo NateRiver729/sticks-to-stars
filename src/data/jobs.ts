@@ -11,6 +11,15 @@ export const JOBS: Job[] = [
   { id: "stargazer", name: "Stargazer", verb: "Watch the sky and keep the calendar", surface: "earth", color: "#9fb0e8", requires: "sky_watching", stations: ["stones"], outputs: { knowledge: 0.15 } },
   { id: "thinker", name: "Thinker", verb: "Think by the fire", surface: "earth", color: "#7f8fd1", requires: "language", stations: ["campfire", "camp"], outputs: { knowledge: 0.25 } },
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
+  // v0.146: the stone chain. Per worker per game minute: a nodule shaped into a core sheds about 40% as chips;
+  // blades take more edge from a core than flakes (Muller and Clarkson, PLoS ONE 2016); retouch takes a quarter off
+  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05 },
+    recipes: [
+      { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
+      { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
+      { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
+      { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
+    ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
   { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { grain: 0.4, pulses: 0.25, cane: 0.5 } },

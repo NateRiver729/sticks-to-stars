@@ -1532,6 +1532,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4); c.fillStyle = "#d4cfc0"; c.fillRect(x + 2, by - 3, w - 4, 2);
       drawTexts(c, x + w - 16, by - 2, Math.min(12, Math.ceil((extra.stock ?? 0) / 10)));
       return;
+    case "knapfloor": {
+      // v0.146: a sitting stone, an anvil stone in a drift of grey chips, cores and a row of blades on a hide
+      shadow(c, cx, by - 8, 14, 5);
+      c.fillStyle = "#8a877f"; for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 3 + (i * 7 % 11); c.fillRect(cx + Math.cos(a) * r - 1, by - 13 + Math.sin(a) * r * 0.45, 1.6, 1.1); }
+      c.fillStyle = "#a8744a"; c.beginPath(); c.ellipse(cx - 9, by - 8, 6, 2.6, -0.1, 0, 7); c.fill();
+      c.fillStyle = "#c9ccd4"; for (let i = 0; i < 4; i++) c.fillRect(cx - 12 + i * 2.3, by - 9.5, 1.1, 3);
+      c.fillStyle = "#77706a"; c.beginPath(); c.ellipse(cx + 3, by - 15, 5, 3, 0, 0, 7); c.fill();
+      c.fillStyle = "#8d8780"; c.beginPath(); c.ellipse(cx + 3, by - 16, 4, 2, 0, 0, 7); c.fill();
+      c.fillStyle = "#6b6a73"; c.beginPath(); c.ellipse(cx + 3, by - 17.5, 2.2, 1.6, 0, 0, 7); c.fill();
+      c.fillStyle = "#5c5146"; c.beginPath(); c.ellipse(cx + 12, by - 18, 3, 2, 0, 0, 7); c.fill();
+      if (busy) for (let i = 0; i < 4; i++) { // chips flying off the blow
+        const k = (t * 1.6 + i / 4) % 1;
+        c.fillStyle = `rgba(200,200,205,${1 - k})`; c.fillRect(cx + 3 + (i - 1.5) * k * 8, by - 18 - Math.sin(k * Math.PI) * 6, 1.2, 1.2);
+      }
+      return;
+    }
     case "clamp": {
       // a turf-covered mound of stacked wood, smouldering
       shadow(c, cx, by - 3, 15);
@@ -1939,7 +1955,7 @@ export const RESOURCE_COLOR: Record<string, string> = {
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
-  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",
+  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a", cores: "#6b6a73", blanks: "#9aa0ad", stonetools: "#c4b59a", debitage: "#8a877f",
 };
 
 /** Wildlife: a red deer, a brown hare, a butterfly. x, y = where it stands. */

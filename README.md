@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.145**, From the milky stage to harvest, birds strip ripening cereals (about 0.6% of the grain a day unguarded). New era-1 tech Bird scaring puts a scarecrow in each field and cuts the loss to a third; dogs help a little. Birds are drawn hopping in ripening fields.
+This is **v0.146**, Stone tools are now made, not assumed. Build a knapping floor and set a Knapper to work: stones are shaped into cores, struck into flakes (or blades, once known, which waste less), and retouched into stone tools, shedding knapping waste at every step. Everyone wears their tools down each day; while the floor keeps up, nobody loses time knapping their own. Better flint gives more blanks per core. Knapping waste packs road beds like slag.
+
+v0.145 was, From the milky stage to harvest, birds strip ripening cereals (about 0.6% of the grain a day unguarded). New era-1 tech Bird scaring puts a scarecrow in each field and cuts the loss to a third; dogs help a little. Birds are drawn hopping in ripening fields.
 
 v0.144 was, The People tab now shows where the working day goes before jobs start: fetching water, knapping stone and grinding grain, each with what ends it. Banners now fit and stay centred between the side panels.
 

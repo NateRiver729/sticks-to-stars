@@ -440,7 +440,7 @@ export class Hud {
     if (w.surface === "earth" && !w.fireLit) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
     if (w.surface === "earth" && !g.has("hide_curing") && s.r.hides >= 3 && g.has("stone_tools")) warn.push("Green hides rot in a day or two in the warmth: learn hide curing to scrape, dry and smoke them.");
     if (w.surface === "earth" && w.grindTime >= 0.03) warn.push(`${Math.round(w.grindTime * 100)}% of the day goes on grinding grain at the quern. ${g.has("rotary_quern") ? "A water wheel would grind it for you" : "Rotary querns grind three times as fast"}.`);
-    if (w.surface === "earth" && w.bluntEdges) warn.push("No stone left to knap fresh edges: the tools are blunt and every job is slower. Gather stones.");
+    if (w.surface === "earth" && w.bluntEdges) warn.push(`No stone left to knap fresh edges: the tools are blunt and every job is slower. Gather stones${this.g.s.r.stonetools > 0 ? "" : ", or set a knapper to work at a knapping floor"}.`);
     if (w.surface === "earth" && w.waterTime >= 0.01 && g.s.t > 1440) { const carry = w.waterCarry; warn.push(`The water is ${w.distToWater(w.camp.x + 1, w.camp.y + 1)} tiles from camp: ${Math.round(w.waterTime * 100)}% of the day goes on fetching water${carry === "none" ? (g.has("water_skins") ? "" : ". Water skins carry 4 litres a trip") : carry === "skin" ? ". Jars from the potter carry 15 litres" : ". Learn to dig wells and the water is in camp"}.`); }
     const cold = w.workers.filter((u) => u.ailing === "cold").length;
     if (cold) warn.push(`${cold} ${cold === 1 ? "person is" : "people are"} freezing. Keep firewood in stock and build shelter.`);
@@ -475,7 +475,7 @@ export class Hud {
     const w = this.w, el = $("dayband");
     const parts = w.surface === "earth" ? [
       { k: "Fetching water", v: w.waterTime, c: "#5aa9e6", fix: this.g.has("wells") ? "" : "Wells end it" },
-      { k: "Knapping stone", v: w.knapTime, c: "#a39a8c", fix: "Metal tools end it" },
+      { k: "Knapping stone", v: w.knapTime, c: "#a39a8c", fix: "A knapper at a knapping floor makes tools for everyone" },
       { k: "Grinding grain", v: w.grindTime, c: "#d8b46a", fix: this.g.has("rotary_quern") ? "Water wheels end it" : "Rotary querns cut it to a third" },
     ].filter((p) => p.v >= 0.005) : [];
     const key = parts.map((p) => `${p.k}${Math.round(p.v * 200)}`).join("|");
