@@ -5,6 +5,12 @@
 // some food and oxygen back. A cargo ship (Progress, about 2.4 tonnes) brings water, food and air, and fires its
 // engine to boost the station, which at 400 km sinks a couple of kilometres a month and lasts about a year unboosted.
 // Science: the ISS crews put in about 35 research hours a week each; more lab modules mean more of it.
+// v0.118: air from water. Oxygen can come up in high-pressure tanks, or be made aboard by splitting water: 9 kg of
+// water gives 8 kg of oxygen and 1 of hydrogen (Mir's Elektron, 1987; the ISS's Elektron-VM, 2000, and US Oxygen
+// Generation System, 2007). Splitting shipped water saves nothing; it pays when the water is the crew's own, wrung
+// back out of the cabin air (Mir's SRV-K condensate recovery, 1986) and the metabolic water the body makes burning
+// its food (about 0.35 kg a day, BVAD). The Sabatier reactor (ISS, 2010) joins the hydrogen to the crew's breathed-out
+// CO2 to make water and methane (CO2 + 4H2 -> CH4 + 2H2O), which gets back about half the water that went to oxygen.
 import { orbitLife } from "./orbit";
 
 /** daily use per crew member, kg */
@@ -27,9 +33,25 @@ export interface Station { modules: number; crew: { name: string; t: number; /**
 
 /** kg of supplies one person uses a day, with what the colony knows about recycling */
 export function useKg(has: (t: string) => boolean) {
-  const water = PER_DAY.water * (has("closed_loop_water") ? 0.1 : has("life_support") ? 0.5 : 1);
+  const rec = recovered(has);
+  const water = PER_DAY.water * (1 - rec);
   const grown = has("bioregenerative") ? 0.25 : 0;
-  return PER_DAY.o2 * (1 - 2 * grown) + PER_DAY.food * (1 - grown) + water;
+  return o2Kg(has, PER_DAY.o2 * (1 - 2 * grown), rec) + PER_DAY.food * (1 - grown) + water;
+}
+/** share of the crew's water the station gets back */
+export const recovered = (has: (t: string) => boolean) => (has("closed_loop_water") ? 0.9 : has("life_support") || has("water_recovery") ? 0.5 : 0);
+/** kg of water per kg of oxygen split from it, metabolic water a person makes a day, and the share the Sabatier returns */
+export const O2_WATER = 9 / 8, METABOLIC_WATER = 0.35, SABATIER_BACK = 0.5;
+/** kg a day brought up for a person's oxygen: tanks, or water split aboard (whichever is lighter) */
+export function o2Kg(has: (t: string) => boolean, need = PER_DAY.o2, rec = recovered(has)) {
+  if (!has("electrolysis_oxygen")) return need;
+  const split = need * O2_WATER * (has("sabatier") ? 1 - SABATIER_BACK : 1) - METABOLIC_WATER * rec;
+  return Math.min(need, Math.max(0, split));
+}
+/** where the station's air comes from, for the panel */
+export function airSource(has: (t: string) => boolean) {
+  if (!has("electrolysis_oxygen") || o2Kg(has) >= PER_DAY.o2) return "oxygen tanks from the ground";
+  return has("sabatier") ? "split from recycled water, with the Sabatier turning breath back into water" : "split from recycled water";
 }
 /** how many people the station holds: a core for three, and more room with each module, up to seven */
 export const berths = (modules: number) => Math.min(7, 2 + modules);

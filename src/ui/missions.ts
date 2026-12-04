@@ -4,7 +4,7 @@ import { BODY } from "../data/bodies";
 import { MISSION, MISSIONS } from "../data/missions";
 import type { MissionDef } from "../data/types";
 import type { ActiveMission, Game } from "../game/game";
-import { TOUR_DAYS, berths, scienceDay, useKg, type Station } from "../science/station";
+import { TOUR_DAYS, airSource, berths, scienceDay, useKg, type Station } from "../science/station";
 import { altOf } from "../science/orbit";
 import { DAY } from "../core/calendar";
 import { daysToWindow, phaseError, windowPenalty } from "../science/transfer";
@@ -399,6 +399,7 @@ function stationHTML(g: Game) {
   return `<h3>Space station</h3><div class="mcard"><div class="row-between"><b>${st.modules} module${st.modules > 1 ? "s" : ""} at about ${alt} km</b><span class="tag">${st.crew.length} of ${berths(st.modules)} berths</span></div>
     ${crew}
     <div class="hint">Supplies: ${Math.round(st.kg).toLocaleString("en-US")} kg of water, food and air${use ? `, ${use.toFixed(1)} kg a day: <span class="${left < 30 ? "short" : ""}">${left < 1e4 ? `${Math.floor(left)} days left` : ""}</span>` : ""}. Science ${scienceDay(st).toFixed(0)} knowledge a day.</div>
+    <div class="hint">Air: ${airSource(g.has)}.</div>
     <div class="hint">Orbit: <span class="${months < 2 ? "short" : ""}">about ${months < 24 ? `${Math.max(0, months).toFixed(1)} months` : `${(months / 12).toFixed(1)} years`}</span> before the air drags it down; each cargo ship boosts it back up.</div></div>`;
 }
 function fmtT(s: number) { const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${x.toString().padStart(2, "0")}`; }

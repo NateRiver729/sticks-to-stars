@@ -1067,3 +1067,23 @@ describe("v0.117 transfer windows", () => {
     expect(windowPenalty("moon", Date.UTC(2021, 0, 1))).toBe(0);
   });
 });
+
+describe("v0.118 air from water", () => {
+  it("splitting water for oxygen only pays with recovered water, and the Sabatier halves it again", async () => {
+    const { o2Kg, useKg, airSource, PER_DAY } = await import("../src/science/station");
+    const { TECHS } = await import("../src/data/techs");
+    const set = (...t: string[]) => (x: string) => t.includes(x);
+    expect(o2Kg(set())).toBe(PER_DAY.o2);
+    // shipped water split for air weighs more than tanks: the station keeps its tanks
+    expect(o2Kg(set("electrolysis_oxygen"))).toBe(PER_DAY.o2);
+    expect(airSource(set("electrolysis_oxygen"))).toContain("tanks");
+    const rec = o2Kg(set("electrolysis_oxygen", "water_recovery"));
+    expect(rec).toBeLessThan(PER_DAY.o2); expect(rec).toBeGreaterThan(0.7);
+    const sab = o2Kg(set("electrolysis_oxygen", "water_recovery", "sabatier"));
+    expect(sab).toBeLessThan(0.35);
+    expect(o2Kg(set("electrolysis_oxygen", "closed_loop_water", "sabatier"))).toBeLessThan(sab);
+    expect(useKg(set("water_recovery", "electrolysis_oxygen", "sabatier"))).toBeLessThan(useKg(set("water_recovery")));
+    expect(airSource(set("electrolysis_oxygen", "water_recovery", "sabatier"))).toContain("Sabatier");
+    for (const id of ["water_recovery", "electrolysis_oxygen", "sabatier"]) expect(TECHS.find((t) => t.id === id)?.era).toBe(7);
+  });
+});
