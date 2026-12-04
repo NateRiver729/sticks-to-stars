@@ -14,7 +14,7 @@ export type Lens = "" | "rock" | "air" | "water" | "ground" | "timber";
 export const LENSES: Lens[] = ["rock", "air", "water", "ground", "timber"];
 /** durability class 1..5, green to red */
 export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a", "#d0453a"];
-import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
+import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawDog, drawCat, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { lampFor } from "../data/lighting";
 import { ROADS } from "../data/roads";
 import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
@@ -668,7 +668,7 @@ export class Renderer {
     // v0.67: the animals that really live there
     const fauna = faunaOf(w.game.s.loc), grazer = fauna.grazer, small = fauna.small;
     for (const k of this.critters) if (k.x >= x0 && k.x < x1 && k.y >= y0 && k.y < y1) items.push({ y: k.y * T, draw: () => drawCritter(c, k.kind === "deer" ? grazer : k.kind === "hare" ? small : k.kind, k.x * T, k.y * T, k.f, k.moving, t + k.s, k.s / 10) });
-    const sleepers = new Map<string, { x: number; y: number; n: number }>();
+    const sleepers = new Map<string, { x: number; y: number; n: number }>(), dogs = w.surface === "earth" && g.has("dogs"), cats = w.surface === "earth" && g.has("cats");
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
       if (u.state === "sleep") {
@@ -679,6 +679,19 @@ export class Renderer {
         continue;
       }
       items.push({ y: this.uy(u) * T, draw: () => this.drawUnit(u) });
+      // v0.99: a dog at every hunter's heel
+      if (dogs && u.job === "hunter") {
+        const dx = this.ux(u) * T - u.facing * 9, dy = this.uy(u) * T + 3, moving = u.state === "walk";
+        items.push({ y: dy, draw: () => drawDog(c, dx, dy, u.facing, moving, t + u.id, DOG_COAT[u.id % DOG_COAT.length]) });
+      }
+    }
+    // v0.99: cats on their rounds of the granaries, and one at camp
+    if (cats) for (const b of w.buildings) {
+      if (b.kind !== "granary" && b.kind !== "camp") continue;
+      const size = BUILDING[b.kind].size, ph = (t * 0.05 + b.uid * 0.37) % 1, walk = ph < 0.55, a = walk ? (ph / 0.55) * Math.PI * 2 : 0;
+      const kx = (b.x + size / 2) * T + Math.cos(a) * size * T * 0.55, ky = (b.y + size) * T + 4 + Math.sin(a) * 5;
+      if (kx < x0 * T || kx > x1 * T || ky < y0 * T || ky > (y1 + 2) * T) continue;
+      items.push({ y: ky, draw: () => drawCat(c, kx, ky, walk ? (Math.sin(a) > 0 ? -1 : 1) : 1, walk, t + b.uid, CAT_COAT[b.uid % CAT_COAT.length]) });
     }
     for (const s of sleepers.values()) items.push({ y: s.y * T + 1, draw: () => {
       c.fillStyle = "rgba(230,232,255,.85)"; c.textAlign = "center";
@@ -1184,6 +1197,8 @@ export class Renderer {
   }
 }
 
+const DOG_COAT = ["#b8925a", "#8a7a6a", "#c9a46a", "#5a4a3c"];
+const CAT_COAT = ["#b0905a", "#8c8478", "#c08048"];
 const SEASON_TINT = ["rgba(150,220,110,.07)", "rgba(240,210,110,.08)", "rgba(210,110,30,.2)", "rgba(180,200,230,.12)"];
 const LEAF = ["#d9772b", "#c4482a", "#e3a93a", "#b9662a", "#d8b04a"];
 

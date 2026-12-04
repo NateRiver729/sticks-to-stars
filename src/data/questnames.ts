@@ -45,6 +45,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:baskets": "Woven Hands",
   "tech:beekeeping": "Smoke and Straw",
   "tech:woodsheds": "A Summer to Dry",
+  "tech:dogs": "At the Hunter's Heel",
+  "tech:cats": "Guardians of the Grain",
   "build:apiary": "The Humming Bench",
   "staff:beekeeper": "Keeper of Bees",
   "make:honey": "Sweetness That Keeps",

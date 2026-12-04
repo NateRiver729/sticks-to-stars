@@ -315,7 +315,7 @@ export class Game {
 
   /** How fast stored food rots right now, as a fraction per game minute. */
   spoilRate(env?: Pick<Moment, "kelvin">, res: ResourceId = "food") {
-    const half = (MATERIAL[res]?.halfLifeDays ?? 2) * DAY * (this.s.builds.granary && (res === "grain" || res === "pulses") ? 3 : 1);
+    const half = (MATERIAL[res]?.halfLifeDays ?? 2) * DAY * (this.s.builds.granary && (res === "grain" || res === "pulses") ? 3 : 1) * (this.has("cats") && (res === "grain" || res === "pulses") ? 1.25 : 1);
     let c = env ? env.kelvin - 273.15 : 15;
     if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C
     // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen

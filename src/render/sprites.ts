@@ -1802,3 +1802,48 @@ export function drawRod(c: C, x: number, y: number, hit: boolean) {
   c.fillStyle = "#b87333"; c.fillRect(x - 1.5, y - 1, 3, 1);
   if (hit) { const g = c.createRadialGradient(x, y - 11, 0, x, y - 11, 7); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(170,190,255,0)"); c.fillStyle = g; c.fillRect(x - 7, y - 18, 14, 14); }
 }
+
+/** v0.99: a hunting dog, tan or grey, trotting with its tail up or sitting with its ears pricked */
+export function drawDog(c: C, x: number, y: number, facing: number, moving: boolean, t: number, coat: string) {
+  c.save(); c.translate(x, y); if (facing < 0) c.scale(-1, 1);
+  c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(0, 0, 6, 1.6, 0, 0, 7); c.fill();
+  const step = moving ? Math.sin(t * 14) * 1.6 : 0, dark = "rgba(0,0,0,.28)";
+  if (moving) {
+    c.fillStyle = coat;
+    c.fillRect(-4.5 + step * 0.5, -3.5, 1.3, 3.5); c.fillRect(3 - step * 0.5, -3.5, 1.3, 3.5);
+    c.fillStyle = dark; c.fillRect(-3.3 - step * 0.5, -3.5, 1.2, 3.5); c.fillRect(4.1 + step * 0.5, -3.5, 1.2, 3.5);
+    c.fillStyle = coat; c.beginPath(); c.ellipse(0, -5, 5.2, 2.3, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(5.4, -7.2, 2.1, 1.8, 0, 0, 7); c.fill(); c.fillRect(6.4, -7.4, 2.4, 1.5);
+    c.beginPath(); c.moveTo(4.6, -8.4); c.lineTo(5.3, -10.6); c.lineTo(6.1, -8.6); c.closePath(); c.fill();
+    c.strokeStyle = coat; c.lineWidth = 1.1; c.lineCap = "round"; c.beginPath(); c.moveTo(-5, -5.6); c.quadraticCurveTo(-7.5, -7.5 + Math.sin(t * 10) * 0.8, -6.5, -9.5); c.stroke();
+  } else {
+    c.fillStyle = coat; c.beginPath(); c.ellipse(-1, -3.6, 3.6, 3.2, -0.3, 0, 7); c.fill();
+    c.fillRect(1.2, -6, 1.4, 6); c.beginPath(); c.ellipse(2.6, -8.4, 2.1, 1.9, 0, 0, 7); c.fill(); c.fillRect(3.6, -8.6, 2.2, 1.4);
+    c.beginPath(); c.moveTo(1.8, -9.8); c.lineTo(2.4, -12); c.lineTo(3.2, -9.9); c.closePath(); c.fill();
+    c.strokeStyle = coat; c.lineWidth = 1.1; c.lineCap = "round"; c.beginPath(); c.moveTo(-4.2, -1.2); c.quadraticCurveTo(-6.5, -0.5, -6.5 + Math.sin(t * 3) * 0.6, -2.5); c.stroke();
+  }
+  c.fillStyle = "#1a1410"; c.fillRect(moving ? 6 : 3, moving ? -7.8 : -9, 0.8, 0.8); c.fillRect(moving ? 8.5 : 5.6, moving ? -7.2 : -8.4, 0.9, 0.9);
+  c.restore();
+}
+
+/** v0.99: a tabby cat on its rounds of the grain store, or sitting washing */
+export function drawCat(c: C, x: number, y: number, facing: number, moving: boolean, t: number, coat: string) {
+  c.save(); c.translate(x, y); if (facing < 0) c.scale(-1, 1);
+  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(0, 0, 4.2, 1.2, 0, 0, 7); c.fill();
+  c.fillStyle = coat;
+  if (moving) {
+    const step = Math.sin(t * 9) * 1;
+    c.fillRect(-3 + step * 0.4, -2.4, 1, 2.4); c.fillRect(2 - step * 0.4, -2.4, 1, 2.4);
+    c.beginPath(); c.ellipse(0, -3.4, 3.6, 1.5, 0, 0, 7); c.fill();
+    c.beginPath(); c.arc(3.8, -4.8, 1.5, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(3, -5.8); c.lineTo(3.3, -7.2); c.lineTo(3.9, -6); c.moveTo(4.1, -6); c.lineTo(4.7, -7.2); c.lineTo(4.9, -5.6); c.fill();
+    c.strokeStyle = coat; c.lineWidth = 0.8; c.lineCap = "round"; c.beginPath(); c.moveTo(-3.4, -3.8); c.quadraticCurveTo(-6, -4 + Math.sin(t * 4), -5.4, -7); c.stroke();
+  } else {
+    c.beginPath(); c.ellipse(0, -2.6, 2.6, 2.6, 0, 0, 7); c.fill();
+    c.beginPath(); c.arc(0.6, -6, 1.6, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-0.4, -7); c.lineTo(-0.2, -8.6); c.lineTo(0.5, -7.3); c.moveTo(0.8, -7.3); c.lineTo(1.5, -8.6); c.lineTo(1.7, -6.9); c.fill();
+    c.strokeStyle = coat; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-2.4, -0.6); c.quadraticCurveTo(-4.4, 0.2, -4, -1.6); c.stroke();
+  }
+  c.strokeStyle = "rgba(40,30,20,.45)"; c.lineWidth = 0.4; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 1.1 - (moving ? 0 : 0.2), moving ? -4.6 : -4.4); c.lineTo(i * 1.1 + 0.3, moving ? -2.4 : -1.4); c.stroke(); }
+  c.restore();
+}
