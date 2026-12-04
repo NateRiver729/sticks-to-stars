@@ -188,7 +188,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
 | P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
 | Q. Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors | v7.40 to v7.46 | none | Hidden radiation, moving sand, natural fire, ocean planets, super-Earth gravity wells, asteroid microgravity, what lies inside gas giants |
-| R. Forever | v7.47 onward | none | Updates that never stop |
+| R. Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives | v7.47 to v7.58 | none | The hidden engineering under every industry, from tool precision and inspection to blasting, bearings, waste, clean rooms and shelf life |
+| S. Forever | v7.59 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -813,15 +814,34 @@ Like everything else, each of these appears on worlds across the whole universe 
 | v7.45 | Tiny-world gravity | On small asteroids you can throw a rock, or jump, faster than escape velocity. Everything must be anchored, dust floats for hours, and mining works differently |
 | v7.46 | Inside giant planets | Metallic hydrogen, helium rain in Saturn and possible diamond rain in Uranus and Neptune, studied with deep probes, with unproven parts labeled |
 
-## Phase 42: Forever
+## Phase 42: Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives
+
+Like everything else, each of these appears on worlds across the whole universe wherever the physics applies.
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.47 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.48 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.49 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.50 | Very long research | Experiments that take decades or centuries of game time |
-| v7.51 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.47 | Precision as a ladder | Machine tools that build better machine tools: hand files (about 1 mm), lathes and mills, grinders, then lapping and diamond turning down to nanometers. No part can be made finer than your best tool |
+| v7.48 | Measurement and calibration | Gauges, micrometers, interferometers and reference standards, with calibration chains that drift and must be checked. Every part carries a measured tolerance |
+| v7.49 | Inspection | Visual, gauge, X-ray, ultrasound and CT inspection with real detection limits. Parts that skip inspection fail more often, and failures trace back to the defect |
+| v7.50 | Explosives and blasting | Black powder, nitroglycerin and dynamite, ANFO and shaped charges for mining, tunnels and demolition, with real chemistry, safe storage and accidents |
+| v7.51 | Friction, lubrication and bearings | Oils, greases and dry lubricants, plain, ball and magnetic bearings, and real wear rates. In vacuum, clean metal cold-welds, so space machines need special materials |
+| v7.52 | The back end of nuclear fuel | Spent fuel with real decay heat for centuries, cooling pools, dry casks, reprocessing (PUREX and successors) and deep geological vaults |
+| v7.53 | Isotope separation in depth | Calutrons, gaseous diffusion, centrifuge cascades, laser separation and chemical exchange, with each isotope's real separation work and cost |
+| v7.54 | Clean rooms and contamination | Particle counts from ISO 9 down to ISO 1 for chips, sterile manufacturing for medicine, and planetary protection both ways, on every world |
+| v7.55 | Big science instruments | Particle colliders, neutrino detectors and gravitational wave observatories built at real sizes and costs, each unlocking discoveries |
+| v7.56 | Vibration and sound | Resonance that shakes machines, bridges and rockets apart (pogo oscillation included), balancing and damping, and noise limits |
+| v7.57 | Ground that moves | Landslides, limestone sinkholes, permafrost thawing under buildings, and subsidence above mines and pumped-out aquifers |
+| v7.58 | Shelf life, stock and new drives | Chemicals, food, medicine and batteries that degrade at real rates, boil-off, stock buffers and lead times. Plus railguns, coilguns, muon-catalyzed fusion and proton-boron fusion, with honest limits |
+
+## Phase 43: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.59 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.60 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.61 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.62 | Very long research | Experiments that take decades or centuries of game time |
+| v7.63 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 

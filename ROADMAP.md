@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seventeen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in eighteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The seventeen parts
+### The eighteen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -920,7 +920,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
 15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
 16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
-17. **Forever (v7.47 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+17. **Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives (v7.47 to v7.58).** See below.
+18. **Forever (v7.59 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1067,6 +1068,23 @@ Every system in this roadmap is generated across the whole universe, not only in
 - **Heavy planets:** super-Earth gravity makes leaving brutally hard under the rocket equation, and strains bodies and structures.
 - **Tiny worlds:** on small asteroids a jump can exceed escape velocity, so everything is anchored.
 - **Giant planet interiors:** metallic hydrogen, helium rain and possible diamond rain, studied with deep probes.
+
+### Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives
+
+Twelve layers of hidden engineering that real industry can't run without. Like everything else, each one appears on worlds across the whole universe wherever the physics applies.
+
+- **Precision as a ladder.** Machine tools build better machine tools, from hand files at about a millimeter to lapping and polishing at nanometers. No part can be made finer than the best tool you own.
+- **Measurement and inspection.** Calibration chains back to reference standards, tolerances on every part, and inspection by gauges, X-ray, ultrasound and CT. Parts that skip inspection fail more often.
+- **Explosives and blasting.** Black powder, nitroglycerin and dynamite, ANFO and shaped charges, for mining, tunneling and demolition, with real chemistry, storage rules and accidents.
+- **Friction, lubrication and bearings.** Oils, greases and dry lubricants, plain and rolling bearings, and wear rates. In vacuum, clean metal surfaces cold-weld, so space machines need their own solutions.
+- **The back end of nuclear fuel.** Spent fuel with real decay heat for centuries, cooling pools, dry casks, reprocessing and deep geological vaults.
+- **Isotope separation in depth.** Calutrons, gaseous diffusion, centrifuge cascades, laser separation and chemical exchange, each isotope with its real separation cost.
+- **Clean rooms and contamination.** Particle counts for chips, sterile manufacturing for medicine, and planetary protection both ways: Earth microbes kept off Europa and Enceladus, and alien samples kept out of Earth.
+- **Big science instruments.** Particle colliders, neutrino detectors and gravitational wave observatories that you build to unlock discoveries, at their real sizes and costs.
+- **Vibration and sound.** Resonance that shakes machines and structures apart, balancing and damping, and noise limits.
+- **Ground that moves.** Landslides, sinkholes in limestone, permafrost thawing under buildings, and land sinking above mines and pumped-out aquifers.
+- **Shelf life and stock.** Chemicals, food, medicine and batteries that degrade at real rates, cryogenic fuel that boils off, stock buffers and delivery lead times.
+- **More launchers and fusion types.** Railguns and coilguns, muon-catalyzed fusion, and proton-boron fusion that gives off almost no neutrons, with honest limits on each.
 
 ### Rules that hold after 1.0
 
