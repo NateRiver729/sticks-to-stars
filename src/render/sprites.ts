@@ -527,7 +527,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -653,7 +653,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#5a3a20"; c.fillRect(x + 9, by - 9, 6, 2);
       c.fillStyle = "#b8784a"; c.beginPath(); c.ellipse(x + 12, by - 12, 2.5 + Math.sin(t * 6) * 0.2, 3, 0, 0, 7); c.fill();
       // jars drying: pale when raw, terracotta once fired
-      for (let k = 0; k < 4; k++) { const px = x + 5 + k * 5, raw = k < 2; c.fillStyle = raw ? "#cdb08a" : "#b0603a"; c.beginPath(); c.ellipse(px, by - 4, 2, 2.6, 0, 0, 7); c.fill(); c.fillRect(px - 1, by - 7.5, 2, 1.5); }
+      for (let k = 0; k < 4; k++) { const px = x + 5 + k * 5, raw = k < 2; c.fillStyle = raw ? "#cdb08a" : extra.pot ?? "#b0603a"; c.beginPath(); c.ellipse(px, by - 4, 2, 2.6, 0, 0, 7); c.fill(); c.fillRect(px - 1, by - 7.5, 2, 1.5); if (!raw && extra.pot === "#f6f8fa") { c.fillStyle = "#3a5aa8"; c.fillRect(px - 2, by - 4.6, 4, 0.9); } }
       // the kiln
       c.fillStyle = "#9a5a3e"; c.beginPath(); c.arc(x + w - 7, by - 8, 6, Math.PI, 0); c.lineTo(x + w - 1, by - 3); c.lineTo(x + w - 13, by - 3); c.fill();
       c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 9) * 30},60,1)` : "#2a1a14"; c.beginPath(); c.arc(x + w - 7, by - 4, 2.2, Math.PI, 0); c.fill();

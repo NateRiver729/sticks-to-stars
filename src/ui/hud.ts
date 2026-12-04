@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { absorption, clayOf, kilnC, potLife, ware } from "../science/ceramics";
 import { cokeQuality, rankOf } from "../science/coal";
 import { cutRate, FIRE_WOOD_PER_M } from "../science/rocks";
 import { floraOf, herdOf, hutOf } from "../data/fauna";
@@ -744,6 +745,10 @@ export class Hud {
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
+    if ((b.kind === "potteryard" || b.kind === "kiln") && w.surface === "earth") {
+      const clay = clayOf(this.g.s.loc), k = kilnC(this.g.has), fired = Math.min(k, clay.maxC - 20);
+      body = `<div class="soil"><span data-tip="text:${esc(clay.note)}">${clay.name} (${clay.mineral}, ${clay.fe}% iron)</span><span data-tip="text:Open fire about 750 °C, a closed kiln 950, a climbing kiln 1,250, porcelain 1,300. A clay can only be fired a little below where it starts to slump (${clay.maxC} °C here).">fired at ${num(fired)} °C${fired < k ? " (the clay can't take more)" : ""}</span><span data-tip="text:Water a fired body soaks up (ASTM C373): earthenware over 6%, stoneware 0.5–3%, porcelain under 0.5%. The less it soaks up, the longer a jar lasts.">${ware(clay, k)} · soaks up ${absorption(clay, k).toFixed(1)}% · jars last ×${potLife(clay, k).toFixed(1)}</span></div>` + body;
+    }
     const st = STRUCTURE[b.kind];
     if (st && w.surface === "earth") {
       const ratio = w.loadRatio(b), wear = b.wear ?? 0;

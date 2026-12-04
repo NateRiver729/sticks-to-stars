@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.99**, dogs and cats: tame Dogs to run at every hunter's heel (hunters +25%) and keep Cats about the grain stores (grain and peas keep 25% longer); each hunter is drawn with a dog, and cats make their rounds of the camp and granaries.
+This is **v0.100**, clays and kilns: every place has its own clay (red earthenware, limy marl, river silt, fireclay or kaolin) and a jar lasts by how hard it is fired; Stoneware's climbing kiln reaches 1,250 °C where the clay can stand it, and Porcelain needs kaolin; the pottery shows red, buff, dark, grey or blue-and-white jars.
+
+v0.99 was, dogs and cats: tame Dogs to run at every hunter's heel (hunters +25%) and keep Cats about the grain stores (grain and peas keep 25% longer); each hunter is drawn with a dog, and cats make their rounds of the camp and granaries.
 
 v0.98 was, seasoning firewood: felled wood comes in green, nearly half water, and gives only about two-thirds the heat of seasoned wood, so the hearth and engines burn more of it; the woodpile dries toward the local air in warm dry weather and rain wets it again; Woodsheds dry it 60% faster and keep the rain off; the camp's log stack turns from pale green ends to grey cracked ones.
 

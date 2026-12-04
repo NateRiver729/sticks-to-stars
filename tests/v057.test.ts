@@ -678,3 +678,16 @@ describe("v0.99 dogs and cats", () => {
     expect(g.spoilRate(undefined, "grain")).toBeCloseTo(rot / 1.25, 8);
   });
 });
+
+describe("v0.100 clays and firing", () => {
+  it("a jar's life follows the local clay and the kiln's heat; porcelain needs kaolin", async () => {
+    const { CLAYS, ware, absorption, potLife, clayOf } = await import("../src/science/ceramics");
+    expect(ware(CLAYS.kaolin, 1300)).toBe("porcelain");
+    expect(ware(CLAYS.red, 1300)).toBe("earthenware");
+    expect(ware(CLAYS.fire, 1250)).toBe("stoneware");
+    expect(absorption(CLAYS.red, 950)).toBeGreaterThan(6);
+    expect(absorption(CLAYS.kaolin, 1300)).toBeLessThan(0.5);
+    expect(potLife(CLAYS.fire, 1250)).toBeGreaterThan(potLife(CLAYS.fire, 950) * 2);
+    expect(clayOf("amazon").id).toBe("kaolin");
+  });
+});

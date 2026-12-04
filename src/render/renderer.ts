@@ -1,4 +1,5 @@
 // Draws the world onto the main canvas each frame.
+import { clayOf, kilnC, ware } from "../science/ceramics";
 import { rankOf } from "../science/coal";
 const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
 import { setFireSetting, setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
@@ -662,7 +663,7 @@ export class Renderer {
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, wood: b.kind === "camp" && w.surface === "earth" ? { kg: g.s.r.wood, m: g.s.grade.woodM ?? 0.45, shed: g.has("woodsheds") } : undefined, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); if (rods && STRUCTURE[b.kind]) drawRod(c, (b.x + size / 2) * T, roofTop(b.y, size) * T + 2, w.bolt?.uid === b.uid && time - this.boltAt < 600); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, pot: b.kind === "potteryard" ? potColor(g.s.loc, g.has) : undefined, wood: b.kind === "camp" && w.surface === "earth" ? { kg: g.s.r.wood, m: g.s.grade.woodM ?? 0.45, shed: g.has("woodsheds") } : undefined, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); if (rods && STRUCTURE[b.kind]) drawRod(c, (b.x + size / 2) * T, roofTop(b.y, size) * T + 2, w.bolt?.uid === b.uid && time - this.boltAt < 600); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there
@@ -1197,6 +1198,8 @@ export class Renderer {
   }
 }
 
+/** v0.100: fired jars: the clay's own colour, grey stoneware, white porcelain */
+function potColor(loc: string | undefined, has: (t: string) => boolean) { const clay = clayOf(loc), w = ware(clay, kilnC(has)); return w === "porcelain" ? "#f6f8fa" : w === "stoneware" ? "#9a9488" : clay.fired; }
 const DOG_COAT = ["#b8925a", "#8a7a6a", "#c9a46a", "#5a4a3c"];
 const CAT_COAT = ["#b0905a", "#8c8478", "#c08048"];
 const SEASON_TINT = ["rgba(150,220,110,.07)", "rgba(240,210,110,.08)", "rgba(210,110,30,.2)", "rgba(180,200,230,.12)"];
