@@ -1,5 +1,5 @@
 // Draws the world onto the main canvas each frame.
-import { setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
+import { setFireSetting, setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
 import { mediumOf } from "../data/writing";
 import { CROP } from "../data/crops";
 import { ROCKS } from "../science/rocks";
@@ -424,6 +424,7 @@ export class Renderer {
     // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
     setHutStyle(hutOf(this.world.game.s.loc).style);
+    setFireSetting(this.world.game.has("fire_setting") && !this.world.game.has("blasting"));
     setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
     setHerd(herdOf(this.world.game.s.loc, this.world.game.has("crop_exchange"))?.animal ?? "");
     setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc), treesOf(this.world.game.s.loc));

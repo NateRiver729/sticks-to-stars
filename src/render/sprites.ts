@@ -23,6 +23,9 @@ export function setHerd(a: string) { herdAnimal = a; }
 let script = "clay tablets";
 /** v0.80: what the library's texts are written on */
 export function setScript(m: string) { script = m; }
+let fireSetting = false;
+/** v0.82: fires burning against the rock at the bottom of working shafts */
+export function setFireSetting(on: boolean) { fireSetting = on; }
 let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
 export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
@@ -770,6 +773,14 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#5a4a3a"; c.beginPath(); c.arc(cx - 2, by - 33, 5, 0, 7); c.fill();
       c.strokeStyle = "#2a2018"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 2 + Math.cos(t * 2) * 4, by - 33 + Math.sin(t * 2) * 4); c.lineTo(cx - 2, by - 33); c.stroke();
       c.strokeStyle = "#c9b48a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx + 3, by - 33); c.lineTo(cx + 3, by - 10); c.stroke();
+      if (busy && fireSetting) {
+        // smoke from the fire against the face rolls up out of the shaft mouth
+        for (let i = 0; i < 4; i++) {
+          const k = ((t * 0.35 + i / 4) % 1), sx = cx + Math.sin(t * 0.8 + i * 2) * 3 + k * 6, sy = by - 8 - k * 30;
+          c.fillStyle = `rgba(90,86,80,${0.45 * (1 - k)})`; c.beginPath(); c.arc(sx, sy, 3 + k * 6, 0, 7); c.fill();
+        }
+        c.fillStyle = `rgba(255,${140 + Math.sin(t * 9) * 40},40,0.7)`; c.fillRect(cx - 3, by - 8, 6, 2);
+      }
       return;
     case "workshop":
       shadow(c, cx, by - 4, 12);

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.81**, hard rock: shafts cut at the pace the rock allows, from real rock strengths (shale 35 MPa goes fast, basalt 220 MPa crawls), Fire-setting cracks hard quartz-rich rock with fire and water at the cost of firewood, and Powder blasting ends it; the mine panel shows the rock, its strength and the cutting pace.
+This is **v0.82**, sounds of work: picks tink at the bottom of working shafts, powder charges thump underground and fire-set faces crackle and hiss, anvils ring at the workshop, looms knock and potters work, and the pastures call with the local herd (sheep bleating, cattle and zebu lowing, Yakut horses whinnying, llamas humming); fire-set shafts smoke at the mouth.
+
+v0.81 was, hard rock: shafts cut at the pace the rock allows, from real rock strengths (shale 35 MPa goes fast, basalt 220 MPa crawls), Fire-setting cracks hard quartz-rich rock with fire and water at the cost of firewood, and Powder blasting ends it; the mine panel shows the rock, its strength and the cutting pace.
 
 v0.80 was, the land you start on: every start card now shows what lives and grows there (native crops, herd animals, the game and wild food, the local houses, what people write on) and how often earthquakes and wildfires strike; the library's texts sit on a bench outside drawn in the local medium (clay tablets, papyrus scrolls, knotted khipu cords, bamboo slips, birch bark, message sticks); and East Africa now farms its own finger millet and sorghum instead of Near Eastern wheat.
 

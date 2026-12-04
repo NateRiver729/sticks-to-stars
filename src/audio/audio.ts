@@ -177,14 +177,14 @@ export const musicPlayer = {
 };
 
 // ---------- ambience ----------
-export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
-export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number }
+export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.82: what grazes the pastures here */ herd?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0, nextPick: 0, nextBlast: 0, nextAnvil: 0, nextHerd: 0, nextLoom: 0,
   machine: null as GainNode | null,
   lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
@@ -307,10 +307,68 @@ const ambience = {
       this.nextWhistle = t + 30 + Math.random() * 60;
       if (nr.rail) this.whistle(t);
     }
+    // v0.82: the sounds of work
+    if (t > this.nextPick) {
+      this.nextPick = t + 0.5 + Math.random() * 1.4;
+      if (nr.mines) this.pick(t, Math.min(1, nr.mines) * close);
+    }
+    if (t > this.nextBlast) {
+      this.nextBlast = t + 40 + Math.random() * 60;
+      if (nr.mines && nr.blasting) this.blast(t, close);
+      else if (nr.mines && nr.firesetting && Math.random() < 0.5) this.fireFace(t, close);
+    }
+    if (t > this.nextAnvil) {
+      this.nextAnvil = t + 1.2 + Math.random() * 2.5;
+      if (nr.smith) this.anvil(t, Math.min(1, nr.smith) * close);
+    }
+    if (t > this.nextHerd) {
+      this.nextHerd = t + 8 + Math.random() * 16;
+      if (nr.herd && s.herd && s.light > 0.15) this.herdCall(t, s.herd, Math.min(1, nr.herd) * close);
+    }
+    if (t > this.nextLoom) {
+      this.nextLoom = t + 1.5 + Math.random() * 2;
+      if (nr.looms) this.loom(t, Math.min(1, nr.looms) * close);
+    }
     if (t > this.nextVoice) {
       this.nextVoice = t + 6 + Math.random() * 14;
       if (nr.people > 0 && s.light > 0.25 && close > 0.9) this.voice(t, nr.people);
     }
+  },
+  /** an iron pick biting stone at the bottom of a shaft: a bright tink and a dull knock */
+  pick(t: number, k: number) {
+    tone(2000 + Math.random() * 700, t, 0.05, { type: "triangle", vol: 0.006 * k, bus: ambBus, wet: true });
+    noise(t, 0.06, { vol: 0.01 * k, freq: 700, q: 2, bus: ambBus });
+  },
+  /** a charge of powder going off underground: a thump felt more than heard, and rubble settling */
+  blast(t: number, k: number) {
+    noise(t, 1.8, { vol: 0.09 * k, freq: 160, q: 0.7, type: "lowpass", bus: ambBus, sweep: 60 });
+    tone(55, t, 1.2, { type: "sine", vol: 0.05 * k, bus: ambBus, slide: 0.6 });
+    for (let i = 0; i < 5; i++) noise(t + 0.6 + Math.random() * 1.2, 0.08, { vol: 0.008 * k, freq: 1500 + Math.random() * 1500, q: 3, bus: ambBus });
+  },
+  /** a fire against the rock face, and the hiss and crack of water thrown on it */
+  fireFace(t: number, k: number) {
+    for (let i = 0; i < 6; i++) noise(t + i * 0.12 + Math.random() * 0.1, 0.04, { vol: 0.012 * k, freq: 2500 + Math.random() * 2000, q: 4, bus: ambBus });
+    noise(t + 0.9, 1.2, { vol: 0.02 * k, freq: 4000, type: "highpass", bus: ambBus, attack: 0.05 });
+  },
+  /** hammer on anvil: two ringing strikes and a lighter tap between */
+  anvil(t: number, k: number) {
+    for (const [d, v] of [[0, 1], [0.32, 0.45], [0.55, 1]] as const) {
+      tone(1180 + Math.random() * 40, t + d, 0.5, { type: "sine", vol: 0.01 * k * v, bus: ambBus, wet: true });
+      tone(2950, t + d, 0.25, { type: "sine", vol: 0.004 * k * v, bus: ambBus });
+    }
+  },
+  /** the local herd: sheep bleat, cattle low, horses whinny, llamas hum */
+  herdCall(t: number, kind: string, k: number) {
+    if (kind === "sheep") { const f = 330 + Math.random() * 120; for (let i = 0; i < 4; i++) tone(f * (1 + (i % 2) * 0.04), t + i * 0.09, 0.11, { type: "sawtooth", vol: 0.006 * k, bus: ambBus, filter: 1600, wet: true }); }
+    else if (kind === "cattle" || kind === "zebu") tone(kind === "zebu" ? 135 : 115, t, 1.3, { type: "sawtooth", vol: 0.01 * k, bus: ambBus, slide: 0.82, attack: 0.25, filter: 520, wet: true });
+    else if (kind === "horse") { tone(900, t, 0.7, { type: "sawtooth", vol: 0.005 * k, bus: ambBus, slide: 0.55, attack: 0.05, filter: 2000, wet: true }); for (let i = 0; i < 4; i++) tone(520 - i * 30, t + 0.6 + i * 0.08, 0.08, { type: "sawtooth", vol: 0.004 * k, bus: ambBus, filter: 1500 }); }
+    else if (kind === "llama") tone(310 + Math.random() * 40, t, 0.9, { type: "sine", vol: 0.008 * k, bus: ambBus, slide: 1.12, attack: 0.3, wet: true });
+  },
+  /** the beater knocking the weft home on a loom, and the clay weights clicking */
+  loom(t: number, k: number) {
+    tone(260, t, 0.06, { type: "square", vol: 0.006 * k, bus: ambBus, filter: 700 });
+    tone(250, t + 0.22, 0.06, { type: "square", vol: 0.005 * k, bus: ambBus, filter: 700 });
+    if (Math.random() < 0.5) tone(1400 + Math.random() * 300, t + 0.3, 0.03, { type: "triangle", vol: 0.003 * k, bus: ambBus });
   },
   /** a hammer or a valve somewhere in the works */
   clank(t: number, k: number) {
