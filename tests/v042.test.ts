@@ -27,7 +27,7 @@ describe("v0.44 clothes against the cold", () => {
     const w = new Colony(g, 4).earth;
     expect(w.clothesWarmth).toBe(0);
     g.s.techs.sewn_clothing = 1; expect(w.clothesWarmth).toBe(7);
-    g.s.techs.looms = 1; expect(w.clothesWarmth).toBe(9);
+    g.s.techs.looms = 1; expect(w.clothesWarmth).toBe(7); g.s.r.cloth = 10; expect(w.clothesWarmth).toBe(9);
   });
 });
 

@@ -595,6 +595,8 @@ export class Hud {
     const e = w.env;
     if (e && w.surface === "earth" && !g.has("farming") && e.season === 2 && (e.seasonProgress ?? 0) > 0.5 && g.foodDays < 20 && w.seasonYield("berry") !== 1)
       goals.push({ icon: "❄️", text: "Winter is coming: lay in food", sub: `Berry bushes give ${Math.round(w.seasonYield("berry") * 100)}% now and far less in winter. ${g.has("preserving") ? "Smoked and dried food keeps." : "Smoking and drying would make food keep."}`, act: g.has("preserving") ? "node:berry" : "tech:preserving" });
+    // v0.63: woven clothes wear out
+    if (w.surface === "earth" && g.has("looms") && s.r.cloth <= 0.5 && g.population >= 4) goals.push({ icon: "🧵", text: "Out of linen: clothes are wearing thin", sub: `People lose 2 °C of warmth until weavers make more cloth (about ${Math.max(1, Math.round(g.population * 3))} kg a year for ${g.population} people).`, act: w.buildings.some((b) => b.kind === "loomhouse" || b.kind === "textilemill") ? "job:weaver" : "build:loomhouse" });
     for (const q of (s.inquiries ?? []).slice(0, 2)) {
       const cost = g.inquiryCost(q.cause);
       goals.push({ icon: "🔎", text: `Hold an inquiry: ${LESSON[q.cause]?.name.toLowerCase() ?? q.cause}`, sub: `${q.what}${q.count > 1 ? ` (and ${q.count - 1} more)` : ""}. Costs ${num(cost)} knowledge; each finding makes these accidents a quarter rarer.`, act: `inq:${q.id}`, pct: Math.min(1, s.r.knowledge / cost) });

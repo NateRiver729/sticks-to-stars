@@ -398,6 +398,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "textilemill": { // v0.63: a four-storey brick mill, rows of tall windows, a chimney and a stair tower
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#9a4a34"; c.fillRect(x + 6, by - 54, w - 18, 51);
+      c.fillStyle = "#7a3a28"; c.fillRect(x + 6, by - 56, w - 18, 3);
+      c.fillStyle = "#8a4230"; c.fillRect(x + w - 14, by - 62, 8, 59); // stair tower
+      c.fillStyle = "#5a5050"; c.beginPath(); c.moveTo(x + w - 15, by - 62); c.lineTo(x + w - 10, by - 67); c.lineTo(x + w - 5, by - 62); c.closePath(); c.fill();
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) {
+        const lit = busy && (scene.dark > 0.3 || Math.sin(r * 3 + k * 1.7) > 0.2);
+        c.fillStyle = lit ? (scene.dark > 0.3 ? "#ffd88a" : "#e8d8b0") : "#3a3438"; c.fillRect(x + 10 + k * ((w - 26) / 5), by - 50 + r * 12, 4, 7);
+      }
+      c.fillStyle = "#6a3424"; c.fillRect(x + 1, by - 70, 5, 67); // chimney
+      if (busy) for (let i = 0; i < 4; i++) { const a = (t * 0.25 + i / 4) % 1; c.fillStyle = `rgba(90,85,85,${0.4 * (1 - a)})`; c.beginPath(); c.arc(x + 3.5 + a * 10, by - 72 - a * 20, 3 + a * 6, 0, 7); c.fill(); }
+      return;
+    }
     case "potteryard": { // v0.62: a thatched shelter, jars drying in rows, and a little updraft kiln smoking
       shadow(c, cx + 2, by - 4, 17, 5);
       c.fillStyle = "#6a4c30"; c.fillRect(x + 4, by - 22, 2, 18); c.fillRect(x + 18, by - 22, 2, 18);

@@ -921,7 +921,8 @@ export class World {
   /** v0.51: baskets carry more home per trip for those who gather by hand, so fewer walks back */
   basketLoad(job: string) { return this.surface === "earth" && this.game.has("baskets") && (job === "gatherer" || job === "forager") ? 1.25 : 1; }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
-  get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") ? 7 : 0) + (g.has("looms") ? 2 : 0); }
+  /** v0.63: woven layers only count while there is linen to replace what wears out */
+  get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") ? 7 : 0) + (g.has("looms") && g.s.r.cloth > 0.5 ? 2 : 0) + (g.has("factory_system") && g.s.r.cloth > 0.5 ? 1 : 0); }
   /** how much a wild food node gives this season, against its yearly mean */
   seasonYield(type: string) {
     const y = SEASON_YIELD[type], e = this.env;

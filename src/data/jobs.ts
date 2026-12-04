@@ -24,7 +24,7 @@ export const JOBS: Job[] = [
   { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },
   { id: "herder", name: "Herder", verb: "Tend cattle on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
-  { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
+  { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
   { id: "potter", name: "Potter", verb: "Coil, burnish and fire storage jars", surface: "earth", color: "#c07a4a", requires: "pottery", stations: ["potteryard"], inputs: { clay: 0.3, wood: 0.12 }, outputs: { pots: 0.06 } },
   { id: "brickmaker", name: "Brickmaker", verb: "Fire bricks at a kiln", surface: "earth", color: "#b5523c", requires: "kilns", stations: ["kiln"], inputs: { clay: 0.4, wood: 0.1 }, outputs: { bricks: 0.35 } },
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },

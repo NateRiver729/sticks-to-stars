@@ -172,6 +172,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:electric_trams": "No Smoke in the Tunnels",
   "make:cloth": "Warp and Weight",
   "make:leather": "Bark Liquor",
+  "build:textilemill": "Cottonopolis",
   "build:potteryard": "Coil by Coil",
   "staff:potter": "Hands in the Clay",
   "make:pots": "Sealed Against the Rats",

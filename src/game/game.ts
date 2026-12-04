@@ -17,6 +17,8 @@ import { EDIBLE } from "../data/crops";
 /** Everything people eat, in eating order: what spoils fastest goes first. */
 /** v0.62: food one sealed storage jar keeps */
 export const POT_HOLDS = 20;
+/** v0.63: kg of cloth each person wears out in a year */
+export const CLOTH_PER_PERSON_YEAR = 3;
 const POT_LIFE_DAYS = 300;
 export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
@@ -374,6 +376,8 @@ export class Game {
       rot += lost * FOOD_UNITS[k];
     }
     this.spoiling = dt > 0 ? rot / dt : 0;
+    // v0.63: clothes wear out. Once people dress in woven cloth, about 3 kg a person a year goes to mending and replacing it
+    if (this.has("looms") && s.r.cloth > 0) s.r.cloth = Math.max(0, s.r.cloth - (this.population * CLOTH_PER_PERSON_YEAR * dt) / (365 * DAY));
     // jars crack and get dropped: about one in 300 a day, half that once glazed
     if (s.r.pots > 0) s.r.pots -= s.r.pots * (this.has("glazes") ? 0.5 : 1) * dt / (DAY * POT_LIFE_DAYS);
     if (moonPeople) {

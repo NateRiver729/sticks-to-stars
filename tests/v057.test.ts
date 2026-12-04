@@ -17,6 +17,7 @@ describe("v0.57 rare finds", () => {
 });
 
 import { Game, freshState } from "../src/game/game";
+import { DAY } from "../src/core/calendar";
 import { Colony } from "../src/world/colony";
 import { rng } from "../src/world/map";
 describe("v0.58 the tannery", () => {
@@ -75,7 +76,20 @@ describe("v0.62 storage jars", () => {
     expect(g.spoilRate()).toBeCloseTo(bare * 0.5, 6);
     g.s.r.pots = 5;
     expect(g.spoilRate()).toBeCloseTo(bare * 0.75, 6);
-    g.tick(86400, 0);
+    g.tick(DAY, 0);
     expect(g.s.r.pots).toBeLessThan(5);
+  });
+});
+
+describe("v0.63 clothes wear out", () => {
+  it("people wear out about 3 kg of cloth a year once they dress in linen, and lose its warmth without it", () => {
+    const g = new Game(freshState(), rng(1)), w = new Colony(g, 1).earth;
+    g.s.techs.sewn_clothing = 1; g.s.techs.looms = 1; g.s.r.cloth = 100; g.s.r.food = 1e6;
+    expect(w.clothesWarmth).toBe(9);
+    const pop = g.population;
+    g.tick(30 * DAY, 0);
+    expect(100 - g.s.r.cloth).toBeCloseTo((pop * 3 * 30) / 365, 1);
+    g.s.r.cloth = 0;
+    expect(w.clothesWarmth).toBe(7);
   });
 });

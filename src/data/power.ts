@@ -64,6 +64,8 @@ export const FUEL_TECH: Partial<Record<string, string>> = { gas: "natural_gas", 
 /** Machines in buildings that take power: how many kW they need and which job they speed up when they have it. */
 export interface PowerUse { kW: number; job: string; boost: number; what: string; /** works only as fast as the power it gets */ needs?: boolean }
 export const POWER_USE: Record<string, PowerUse> = {
+  textilemill: { kW: 12, job: "weaver", boost: 2, what: "Mules and power looms on the line shaft", needs: true },
+  tannery: { kW: 1.5, job: "tanner", boost: 0.2, what: "A bark mill grinding oak bark for the pits" },
   furnace: { kW: 3, job: "smelter", boost: 0.35, what: "Water-driven bellows and trip hammers" },
   kiln: { kW: 1.5, job: "brickmaker", boost: 0.2, what: "A pug mill to mix the clay" },
   limekiln: { kW: 1, job: "limeburner", boost: 0.15, what: "Stone crushers" },

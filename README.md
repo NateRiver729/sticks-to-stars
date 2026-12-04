@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.62**, storage jars. Potters now work at a potter's yard from the start of the Settlement era, coiling and firing storage jars from clay and firewood. Each sealed jar keeps 20 food, and food in jars rots half as fast. Jars crack over time (about one in 300 a day), so potters stay busy; glazed ware in the Metal age halves the breakage, and the wheel speeds potters up. The almanac shows how much of your food is in jars.
+This is **v0.63**, the mill. Woven clothes now wear out: once people dress in linen they go through about 3 kg of cloth a person a year, and if the linen runs out they lose its 2 °C of warmth (What now warns you). For a big town, the power loom unlocks the textile mill, four storeys of mules and looms on a line shaft where each powered weaver makes three times the cloth. Tanneries can also use power now, for a bark mill.
+
+v0.62 was, storage jars. Potters now work at a potter's yard from the start of the Settlement era, coiling and firing storage jars from clay and firewood. Each sealed jar keeps 20 food, and food in jars rots half as fast. Jars crack over time (about one in 300 a day), so potters stay busy; glazed ware in the Metal age halves the breakage, and the wheel speeds potters up. The almanac shows how much of your food is in jars.
 
 v0.61 was, snow, storm and lament. Three new kinds of music, written for every era: quiet glassy snowfall pieces on winter days with snow on the ground, driving storm music when a real storm breaks, and a slow lament for a while after someone dies. 36 new tracks in all.
 
