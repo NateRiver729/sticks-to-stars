@@ -24,6 +24,7 @@ import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
 import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
 import { carnot, pipeFlow, satT } from "../science/heat";
+import { BAUXITE_REF, bauxiteGrade } from "../science/lightmetals";
 import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind, type SwitchKind } from "../science/electronics";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
 import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
@@ -1111,6 +1112,8 @@ export class World {
     const sw = SWITCHES[b.machine.parts.switching], mem = MEMORY[b.machine.parts.memory];
     return sw && mem ? { sw, mem } : undefined;
   }
+  /** recoverable alumina in the bauxite dug here */
+  bauxiteGrade() { return bauxiteGrade(this.loc.koppen); }
   /** knowledge a minute one operator gets from this computer at full power */
   computerRate(b: PlacedBuilding) { const c = this.computerOf(b); return c ? computeKnowledge(c.sw.adds, c.mem.share, c.mem.feed) * (1 - downtime(c.sw.failsPerDay, c.sw.fixMin)) : 0; }
   /** how far power from a prime mover reaches this building, in tiles */
@@ -2044,9 +2047,9 @@ export class World {
         if (inputs) for (const [k, v] of Object.entries(inputs)) { const n = need(k, v!) * f; g.s.r[k as ResourceId] -= n; this.track(k as ResourceId, -n); }
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
-        const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : "";
+        const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : job.id === "bayerman" ? "alumina" : "";
         const crude = rec?.assay ? this.crude() : undefined;
-        const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : 1;
+        const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : job.id === "bayerman" ? this.bauxiteGrade() / BAUXITE_REF : 1;
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
           const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1);

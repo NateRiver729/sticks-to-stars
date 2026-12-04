@@ -89,6 +89,12 @@ export const JOBS: Job[] = [
   // a receiving tube weighs about 30 g, most of it glass; two a minute from a small valve works
   { id: "tubemaker", name: "Tube maker", verb: "Make vacuum tubes", surface: "earth", color: "#e0b070", requires: "vacuum_tubes", stations: ["valveworks"], inputs: { glass: 0.045, copper: 0.015 }, outputs: { tubes: 0.06 } },
   { id: "operator", name: "Computer operator", verb: "Run problems on the computer", surface: "earth", color: "#b8d0ff", requires: "relays", stations: ["computer"], outputs: { knowledge: 0.01 } },
+  // light metals (see science/lightmetals.ts): a Bayer works at 50% alumina bauxite, a 60 kW pot line at
+  // 15 kWh/kg, a 40 kW Kroll plant at 45 kWh/kg on sand of 5% TiO2
+  { id: "bauxiteminer", name: "Bauxite digger", verb: "Dig bauxite", surface: "earth", color: "#c06a40", requires: "bayer_process", stations: ["bauxitepit"], outputs: { bauxite: 0.8 } },
+  { id: "bayerman", name: "Alumina worker", verb: "Digest bauxite into alumina", surface: "earth", color: "#f0ece0", requires: "bayer_process", stations: ["aluminaworks"], inputs: { bauxite: 0.5, caustic: 0.018, coal: 0.079 }, outputs: { alumina: 0.225 } },
+  { id: "potman", name: "Pot tender", verb: "Tend the aluminium cells", surface: "earth", color: "#c9d1d9", requires: "hall_heroult", stations: ["potline"], inputs: { alumina: 0.1287, coke: 0.03 }, outputs: { aluminium: 0.0667 } },
+  { id: "krollman", name: "Titanium maker", verb: "Make titanium sponge", surface: "earth", color: "#8f99a6", requires: "kroll_process", stations: ["krollplant"], inputs: { sand: 0.596, coke: 0.01, chlorine: 0.0037 }, outputs: { titanium: 0.0148 } },
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [

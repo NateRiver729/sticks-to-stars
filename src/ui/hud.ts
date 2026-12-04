@@ -3,6 +3,7 @@
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
+import { HALL, KROLL } from "../science/lightmetals";
 import { TUBE_KG, addTime, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
 import { VEHICLE, VEHICLES } from "../data/vehicles";
 import { CRR, topSpeed } from "../science/vehicles";
@@ -703,6 +704,14 @@ export class Hud {
       const vs = DISEASES.filter((d) => d.vaccine && this.g.has(d.vaccine.tech));
       const vaxed = vs.map((d) => `${w.units.filter((u) => u.vax?.[d.id] !== undefined).length} against ${d.name.toLowerCase()}`).join(", ");
       body = `<div class="recipes"><div class="row-between"><b>${nursed} nursed</b><span class="tag">room for ${room} more</span></div><div class="hint">${ill.length ? `Sick now: ${ill.map((u) => `${esc(u.name)} (${DISEASE[u.disease!].name.toLowerCase()}${u.treated ? "" : ", not nursed"})`).join(", ")}.` : "Nobody is sick."}${vs.length ? ` Vaccinated: ${vaxed}. Each jab takes ${VACCINATE_MIN} minutes and ${DOSE.vaccine * 1000} g of medicine.` : ""}${this.g.has("antibiotics") ? ` Antibiotic resistance: ${Math.round((this.g.s.resistance ?? 0) * 100)}%.` : ""}</div></div>` + body;
+    }
+    if (b.kind === "aluminaworks" || b.kind === "bauxitepit") {
+      const gr = w.bauxiteGrade();
+      body = `<div class="recipes"><div class="row-between"><b>Bauxite here: ${Math.round(gr * 100)}% alumina</b><span class="tag ${gr < 0.4 ? "short" : ""}">${gr >= 0.48 ? "rich" : gr >= 0.4 ? "fair" : "poor"}</span></div><div class="hint">Bauxite forms where heavy rain has leached the ground for ages: tropical and Mediterranean land has the rich kind. ${gr < 0.4 ? "Here it is siliceous and lean, so each kilogram gives less alumina." : "Each kilogram gives about " + Math.round(gr * 0.9 * 1000) + " g of alumina."}</div></div>` + body;
+    }
+    if (b.kind === "potline" || b.kind === "krollplant") {
+      const al = b.kind === "potline";
+      body = `<div class="recipes"><div class="hint">${al ? `Each kilogram of aluminium takes ${HALL.alumina} kg of alumina, ${HALL.anode} kg of carbon anode and ${HALL.kWh} kWh at ${HALL.tempC} °C.` : `Each kilogram of titanium takes about ${Math.round(1 / (0.599 * KROLL.tio2 * KROLL.recovery))} kg of heavy sand (${KROLL.tio2 * 100}% rutile), ${KROLL.chlorineLoss} kg of make-up chlorine and ${KROLL.kWh} kWh.`}</div></div>` + body;
     }
     if (b.kind === "computer" && w.computerOf(b)) {
       const { sw, mem } = w.computerOf(b)!, real = effectiveAdds(sw.adds, mem.feed), t = addTime(real);

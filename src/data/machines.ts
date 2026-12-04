@@ -78,6 +78,7 @@ export const DESIGNS: Record<string, Slot[]> = {
     { id: "body", name: "Body", options: [
       { id: "timber", name: "Timber body", cost: { wood: 80 }, life: 9999, spares: 0, veh: { mass: 2400, payload: 3000 }, note: "An ash frame and planked bed on a riveted chassis: three tonnes." },
       { id: "steel", name: "Steel body", requires: "bessemer", cost: { steel: 80 }, life: 9999, spares: 0, veh: { mass: 2600, payload: 5000 }, note: "Pressed-steel frame and tipping bed: five tonnes for not much more weight." },
+      { id: "aluminium", name: "Aluminium body", requires: "aluminium_alloys", cost: { aluminium: 50 }, life: 9999, spares: 0, veh: { mass: 1500, payload: 5000 }, note: "A riveted duralumin frame and bed: the same five tonnes for about 40% less weight, and it never rusts." },
     ] },
     { id: "tyres", name: "Tyres", options: [
       { id: "solid", name: "Solid rubber tyres", cost: {}, life: 120, spares: 1, veh: { crr: 1.3, cap: 5.4 }, note: "Hard-wearing, but they shake the load and the road, so the law kept them to 12 mph." },
@@ -106,6 +107,7 @@ export const DESIGNS: Record<string, Slot[]> = {
     { id: "lining", name: "Lining", options: [
       { id: "clay", name: "Clay lining", cost: { clay: 15 }, life: 40, spares: 1, note: "Clay daubed inside the shaft. Burns away and has to be relined every few weeks of work." },
       { id: "firebrick", name: "Firebrick lining", requires: "refractories", cost: { bricks: 25, clay: 20 }, life: 160, spares: 3, heat: 60, note: "Bricks of fireclay, rich in alumina: they stand 1,600 °C and last years." },
+      { id: "alumina", name: "Alumina brick lining", requires: "alumina_ceramics", cost: { alumina: 30, bricks: 10 }, life: 400, spares: 3, heat: 90, note: "90% alumina brick fired at 1,700 °C: stands 1,800 °C and resists slag, so it lasts more than twice as long as fireclay." },
     ] },
     { id: "blast", name: "Blast", options: [
       { id: "draught", name: "Natural draught", cost: {}, life: 9999, spares: 0, note: "Air drawn in through the tuyères by the fire itself." },

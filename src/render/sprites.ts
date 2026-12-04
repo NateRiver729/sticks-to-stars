@@ -433,6 +433,45 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "bauxitepit": {
+      c.fillStyle = "#9a4a2a"; c.beginPath(); c.ellipse(cx, by - 12, 13, 8, 0, 0, 7); c.fill(); // the red pit
+      c.fillStyle = "#7a3820"; c.beginPath(); c.ellipse(cx, by - 11, 9, 5, 0, 0, 7); c.fill();
+      c.fillStyle = "#c06a40"; c.beginPath(); c.moveTo(cx + 6, by - 4); c.lineTo(cx + 11, by - 12); c.lineTo(cx + 15, by - 4); c.fill(); // spoil heap
+      c.strokeStyle = "#5a4030"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 12, by - 6); c.lineTo(cx - 6, by - 20); c.stroke(); // a ladder pole
+      if (busy) { const k = (t * 1.5) % 1; c.fillStyle = "rgba(180,90,50,.7)"; c.beginPath(); c.arc(cx - 2 + k * 4, by - 13 - Math.sin(k * Math.PI) * 6, 1.5, 0, 7); c.fill(); }
+      return;
+    }
+    case "aluminaworks": {
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#a07058"; c.fillRect(cx - 13, by - 16, 15, 12);
+      c.fillStyle = "#8a9098"; for (let i = 0; i < 2; i++) { c.fillRect(cx + 3 + i * 5, by - 24, 4, 20); c.beginPath(); c.ellipse(cx + 5 + i * 5, by - 24, 2, 1, 0, 0, 7); c.fill(); } // digesters
+      c.fillStyle = "#5a5a60"; c.save(); c.translate(cx - 6, by - 20); c.rotate(-0.12); c.fillRect(-9, -2, 18, 4); c.restore(); // rotary kiln
+      c.fillStyle = "#a83a2a"; c.beginPath(); c.ellipse(cx - 9, by - 3, 5, 1.6, 0, 0, 7); c.fill(); // red mud pond
+      c.fillStyle = "#f2f0ea"; c.fillRect(cx - 4, by - 8, 4, 4);
+      if (busy) for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(240,240,240,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + 7 + k * 3, by - 27 - k * 14, 2 + k * 4, 0, 7); c.fill(); }
+      return;
+    }
+    case "potline": {
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a6a58"; c.fillRect(x + 4, by - 24, w - 8, 20); // the long potroom
+      c.fillStyle = "#6a4c3e"; c.fillRect(x + 2, by - 27, w - 4, 4);
+      c.fillStyle = "#4e5258"; c.fillRect(x + 6, by - 30, w - 12, 3); // roof vent ridge
+      for (let i = 0; i < 5; i++) { const px = x + 9 + i * ((w - 18) / 5); c.fillStyle = "#3a3a40"; c.fillRect(px, by - 14, (w - 18) / 5 - 3, 6); c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 5 + i) * 40},60,.9)` : "#5a4a44"; c.fillRect(px + 1, by - 14, (w - 18) / 5 - 5, 2); } // pots, glowing bath
+      c.strokeStyle = "#c08040"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 6, by - 19); c.lineTo(x + w - 6, by - 19); c.stroke(); // copper busbar
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.3 + i / 3) % 1; c.fillStyle = `rgba(200,200,205,${0.35 * (1 - k)})`; c.beginPath(); c.arc(x + 14 + i * 16, by - 32 - k * 14, 2 + k * 5, 0, 7); c.fill(); }
+      return;
+    }
+    case "krollplant": {
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#7a6c60"; c.fillRect(x + 4, by - 22, w * 0.5, 18);
+      c.fillStyle = "#5a4e44"; c.fillRect(x + 2, by - 25, w * 0.5 + 4, 3);
+      c.fillStyle = "#9aa2ac"; c.fillRect(x + w * 0.58, by - 44, 7, 40); c.fillRect(x + w * 0.72, by - 36, 6, 32); // chlorinator and still
+      c.fillStyle = "#c8ccc0"; c.beginPath(); c.ellipse(x + w * 0.58 + 3.5, by - 44, 3.5, 1.5, 0, 0, 7); c.fill();
+      for (let i = 0; i < 3; i++) { c.fillStyle = "#5a6068"; c.fillRect(x + 8 + i * 9, by - 16, 6, 12); c.fillStyle = busy ? `rgba(255,${120 + Math.sin(t * 4 + i * 2) * 50},50,.85)` : "#3a3a3a"; c.fillRect(x + 9 + i * 9, by - 8, 4, 2); } // retorts in their furnaces
+      c.fillStyle = "#c4d050"; c.fillRect(x + w - 12, by - 14, 6, 10); // a chlorine tank
+      if (busy) { c.fillStyle = "rgba(230,230,230,.5)"; const k = (t * 0.5) % 1; c.beginPath(); c.arc(x + w * 0.58 + 3, by - 46 - k * 12, 2 + k * 4, 0, 7); c.fill(); }
+      return;
+    }
     case "valveworks": {
       shadow(c, cx, by - 4, 13);
       c.fillStyle = "#9a6450"; c.fillRect(cx - 12, by - 22, 24, 18);
@@ -934,7 +973,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

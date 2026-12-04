@@ -2,6 +2,8 @@
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
 import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
+import { METALS, specificStrength, HALL, KROLL, bauxiteGrade } from "../science/lightmetals";
+import { LOCATIONS } from "../data/locations";
 import { MEMORY, SWITCHES, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
 import { VEHICLES } from "../data/vehicles";
 import { CRR, fuelKg, topSpeed } from "../science/vehicles";
@@ -115,6 +117,18 @@ function fluidsHTML(id: string) {
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";
+}
+
+/** Light metals: strength for weight, and what bauxite each start location has. */
+function lightMetalHTML(id: string) {
+  if (id === "aluminaworks" || id === "bauxitepit") {
+    const rows = LOCATIONS.map((l) => `<tr><td>${esc(l.name)}</td><td>${l.koppen}</td><td>${Math.round(bauxiteGrade(l.koppen) * 100)}%</td></tr>`).join("");
+    return `<h4>Bauxite by climate</h4><table class="cx-table"><tr><th></th><th>Climate</th><th>Alumina</th></tr>${rows}</table>`;
+  }
+  if (id !== "potline" && id !== "krollplant") return "";
+  const rows = METALS.map((m) => `<tr><td data-tip="text:${esc(m.note)}">${esc(m.name)}</td><td>${m.density.toLocaleString("en-US")}</td><td>${m.yieldMPa}</td><td>${Math.round(specificStrength(m))}</td><td>${m.meltC.toLocaleString("en-US")} °C</td></tr>`).join("");
+  return `<h4>Strength for weight</h4><table class="cx-table"><tr><th></th><th>kg/m³</th><th>Yield MPa</th><th>kN·m/kg</th><th>Melts</th></tr>${rows}</table>
+    <p class="hint">${id === "potline" ? `Aluminium: ${HALL.kWh} kWh a kilogram, about twenty times the energy of steel; that is why smelters sit beside dams.` : `Titanium: about ${KROLL.kWh} kWh a kilogram, made a batch at a time in sealed retorts.`} Sources: Grjotheim & Kvande (1993); Habashi (1997); ASM Handbook vol. 2.</p>`;
 }
 
 /** Computers through history: what each kind of switch gives, and how the program is held. */
@@ -275,7 +289,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}${computerHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}${computerHTML(id)}${lightMetalHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

@@ -20,6 +20,9 @@ const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", colli
 const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.knowledge ?? 0));
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
+/** optional side branches a simple player leaves alone: they don't lead to rockets */
+const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys", "alumina_ceramics", "kroll_process", "dsa_anodes"]);
+
 export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
   const random = rng(seed);
   const g = new Game(freshState(), random);
@@ -28,7 +31,7 @@ export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number,
   let sec = 0;
   for (; sec < maxSeconds && !g.s.won; sec++) {
     // cheapest first, so one big tech never starves the small ones
-    for (const t of BY_COST) if (g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
+    for (const t of BY_COST) if (!SIDE.has(t.id) && g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
     if (g.population >= g.housing) {
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
@@ -115,8 +118,8 @@ describe("full playthrough", () => {
   it.each([1, 2, 3])("a simple player reaches Mars (seed %i)", (seed) => {
     const { g, minutes } = play(seed);
     expect(g.s.won).toBe(true);
-    // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry, early computers)
-    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - 20);
+    // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry, early computers; light metals are left alone)
+    expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - SIDE.size - 20);
     expect(minutes).toBeGreaterThan(150); // the game should take a while
     expect(minutes).toBeLessThan(1600); // v0.10: metals from charcoal made the game longer; v0.22: the bot researches every cheap tech on the way
   });
