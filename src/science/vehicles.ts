@@ -12,7 +12,7 @@ export const G = 9.81, RHO_AIR = 1.225;
 /** a person's walking pace, m/s (5 km/h) */
 export const WALK_MS = 1.39;
 /** rolling resistance by surface for a wheel on the ground (road kind key) */
-export const CRR: Record<string, number> = { none: 0.06, path: 0.045, gravel: 0.02, paved: 0.012, bridge_timber: 0.015, bridge_stone: 0.012, bridge_steel: 0.012, rail: 0.0015 };
+export const CRR: Record<string, number> = { none: 0.06, path: 0.045, gravel: 0.02, paved: 0.012, asphalt: 0.01, concrete: 0.011, trackway: 0.025, bridge_timber: 0.015, bridge_stone: 0.012, bridge_steel: 0.012, rail: 0.0015 };
 /** soft mud multiplies rolling resistance by up to this on unmade ground */
 export const MUD_CRR = 3;
 

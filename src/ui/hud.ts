@@ -334,8 +334,11 @@ export class Hud {
     const g = this.g;
     const btn = (key: string, label: string, sub: string, ok: boolean, tip: string) => `<button type="button" class="card road ${this.r.road === key ? "active" : ""}" data-road="${key}" ${ok ? "" : "disabled"} data-tip="text:${tip}"><div class="row"><b>${label}</b></div><div class="cost">${sub}</div></button>`;
     return `<div class="roads"><div class="row-between"><b>Roads</b><span class="hint">Click or drag on the map. Right-click to stop.</span></div><div class="roadbtns">
+      ${btn("trackway", "Timber trackway", g.has("timber_trackways") ? "5 wood a tile · 20% faster, little mud" : "needs timber trackways", g.has("timber_trackways"), ROAD_BY_KEY.trackway.description)}
       ${btn("gravel", "Gravel road", g.has("road_building") ? "4 stones (or slag) a tile · 35% faster" : "needs road building", g.has("road_building"), ROAD_BY_KEY.gravel.description)}
       ${btn("paved", "Paved road", g.has("paving") ? "4 stones, 2 bricks a tile · 50% faster" : "needs paving", g.has("paving"), ROAD_BY_KEY.paved.description)}
+      ${g.has("asphalt_roads") ? btn("asphalt", "Asphalt road", "3 stones, 2 fuel oil a tile · 60% faster", true, ROAD_BY_KEY.asphalt.description) : ""}
+      ${g.has("concrete") ? btn("concrete", "Concrete road", "3 cement, 2 stones a tile · 60% faster", true, ROAD_BY_KEY.concrete.description) : ""}
       ${btn("bridge_timber", "Timber bridge", g.has("timber_bridges") ? "12 wood a tile · 3 tiles from a bank" : "needs timber bridges", g.has("timber_bridges"), ROAD_BY_KEY.bridge_timber.description)}
       ${btn("bridge_stone", "Stone arch", g.has("stone_arches") ? "12 stones, 3 lime a tile · 6 from a bank" : "needs stone arches", g.has("stone_arches"), ROAD_BY_KEY.bridge_stone.description)}
       ${btn("bridge_steel", "Steel bridge", g.has("steel_bridges") ? "5 steel a tile · any length" : "needs steel bridges", g.has("steel_bridges"), ROAD_BY_KEY.bridge_steel.description)}

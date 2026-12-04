@@ -210,7 +210,7 @@ export class Renderer {
   /** Roads and worn paths, joined to their neighbours. */
   private drawRoads(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number) {
     const W = w.w, R = w.roads;
-    const paths = new Map<number, Path2D>(), dots: [number, number][] = [];
+    const paths = new Map<number, Path2D>(), dots: [number, number][] = [], marks: [number, number, number][] = [];
     for (let pass = 0; pass < 2; pass++) for (let y = Math.max(0, y0); y < Math.min(w.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
       const r = R[y * W + x];
       if (!r) continue;
@@ -253,6 +253,7 @@ export class Renderer {
         p.moveTo(cx, cy); p.lineTo(cx + dx * T, cy + dy * T);
       }
       if (pass === 1 && r === 3) dots.push([cx, cy]);
+      if (pass === 1 && (r === 9 || r === 11)) marks.push([cx, cy, r]);
     }
     c.lineCap = "round"; c.lineJoin = "round";
     for (const [key, p] of [...paths].sort((a, b) => a[0] - b[0])) {
@@ -262,6 +263,11 @@ export class Renderer {
     }
     c.fillStyle = "rgba(90,80,70,.25)";
     for (const [cx, cy] of dots) { c.fillRect(cx - 4, cy - 1, 3, 2); c.fillRect(cx + 1, cy + 2, 3, 2); }
+    // v0.65: a painted centre dash on asphalt, plank joints on timber trackways
+    for (const [cx, cy, r] of marks) {
+      if (r === 9) { c.fillStyle = "rgba(240,230,200,.7)"; c.fillRect(cx - 3, cy - 0.5, 6, 1); }
+      else { c.fillStyle = "rgba(60,40,20,.45)"; for (const d of [-6, 0, 6]) c.fillRect(cx + d - 0.5, cy - 5, 1, 10); }
+    }
     c.lineJoin = "miter";
     c.lineCap = "butt";
   }

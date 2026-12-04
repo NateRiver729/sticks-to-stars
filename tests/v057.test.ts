@@ -109,3 +109,17 @@ describe("v0.64 forecasts", () => {
     expect(forecastWeather(5, 10, 0, "storm", 0.1)).toBe("storm");
   });
 });
+
+describe("v0.65 more roads", () => {
+  it("timber trackways, asphalt and concrete roads can be laid once known", async () => {
+    const { ROADS, ROAD_BY_KEY } = await import("../src/data/roads");
+    ROADS.forEach((r, i) => expect(r.id).toBe(i));
+    const g = new Game(freshState(), rng(1)), w = new Colony(g, 1).earth;
+    g.s.r.wood = 100;
+    let spot: [number, number] | null = null;
+    for (let y = w.camp.y + 3; y < w.camp.y + 12 && !spot; y++) for (let x = w.camp.x - 5; x < w.camp.x + 5 && !spot; x++) { g.s.techs.timber_trackways = 1; if (w.canRoad("trackway", x, y)) spot = [x, y]; }
+    expect(spot).not.toBeNull();
+    expect(w.buildRoad("trackway", spot![0], spot![1])).toBe(true);
+    expect(ROAD_BY_KEY.asphalt.speed).toBeGreaterThan(ROAD_BY_KEY.paved.speed);
+  });
+});

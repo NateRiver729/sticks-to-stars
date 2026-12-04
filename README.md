@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.64**, reading the weather. The 7-day forecast is no longer free: at first nobody can tell what tomorrow brings. Sky watching gives weather lore for tomorrow (right about 2 times in 3), a new barometer tech sees 2 days ahead, the telegraph's weather maps 3 days, computer forecasts 5 days, and with a weather satellite up, 7 days at 97%. Forecasts can be wrong, more so further out. What now warns you when a storm is forecast for tomorrow.
+This is **v0.65**, the first and last roads. Three new roads: timber trackways in the Settlement era (planks pegged over wet ground like the Sweet Track of 3807 BC, cheap and mostly out of the mud), and in the Petroleum and Industry eras asphalt and concrete roads, 60% faster than open ground with the lowest rolling resistance for lorries. Asphalt gets a painted centre dash.
+
+v0.64 was, reading the weather. The 7-day forecast is no longer free: at first nobody can tell what tomorrow brings. Sky watching gives weather lore for tomorrow (right about 2 times in 3), a new barometer tech sees 2 days ahead, the telegraph's weather maps 3 days, computer forecasts 5 days, and with a weather satellite up, 7 days at 97%. Forecasts can be wrong, more so further out. What now warns you when a storm is forecast for tomorrow.
 
 v0.63 was, the mill. Woven clothes now wear out: once people dress in linen they go through about 3 kg of cloth a person a year, and if the linen runs out they lose its 2 °C of warmth (What now warns you). For a big town, the power loom unlocks the textile mill, four storeys of mules and looms on a line shaft where each powered weaver makes three times the cloth. Tanneries can also use power now, for a bark mill.
 
