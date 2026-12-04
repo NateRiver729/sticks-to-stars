@@ -40,6 +40,7 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
+import { DROWN, MONTHS, SPILL, SPILL_DAYS, peakOf, regimeAt } from "../data/rivers";
 import { DRY_DAYS, GREEN_M, SHED_SPEED, airDryM, heatFactor } from "../science/firewood";
 import { FLASH_DENSITY, ROOF_H, STRIKE_HARM, THUNDER_HOURS, collectionArea, strikesPerYear, thunderDays } from "../science/lightning";
 import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
@@ -1251,8 +1252,29 @@ export class World {
     if (!e) return;
     this.rainRecent += (this.rainRate * dt) / DAY;
     this.rainRecent -= this.rainRecent * Math.min(1, (0.7 * dt) / DAY);
+    // v0.103: the river's yearly high water spills over the floodplain, unless embankments hold it in
+    const stage = this.riverStage, high = stage >= SPILL * peakOf(this.game.s.loc) && peakOf(this.game.s.loc) >= 1.4 && this.riverIce < ICE.wheelStop;
+    const rising = high && !this.wasHigh;
+    this.wasHigh = high;
+    if (rising && !this.game.has("levees")) {
+      if (!this.flooded.size) this.floodPlain(true);
+      this.floodUntil = Math.max(this.floodUntil, this.game.s.t + (SPILL_DAYS[this.game.s.loc ?? ""] ?? 3) * DAY);
+    }
     // a big storm on wet ground: the river bursts its banks across the low land beside it
-    if (!this.flooded.size && this.rainRecent > 40) {
+    if (!this.flooded.size && this.rainRecent > (this.game.has("levees") ? 70 : 40)) this.floodPlain(false);
+    if (this.flooded.size && this.game.s.t > this.floodUntil) this.flooded.clear();
+    // dirty water: dysentery, and cholera once there are enough people to foul the river badly
+    const rate = this.sickRate;
+    if (rate > 0) for (const u of this.units) {
+      if (u.sick || u.hp <= 0) continue;
+      if (this.game.random() < (rate * dt) / DAY) this.infect(u, this.workers.length >= 30 && this.game.random() < 0.15 ? "cholera" : "dysentery");
+    }
+  }
+  /** v0.103: the river was at its yearly high water last step (the flood comes as it rises past it) */
+  private wasHigh = false;
+  /** the river over the low land beside it: crops standing there are lost, but the silt feeds the next */
+  private floodPlain(season: boolean) {
+    {
       for (let i = 0; i < this.tiles.length; i++) {
         const t = this.tiles[i];
         if ((t === 1 || t === 2) && this.distToWater(i % this.w, (i / this.w) | 0) <= 2 && ROCKS[this.rock[i]]?.id === "alluvium") this.flooded.add(i);
@@ -1270,16 +1292,10 @@ export class World {
           if (rk?.bridge && this.game.random() < (BRIDGE_WASHOUT[rk.key] ?? 0)) { this.roads[i] = 0; gone++; }
         }
         if (gone) { this.roadVersion++; this.game.log(`The flood carried away ${gone} span${gone > 1 ? "s" : ""} of bridge.`, "bad"); }
-        this.game.log(`The river floods the low ground${lost ? `: ${lost} field${lost > 1 ? "s" : ""} of crops lost, but the silt will feed the next` : ". Fresh silt on the fields"}.`, "bad");
+        const month = MONTHS[this.env?.month ?? 0];
+        this.game.log(season ? `The river is in its yearly flood, as it is every ${month}, and spreads over the low ground${lost ? `: ${lost} field${lost > 1 ? "s" : ""} of standing crops lost` : ""}. When it falls it leaves wet silt to sow into.` : `The river floods the low ground${lost ? `: ${lost} field${lost > 1 ? "s" : ""} of crops lost, but the silt will feed the next` : ". Fresh silt on the fields"}.`, lost ? "bad" : "");
         this.onFlood();
       }
-    }
-    if (this.flooded.size && this.game.s.t > this.floodUntil) this.flooded.clear();
-    // dirty water: dysentery, and cholera once there are enough people to foul the river badly
-    const rate = this.sickRate;
-    if (rate > 0) for (const u of this.units) {
-      if (u.sick || u.hp <= 0) continue;
-      if (this.game.random() < (rate * dt) / DAY) this.infect(u, this.workers.length >= 30 && this.game.random() < 0.15 ? "cholera" : "dysentery");
     }
   }
 
@@ -1551,15 +1567,17 @@ export class World {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.tileAt(b.x + dx, b.y + dy) === 4) return WHEELS.overshot;
     return WHEELS.breastshot;
   }
-  /** how full the river runs this month, 0..1: less in the dry months, nothing when it's frozen */
+  /** how much of its race a water wheel gets now, 0..1.2: by the river's season, nothing when it's frozen, little in a flood */
   riverFlow() {
-    const e = this.env;
     // v0.90: ice in the race stops the wheel long before the river freezes solid
     if (this.riverIce >= ICE.wheelStop) return 0;
-    const wet = locationOf(this.game.s.loc).wetDays, top = Math.max(...wet);
-    const m = e?.month ?? 3;
-    return top <= 0 ? 1 : Math.min(1.2, 0.45 + (0.55 * wet[m]) / top + Math.min(0.2, this.rainRecent / 200));
+    // v0.103: the river's own year, from far upstream, plus a little from rain on the valley; a wheel takes no more
+    // than its race carries, and stops when the flood backs the tail water up over it
+    const q = this.riverStage + Math.min(0.2, this.rainRecent / 200);
+    return q >= DROWN ? 0.25 : Math.min(1.2, 0.2 + 0.8 * q);
   }
+  /** v0.103: the river's flow now against its yearly mean */
+  get riverStage() { const e = this.env; return e ? regimeAt(this.game.s.loc, e.month, (e.dayOfMonth - 1) / 30.4) : 1; }
   /** wind at the sails, m/s */
   windAt(b: PlacedBuilding) { return (this.env?.wind ?? 4) * WIND.hub * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
   /** ½ρAv³Cp, with the air thinner up high; the sails don't turn in a calm and are furled in a gale */

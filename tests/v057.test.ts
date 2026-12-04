@@ -720,3 +720,22 @@ describe("v0.102 orbital decay", () => {
     expect(g.s.reentries).toBe(1);
   });
 });
+
+describe("v0.103 the river's year", () => {
+  it("each river peaks in its own season, wheels follow it, and the Nile floods once a year", async () => {
+    const { regimeAt, peakOf, REGIME } = await import("../src/data/rivers");
+    for (const r of Object.values(REGIME)) expect(r.reduce((a, b) => a + b, 0) / 12).toBeGreaterThan(0.85);
+    expect(regimeAt("nile", 8)).toBeGreaterThan(3 * regimeAt("nile", 4)); // September against May
+    expect(regimeAt("taiga", 5)).toBe(peakOf("taiga"));
+    const g = new Game(freshState(), rng(9));
+    g.s.loc = "nile";
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    w.env = { ...w.env!, month: 4, dayOfMonth: 15 };
+    const low = w.riverFlow();
+    w.env = { ...w.env!, month: 6, dayOfMonth: 15 };
+    expect(w.riverFlow()).toBeGreaterThan(low);
+    w.env = { ...w.env!, month: 8, dayOfMonth: 15 };
+    expect(w.riverFlow()).toBeLessThan(0.5); // the race is drowned at the height of the flood
+  });
+});

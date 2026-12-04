@@ -1,5 +1,8 @@
 // Full-screen pages: main menu, pause menu, settings, saves, statistics, shortcuts and credits,
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
+import { clayOf } from "../science/ceramics";
+import { FLASH_DENSITY } from "../science/lightning";
+import { MONTHS, REGIME } from "../data/rivers";
 import { woodsOf } from "../data/woods";
 import pkg from "../../package.json";
 import { LOCATIONS, type Location } from "../data/locations";
@@ -199,7 +202,7 @@ export class Screens {
     const q = QUAKE_PER_YEAR[id] ?? 0, f = FIRE_PER_YEAR[id] ?? 0;
     const level = (x: number, lo: number, hi: number) => (x >= hi ? "often" : x >= lo ? "sometimes" : "rarely");
     const row = (k: string, v: string, bad = false) => `<div class="land-row${bad ? " bad" : ""}"><span>${k}</span><b>${esc(v)}</b></div>`;
-    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Timber", woodsOf(id).sort((a, b) => b[1] - a[1]).map(([w]) => `${w.name.toLowerCase().replace("scots", "Scots")}${w.durability <= 2 ? " (lasts)" : w.durability >= 4 ? " (rots)" : ""}`).join(", "))}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
+    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Timber", woodsOf(id).sort((a, b) => b[1] - a[1]).map(([w]) => `${w.name.toLowerCase().replace("scots", "Scots")}${w.durability <= 2 ? " (lasts)" : w.durability >= 4 ? " (rots)" : ""}`).join(", "))}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Clay", clayOf(id).name.toLowerCase())}${row("River", riverYear(id))}${row("Lightning", level(FLASH_DENSITY[id] ?? 1, 1, 4), (FLASH_DENSITY[id] ?? 1) >= 4)}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
   }
 
   /** Real places with real weather. The climate strip shows each month's mean temperature. */
@@ -407,4 +410,12 @@ function download(name: string, text: string) {
 function alertBox(root: HTMLElement, msg: string) {
   const p = document.createElement("p"); p.className = "hint bad"; p.textContent = msg;
   root.querySelector(".scr-body")?.prepend(p);
+}
+
+/** v0.103: the river's year in a few words: when it runs high and low */
+function riverYear(id: string) {
+  const r = REGIME[id];
+  if (!r) return "steady";
+  const hi = r.indexOf(Math.max(...r)), lo = r.indexOf(Math.min(...r));
+  return `high in ${MONTHS[hi]}, low in ${MONTHS[lo]}${id === "outback" ? " (dry sand most of the year)" : id === "taiga" ? " (under ice all winter)" : ""}`;
 }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.102**, orbital decay: satellites now have a height (500 km, 700 with staging, 900 with turbopumps and inertial guidance) and the upper air drags them down over years, three times faster at the 11-year solar maximum; they burn up in a streak across the sky; Station keeping makes them last four times as long.
+This is **v0.103**, the river's year: every river now rises and falls on its own real season (the Nile in August and September from Ethiopia's monsoon, the Lena with June's snowmelt, the Amazon in May and June, the Thames in winter), water wheels follow it and stand drowned at the height of a flood, and the river spills over its floodplain once a year, leaving wet silt; Embankments hold it in at the cost of the silt; the start screen shows each place's clay, river and lightning.
+
+v0.102 was, orbital decay: satellites now have a height (500 km, 700 with staging, 900 with turbopumps and inertial guidance) and the upper air drags them down over years, three times faster at the 11-year solar maximum; they burn up in a streak across the sky; Station keeping makes them last four times as long.
 
 v0.101 was, high-yield varieties: the Green Revolution's short-strawed wheats and rices and hybrid maize double the grain a hectare, but only on fields fed twice the nutrients; on hungry soil they give little more than the old kinds, and they strip the soil twice as fast.
 
