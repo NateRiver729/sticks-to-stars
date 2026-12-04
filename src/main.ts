@@ -45,6 +45,7 @@ import { savesFolder } from "./core/filesaves";
 import pkg from "../package.json";
 import { bestClock, readClock } from "./science/clocks";
 import { windChill } from "./science/exposure";
+import { seasonNote } from "./ui/seasonnote";
 import { clockText, dateText, snowCover, locationOf, WEATHER_NAME, MONTHS, type Moment } from "./core/calendar";
 import { MINERAL } from "./science/minerals";
 import { moonlight } from "./science/sky";
@@ -515,6 +516,7 @@ function onLog() {
 }
 
 /** Sounds, music cues and alerts when something changed since the last frame. */
+let heardSeason = "";
 let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0, failed: 0, quakes: 0, strikes: 0 };
 function listen() {
   const s = game.s;
@@ -530,7 +532,10 @@ function listen() {
     if (now.flown > heard.flown) sfx("arrive");
     if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "New things to build and learn.", "blue"); }
     if (now.idle > heard.idle && now.idle > 0) event("idle");
+    // v0.140: the season turns: a banner with what it brings here (not while racing through time)
+    if (env && heardSeason && env.seasonName !== heardSeason && speed > 0 && speed <= 60 && screens.page !== "main") celebrate(env.seasonName, seasonNote(env, s.loc, (t) => game.has(t)), "green");
   }
+  if (env) heardSeason = env.seasonName;
   heard = now;
 }
 

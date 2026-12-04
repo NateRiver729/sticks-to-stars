@@ -1300,3 +1300,13 @@ describe("v0.135 honey hunting", () => {
     expect(NODE_KIND.hive.gives).toBe("honey");
   });
 });
+
+describe("v0.140 season banner", () => {
+  it("names what the season brings here, including the run and the herd", async () => {
+    const { seasonNote } = await import("../src/ui/seasonnote");
+    const no = () => false;
+    expect(seasonNote({ season: 2, seasonName: "Autumn", dayOfYear: 266 }, "thames", no)).toMatch(/salmon run from/);
+    expect(seasonNote({ season: 2, seasonName: "Autumn", dayOfYear: 266 }, "taiga", no)).toMatch(/Reindeer pass/);
+    expect(seasonNote({ season: 3, seasonName: "Winter", dayOfYear: 355 }, "nile", no)).toMatch(/stored/);
+  });
+});

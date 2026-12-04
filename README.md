@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.139**, A torchlit camp. Once people learn torches, two torches on posts light the camp after dark, each throwing a warm, flickering pool of light. A bow and a quiver of arrows lean by the spears once people have bows.
+This is **v0.140**, Each new season gets a banner that says what it brings, plus any salmon run or herd migration coming up within three months.
+
+v0.139 was, A torchlit camp. Once people learn torches, two torches on posts light the camp after dark, each throwing a warm, flickering pool of light. A bow and a quiver of arrows lean by the spears once people have bows.
 
 v0.138 was, A camp that shows what you know. The camp fills with gear as people learn: spears leaned together once they have spears, fish drying on a rack once they fish and preserve, coiled baskets by the goods.
 
