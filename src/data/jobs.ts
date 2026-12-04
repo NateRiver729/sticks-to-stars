@@ -117,6 +117,8 @@ export const JOBS: Job[] = [
       { id: "coal", name: "From coal", inputs: { coal: 0.2 }, outputs: { ammonia: 0.13 }, process: ["coal_gasification", "haber"], pollution: 0.02 },
     ] },
   { id: "driller", name: "Oil driller", verb: "Pump oil", surface: "earth", color: "#3d3a46", requires: "oil_drilling", nodes: ["oil"], outputs: { oil: 1.8 }, pollution: 0.04 },
+  { id: "tapper", name: "Rubber tapper", verb: "Tap rubber trees at dawn and coagulate the latex into sheets", surface: "earth", color: "#6a8a3a", requires: "rubber_plantations", stations: ["rubbergrove"], outputs: { rubber: 0.08 } },
+  { id: "polymerist", name: "Synthetic rubber operator", verb: "Crack petrol into butadiene and polymerise it with styrene", surface: "earth", color: "#4a5a6a", requires: "synthetic_rubber", stations: ["rubberplant"], inputs: { fuel: 0.12 }, outputs: { rubber: 0.07 }, pollution: 0.02 },
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.14, gas: 0.01, plastic: 0.25 }, pollution: 0.08,
     // per operator-minute; straight-run yields follow the local crude (science/petroleum)
     recipes: [

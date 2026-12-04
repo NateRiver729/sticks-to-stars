@@ -912,6 +912,12 @@ export class World {
     return b.field;
   }
   private get loc() { return locationOf(this.game.s.loc); }
+  /** v0.59: how well Hevea rubber trees yield here, 0..1: they need every month warm (coldest above ~18 °C) and rain most of the year */
+  get heveaFactor() {
+    const l = this.loc; if (!l) return 0;
+    const cold = Math.min(...l.tempC), wet = l.wetDays.reduce((a, b) => a + b, 0);
+    return Math.max(0, Math.min(1, (cold - 14) / 6)) * Math.max(0.1, Math.min(1, wet / 140));
+  }
   /** v0.51: baskets carry more home per trip for those who gather by hand, so fewer walks back */
   basketLoad(job: string) { return this.surface === "earth" && this.game.has("baskets") && (job === "gatherer" || job === "forager") ? 1.25 : 1; }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
@@ -2249,6 +2255,7 @@ export class World {
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
+        if (job.id === "tapper") f *= this.heveaFactor;
         if (job.id === "herder") f *= Math.max(0.3, this.env ? this.env.growth : 1); // cattle give less on winter hay
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;

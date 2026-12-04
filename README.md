@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.58**, the tannery. Hides no longer just pile up: bark tanning (Bronze Age) unlocks a tannery of lime and oak-bark pits, and tanners turn hides and bark into leather. Leather now goes into the collar harness, and three new techs use it: saddles and straps, leather buckets for shaft miners, and currying.
+This is **v0.59**, rubber. Vulcanized rubber now comes from somewhere: rubber plantations of Hevea trees, which only yield well where every month is warm and wet (the plantation panel shows how well they grow at your site), and later synthetic rubber plants that make it from petrol anywhere. Rubber goes into tractors, rubber belting for coal pits and rubber hoses.
+
+v0.58 was, the tannery. Hides no longer just pile up: bark tanning (Bronze Age) unlocks a tannery of lime and oak-bark pits, and tanners turn hides and bark into leather. Leather now goes into the collar harness, and three new techs use it: saddles and straps, leather buckets for shaft miners, and currying.
 
 v0.57 was, rare finds. Out in the unknown there are now obsidian flows on volcanic rock (volcanic glass, as good as flint for tools), salt licks on open ground where deer gather, and one or two fallen stars far from camp: lumps of meteoric iron, the first metal anyone ever worked. Rare finds are only fetched when you send someone, so they never pull your gatherers off the daily round.
 

@@ -398,6 +398,29 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "rubbergrove": { // v0.59: rows of slim Hevea trunks, each with a spiral cut and a latex cup
+      c.fillStyle = "#5e7a3a"; c.fillRect(x + 2, y + 6, w - 4, w - 8);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) {
+        const tx = x + 9 + k * (w - 18) / 3 + (r % 2) * 4, ty = y + 18 + r * (w - 22) / 2;
+        c.fillStyle = "#8a7a64"; c.fillRect(tx - 1.2, ty - 14, 2.4, 14);
+        c.strokeStyle = "#e8e2d0"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(tx - 1.2, ty - 6); c.lineTo(tx + 1.2, ty - 8); c.stroke();
+        c.fillStyle = "#f2efe6"; c.fillRect(tx + 1, ty - 5, 2, 2); // the cup
+        c.fillStyle = r % 2 ? "#3e6a2a" : "#467a30"; c.beginPath(); c.ellipse(tx, ty - 18, 6, 5, 0, 0, 7); c.fill();
+        c.fillStyle = "rgba(255,255,255,.08)"; c.beginPath(); c.ellipse(tx - 2, ty - 20, 3, 2, 0, 0, 7); c.fill();
+      }
+      c.fillStyle = "#3a3a36"; c.fillRect(x + w - 12, by - 8, 8, 2); c.fillRect(x + w - 12, by - 11, 8, 2); // smoked sheets drying
+      return;
+    }
+    case "rubberplant": { // v0.59: a butadiene column, two stirred reactors and a coagulation shed
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#a9adb6"; c.fillRect(x + 6, by - 24, 26, 21);
+      c.fillStyle = "#7a808c"; c.fillRect(x + 6, by - 26, 26, 3);
+      for (const a of [x + w - 22, x + w - 10]) { c.fillStyle = "#d3d6dc"; c.fillRect(a - 5, by - 22, 10, 19); c.fillStyle = "#eef0f3"; c.beginPath(); c.ellipse(a, by - 22, 5, 2.4, 0, 0, 7); c.fill(); c.strokeStyle = "#5a606c"; c.lineWidth = 1; c.beginPath(); c.moveTo(a, by - 25); c.lineTo(a, by - 22); c.stroke(); }
+      c.fillStyle = "#8a909a"; c.fillRect(x + 36, by - 56, 5, 53);
+      for (let k = 0; k < 5; k++) { c.fillStyle = "#5a606c"; c.fillRect(x + 35, by - 52 + k * 10, 7, 1.5); }
+      if (busy) { c.fillStyle = "rgba(220,220,230,.35)"; c.beginPath(); c.arc(x + 38.5 + Math.sin(t) * 2, by - 60 - (t * 6 % 10), 3, 0, 7); c.fill(); }
+      return;
+    }
     case "tannery": { // v0.58: tan pits of bark liquor, hides stretched on a frame, a lean-to over the beam
       shadow(c, cx + 2, by - 4, 18, 5);
       // the pits: dark brown liquor, a lighter lime pit, stone rims
@@ -1182,7 +1205,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

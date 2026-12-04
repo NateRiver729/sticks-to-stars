@@ -35,3 +35,12 @@ describe("v0.58 the tannery", () => {
     expect(TECHS.find((t) => t.id === "horse_harness")!.cost.leather).toBeGreaterThan(0);
   });
 });
+
+describe("v0.59 rubber", () => {
+  it("Hevea only yields well in the wet tropics", () => {
+    const at = (loc: string) => { const s = freshState(); s.loc = loc; return new Colony(new Game(s, rng(1)), 1).earth.heveaFactor; };
+    expect(at("amazon")).toBeGreaterThan(0.9);
+    expect(at("taiga")).toBe(0);
+    expect(at("thames")).toBe(0);
+  });
+});
