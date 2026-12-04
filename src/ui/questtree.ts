@@ -2,7 +2,7 @@
 // by lines, so you can see at a glance what's done, what's open now and what it leads to. Click a quest
 // for what it asks, why it matters, what it gives and where it goes next.
 import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
-import { PAGES, PAGE, PAGE_OF, currentPage, tierOf, whyOf, type QuestPage } from "../game/questpages";
+import { PAGES, PAGE, PAGE_OF, currentPage, prestigeOf, PRESTIGE_NAME, PRESTIGE_WHY, whyOf, type QuestPage } from "../game/questpages";
 import { MAIN_TECHS } from "../game/mainline";
 import { ERAS, RESOURCE_NAME } from "../data/resources";
 import { BUILDINGS } from "../data/buildings";
@@ -16,9 +16,44 @@ import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
-const CW = 112, CH = 96, ICON = 58;
-/** a quest's tile size by how big it is: small task, unlock, technology, milestone */
-const SIZE = { 1: 44, 2: 52, 3: 60, 4: 72 } as const;
+const CW = 116, CH = 110, ICON = 58;
+/** a quest's tile size by its prestige: Common, Notable, Major, Epic, Legendary */
+const SIZE = { 1: 44, 2: 50, 3: 58, 4: 66, 5: 78 } as const;
+/** frame colour for each prestige rank */
+export const RANK_COL = ["", "#5a6178", "#c08a52", "#cfd6e4", "#f4d27a", "#c79bff"] as const;
+/** The frame round a quest tile, richer the more prestige it has: none, a bronze ring, a silver
+ *  octagon, a gold frame with studs, and for Legendary a gold star with a violet glow. */
+function frame(x: CanvasRenderingContext2D, rank: number, cx: number, cy: number, I: number) {
+  if (rank < 2) return;
+  const h = I / 2 + 6;
+  x.save();
+  if (rank === 5) {
+    // an eight-point star behind the tile
+    x.shadowColor = RANK_COL[5]; x.shadowBlur = 22;
+    x.beginPath();
+    for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? h + 3 : h + 16; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    x.closePath(); x.fillStyle = "#2a1f3d"; x.fill();
+    x.lineWidth = 2; x.strokeStyle = RANK_COL[4]; x.stroke();
+    x.shadowBlur = 0;
+  }
+  x.lineWidth = rank >= 4 ? 3 : 2; x.strokeStyle = RANK_COL[Math.min(4, rank)];
+  if (rank === 3) {
+    const c = 10; x.beginPath();
+    x.moveTo(cx - h + c, cy - h); x.lineTo(cx + h - c, cy - h); x.lineTo(cx + h, cy - h + c); x.lineTo(cx + h, cy + h - c);
+    x.lineTo(cx + h - c, cy + h); x.lineTo(cx - h + c, cy + h); x.lineTo(cx - h, cy + h - c); x.lineTo(cx - h, cy - h + c); x.closePath(); x.stroke();
+  } else {
+    x.beginPath(); x.roundRect(cx - h, cy - h, h * 2, h * 2, rank === 2 ? 13 : 8); x.stroke();
+  }
+  if (rank >= 4) {
+    // studs at the corners and the middle of each side
+    x.fillStyle = RANK_COL[4];
+    for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const px = cx + dx * h, py = cy + dy * h, r = dx && dy ? 4.5 : 3.5;
+      x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py); x.lineTo(px, py + r); x.lineTo(px - r, py); x.closePath(); x.fill();
+    }
+  }
+  x.restore();
+}
 const COL = { bg: "#0a0c12", grid: "#121622", done: "#5fbf7a", open: "#e9a23b", locked: "#3a4058", text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff", main: "#f4d27a" };
 const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j]));
@@ -96,7 +131,7 @@ export class QuestTree {
         <div class="qb-head" id="qthead"></div>
         <div class="qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas>
           <div class="qt-zoom"><button type="button" data-z="1.25" aria-label="Zoom in">+</button><button type="button" data-z="0.8" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit the page">⤢</button></div></div>
-        <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Open now <span class="k locked"></span>Not yet <span class="k main"></span>Main line to Mars <span>· lines show what leads to what · drag to move, wheel to zoom</span></div>
+        <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Open now <span class="k locked"></span>Not yet <span class="rk r2">★★</span>Notable <span class="rk r3">★★★</span>Major <span class="rk r4">★★★★</span>Epic <span class="rk r5">★★★★★</span>Legendary <span>· drag to move, wheel to zoom</span></div>
       </div>
       <div class="tt-detail qt-detail" id="qtdetail"></div>`;
     this.cv = root.querySelector("#qtcv") as HTMLCanvasElement;
@@ -127,7 +162,7 @@ export class QuestTree {
     new ResizeObserver(() => this.draw()).observe(this.cv);
   }
 
-  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 10 }; }
+  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 22 }; }
   private zoomAt(f: number, sx: number, sy: number) {
     const w = this.toWorld(sx, sy);
     this.cam.z = Math.max(0.15, Math.min(2, this.cam.z * f));
@@ -222,13 +257,6 @@ export class QuestTree {
     for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
     for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
     x.stroke();
-    // difficulty tiers: a heading over each, and a faint band behind it
-    for (const L of p.labels ?? []) {
-      const cx = L.x * CW + CW / 2, cy = L.y * CH + CH / 2;
-      x.textAlign = "center"; x.textBaseline = "middle";
-      x.fillStyle = COL.main; x.font = `700 15px system-ui, sans-serif`; x.fillText(L.text.toUpperCase(), cx, cy - (L.sub ? 8 : 0));
-      if (L.sub) { x.fillStyle = COL.muted; x.font = `600 12px system-ui, sans-serif`; x.fillText(L.sub, cx, cy + 11); }
-    }
     // lines: from what's needed to what it opens, coloured by the quest they lead to
     for (const st of ["locked", "open", "done"] as State[]) {
       x.beginPath();
@@ -236,7 +264,7 @@ export class QuestTree {
         if ((this.state[b] ?? "locked") !== st) continue;
         const A = this.cell(a), B = this.cell(b), side = B.x > A.x;
         // two quests in one column (a technology needing one above it): a curve out to the left and back
-        const ha = SIZE[tierOf(a)] / 2, hb = SIZE[tierOf(b)] / 2;
+        const ha = SIZE[prestigeOf(a)] / 2 + 6, hb = SIZE[prestigeOf(b)] / 2 + 6;
         if (B.x === A.x) { const lx = A.x - ha; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, A.x - hb, B.y); continue; }
         const sx = A.x + (side ? ha : 0), sy = A.y + (side ? 0 : B.y > A.y ? ha : -ha), ex = B.x - (side ? hb : 0), ey = B.y - (side ? 0 : B.y > A.y ? hb : -hb);
         x.moveTo(sx, sy);
@@ -250,13 +278,13 @@ export class QuestTree {
     const labels = z >= 0.55;
     for (const id of p.quests) {
       const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
-      const I = SIZE[tierOf(id)], l = cx - I / 2, top = cy - I / 2;
+      const rank = prestigeOf(id), I = SIZE[rank], l = cx - I / 2, top = cy - I / 2;
+      x.globalAlpha = st === "locked" ? 0.6 : 1; frame(x, rank, cx, cy, I); x.globalAlpha = 1;
       x.beginPath(); x.roundRect(l, top, I, I, 10);
       x.fillStyle = st === "done" ? "#17281d" : st === "open" ? "#2c2414" : "#141824"; x.fill();
       if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 12; }
       x.lineWidth = sel ? 4 : 2.5; x.strokeStyle = sel ? COL.sel : st === "done" ? COL.done : st === "open" ? COL.open : COL.locked; x.stroke();
       x.shadowBlur = 0;
-      if (tierOf(id) === 4) { x.lineWidth = 2; x.strokeStyle = COL.main; x.beginPath(); x.roundRect(l - 5, top - 5, I + 10, I + 10, 13); x.stroke(); }
       x.globalAlpha = st === "locked" ? 0.45 : 1;
       x.drawImage(iconFor(id), l + 3, top + 3, I - 6, I - 6);
       x.globalAlpha = 1;
@@ -267,7 +295,7 @@ export class QuestTree {
       if (d.reward && st !== "done") { x.font = `14px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", l + 6, top + 6); }
       if (labels) {
         x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top";
-        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + I + 5 + i * 13));
+        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + I + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5) + i * 13));
       }
     }
   }
@@ -287,7 +315,8 @@ export class QuestTree {
       const leads = QUESTS.filter((q) => q.req.includes(d.id) || q.links?.includes(d.id));
       const why = whyOf(d.id);
       const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
-      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3><span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span></div></div>
+      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3><span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
+        <p class="hint">${PRESTIGE_WHY[prestigeOf(d.id)]}</p>
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
         ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}
         ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Open now" : "Not open yet"} · ${d.goal > 1 ? `${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</div>`}

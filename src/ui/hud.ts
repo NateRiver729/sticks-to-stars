@@ -41,7 +41,7 @@ import { Almanac } from "./almanac";
 import { Planner, type PlannerTab } from "./planner";
 import { nextGoal } from "../game/mainline";
 import { QUEST, isDone, isOpen, progress } from "../game/questbook";
-import { currentPage } from "../game/questpages";
+import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { locationOf, moment, MONTHS } from "../core/calendar";
 
@@ -608,7 +608,7 @@ export class Hud {
     for (const { id, pct } of open.slice(0, Math.max(2, 6 - goals.length))) {
       const d = QUEST[id];
       const n = d.goal > 1 ? `${num(Math.min(d.goal, d.measure(ctx)))}/${num(d.goal)} · ` : "";
-      goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
+      goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${"★".repeat(prestigeOf(id))} ${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
     }
     const html = goals.slice(0, 7).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
     const el = document.getElementById("goals");

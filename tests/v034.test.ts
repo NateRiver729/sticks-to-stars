@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
 import { QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
-import { PAGES, PAGE_OF, tableCell, tierOf, whyOf } from "../src/game/questpages";
+import { PAGES, PAGE_OF, tableCell, prestigeOf, whyOf } from "../src/game/questpages";
 import { MAIN_TECHS } from "../src/game/mainline";
 import { ELEMENTS } from "../src/science/elements";
 import { rng } from "../src/world/map";
@@ -67,12 +67,19 @@ describe("v0.34 quest book chapters", () => {
       for (const id of p.quests.filter((x) => x.startsWith("tech:"))) for (const r of QUEST[id].req) if (p.at[r]) expect(p.at[id].x, `${id} after ${r}`).toBeGreaterThanOrEqual(p.at[r].x);
       // a gathering quest sits just before its technology
       for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
-      expect(p.labels?.some((l) => l.text === "Tier I")).toBe(true);
+      // no page sections: quests carry their own prestige instead
+      expect(p.labels?.length ?? 0).toBe(0);
     }
     // progression outweighs the optional ladders
     const n = (pre: string) => PAGES.filter((p) => p.id.startsWith(pre)).reduce((a, p) => a + p.quests.length, 0);
     expect(n("road:") + PAGES[0].quests.length).toBeGreaterThan(n("more:"));
-    expect(tierOf("era:3")).toBe(4); expect(tierOf("prep:pottery")).toBe(1); expect(tierOf("build:kiln:1")).toBe(2);
+    // prestige: every quest has a rank, era goals are Legendary, gathering is small, all five ranks are used
+    expect(prestigeOf("era:3")).toBe(5); expect(prestigeOf("prep:pottery")).toBeLessThanOrEqual(2); expect(prestigeOf("build:kiln:1")).toBeGreaterThanOrEqual(2);
+    expect(prestigeOf("make:sticks:100000")).toBeGreaterThan(prestigeOf("make:sticks:1"));
+    const ranks = QUESTS.map((q) => prestigeOf(q.id));
+    for (let r = 1; r <= 5; r++) expect(ranks.filter((x) => x === r).length, `rank ${r}`).toBeGreaterThan(0);
+    // rarer the higher: Legendary is the rarest, Common or Notable the most common
+    expect(ranks.filter((x) => x === 5).length).toBeLessThan(ranks.filter((x) => x === 4).length);
   });
   it("elements sit in their real places in the periodic table", () => {
     expect(tableCell(1)).toEqual({ x: 0, y: 0 });
