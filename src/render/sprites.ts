@@ -41,7 +41,7 @@ function drawSundial(c: C, sx: number, sy: number) {
   c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
 }
 
-let props = { spears: false, fish: false, baskets: false, torches: false, bow: false };
+let props: { spears: boolean; fish: boolean; baskets: boolean; torches: boolean; bow: boolean; quern?: "saddle" | "rotary" } = { spears: false, fish: false, baskets: false, torches: false, bow: false };
 /** v0.138: the camp fills with the gear of what people know: spears leaned together, fish drying on a rack, baskets */
 export function setCampProps(p: typeof props) { props = p; }
 function drawCampProps(c: C, cx: number, by: number, t: number) {
@@ -85,6 +85,22 @@ function drawCampProps(c: C, cx: number, by: number, t: number) {
       c.fillStyle = "#a9864f"; c.beginPath(); c.moveTo(bx - 3.5 * s, yy - 5 * s); c.lineTo(bx + 3.5 * s, yy - 5 * s); c.lineTo(bx + 2.6 * s, yy); c.lineTo(bx - 2.6 * s, yy); c.closePath(); c.fill();
       c.strokeStyle = "rgba(90,65,35,.6)"; c.lineWidth = 0.4; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(bx - 3.4 * s + k * 0.2, yy - 5 * s + k * 1.25 * s); c.lineTo(bx + 3.4 * s - k * 0.2, yy - 5 * s + k * 1.25 * s); c.stroke(); }
       c.fillStyle = "#7d5f35"; c.beginPath(); c.ellipse(bx, yy - 5 * s, 3.5 * s, 1 * s, 0, 0, 7); c.fill();
+    }
+  }
+  if (props.quern) { // v0.142: the quern by the goods, with a little spilled meal
+    const qx = cx + 22, qy = by + 6;
+    c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(qx, qy + 1, 8, 2.2, 0, 0, 7); c.fill();
+    c.fillStyle = "rgba(235,222,190,.55)"; c.beginPath(); c.ellipse(qx + 5, qy + 0.5, 3, 1, 0, 0, 7); c.fill();
+    if (props.quern === "saddle") { // a long hollowed slab and the rubbing stone on it
+      c.fillStyle = "#77706a"; c.beginPath(); c.ellipse(qx, qy - 1.5, 7.5, 2.6, -0.08, 0, 7); c.fill();
+      c.fillStyle = "#8d8780"; c.beginPath(); c.ellipse(qx, qy - 2.4, 6, 1.6, -0.08, 0, 7); c.fill();
+      c.fillStyle = "#615a54"; c.beginPath(); c.ellipse(qx - 1 + Math.sin(t * 0.0012) * 0.6, qy - 3.4, 3, 1.3, 0, 0, 7); c.fill();
+    } else { // two round stones, the upper with a hopper hole and a wooden handle
+      c.fillStyle = "#6c6660"; c.fillRect(qx - 5, qy - 4, 10, 3); c.beginPath(); c.ellipse(qx, qy - 1, 5, 1.6, 0, 0, 7); c.fill();
+      c.fillStyle = "#837d76"; c.fillRect(qx - 5, qy - 7, 10, 3); c.beginPath(); c.ellipse(qx, qy - 4, 5, 1.6, 0, 0, 7); c.fill();
+      c.fillStyle = "#9a948c"; c.beginPath(); c.ellipse(qx, qy - 7, 5, 1.6, 0, 0, 7); c.fill();
+      c.fillStyle = "#4a443f"; c.beginPath(); c.ellipse(qx, qy - 7, 1.2, 0.5, 0, 0, 7); c.fill();
+      c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(qx + 3.6, qy - 7.4); c.lineTo(qx + 3.6, qy - 11.5); c.stroke();
     }
   }
 }
