@@ -44,7 +44,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "knapfloor", "hiderack", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
+    for (const id of ["campfire", "knapfloor", "hiderack", "smokerack", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "well" ? have + (w.cleanWater < 1 ? 1 : 0) : id === "farm" ? (g.population >= 8 ? 1 : 0) : id === "pasture" ? Math.ceil(g.population / 8) : id === "library" ? 3 : id === "warehouse" ? 2 : id === "teststand" ? 1 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -104,6 +104,8 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.threshfloor ?? 0) > 0 && g.s.r.sheaves > 5 && left > 2) { want.thresher = Math.min(2, Math.ceil(g.s.r.sheaves / 400)); left -= want.thresher; }
   // wood runs out first in a big colony: put a couple more people on the axes when it does
   if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
+  // v0.151: one smoker puts by the surplus
+  if ((g.s.builds.smokerack ?? 0) > 0 && left > 5 && g.s.r.food > g.population * 0.12 * 1440 * 4 && g.s.r.drymeat < 50 * g.population) { want.smoker = 1; left -= 1; }
   // v0.149: one hide worker keeps everyone in clothes
   if ((g.s.builds.hiderack ?? 0) > 0 && left > 4 && g.has("sewn_clothing") && g.s.r.clothing < 3 * Math.max(1, g.population / 10) && g.s.r.hides > 1) { want.hideworker = 1; left -= 1; }
   // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor

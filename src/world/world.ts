@@ -24,7 +24,7 @@ import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, Recipe, ResourceId, Surface } from "../data/types";
-import { FOOD_UNITS, gradeFactor, type Game } from "../game/game";
+import { FOOD_PER_PERSON, FOOD_UNITS, gradeFactor, type Game } from "../game/game";
 import { generateMap, MAP_SIZE, OLD_MAP_SIZE, Tile, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
@@ -223,7 +223,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -2964,6 +2964,8 @@ export class World {
         const physical = Object.keys(job.outputs).some((k) => !ABSTRACT.has(k)) || !!job.recipes;
         // v0.125: storage already full of everything this job makes: don't burn inputs on goods that would be thrown away
         if (physical && !job.recipes && Object.keys(job.inputs ?? {}).length && Object.keys(job.outputs).every((k) => ABSTRACT.has(k) || g.s.r[k as ResourceId] >= g.cap(k as ResourceId) - 1)) { u.timer = 0; u.waiting = "full"; return; }
+        // v0.151: the smoker only dries what won't be eaten fresh: keep three days of fresh food back
+        if (job.id === "smoker" && g.s.r.food < this.workers.length * FOOD_PER_PERSON * DAY * 3) { u.timer = 0; u.waiting = "inputs"; return; }
         if (physical && pileTotal(pile) >= BUFFER) {
           u.timer = 0; u.waiting = "full";
           // nobody hauls here: carry a load to storage yourself

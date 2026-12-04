@@ -126,3 +126,23 @@ describe("v0.150 pottery chain", () => {
     expect(dryRate(20, "rain")).toBeLessThan(dryRate(20, "clear"));
   });
 });
+
+describe("v0.151 smoked and dried food", () => {
+  it("a smoker turns surplus fresh food into dried meat that keeps, but leaves three days of fresh food", () => {
+    const { g, c, w } = setup();
+    g.s.techs.preserving = 1;
+    Object.assign(g.s.r, { wood: 200, fiber: 50 });
+    expect(w.autoPlace("smokerack")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "smokerack") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "smoker");
+    for (let t = 0; t < 1500; t++) { g.s.r.food = 3000; c.tick(1); }
+    const pile = (w as any).pileOf(b.uid);
+    expect(g.s.r.drymeat + (pile.drymeat ?? 0)).toBeGreaterThan(1);
+    // dried meat rots far slower than fresh food
+    expect(g.spoilRate(undefined, "drymeat")).toBeLessThan(g.spoilRate(undefined, "food") / 50);
+    // and it doesn't touch the last days of fresh food
+    g.s.r.food = 10; const d0 = g.s.r.drymeat + (pile.drymeat ?? 0);
+    for (let t = 0; t < 300; t++) c.tick(1);
+    expect(g.s.r.drymeat + (pile.drymeat ?? 0)).toBeLessThanOrEqual(d0 + 1e-9);
+  });
+});

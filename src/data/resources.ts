@@ -86,6 +86,7 @@ export const RESOURCES: Resource[] = [
   { id: "claybody", name: "Prepared clay" },
   { id: "greenware", name: "Greenware" },
   { id: "wasters", name: "Wasters" },
+  { id: "drymeat", name: "Dried meat and fish" },
   { id: "honey", name: "Honey" },
   { id: "nuts", name: "Nuts" },
   { id: "cane", name: "Cane and beets" },

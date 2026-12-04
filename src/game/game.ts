@@ -28,7 +28,7 @@ export const CLOTH_PER_PERSON_YEAR = 3;
 /** v0.69: town gas the lamps burn, per person per day */
 export const GAS_PER_PERSON_DAY = 0.4;
 const POT_LIFE_DAYS = 300;
-export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain", "nuts", "honey", "sugar"];
+export const EAT_ORDER: ResourceId[] = ["milk", "food", "drymeat", "pulses", "grain", "nuts", "honey", "sugar"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
 export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
 /** days the body can go without fresh food before scurvy (vitamin C stores last one to three months) */
@@ -348,7 +348,7 @@ export class Game {
     // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen
     let k = (Math.LN2 / half) * Math.pow(2, (Math.min(c, 40) - 20) / 10);
     if (c < 0) k *= 0.05;
-    if (this.has("preserving")) k *= 0.4;
+    if (this.has("preserving")) k *= 0.75; // v0.151: a little dried at home; the real keeping is the smoke rack's dried meat
     if (this.has("storage_pits")) k *= 0.9; // v0.42
     if (this.has("cheese")) k *= 0.9;
     if (this.has("refrigeration")) k *= 0.85; // v0.47
@@ -381,7 +381,7 @@ export class Game {
   eat(units: number, dt: number) {
     const s = this.s, ate: Record<string, number> = {};
     let left = units;
-    for (const k of ["milk", "food"] as ResourceId[]) {
+    for (const k of ["milk", "food", "drymeat"] as ResourceId[]) {
       const take = Math.min(left, Math.max(0, s.r[k]) * FOOD_UNITS[k]);
       s.r[k] -= take / FOOD_UNITS[k]; left -= take; ate[k] = take;
     }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.150**, The potter now works in steps. Clay is prepared into a clay body (plain, or once Tempered clay is known with crushed flint from the knapping floor, chaff from the threshing floor, or grog from crushed wasters), shaped and dried into greenware (slowly in cold and rain, barely at all in frost), and fired. The firing breaks some jars into wasters, and how many depends on how much of the clay body was really tempered.
+This is **v0.151**, Preserving is now a chain. A Smoker at a smoke rack dries surplus fresh food over a smoky fire into dried meat and fish: about 3 kg fresh to 1 kg dried, which keeps for a year. Once salt is made, salting first is faster and loses less. The smoker always leaves three days of fresh food for eating. The old blanket effect of Smoking and drying is cut from 60% slower rot to 25% (what people dry at home).
+
+v0.150 was, The potter now works in steps. Clay is prepared into a clay body (plain, or once Tempered clay is known with crushed flint from the knapping floor, chaff from the threshing floor, or grog from crushed wasters), shaped and dried into greenware (slowly in cold and rain, barely at all in frost), and fired. The firing breaks some jars into wasters, and how many depends on how much of the clay body was really tempered.
 
 v0.149 was, Hides now become something. A Hide worker at a hide rack fleshes, brain-tans and smokes green hides into cured skins (about half the weight; the scraps boil down to hide glue), using a scraper's worth of stone tools as they go. Once Sewn clothing is known they cut and sew clothes; everyone wears a 3 kg set through in about a year, and with the clothes worn out people feel the cold as if they had none. Learning to sew hands out a first set to everyone. Hide glue can haft axes in place of cord.
 

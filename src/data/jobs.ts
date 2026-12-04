@@ -39,6 +39,13 @@ export const JOBS: Job[] = [
       { id: "cure", name: "Cure skins", inputs: { hides: 0.012, stonetools: 0.0002 }, outputs: { skins: 0.006, hideglue: 0.0015 } },
       { id: "sew", name: "Sew clothing", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002 }, outputs: { clothing: 0.0025 } },
     ] },
+  // v0.151: preserving. A smoker dries about 20 kg of fresh food a day (2 food units a minute; one unit is 10 g)
+  // into a third of the weight, losing a tenth of the calories to the fire and the drip; salt makes it faster.
+  { id: "smoker", name: "Smoker", verb: "Smoke and dry meat and fish", surface: "earth", color: "#8a3f2a", requires: "preserving", stations: ["smokerack"], outputs: { drymeat: 0.0069 },
+    recipes: [
+      { id: "salt", name: "Salt and dry", requires: "salt_making", inputs: { food: 3, salt: 0.002 }, outputs: { drymeat: 0.0108 } },
+      { id: "smoke", name: "Smoke over the fire", inputs: { food: 2, wood: 0.01 }, outputs: { drymeat: 0.0069 } },
+    ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
   { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5 } },

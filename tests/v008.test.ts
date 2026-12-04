@@ -50,9 +50,9 @@ describe("v0.08 survival", () => {
     expect(k(-5)).toBeLessThan(k(5) * 0.1);
     const warm = k(25);
     g.s.techs.preserving = 1;
-    expect(k(25)).toBeCloseTo(warm * 0.4, 6);
+    expect(k(25)).toBeCloseTo(warm * 0.75, 6);
     g.s.builds.rootcellar = 1;
-    expect(k(25)).toBeLessThan(warm * 0.4);
+    expect(k(25)).toBeLessThan(warm * 0.75);
   });
 
   it("people starve to death without food, and then the colony is over", () => {
