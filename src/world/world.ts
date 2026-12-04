@@ -138,6 +138,8 @@ export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipe
 export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** v0.40: hides that come home with each unit of meat (a deer: about 4 kg of hide to 50 kg of meat, scaled to the game's units) */
 export const HIDE_PER_FOOD = 0.15;
+/** v0.159: bone that comes home with the meat (a carcass is about a tenth bone, nearly twice its hide) */
+export const BONE_PER_FOOD = 0.2;
 /** v0.57: volcanic glass, the sharpest edge there is (an obsidian flake edge is a few nanometres across), and as good as flint for tools */
 const OBSIDIAN = { q: 1, stone: "obsidian, volcanic glass" };
 /** v0.127: °C a bedding mat adds to a sleeper (bare ground conducts the heat away), and how much faster they rest */
@@ -161,7 +163,7 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
-  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number; /** v0.92: % P in iron ore */ p?: number };
+  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number; /** v0.159: and the bones */ bone?: number; /** v0.92: % P in iron ore */ p?: number };
   /** the square a prospector is searching */
   survey?: number;
   /** where a scout is heading, into the unknown */
@@ -224,7 +226,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -572,7 +574,7 @@ export class World {
     s.herd = d.head;
     if (d.culled > 0.01) {
       const meat = d.culled * b.meatKg * 100, hides = d.culled * b.hideKg; // food units are 10 g
-      this.track("food", g.add("food", meat)); this.track("hides", g.add("hides", hides));
+      this.track("food", g.add("food", meat)); this.track("hides", g.add("hides", hides)); this.track("bone", g.add("bone", hides * 1.5)); // v0.159: bone, about one and a half times the hide
     }
     if (d.starved > 0.2) g.log(`The ${kind.name} are going hungry: no hay or straw for the winter, and the weakest are dying. Herders make hay in summer; threshing gives straw.`, "bad");
   }
@@ -2858,6 +2860,7 @@ export class World {
     if (u.carry.res === "oil" && !u.carry.hauled) { const gas = got * GAS_OIL_RATIO; if (this.game.has("natural_gas")) this.track("gas", this.game.add("gas", gas)); else this.flared += gas; }
     if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
     if (u.carry.hides) this.track("hides", this.game.add("hides", u.carry.hides));
+    if (u.carry.bone) this.track("bone", this.game.add("bone", u.carry.bone));
     if (got + 0.01 < u.carry.amt && u.carry.res === "slag" as ResourceId) { /* slag that doesn't fit is dumped */ }
     else if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
     else this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
@@ -3029,7 +3032,7 @@ export class World {
           if (n.type === "meteorite" && !this.game.s.seen["meteorite"]) { this.game.s.seen["meteorite"] = 1; this.game.log(`${u.name} found a fallen star: a lump of iron and nickel that came from the sky. People hammered meteoric iron into beads and blades thousands of years before anyone smelted ore (a dagger in Tutankhamun's tomb is made of it).`, "good"); }
           if (n.type === "saltlick" && !this.game.s.seen["saltlick"]) { this.game.s.seen["saltlick"] = 1; this.game.log(`${u.name} found a salt lick where animals come to the ground. Salt keeps meat and fish.`, "good"); }
           if (n.type === "game" && this.huntWith === "bow") n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
-          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
+          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, bone: n.type === "game" ? take * BONE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);

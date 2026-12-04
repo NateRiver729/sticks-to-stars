@@ -4,7 +4,7 @@ import type { Job } from "./types";
 export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass", "flint", "obsidian", "saltlick", "meteorite"], outputs: { sticks: 1, stones: 1, fiber: 1 }, finds: { salt: 0.25, metal: 0.15 } },
   { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry", "nut", "hive"], outputs: { food: 1.6, nuts: 0.006, honey: 0.03 } },
-  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33 } },
+  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33, bone: 0.44 } },
   { id: "fisher", name: "Fisher", verb: "Fish from the bank", surface: "earth", color: "#4f8fb0", requires: "fishing", nodes: ["fish"], outputs: { food: 1.8 } },
   { id: "scout", name: "Scout", verb: "Walk into the unknown and see what's there", surface: "earth", color: "#d9c27a", explores: true, outputs: {} },
   { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },
@@ -33,13 +33,15 @@ export const JOBS: Job[] = [
       { id: "bows", name: "Tiller bows", requires: "bow", inputs: { sticks: 0.04, cord: 0.004 }, outputs: { bows: 0.035 } },
       { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
     ] },
-  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025 },
+  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
       // v0.155: a Levallois core is shaped so each strike takes off a flake of planned size: more blanks, less shatter
       { id: "levallois", name: "Strike Levallois flakes", requires: "prepared_cores", inputs: { cores: 0.06 }, outputs: { blanks: 0.04, debitage: 0.02 } },
       { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
+      // v0.159: groove-and-splinter: long bones grooved with a burin, snapped and ground into awls and needles
+      { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
@@ -61,7 +63,9 @@ export const JOBS: Job[] = [
   { id: "hideworker", name: "Hide worker", verb: "Flesh, brain-tan and smoke hides; sew clothing", surface: "earth", color: "#c9a27a", requires: "hide_curing", stations: ["hiderack"], outputs: { skins: 0.006, hideglue: 0.0015, clothing: 0.0025 },
     recipes: [
       { id: "cure", name: "Cure skins", inputs: { hides: 0.012, stonetools: 0.0002 }, outputs: { skins: 0.006, hideglue: 0.0015 } },
-      { id: "sew", name: "Sew clothing", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002 }, outputs: { clothing: 0.0025 } },
+      // v0.159: an eyed bone needle draws the thread through in one movement; with only a flint awl every stitch is pierced first, then threaded: half the pace
+      { id: "sew", name: "Sew clothing with bone needles", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002, bonetools: 0.00004 }, outputs: { clothing: 0.0025 } },
+      { id: "sew_awl", name: "Sew clothing with a flint awl", requires: "sewn_clothing", inputs: { skins: 0.00125, fiber: 0.0001, stonetools: 0.0001 }, outputs: { clothing: 0.00125 } },
     ] },
   // v0.151: preserving. A smoker dries about 20 kg of fresh food a day (2 food units a minute; one unit is 10 g)
   // into a third of the weight, losing a tenth of the calories to the fire and the drip; salt makes it faster.

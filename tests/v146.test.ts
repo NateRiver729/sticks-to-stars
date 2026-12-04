@@ -301,3 +301,24 @@ describe("v0.158 cooking and digging sticks", () => {
     expect(w.toolFactor("forager")).toBe(1);
   });
 });
+
+describe("v0.159 bone", () => {
+  it("bone comes home with meat, knappers grind it into needles, and needles sew twice as fast as an awl", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const { JOBS } = await import("../src/data/jobs");
+    for (const id of ["bone_tools", "eyed_needles"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const h = JOBS.find((j) => j.id === "hideworker")!.recipes!, sew = h.find((r) => r.id === "sew")!, awl = h.find((r) => r.id === "sew_awl")!;
+    expect(sew.outputs.clothing! / awl.outputs.clothing!).toBeCloseTo(2);
+    expect(sew.inputs.bonetools).toBeGreaterThan(0);
+    const { g, c, w } = setup();
+    for (const t of ["bone_tools"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { bone: 50, stonetools: 10 });
+    expect(w.autoPlace("knapfloor")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "knapfloor") as PlacedBuilding;
+    b.recipe = "bonework";
+    w.assignTo(w.workers[0], b, "knapper");
+    for (let t = 0; t < 600; t++) { g.s.r.food = 3000; c.tick(1); }
+    expect(g.s.r.bonetools + ((w as any).pileOf(b.uid).bonetools ?? 0)).toBeGreaterThan(0.5);
+    expect(g.s.r.bone).toBeLessThan(50);
+  });
+});
