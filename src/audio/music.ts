@@ -2,7 +2,7 @@
 // repeated and varied, arpeggios, sparkles and drums, arranged in 8-bar sections that build and
 // fall away. The Conductor picks tracks for the moment and crossfades between them.
 import { drum, note, type Drum, type Inst, type Out } from "./synth";
-import { candidates, ERA_BANDS, MODES, SITUATION_BAND, TRACK, TRACKS, type Situation, type Track } from "./tracks";
+import { candidates, ERA_BANDS, MODES, REGION_BAND, SITUATION_BAND, TRACK, TRACKS, type Situation, type Track } from "./tracks";
 
 const A2 = 110;
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
@@ -91,7 +91,8 @@ export class Piece {
 
   private play(step: number, t: number, six: number) {
     const tr = this.track, o = { ...this.o, dest: this.out };
-    const band = { ...(ERA_BANDS[tr.situation === "space" || tr.situation === "moon" || tr.situation === "menu" ? tr.era : this.era] ?? ERA_BANDS[0]), ...SITUATION_BAND[tr.situation] };
+    const offWorld = tr.situation === "space" || tr.situation === "moon" || tr.situation === "menu";
+    const band = { ...(ERA_BANDS[offWorld ? tr.era : this.era] ?? ERA_BANDS[0]), ...(!offWorld && this.era < 3 ? REGION_BAND[musicRegion] : undefined), ...SITUATION_BAND[tr.situation] };
     const bar = Math.floor(step / 16), inBar = step % 16;
     const section = Math.floor(bar / 8);
     // arrangement: 0 intro, then build and release; deterministic per track so it has a shape
@@ -161,6 +162,9 @@ export class Piece {
   }
 }
 
+/** v0.73: the starting place, for its instruments */
+let musicRegion = "";
+export function setMusicRegion(r: string) { musicRegion = r; }
 export type StingerKind = "discovery" | "build" | "worker" | "era" | "arrive" | "level" | "alarm";
 
 export interface MusicContext { situation: Situation; era: number; season: number }

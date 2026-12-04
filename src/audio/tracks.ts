@@ -34,6 +34,12 @@ export const ERA_BANDS: Band[] = [
   { pad: "pad", lead: "bell", bass: "sub", arp: "arp", perc: "minimal", sparkle: "bell" },  // Orbital
   { pad: "pad", lead: "strings", bass: "sub", arp: "arp", perc: "pulse", sparkle: "bell" }, // Interplanetary
 ];
+/** v0.73: before the Industry era, each starting place plays its own instruments */
+export const REGION_BAND: Record<string, Partial<Band>> = {
+  andes: { lead: "panflute", sparkle: "harp" }, kyoto: { lead: "shakuhachi", sparkle: "koto" }, outback: { pad: "didgeridoo", sparkle: "pluck" },
+  rift: { lead: "kalimba", sparkle: "marimba" }, nile: { lead: "ney", sparkle: "harp" }, amazon: { lead: "panflute", sparkle: "marimba" },
+  taiga: { sparkle: "jawharp" }, aegean: { sparkle: "harp" }, plains: { lead: "flute" },
+};
 export const ERA_STYLE = ["Stone age", "Settlement", "Metal age", "Industry", "Petroleum", "Electric", "Information", "Orbital", "Interplanetary"];
 
 export const MODES: Record<string, number[]> = {

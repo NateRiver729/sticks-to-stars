@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.72**, voices of the place. The ambience now has the animal calls of where you start: howler monkeys at dawn and macaws by day in the Amazon, a kookaburra's laugh and dingoes in the Outback, hyenas whooping at night and hornbills in the Rift, coyotes and meadowlarks on the Plains, the bush warbler in a Kyoto spring and cicadas in its summer, hoopoes on the Nile, ravens in the taiga and tinamous in the Andes. Wolves and cuckoos are only heard where they really live.
+This is **v0.73**, instruments of the place. Until the Industry era the music now plays the instruments of where you start: pan flutes in the Andes and the Amazon, shakuhachi and koto by the Kamo, a didgeridoo drone in the Outback, mbira and marimba in the Rift, the breathy ney and harp on the Nile, a jaw harp in the taiga and a lyre on the Aegean. Six new synthesised instruments, each with its own breath, bend or drone.
+
+v0.72 was, voices of the place. The ambience now has the animal calls of where you start: howler monkeys at dawn and macaws by day in the Amazon, a kookaburra's laugh and dingoes in the Outback, hyenas whooping at night and hornbills in the Rift, coyotes and meadowlarks on the Plains, the bush warbler in a Kyoto spring and cicadas in its summer, hoopoes on the Nile, ravens in the taiga and tinamous in the Andes. Wolves and cuckoos are only heard where they really live.
 
 v0.71 was, trees of the place. Forests now match where you start: palms and acacias along the Nile, flat-topped acacias in the Rift highlands, rainforest giants with buttress roots and lianas in the Amazon, pale gums and acacias in the Outback, olives and cypresses on the Aegean, cypress and pine by the Kamo, and Siberian larch in the taiga, which turns gold in autumn and drops its needles for winter.
 

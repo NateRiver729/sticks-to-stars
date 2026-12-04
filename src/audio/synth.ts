@@ -5,7 +5,8 @@ export interface Out { ctx: AudioContext; dest: AudioNode; wet?: AudioNode; nois
 
 export type Inst =
   | "pluck" | "flute" | "bell" | "piano" | "strings" | "brass" | "organ" | "epiano" | "lead" | "arp"
-  | "pad" | "drone" | "bass" | "sub" | "choir" | "kalimba" | "marimba" | "harp" | "cello" | "glass";
+  | "pad" | "drone" | "bass" | "sub" | "choir" | "kalimba" | "marimba" | "harp" | "cello" | "glass"
+  | "panflute" | "shakuhachi" | "ney" | "koto" | "didgeridoo" | "jawharp";
 export type Drum = "kick" | "snare" | "hat" | "shaker" | "handdrum" | "tom" | "timpani" | "rim" | "tick" | "clap" | "brush";
 
 function env(g: GainNode, t: number, a: number, peak: number, dur: number, release = 0.08) {
@@ -70,6 +71,43 @@ export function note(o: Out, inst: Inst, f: number, t: number, dur: number, vel 
       const h = osc(o, "sine", f * 4, t, t + 0.2); const hg = c.createGain(); hg.gain.setValueAtTime(0.3, t); hg.gain.exponentialRampToValueAtTime(0.001, t + 0.12); h.connect(hg); hg.connect(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.28 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.9);
       finish(o, g, 0.25); break;
+    }
+    // v0.73: the instruments of each place
+    case "panflute": case "shakuhachi": case "ney": {
+      // breath first, then the tone: more air for the ney, a pitch scoop and late vibrato for the shakuhachi
+      const air = inst === "ney" ? 0.12 : inst === "panflute" ? 0.08 : 0.1;
+      const n = osc(o, "sine", inst === "shakuhachi" ? f * 0.94 : f, t, end);
+      if (inst === "shakuhachi") n.frequency.exponentialRampToValueAtTime(f, t + 0.18);
+      const lfo = osc(o, "sine", inst === "shakuhachi" ? 4.6 : 5.5, t, end), lg = c.createGain();
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * (inst === "panflute" ? 0.004 : 0.014), t + Math.min(0.8, dur * 0.6));
+      lfo.connect(lg); lg.connect(n.frequency); n.connect(g);
+      const b = c.createBufferSource(); b.buffer = o.noise; b.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f * (inst === "panflute" ? 1.5 : 2); bp.Q.value = inst === "ney" ? 1.2 : 3;
+      const bg = c.createGain(); bg.gain.setValueAtTime(air * 2.5, t); bg.gain.linearRampToValueAtTime(air, t + 0.12); b.connect(bp); bp.connect(bg); bg.connect(g); b.start(t, Math.random()); b.stop(end);
+      env(g, t, inst === "panflute" ? 0.04 : 0.1, 0.12 * vel, dur, 0.15); finish(o, g, 0.5); break;
+    }
+    case "koto": {
+      // a plucked silk string, bright, with the player pressing behind the bridge to bend it up now and then
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(f * 14, t); lp.frequency.exponentialRampToValueAtTime(f * 2.5, t + 0.6);
+      const s1 = osc(o, "sawtooth", f, t, end); if (Math.random() < 0.3) { s1.frequency.setValueAtTime(f, t + 0.25); s1.frequency.linearRampToValueAtTime(f * 1.06, t + 0.45); }
+      s1.connect(lp); lp.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * vel, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0006, t + Math.min(2.6, 0.9 + dur));
+      finish(o, g, 0.4); break;
+    }
+    case "didgeridoo": {
+      // a low drone whose formant wobbles as the player's mouth shapes it, with circular-breath pulses
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 4; bp.frequency.value = f * 3;
+      const lfo = osc(o, "sine", 0.6 + Math.random() * 0.8, t, end), lg = c.createGain(); lg.gain.value = f * 1.6; lfo.connect(lg); lg.connect(bp.frequency);
+      const s1 = osc(o, "sawtooth", f, t, end); s1.connect(bp); const sub = osc(o, "sine", f, t, end), sg = c.createGain(); sg.gain.value = 0.5; sub.connect(sg); sg.connect(g);
+      bp.connect(g); env(g, t, 0.3, 0.09 * vel, dur, 0.5); finish(o, g, 0.3); break;
+    }
+    case "jawharp": {
+      // a twang whose overtones are swept by the mouth
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 8;
+      bp.frequency.setValueAtTime(f * 3, t); bp.frequency.exponentialRampToValueAtTime(f * 8, t + 0.25); bp.frequency.exponentialRampToValueAtTime(f * 4, t + 0.6);
+      osc(o, "square", f, t, end).connect(bp); bp.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08 * vel, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0006, t + Math.min(1.4, 0.5 + dur));
+      finish(o, g, 0.3); break;
     }
     case "flute": {
       const n = osc(o, "sine", f, t, end), n2 = osc(o, "triangle", f, t, end);

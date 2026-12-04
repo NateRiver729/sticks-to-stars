@@ -1,7 +1,7 @@
 // All sound is made in code with the Web Audio API: no audio files.
 // Buses: effects, interface, music and ambience, each with its own volume, into a master bus.
 import { settings, onSettings } from "../core/settings";
-import { Conductor, type MusicContext, type StingerKind } from "./music";
+import { Conductor, type MusicContext, type StingerKind, setMusicRegion } from "./music";
 import type { Out } from "./synth";
 import type { Track } from "./tracks";
 
@@ -445,4 +445,4 @@ const ambience = {
     tone(360, t + 0.55, 0.6, { type: "sine", vol: 0.03, bus: ambBus, slide: 0.85, attack: 0.1, wet: true });
   },
 };
-export function setAmbience(s: AmbienceState) { ambience.state = s; }
+export function setAmbience(s: AmbienceState) { ambience.state = s; setMusicRegion(s.region ?? ""); }
