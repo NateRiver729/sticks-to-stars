@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.131**, Steadier frames. The map now measures its own size once a frame instead of up to seven times, which forced the page to lay itself out again each time the panels had just changed.
+This is **v0.132**, Charcoal from seasoned wood. The charcoal comes only from the dry part of a log, so dry, seasoned wood gives up to half as much charcoal again per kilo as green wood fresh from the axe. Wood seasons in store over time, faster in a woodshed.
+
+v0.131 was, Steadier frames. The map now measures its own size once a frame instead of up to seven times, which forced the page to lay itself out again each time the panels had just changed.
 
 v0.130 was, Smoother far zoom. When zoomed out, the ground is drawn from smaller ready-made copies of each patch of map instead of shrinking the full-detail picture every frame. The shrinking was the biggest single cost per frame when zoomed out.
 

@@ -26,3 +26,7 @@ export const SHED_SPEED = 1.6;
 /** below this the wood counts as seasoned */
 export const SEASONED_M = 0.25;
 export const moistureWord = (m: number) => (m >= 0.38 ? "green" : m >= SEASONED_M ? "part-seasoned" : m >= 0.17 ? "seasoned" : "bone dry");
+/** v0.132: charcoal from seasoned wood. A kilo of green wood is nearly half water, which only boils off in the clamp;
+ *  the charcoal comes from the dry wood alone, so seasoned logs give more charcoal per kilo (a quarter of the dry
+ *  mass in an earth clamp: FAO, Simple technologies for charcoal making, 1987). Yield against green wood. */
+export const charcoalDry = (m: number) => (1 - Math.min(GREEN_M, Math.max(0.1, m))) / (1 - GREEN_M);

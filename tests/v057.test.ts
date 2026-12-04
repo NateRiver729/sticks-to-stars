@@ -1246,3 +1246,12 @@ describe("v0.127 bedding", () => {
     expect(TECHS.find((t) => t.id === "bedding")?.era).toBe(0);
   });
 });
+
+describe("v0.132 charcoal from seasoned wood", () => {
+  it("drier wood gives more charcoal per kilo", async () => {
+    const { charcoalDry, GREEN_M } = await import("../src/science/firewood");
+    expect(charcoalDry(GREEN_M)).toBe(1);
+    expect(charcoalDry(0.2)).toBeGreaterThan(1.4);
+    expect(charcoalDry(0.6)).toBe(1);
+  });
+});
