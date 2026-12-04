@@ -27,7 +27,26 @@ export interface QuestPage {
   rows: number;
 }
 
-const roadOf = (q: QuestDef) => q.id.startsWith("tech:") || q.id.startsWith("part:") || /^(make|build|staff|recipe|mission):.*:1$/.test(q.id);
+// how much of each thing an era's technologies and buildings ask for at most: making that much is
+// progression (it's on the road); making more than that is mastery
+const NEED: Record<string, number[]> = {};
+for (const t of TECHS) for (const [k, v] of Object.entries(t.cost)) { const a = (NEED[k] ??= []); a[t.era] = Math.max(a[t.era] ?? 0, v!); }
+for (const b of BUILDINGS) { const e = TECHS.find((t) => t.id === b.requires)?.era ?? 0; for (const [k, v] of Object.entries(b.cost ?? {})) { const a = (NEED[k] ??= []); a[e] = Math.max(a[e] ?? 0, v!); } }
+const needUpTo = (r: string, era: number) => Math.max(0, ...(NEED[r] ?? []).slice(0, era + 1).map((x) => x ?? 0));
+const roadOf = (q: QuestDef) => {
+  if (q.id.startsWith("tech:") || q.id.startsWith("part:") || q.id.startsWith("prep:") || /^(make|build|staff|recipe|mission):.*:1$/.test(q.id)) return true;
+  const m = /^(make|hold|day):([^:]+):(\d+(?:\.\d+)?(?:e\d+)?)$/.exec(q.id);
+  if (m) {
+    // enough to build and research everything this era asks for, with a margin, is progression
+    const need = needUpTo(m[2], q.chapter), n = Number(m[3]);
+    if (m[1] === "make") return n <= Math.max(1e4, need * 5);
+    if (m[1] === "hold") return n <= Math.max(1000, need);
+    return n <= Math.max(100, need / 5);
+  }
+  // more of a building and more people on a job are part of getting going; each level brings a person
+  if (/^build:.*:(2|3|5|10)$/.test(q.id) || /^staff:.*:(3|5|10)$/.test(q.id) || q.id.startsWith("bprep:") || q.id.startsWith("level:") || /^recipe:.*:100$/.test(q.id)) return true;
+  return false;
+};
 function pageFor(q: QuestDef): string {
   if (q.group === "First steps") return "first";
   if (q.id === "hub:minerals" || q.id.startsWith("mineral:")) return "minerals";
@@ -95,14 +114,21 @@ function roadRows(ids: string[]): QuestPage["at"] {
   };
   const kids: Record<string, string[]> = {}, loose: string[] = [];
   for (const id of ids) if (!id.startsWith("tech:")) { const a = anc(id); if (a) (kids[a] ??= []).push(id); else loose.push(id); }
-  const order = (a: string, b: string) => (a.split(":")[0] === b.split(":")[0] ? a.localeCompare(b) : ["build", "staff", "make", "recipe", "part", "mission"].indexOf(a.split(":")[0]) - ["build", "staff", "make", "recipe", "part", "mission"].indexOf(b.split(":")[0]));
-  const WIDE = 7, rows: string[][] = [];
+  const KIND = ["bprep", "build", "staff", "make", "hold", "day", "recipe", "part", "mission", "level"];
+  // by kind, then by what it's about, then up the ladder
+  const order = (a: string, b: string) => KIND.indexOf(a.split(":")[0]) - KIND.indexOf(b.split(":")[0]) || (a.split(":")[1] ?? "").localeCompare(b.split(":")[1] ?? "") || QUEST[a].goal - QUEST[b].goal || a.localeCompare(b);
+  // a row reads left to right: what to gather, the technology, then everything it opens
+  const preps = (t: string) => ids.filter((id) => id.startsWith(`prep:${t.slice(5)}:`));
+  const P = Math.max(0, ...techs.map((t) => preps(t).length));
+  const WIDE = 6, rows: string[][] = [];
   for (const t of techs) {
-    const k = (kids[t] ?? []).sort(order);
-    rows.push([t, ...k.slice(0, WIDE - 1)]);
-    for (let i = WIDE - 1; i < k.length; i += WIDE - 1) rows.push(["", ...k.slice(i, i + WIDE - 1)]);
+    const k = (kids[t] ?? []).filter((id) => !id.startsWith("prep:")).sort(order), pr = preps(t);
+    const lead = [...Array(P - pr.length).fill(""), ...pr];
+    rows.push([...lead, t, ...k.slice(0, WIDE)]);
+    for (let i = WIDE; i < k.length; i += WIDE) rows.push([...Array(P + 1).fill(""), ...k.slice(i, i + WIDE)]);
   }
-  for (let i = 0; i < loose.length; i += WIDE) rows.push(loose.slice(i, i + WIDE));
+  const stray = loose.filter((id) => !id.startsWith("prep:"));
+  for (let i = 0; i < stray.length; i += WIDE + P + 1) rows.push(stray.slice(i, i + WIDE + P + 1));
   const width = Math.max(...rows.map((r) => r.length));
   const nb = Math.max(1, Math.round(Math.sqrt((1.8 * 84 * rows.length) / (96 * (width + 1)))));
   const per = Math.ceil(rows.length / nb), at: QuestPage["at"] = {};
@@ -157,9 +183,13 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
   const on = new Set(ids);
   const edges: [string, string][] = [];
   for (const q of ids) for (const r of [...QUEST[q].req, ...(QUEST[q].links ?? [])]) if (on.has(r) && (hubLines || !r.startsWith("hub:"))) edges.push([r, q]);
-  const pos = at ?? (id.startsWith("road:") ? roadRows(ids) : band(ids, layered(ids), edges));
+  const road = id.startsWith("road:");
+  const pos = at ?? (road ? roadRows(ids) : band(ids, layered(ids), edges));
+  // on a road page, a gathering quest's line runs into its technology (not in from what opens it), and a
+  // ladder that wraps onto the next row needs no line back across the page
+  const shown = road ? edges.filter(([a, b]) => !/^b?prep:/.test(b) && !(pos[b].x < pos[a].x && pos[b].y > pos[a].y)) : edges;
   const ps = Object.values(pos);
-  return { id, title, sub, era, quests: ids, at: pos, edges, cols: Math.max(0, ...ps.map((p) => p.x)) + 1, rows: Math.max(0, ...ps.map((p) => p.y)) + 1 };
+  return { id, title, sub, era, quests: ids, at: pos, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1, rows: Math.max(0, ...ps.map((p) => p.y)) + 1 };
 }
 
 export const PAGES: QuestPage[] = (() => {
@@ -168,12 +198,12 @@ export const PAGES: QuestPage[] = (() => {
   for (const q of QUESTS) (by[PAGE_OF[q.id]] ??= []).push(q.id);
   out.push(makePage("first", "First steps", "One person with nothing, to a working camp", 0, by.first, Object.fromEntries(FIRST_STEPS.map((f) => [f.id, { x: f.at[0], y: f.at[1] }]))));
   ERAS.forEach((e, i) => {
-    if (by[`road:${i}`]) out.push(makePage(`road:${i}`, e.name, "The road: every technology of the era and the first of everything it opens", i, by[`road:${i}`]));
+    if (by[`road:${i}`]) out.push(makePage(`road:${i}`, e.name, "The road: what to gather, each technology, and everything it opens, row by row", i, by[`road:${i}`]));
     if (i === 0 && by.minerals) {
       const ms = by.minerals.filter((m) => m !== "hub:minerals").sort((a, b) => QUEST[a].title.localeCompare(QUEST[b].title));
       out.push(makePage("minerals", "Minerals", "Every rock sample your naturalists can name", 0, by.minerals, { "hub:minerals": { x: 0, y: 0 }, ...Object.fromEntries(ms.map((m, k) => [m, { x: 1 + (k % 8), y: Math.floor(k / 8) }])) }, false));
     }
-    if (by[`more:${i}`]) out.push(makePage(`more:${i}`, `${e.name}: mastery`, "The long ladders: make more, hold more, build more, staff more", i, by[`more:${i}`]));
+    if (by[`more:${i}`]) out.push(makePage(`more:${i}`, `${e.name}: mastery`, "Optional: the long ladders past what the era needs. Make, hold, build and staff far more", i, by[`more:${i}`]));
     if (i === 2 && by.elements) {
       const at: QuestPage["at"] = { "hub:elements": { x: 0, y: 8.4 } };
       for (const e of ELEMENTS) if (QUEST[`element:${e.symbol}`]) { const c = tableCell(e.z); at[`element:${e.symbol}`] = { x: c.x + 1, y: c.y }; }
@@ -216,6 +246,7 @@ export function whyOf(id: string): string {
     const jobs = JOBS.filter((j) => j.stations?.includes(a)).map((j) => j.name.toLowerCase());
     return (jobs.length ? `Where ${list(jobs)}${jobs.length === 1 ? " works" : "s work"}.` : "") + tail;
   }
+  if (kind === "prep") { const t = TECH[a]; return `Needed to learn ${t?.name ?? a}${MAIN_TECHS.includes(a) ? ", on the main line to Mars" : ""}. It opens as soon as ${t?.name ?? "the technology"} can be researched.`; }
   if (kind === "staff") return `More hands on this job means more of what it makes.${tail}`;
   if (kind === "recipe") return `A new way to make ${lower(Object.keys(JOBS.flatMap((j) => j.recipes ?? []).find((r) => r.id === id.split(":")[2])?.outputs ?? {})[0] ?? "")}.${tail}`;
   if (kind === "mission") return `Each flight teaches what the next one needs.${tail}`;

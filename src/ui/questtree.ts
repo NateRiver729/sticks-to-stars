@@ -30,7 +30,8 @@ const MAIN = new Set(MAIN_TECHS.map((t) => `tech:${t}`));
 const icons = new Map<string, HTMLCanvasElement>();
 export function iconFor(id: string): HTMLCanvasElement {
   const [kind, a] = id.split(":");
-  const key = kind === "make" || kind === "hold" || kind === "day" ? `res:${a}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") ? id : kind;
+  const res = kind === "prep" || kind === "bprep" ? id.split(":")[2] : a;
+  const key = (kind === "prep" || kind === "bprep") && res === "knowledge" ? "knowledge" : kind === "make" || kind === "hold" || kind === "day" || kind === "prep" || kind === "bprep" ? `res:${res}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") ? id : kind;
   let cv = icons.get(key);
   if (cv) return cv;
   cv = document.createElement("canvas");
@@ -39,8 +40,9 @@ export function iconFor(id: string): HTMLCanvasElement {
   c.scale(2, 2);
   const emoji = (e: string, size = 30) => { c.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(e, 32, 34); };
   try {
-    if (key.startsWith("res:")) {
-      const node = NODE_FOR[a];
+    if (key === "knowledge") emoji("📚");
+    else if (key.startsWith("res:")) {
+      const a = res, node = NODE_FOR[a];
       if (node) drawNode(c, node, 32, 46, 1.25, 1, 0, false);
       else {
         // a stack of the stuff, in its colour
@@ -70,7 +72,7 @@ export function iconFor(id: string): HTMLCanvasElement {
   icons.set(key, cv);
   return cv;
 }
-const badge = (id: string) => (id.startsWith("hold:") ? "📦" : id.startsWith("day:") ? "📅" : "");
+const badge = (id: string) => (id.startsWith("hold:") ? "📦" : id.startsWith("day:") ? "📅" : id.startsWith("prep:") ? "💡" : id.startsWith("bprep:") ? "🔨" : "");
 
 export class QuestTree {
   sel: string | null = null;

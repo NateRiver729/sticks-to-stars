@@ -53,6 +53,26 @@ function build(): QuestDef[] {
   const q: QuestDef[] = [];
   // ---- research ----
   for (const t of TECHS) q.push({ id: `tech:${t.id}`, chapter: t.era, group: "Research", title: `Learn ${t.name}`, desc: t.description, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: 1, measure: (c) => (c.g.has(t.id) ? 1 : 0) });
+  // gathering for each technology: one quest per thing it costs, open as soon as the tech is, so the
+  // road always shows what to collect next and what it's for
+  const handMade = new Set(["fire", "stone_tools", "language", "shelter"]);
+  for (const t of TECHS) {
+    if (handMade.has(t.id)) continue;
+    for (const [k, v] of Object.entries(t.cost)) {
+      if (!v) continue;
+      const name = RESOURCE_NAME[k as ResourceId] ?? k;
+      q.push({ id: `prep:${t.id}:${k}`, chapter: t.era, group: "Research", title: k === "knowledge" ? `Save ${fmt(v)} knowledge for ${t.name}` : `Gather ${fmt(v)} ${name.toLowerCase()} for ${t.name}`, desc: k === "knowledge" ? `Thinkers, scholars and naturalists make knowledge. ${t.name} costs ${fmt(v)} of it.` : `${t.name} costs ${Object.entries(t.cost).map(([a, b]) => `${fmt(b!)} ${(RESOURCE_NAME[a as ResourceId] ?? a).toLowerCase()}`).join(", ")}. Get the ${name.toLowerCase()} in store.`, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: v, measure: (c) => (c.g.has(t.id) ? v : c.g.s.r[k as ResourceId] ?? 0) });
+    }
+  }
+  // and for each building's first one: what it takes to put up
+  for (const b of BUILDINGS) {
+    if (b.max === 0 || !b.cost || ["leanto", "stockpile", "campfire", "hut"].includes(b.id)) continue;
+    for (const [k, v] of Object.entries(b.cost)) {
+      if (!v) continue;
+      const name = (RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase();
+      q.push({ id: `bprep:${b.id}:${k}`, chapter: eraOf(b.requires), group: "Buildings", title: `Gather ${fmt(v)} ${name} for a ${b.name.toLowerCase()}`, desc: `A ${b.name.toLowerCase()} takes ${Object.entries(b.cost).map(([a, c]) => `${fmt(c!)} ${(RESOURCE_NAME[a as ResourceId] ?? a).toLowerCase()}`).join(", ")}.`, req: b.requires ? [`tech:${b.requires}`] : [], goal: v, measure: (c) => ((c.g.s.builds[b.id] ?? 0) > 0 ? v : c.g.s.r[k as ResourceId] ?? 0) });
+    }
+  }
   for (let e = 0; e <= lastEra; e++) {
     const all = TECHS.filter((t) => t.era === e);
     if (all.length) q.push({ id: `era:${e}`, chapter: e, group: "Research", title: `Learn every ${ERAS[e].name} technology`, desc: `All ${all.length} of them: ${all.map((t) => t.name).join(", ")}.`, req: [], goal: all.length, measure: (c) => all.filter((t) => c.g.has(t.id)).length });
@@ -67,7 +87,7 @@ function build(): QuestDef[] {
       const prev = i ? `make:${r.id}:${MAKE_STEPS[i - 1]}` : first ? `tech:${first}` : undefined;
       q.push({ id: `make:${r.id}:${n}`, chapter: Math.min(lastEra, ch + Math.floor(i / 6)), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make your first ${name}` : `Make ${fmt(n)} ${name} in all`, desc: facts, req: prev ? [prev] : [], goal: n, measure: (c) => c.g.s.made?.[r.id] ?? 0 });
     });
-    DAY_STEPS.forEach((n, i) => q.push({ id: `day:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: `Make ${fmt(n)} ${name} in a single day`, desc: `A steady supply, not a lucky week: it takes enough people, tools and materials all working at once.`, req: [`make:${r.id}:${n}`], goal: n, measure: (c) => c.g.s.bestDay?.[r.id] ?? 0 }));
+    DAY_STEPS.forEach((n, i) => q.push({ id: `day:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make some ${name} every day` : `Make ${fmt(n)} ${name} in a single day`, desc: `A steady supply, not a lucky week: it takes enough people, tools and materials all working at once.`, req: [`make:${r.id}:${n}`], goal: n, measure: (c) => c.g.s.bestDay?.[r.id] ?? 0 }));
     HOLD_STEPS.forEach((n, i) => q.push({ id: `hold:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: `Hold ${fmt(n)} ${name} at once`, desc: `Stock on hand, not just made: it takes storage and a surplus.`, req: [`make:${r.id}:${n}`], goal: n, measure: (c) => c.g.s.r[r.id] ?? 0 }));
   }
   // ---- every recipe ----
@@ -114,6 +134,8 @@ function build(): QuestDef[] {
 }
 
 const QUESTS_RAW: QuestDef[] = build();
+for (const d of QUESTS_RAW) if (d.id.startsWith("bprep:")) { const b = QUESTS_RAW.find((x) => x.id === `build:${d.id.split(":")[1]}:1`); if (b) (b.links ??= []).push(d.id); }
+for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.split(":")[1]}`); if (t) (t.links ??= []).push(d.id); }
 
 // ---- first steps: written by hand. The opening minutes, one person to a working camp. Some are new,
 // some are the book's own quests given words; every one says why it matters and where it leads. ----

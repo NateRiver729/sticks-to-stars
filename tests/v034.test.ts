@@ -55,6 +55,11 @@ describe("v0.34 quest book chapters", () => {
     for (const t of MAIN_TECHS) expect(whyOf(`tech:${t}`)).toMatch(/main line/);
     for (const q of QUESTS.filter((x) => x.id.startsWith("make:"))) expect(whyOf(q.id).length, q.id).toBeGreaterThan(10);
   });
+  it("the road (progression) has more quests than mastery, and every technology says what to gather for it", () => {
+    const n = (pre: string) => PAGES.filter((p) => p.id.startsWith(pre)).reduce((a, p) => a + p.quests.length, 0);
+    expect(n("road:") + PAGES[0].quests.length).toBeGreaterThan(n("more:"));
+    for (const q of QUESTS.filter((x) => x.id.startsWith("tech:") && x.group !== "First steps")) expect(q.links?.some((l) => l.startsWith("prep:")), q.id).toBe(true);
+  });
   it("elements sit in their real places in the periodic table", () => {
     expect(tableCell(1)).toEqual({ x: 0, y: 0 });
     expect(tableCell(2)).toEqual({ x: 17, y: 0 });
