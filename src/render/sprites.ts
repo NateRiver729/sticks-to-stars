@@ -398,6 +398,25 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "tannery": { // v0.58: tan pits of bark liquor, hides stretched on a frame, a lean-to over the beam
+      shadow(c, cx + 2, by - 4, 18, 5);
+      // the pits: dark brown liquor, a lighter lime pit, stone rims
+      c.fillStyle = "#8a8070"; c.beginPath(); c.ellipse(x + 9, by - 6, 6, 3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 21, by - 5, 6, 3, 0, 0, 7); c.fill();
+      c.fillStyle = "#e4e0d2"; c.beginPath(); c.ellipse(x + 9, by - 6, 4.5, 2, 0, 0, 7); c.fill();
+      c.fillStyle = "#4a2c16"; c.beginPath(); c.ellipse(x + 21, by - 5, 4.5, 2, 0, 0, 7); c.fill();
+      c.fillStyle = "rgba(160,110,60,.6)"; c.beginPath(); c.ellipse(x + 20 + Math.sin(t) * 0.8, by - 5.4, 1.6, 0.6, 0, 0, 7); c.fill(); // a hide turning in the liquor
+      // lean-to shelter with the fleshing beam
+      c.fillStyle = "#6a4c30"; c.fillRect(x + w - 12, by - 24, 2, 20); c.fillRect(x + w - 3, by - 20, 2, 16);
+      c.fillStyle = "#9a7a4a"; c.beginPath(); c.moveTo(x + w - 14, by - 25); c.lineTo(x + w, by - 20); c.lineTo(x + w, by - 18); c.lineTo(x + w - 14, by - 23); c.closePath(); c.fill();
+      c.strokeStyle = "#5a3a20"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + w - 12, by - 6); c.lineTo(x + w - 3, by - 11); c.stroke();
+      // a hide stretched on a frame to dry
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.2; c.strokeRect(x + 4, by - 26, 12, 12);
+      c.fillStyle = "#b07a4e"; c.beginPath(); c.moveTo(x + 6, by - 24); c.quadraticCurveTo(x + 10, by - 26, x + 14, by - 24); c.lineTo(x + 13, by - 16); c.quadraticCurveTo(x + 10, by - 15, x + 7, by - 16); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(70,40,20,.6)"; c.lineWidth = 0.4; for (const [ax, ay] of [[x + 5, by - 25], [x + 15, by - 25], [x + 5, by - 15], [x + 15, by - 15]]) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + (ax < cx ? 2 : -2), ay + (ay < by - 20 ? 2 : -2)); c.stroke(); }
+      // a stack of bark
+      c.fillStyle = "#6e5236"; c.fillRect(x + 27, by - 12, 5, 2); c.fillRect(x + 26, by - 14, 6, 2);
+      return;
+    }
     case "loomhouse": { // v0.42: an open-fronted shed with a warp-weighted loom, clay weights swinging under the warp
       shadow(c, cx + 2, by - 4, 17, 5);
       c.fillStyle = "#8a6a44"; c.fillRect(x + 3, by - 26, w - 6, 23);
@@ -1163,7 +1182,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

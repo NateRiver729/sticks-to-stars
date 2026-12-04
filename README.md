@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.57**, rare finds. Out in the unknown there are now obsidian flows on volcanic rock (volcanic glass, as good as flint for tools), salt licks on open ground where deer gather, and one or two fallen stars far from camp: lumps of meteoric iron, the first metal anyone ever worked. Rare finds are only fetched when you send someone, so they never pull your gatherers off the daily round.
+This is **v0.58**, the tannery. Hides no longer just pile up: bark tanning (Bronze Age) unlocks a tannery of lime and oak-bark pits, and tanners turn hides and bark into leather. Leather now goes into the collar harness, and three new techs use it: saddles and straps, leather buckets for shaft miners, and currying.
+
+v0.57 was, rare finds. Out in the unknown there are now obsidian flows on volcanic rock (volcanic glass, as good as flint for tools), salt licks on open ground where deer gather, and one or two fallen stars far from camp: lumps of meteoric iron, the first metal anyone ever worked. Rare finds are only fetched when you send someone, so they never pull your gatherers off the daily round.
 
 v0.56 was, the runs and the rut. The wild larder now shows the season too: in the spring and autumn fish runs, fish leap at the fishing spots two and three at a time (and hardly at all in winter); in autumn a second deer stands on the game trail for the rut; in winter the deer wear their grey winter coat.
 

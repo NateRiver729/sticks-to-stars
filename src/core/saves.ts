@@ -28,7 +28,7 @@ export interface StorageLike { getItem(k: string): string | null; setItem(k: str
 const INDEX = "sts-saves-index";
 const DATA = (id: string) => `sts-save-${id}`;
 export const LEGACY_KEY = "sticks-to-stars-v004";
-export const SAVE_VERSION = "0.57";
+export const SAVE_VERSION = "0.58";
 
 export class SaveStore {
   constructor(private st: StorageLike = localStorage, private now: () => number = Date.now) {}

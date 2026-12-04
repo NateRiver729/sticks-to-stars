@@ -15,3 +15,23 @@ describe("v0.57 rare finds", () => {
     expect(NODE_KIND.meteorite).toBeTruthy();
   });
 });
+
+import { Game, freshState } from "../src/game/game";
+import { Colony } from "../src/world/colony";
+import { rng } from "../src/world/map";
+describe("v0.58 the tannery", () => {
+  it("tanners turn hides and bark into leather, and the collar harness needs it", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const g = new Game(freshState(), rng(4));
+    const c = new Colony(g, 4), w = c.earth;
+    for (const t of ["fire", "stone_tools", "cordage", "language", "cooking", "pottery", "bone_tools", "eyed_needles", "sewn_clothing", "mining", "kilns", "charcoal_burning", "smelting", "bronze_working", "bark_tanning"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { wood: 200, stones: 100, clay: 100, hides: 200, food: 200 });
+    expect(w.canBuild("tannery")).toBe(true);
+    w.autoPlace("tannery");
+    g.s.level = 3; w.syncUnits();
+    w.assign("tanner", 1);
+    for (let i = 0; i < 3000 && !(g.s.r.leather! > 0); i++) { g.s.r.food = Math.max(g.s.r.food, 100); g.s.r.hides = Math.max(g.s.r.hides!, 50); g.s.r.wood = Math.max(g.s.r.wood, 50); c.tick(0.5); }
+    expect(g.s.r.leather).toBeGreaterThan(0);
+    expect(TECHS.find((t) => t.id === "horse_harness")!.cost.leather).toBeGreaterThan(0);
+  });
+});
