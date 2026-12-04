@@ -165,7 +165,7 @@ export class Hud {
     this.tableP = P.add({ id: "ptable", title: "Periodic table", initial: { dock: "float", x: 160, y: 90, w: 940, h: 560, open: false }, minW: 620, minH: 380 });
 
     this.colonyP.body.innerHTML = `<div class="tabpane" data-pane="stock"><div class="pane-tools"><input type="search" class="stock-q" placeholder="Filter resources" aria-label="Filter resources"><span class="tag" data-tip="text:Change this in Settings › Interface">per ${settings.rateUnit === "s" ? "second" : settings.rateUnit === "min" ? "minute" : settings.rateUnit === "h" ? "hour" : "day"}</span></div><div class="warn" id="warn"></div><div class="stock" id="res"></div></div>
-      <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="people-table"></div></div>
+      <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="dayband" id="dayband" hidden></div><div class="people-table"></div></div>
       <div class="tabpane" data-pane="build"><div class="pane-tools"><input type="search" class="build-q" placeholder="Filter buildings" aria-label="Filter buildings"></div><p class="hint">Pick a building, then click the map. Shift keeps placing. If you can't afford it yet, it joins the build queue and goes up when the materials arrive. ☆ adds it to the hotbar.</p><div class="list" id="builds"></div></div>`;
     this.people = new VirtualTable<Unit>([
       { key: "name", label: "Name", width: "minmax(0,1fr)", value: (u) => u.name, html: (u) => `<span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span> ${esc(u.name)}` },
@@ -456,7 +456,7 @@ export class Hud {
     if (this.keys.warn !== wt) { this.keys.warn = wt; syncWarnings($("warn"), warn); }
 
     if (this.colonyP.visible && this.colonyP.tab === "stock") this.renderStock();
-    if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); }
+    if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); this.renderDay(); }
     if (this.colonyP.visible && this.colonyP.tab === "build") this.renderBuildCosts();
     if (this.selP.visible) this.renderSelected();
     if (this.trackP.visible) this.renderTracker();
@@ -470,6 +470,22 @@ export class Hud {
     this.renderInfo();
   }
 
+  /** v0.144: where the working day goes before anyone starts their job */
+  private renderDay() {
+    const w = this.w, el = $("dayband");
+    const parts = w.surface === "earth" ? [
+      { k: "Fetching water", v: w.waterTime, c: "#5aa9e6", fix: this.g.has("wells") ? "" : "Wells end it" },
+      { k: "Knapping stone", v: w.knapTime, c: "#a39a8c", fix: "Metal tools end it" },
+      { k: "Grinding grain", v: w.grindTime, c: "#d8b46a", fix: this.g.has("rotary_quern") ? "Water wheels end it" : "Rotary querns cut it to a third" },
+    ].filter((p) => p.v >= 0.005) : [];
+    const key = parts.map((p) => `${p.k}${Math.round(p.v * 200)}`).join("|");
+    if (this.keys.day === key) return;
+    this.keys.day = key;
+    el.hidden = !parts.length;
+    if (!parts.length) { el.innerHTML = ""; return; }
+    const work = 1 - parts.reduce((a, p) => a + p.v, 0);
+    el.innerHTML = `<div class="row-between"><b>Where the day goes</b><span class="tag">${Math.round(work * 100)}% on jobs</span></div><div class="dayband-bar"><i style="flex:${work};background:var(--good)"></i>${parts.map((p) => `<i style="flex:${p.v};background:${p.c}"></i>`).join("")}</div><div class="dayband-keys">${parts.map((p) => `<span data-tip="text:${p.fix}"><i style="background:${p.c}"></i>${p.k} ${Math.max(1, Math.round(p.v * 100))}%</span>`).join("")}</div>`;
+  }
   private renderStock() {
     const w = this.w, s = this.g.s, q = this.stockQ.toLowerCase();
     const moonRes = new Set(["regolith", "ice", "oxygen", "water", "helium3"]);

@@ -487,13 +487,13 @@ button.primary:hover:not(:disabled) { box-shadow: 0 0 0 3px rgba(233,162,59,.22)
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
 /* celebration banner */
-.celebrate { position: fixed; left: var(--mid); top: 22%; z-index: 4; transform: translate(-50%, -10px); display: grid; justify-items: center; gap: 6px; padding: 14px 40px; width: min(640px, 86vw); box-sizing: border-box; pointer-events: none; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.25,1.2); text-align: center; }
+.celebrate { position: fixed; left: var(--mid); top: 22%; z-index: 4; transform: translate(-50%, -10px); display: grid; justify-items: center; gap: 6px; padding: 14px 16px; width: min(640px, var(--midw, 86vw)); box-sizing: border-box; pointer-events: none; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,.9,.25,1.2); text-align: center; }
 .celebrate.in { opacity: 1; transform: translate(-50%, 0); }
 .celebrate.out { opacity: 0; transform: translate(-50%, -16px); }
-.celebrate h2 { font-size: 34px; letter-spacing: .12em; text-transform: uppercase; margin: 0; text-shadow: 0 2px 24px currentColor; }
+.celebrate h2 { font-size: clamp(18px, calc(var(--midw, 640px) / 17), 34px); letter-spacing: .12em; text-transform: uppercase; margin: 0; text-shadow: 0 2px 24px currentColor; }
 .celebrate p { margin: 0; color: var(--fg); font-size: 15px; text-shadow: 0 1px 8px #000; line-height: 1.35; text-wrap: balance; }
 .celebrate .cb-line { width: 0; height: 2px; background: linear-gradient(90deg, transparent, currentColor, transparent); transition: width .7s ease-out .1s; }
-.celebrate.in .cb-line { width: min(420px, 70vw); }
+.celebrate.in .cb-line { width: 100%; }
 .celebrate.gold { color: #f2b54e; } .celebrate.blue { color: #7cc0f0; } .celebrate.green { color: #8fd17a; }
 .celebrate .spark { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; opacity: 0; animation: spark 1.4s ease-out forwards; }
 @keyframes spark { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
@@ -824,3 +824,11 @@ body:not(.surface) .nextgoal { display: none; }
 .view.unknown { opacity: .55; font-style: italic; }
 
 .qb-task { font-size: 13px; color: var(--text-dim, #b8bccb); margin-top: 1px; }
+
+/* v0.144: where the day goes */
+.dayband { margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+.dayband-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 5px 0; gap: 1px; }
+.dayband-bar i { display: block; min-width: 2px; transition: flex .6s ease; }
+.dayband-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
+.dayband-keys span { display: inline-flex; align-items: center; gap: 4px; }
+.dayband-keys i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
