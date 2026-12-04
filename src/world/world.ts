@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
 import { faunaOf } from "../data/fauna";
 import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
@@ -36,6 +37,7 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
+function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
 /** v0.66: sunlight at a base in the middle of the Moon's near side, 0..1, from the real lunar phase */
 export function lunarSunAt(skyMs: number) {
@@ -807,6 +809,7 @@ export class World {
     this.pollution = pollution;
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < 1.6);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt / 60);
     for (const l of this.launches) l.t += dt;
     this.launches = this.launches.filter((l) => l.t < 7);
     this.flowT += dt;
@@ -1638,6 +1641,32 @@ export class World {
       b.wear = (b.wear ?? 0) + (this.wearRate(b) * dt) / DAY;
       if (b.wear >= 1) fallen.push(b);
     }
+    for (const b of fallen) this.collapse(b);
+    // v0.74: earthquakes, as often as they really strike here
+    const rate = QUAKE_PER_YEAR[this.game.s.loc ?? ""] ?? 0.001;
+    // rolled once a game day from its own hash, so quakes don't disturb the rest of the simulation's dice
+    const day = Math.floor(this.game.s.t / DAY);
+    if (day !== this.quakeDay) {
+      this.quakeDay = day;
+      const h = quakeHash(this.seed, day);
+      if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
+    }
+  }
+  /** seconds of screen shake left */
+  shake = 0;
+  private quakeDay = -1;
+  /** v0.74: strong shaking: masonry cracks and may come down; seismic design keeps most of it standing */
+  quake(strength: number) {
+    const g = this.game, mmi = Math.round(7 + strength * 2.4), fallen: PlacedBuilding[] = [];
+    const design = g.has("seismic_design") ? 0.35 : 1;
+    for (const b of this.buildings) {
+      const st = STRUCTURE[b.kind]; if (!st) continue;
+      b.wear = (b.wear ?? 0) + QUAKE_FRAGILITY[st.kind] * strength * design * (0.4 + g.random() * 0.8);
+      if (b.wear >= 1) fallen.push(b);
+    }
+    this.shake = 2.5 + strength * 2;
+    g.s.quakes = (g.s.quakes ?? 0) + 1;
+    g.log(`An earthquake! The ground shook at intensity ${["", "", "", "", "", "", "", "VII", "VIII", "IX", "X"][mmi]} for half a minute. Stone and brick walls cracked${fallen.length ? `, and ${fallen.length} building${fallen.length > 1 ? "s" : ""} came down` : ""}.${g.has("seismic_design") ? "" : " Timber and steel frames ride it out far better than masonry."}`, "bad");
     for (const b of fallen) this.collapse(b);
   }
   /** A worn-out or overloaded building comes down. Anyone inside is hurt; a tenth of the materials can be salvaged. */

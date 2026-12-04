@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.73**, instruments of the place. Until the Industry era the music now plays the instruments of where you start: pan flutes in the Andes and the Amazon, shakuhachi and koto by the Kamo, a didgeridoo drone in the Outback, mbira and marimba in the Rift, the breathy ney and harp on the Nile, a jaw harp in the taiga and a lyre on the Aegean. Six new synthesised instruments, each with its own breath, bend or drone.
+This is **v0.74**, earthquakes. The ground now shakes as often as it really does where you start: every few decades in Kyoto, the Sacred Valley and the Aegean, rarely in the Rift, almost never in London, Kansas City or Manaus (from the GEM global hazard map). A quake cracks stone and brick walls far more than timber or steel frames, can bring weakened buildings down, shakes the screen and rumbles. Seismic design (Petroleum era) cuts the damage to a third.
+
+v0.73 was, instruments of the place. Until the Industry era the music now plays the instruments of where you start: pan flutes in the Andes and the Amazon, shakuhachi and koto by the Kamo, a didgeridoo drone in the Outback, mbira and marimba in the Rift, the breathy ney and harp on the Nile, a jaw harp in the taiga and a lyre on the Aegean. Six new synthesised instruments, each with its own breath, bend or drone.
 
 v0.72 was, voices of the place. The ambience now has the animal calls of where you start: howler monkeys at dawn and macaws by day in the Amazon, a kookaburra's laugh and dingoes in the Outback, hyenas whooping at night and hornbills in the Rift, coyotes and meadowlarks on the Plains, the bush warbler in a Kyoto spring and cicadas in its summer, hoopoes on the Nile, ravens in the taiga and tinamous in the Andes. Wolves and cuckoos are only heard where they really live.
 

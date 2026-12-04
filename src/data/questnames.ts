@@ -180,6 +180,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "build:gasworks": "The Gasholder Rises",
   "staff:gasman": "Charging the Retorts",
   "build:moonreactor": "Through the Long Night",
+  "tech:seismic_design": "Sway, Don't Fall",
   "tech:barometer": "A Falling Glass",
   "tech:glazes": "A Skin of Glass",
   "build:teststand": "Bolted Down and Burning",

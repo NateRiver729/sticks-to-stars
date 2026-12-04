@@ -153,3 +153,19 @@ describe("v0.69 gasworks", () => {
     expect(w.canBuild).toBeTruthy();
   });
 });
+
+describe("v0.74 earthquakes", () => {
+  it("shake masonry far harder than timber, and seismic design cuts the damage", () => {
+    const g = new Game(freshState(), rng(1)), w = new Colony(g, 1).earth;
+    g.s.techs.kilns = 1; g.s.techs.pottery = 1;
+    const fake = (kind: string) => ({ uid: 9000 + Math.floor(Math.random() * 1000), kind, x: 1, y: 1, wear: 0 } as any);
+    const hut = fake("hut"), cellar = fake("rootcellar");
+    w.buildings.push(hut, cellar);
+    w.quake(0.6);
+    expect(cellar.wear).toBeGreaterThan(hut.wear);
+    const before = cellar.wear; g.s.techs.seismic_design = 1; cellar.wear = 0; hut.wear = 0;
+    w.quake(0.6);
+    expect(cellar.wear).toBeLessThan(before);
+    expect(g.s.quakes).toBe(2);
+  });
+});

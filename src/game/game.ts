@@ -72,6 +72,8 @@ export interface GameState {
   flown: Record<string, number>;
   /** v0.60: launches that failed on the way up */
   failed?: number;
+  /** v0.74: earthquakes felt */
+  quakes?: number;
   nextMission: number;
   /** where on Earth the colony began (data/locations.ts) */
   loc: string;

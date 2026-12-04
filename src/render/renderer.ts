@@ -408,7 +408,9 @@ export class Renderer {
     c.fillStyle = moon ? "#05060a" : "#1d3f5e"; c.fillRect(0, 0, W, H);
     if (moon) for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + ((i * 37) % 7) / 10})`; c.fillRect((i * 997) % W, (i * 631) % H, 1.5, 1.5); }
     const z = cam.zoom * dpr;
-    c.setTransform(z, 0, 0, z, W / 2 - cam.x * z, H / 2 - cam.y * z);
+    // v0.74: the ground shakes in an earthquake
+    const sh = w.shake > 0 && motionOK() ? Math.min(1, w.shake) * 5 * z : 0, sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
+    c.setTransform(z, 0, 0, z, W / 2 - cam.x * z + sx, H / 2 - cam.y * z + sy);
     c.imageSmoothingEnabled = true;
 
     // visible area in tiles
