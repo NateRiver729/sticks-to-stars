@@ -56,6 +56,7 @@ import { PeriodicTable } from "./ptable";
 import { DAY, growthAt, locationOf, moment, MONTHS } from "../core/calendar";
 import { iceLoss } from "../science/ice";
 import { SOLAR_PEAK, sunSine } from "../science/renewables";
+import { BINARY_MIN, reservoirOf } from "../science/geothermal";
 import { ICE, iceBears } from "../science/ice";
 import { lampFor } from "../data/lighting";
 import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
@@ -776,12 +777,13 @@ export class Hud {
         <div class="hint">${((rk, cut) => `${esc(rk.name)}, ${rk.ucs} MPa: cutting at ${Math.round(cut * 100)}% of the pace in limestone${this.g.has("fire_setting") && !this.g.has("blasting") && rk.ucs > 60 ? `, fire-setting burns ${FIRE_WOOD_PER_M} wood a metre` : ""}. `)(w.rockAt(b.x, b.y), cutRate(w.rockAt(b.x, b.y), this.g.has))}Timbering uses ${MINING.timberPerM} wood per metre. ${inflow > pump && !this.g.has("horse_gin") ? "Water is coming in faster than you can pump: miners have to bail." : ""}</div></div>` + body;
     }
     if (b.machine && w.surface === "earth") body = this.designHTML(b) + body;
-    const prime = b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine" || b.kind === "powerstation" || b.kind === "windturbine" || b.kind === "solarpark";
+    const prime = b.kind === "waterwheel" || b.kind === "windmill" || b.kind === "steamengine" || b.kind === "powerstation" || b.kind === "windturbine" || b.kind === "solarpark" || b.kind === "geothermal";
     if (prime && w.surface === "earth") {
       const avail = w.powerAvail.get(b.uid) ?? 0, used = w.powerUsed.get(b.uid) ?? 0;
       let what = "", why = "";
       if (b.kind === "waterwheel") { const k = w.wheelKind(b), flow = w.riverFlow(); what = k.name; why = `${esc(k.note)} ${k.flow} m³/s falling ${k.head} m at ${Math.round(k.eff * 100)}% efficiency. ${flow <= 0 ? `Ice in the race: ${w.riverIce.toFixed(0)} cm on the river. Frazil and anchor ice clog the wheel long before the river is solid; it turns again after the thaw.` : `The river is running at ${Math.round(flow * 100)}% this month.`}`; }
       else if (b.kind === "windmill") { const v = w.windAt(b); what = `Wind ${v.toFixed(1)} m/s at the sails`; why = v < 3 ? "Too calm to turn the sails." : v > 15 ? "Sails furled: the wind is too strong." : `Power grows with the cube of the wind: twice the wind, eight times the power.${w.tileAt(b.x, b.y) === 4 ? " On a hill, the wind is a quarter stronger." : ""}`; }
+      else if (b.kind === "geothermal") { const r = reservoirOf(this.g.s.loc), p = this.g.s.geoP ?? 1; what = `Reservoir ${r.tC} °C at ${r.depthKm} km`; why = `${esc(r.note[0].toUpperCase() + r.note.slice(1))}. ${w.geoFull <= 0 ? (r.tC >= BINARY_MIN ? "Too cool to flash to steam: a binary-cycle plant could use it." : "Too cool for any power plant.") : `${num(w.geoFull)} kW at full pressure; the reservoir is at ${Math.round(p * 100)}%${this.g.has("reinjection") ? " (brine reinjected)" : ", falling about 4% a year for each plant"}.`}`; }
       else if (b.kind === "windturbine") { const v = w.turbineWind(b); what = `Wind ${v.toFixed(1)} m/s at the hub`; why = v < 3.5 ? "Too calm: the blades stand still below 3.5 m/s." : v > 25 ? "Feathered and braked: above 25 m/s the gale would wreck it." : v >= 13 ? "Full power: the blades pitch to spill the rest." : "Power grows with the cube of the wind until full power at about 13 m/s."; }
       else if (b.kind === "solarpark") { const e = w.env, el = e ? Math.asin(Math.max(-1, Math.min(1, sunSine(e.lat, e.dayOfYear, e.timeOfDay)))) * 180 / Math.PI : 0; what = el > 0 ? `Sun ${Math.round(el)}° up, ${e?.weather ?? "clear"}` : "The Sun is down"; why = el <= 0 ? "Night: nothing until the Sun is up. Batteries carry the load." : `Peak ${Math.round(SOLAR_PEAK)} kW at noon in a clear sky; cloud cuts it to a third, rain to a seventh.`; }
       else if (b.kind === "powerstation") { const fuel = w.engineFuel(); what = "Steam turbine and generator"; why = `${(w.turbineEff(b) * 100).toFixed(0)}% of the fuel's heat becomes electricity${w.coolingWater(b) ? "" : " (warm condenser: build by water or a cooling tower)"}. ${w.engineWaste(b) > 0 ? `Throwing away ${num(w.engineWaste(b))} kW of heat. ` : ""}${!fuel ? "No coal, charcoal or wood to burn." : ""} Needs 2 engine men for full power.`; }

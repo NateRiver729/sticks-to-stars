@@ -1251,6 +1251,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if ((extra.spin ?? 0) > 0) { c.fillStyle = "rgba(200,230,255,0.6)"; c.fillRect(wx - r - 1, by - 5 + Math.sin(t * 4), 2 * r + 2, 2); }
       return;
     }
+    case "geothermal": {
+      // v0.113: a turbine hall, a cylindrical separator, wellheads with their valve trees, silver pipes looping over
+      // the ground on stilts, and white steam pouring from the silencer and the cooling tower when it runs
+      shadow(c, cx, by - 4, w * 0.47, 6);
+      c.fillStyle = "#b8bcbf"; c.fillRect(x + 6, by - 22, 26, 18); c.fillStyle = "#4a6a7a"; c.fillRect(x + 6, by - 24, 26, 3); // hall
+      c.fillStyle = "#3a4a54"; for (let i = 0; i < 3; i++) c.fillRect(x + 10 + i * 7, by - 16, 4, 4);
+      c.fillStyle = "#d0d4d8"; c.beginPath(); c.roundRect(x + 36, by - 30, 8, 24, 3); c.fill(); // separator
+      c.strokeStyle = "#c8ccd2"; c.lineWidth = 2; c.beginPath(); // pipes, with an expansion loop
+      c.moveTo(x + 44, by - 12); c.lineTo(x + 52, by - 12); c.lineTo(x + 52, by - 18); c.lineTo(x + 56, by - 18); c.lineTo(x + 56, by - 12); c.lineTo(x + w - 6, by - 12);
+      c.moveTo(x + 36, by - 10); c.lineTo(x + 32, by - 10); c.stroke();
+      c.strokeStyle = "rgba(0,0,0,.25)"; c.lineWidth = 0.6; for (let k = 0; k < 5; k++) { const px = x + 46 + k * 4; c.beginPath(); c.moveTo(px, by - 11); c.lineTo(px, by - 6); c.stroke(); }
+      c.fillStyle = "#c0392b"; c.fillRect(x + w - 8, by - 16, 3, 6); c.fillStyle = "#8a8e94"; c.fillRect(x + w - 9, by - 10, 5, 4); // wellhead
+      c.fillStyle = "#9aa0a6"; c.beginPath(); c.moveTo(x + 14, by - 24); c.quadraticCurveTo(x + 16, by - 34, x + 13, by - 40); c.lineTo(x + 25, by - 40); c.quadraticCurveTo(x + 22, by - 34, x + 24, by - 24); c.closePath(); c.fill();
+      if ((extra.spin ?? 0) > 0) for (let i = 0; i < 6; i++) { const k = (t * 0.3 + i / 6) % 1, sx = i < 4 ? x + 19 : x + 40; c.fillStyle = `rgba(250,250,252,${0.6 * (1 - k)})`; c.beginPath(); c.arc(sx + Math.sin(t * 0.8 + i) * 3, (i < 4 ? by - 42 : by - 32) - k * 20, 3 + k * 7, 0, 7); c.fill(); }
+      break;
+    }
     case "windturbine": {
       // v0.112: a slim white tapering tower, a nacelle and three long blades turning slowly with the power; a red
       // light on the nacelle for aircraft

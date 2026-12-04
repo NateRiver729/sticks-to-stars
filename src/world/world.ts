@@ -28,6 +28,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf, growthAt } from "../core/calendar";
 import { COAL_PER_K_DAY, HEATED_C, insideC } from "../science/glasshouse";
+import { DRAW, DRAW_REINJECTED, RECHARGE, geoKW, reservoirOf } from "../science/geothermal";
 import { TURBINE_WIND, solarKW, sunSine, turbineKW } from "../science/renewables";
 import { CUT_KG, ICEHOUSE_KG, POOL_KG, iceLoss, nightFreeze } from "../science/ice";
 import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
@@ -41,9 +42,9 @@ import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind,
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
 import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
-const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant", "windturbine", "solarpark"]);
+const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant", "windturbine", "solarpark", "geothermal"]);
 /** generators that only send power by wire */
-const WIRED = new Set(["powerstation", "windturbine", "solarpark"]);
+const WIRED = new Set(["powerstation", "windturbine", "solarpark", "geothermal"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
@@ -936,7 +937,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.heatGlass(dt); this.meltIce(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.heatGlass(dt); this.meltIce(dt); this.drawReservoir(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
     // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
@@ -1633,6 +1634,17 @@ export class World {
   get riverStage() { const e = this.env; return e ? regimeAt(this.game.s.loc, e.month, (e.dayOfMonth - 1) / 30.4) : 1; }
   /** wind at the sails, m/s */
   windAt(b: PlacedBuilding) { return (this.env?.wind ?? 4) * WIND.hub * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
+  /** v0.113: kW a geothermal plant gives here at full reservoir pressure */
+  get geoFull() { return geoKW(reservoirOf(this.game.s.loc).tC, this.game.has("binary_cycle")); }
+  /** v0.113: the reservoir loses pressure to every plant drawing on it, less with the brine reinjected; rain recharges it */
+  private drawReservoir(dt: number) {
+    const s = this.game.s, n = this.buildings.filter((b) => b.kind === "geothermal").length;
+    if (!n && s.geoP === undefined) return;
+    const yr = dt / (DAY * 365), p0 = s.geoP ?? 1;
+    const p = Math.max(0.2, Math.min(1, p0 - n * (this.game.has("reinjection") ? DRAW_REINJECTED : DRAW) * yr + (1 - p0) * RECHARGE * yr));
+    if (p0 >= 0.8 && p < 0.8) this.game.log("The geothermal wells are losing pressure: a fifth of the steam is gone. Put the spent water back down (reinjection) or drill fewer plants.", "bad");
+    s.geoP = p;
+  }
   /** v0.112: wind at a turbine's hub, 50 m up */
   turbineWind(b: PlacedBuilding) { return (this.env?.wind ?? 4) * TURBINE_WIND.shear * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
   /** ½ρAv³Cp, with the air thinner up high; the sails don't turn in a calm and are furled in a gale */
@@ -1656,6 +1668,7 @@ export class World {
     if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
     if (b.kind === "windmill") return this.windPower(this.windAt(b), this.furlAt(b));
     if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
+    if (b.kind === "geothermal") return this.game.has("electricity") ? this.geoFull * (this.game.s.geoP ?? 1) : 0;
     if (b.kind === "windturbine") return this.game.has("electricity") ? turbineKW(this.turbineWind(b), RHO_AIR * Math.exp(-locationOf(this.game.s.loc).elevation / 8500)) : 0;
     if (b.kind === "solarpark") return this.game.has("electricity") && this.env ? solarKW(sunSine(this.env.lat, this.env.dayOfYear, this.env.timeOfDay), this.env.weather) * (this.env.weather === "snow" && this.env.intensity > 0.3 ? 0.2 : 1) : 0;
     if (b.kind === "fissionplant") return this.game.s.r.fuelrods > 0.001 ? PLANT_KW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;

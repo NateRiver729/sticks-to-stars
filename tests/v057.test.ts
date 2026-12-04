@@ -948,3 +948,31 @@ describe("v0.112 wind turbines and solar farms", () => {
     expect(cfSun).toBeGreaterThan(0.04); expect(cfSun).toBeLessThan(0.25);
   });
 });
+
+describe("v0.113 geothermal power", () => {
+  it("hot volcanic reservoirs give power, cold crust gives none, and the reservoir loses pressure unless the brine goes back", async () => {
+    const { geoKW, reservoirOf } = await import("../src/science/geothermal");
+    expect(geoKW(250, false)).toBe(1000);
+    expect(geoKW(150, false)).toBe(0);
+    expect(geoKW(150, true)).toBeGreaterThan(300);
+    expect(geoKW(80, true)).toBe(0);
+    expect(geoKW(reservoirOf("rift").tC, false)).toBeGreaterThan(1000);
+    expect(geoKW(reservoirOf("thames").tC, true)).toBe(0);
+    const g = new Game(Object.assign(freshState(), { loc: "rift" }), rng(11));
+    const c = new Colony(g, 11), w = c.earth;
+    for (const t of ["electricity", "geothermal_power"]) g.s.techs[t] = 1;
+    g.techVersion++;
+    const gp = { uid: 96000, kind: "geothermal", x: w.camp.x + 4, y: w.camp.y + 3 } as never;
+    w.buildings.push(gp, { uid: 96001, kind: "geothermal", x: w.camp.x + 7, y: w.camp.y + 3 } as never);
+    const full = w.primePower(gp);
+    expect(full).toBeGreaterThan(1000);
+    const draw = (days: number) => { for (let d = 0; d < days; d++) (w as unknown as { drawReservoir(dt: number): void }).drawReservoir(DAY); };
+    draw(365);
+    expect(g.s.geoP!).toBeLessThan(0.95);
+    expect(w.primePower(gp)).toBeLessThan(full);
+    const p1 = g.s.geoP!;
+    g.s.techs.reinjection = 1;
+    draw(365);
+    expect(p1 - g.s.geoP!).toBeLessThan(0.02);
+  });
+});

@@ -19,6 +19,7 @@ import { ACTIONS, chordOf, keyFor, pretty, rebind } from "../core/keys";
 import type { SaveMeta, SaveStore } from "../core/saves";
 import { DEFAULTS, resetSettings, set, setIn, settings, type Settings } from "../core/settings";
 import { MenuSky } from "./fx";
+import { FLASH_MIN, BINARY_MIN, reservoirOf } from "../science/geothermal";
 
 export interface ScreenHooks {
   hasGame: () => boolean;
@@ -202,7 +203,7 @@ export class Screens {
     const q = QUAKE_PER_YEAR[id] ?? 0, f = FIRE_PER_YEAR[id] ?? 0;
     const level = (x: number, lo: number, hi: number) => (x >= hi ? "often" : x >= lo ? "sometimes" : "rarely");
     const row = (k: string, v: string, bad = false) => `<div class="land-row${bad ? " bad" : ""}"><span>${k}</span><b>${esc(v)}</b></div>`;
-    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Timber", woodsOf(id).sort((a, b) => b[1] - a[1]).map(([w]) => `${w.name.toLowerCase().replace("scots", "Scots")}${w.durability <= 2 ? " (lasts)" : w.durability >= 4 ? " (rots)" : ""}`).join(", "))}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Clay", clayOf(id).name.toLowerCase())}${row("River", riverYear(id))}${row("Lightning", level(FLASH_DENSITY[id] ?? 1, 1, 4), (FLASH_DENSITY[id] ?? 1) >= 4)}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
+    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Timber", woodsOf(id).sort((a, b) => b[1] - a[1]).map(([w]) => `${w.name.toLowerCase().replace("scots", "Scots")}${w.durability <= 2 ? " (lasts)" : w.durability >= 4 ? " (rots)" : ""}`).join(", "))}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Clay", clayOf(id).name.toLowerCase())}${row("River", riverYear(id))}${row("Heat below", heatBelow(id), reservoirOf(id).tC < FLASH_MIN)}${row("Lightning", level(FLASH_DENSITY[id] ?? 1, 1, 4), (FLASH_DENSITY[id] ?? 1) >= 4)}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
   }
 
   /** Real places with real weather. The climate strip shows each month's mean temperature. */
@@ -413,6 +414,8 @@ function alertBox(root: HTMLElement, msg: string) {
 }
 
 /** v0.103: the river's year in a few words: when it runs high and low */
+/** v0.113: what the rock underneath could give for geothermal power */
+function heatBelow(id: string) { const r = reservoirOf(id); return `${r.tC} °C at ${r.depthKm} km: ${r.tC >= FLASH_MIN ? "steam for power" : r.tC >= BINARY_MIN ? "power only with a binary plant" : "warm water, no power"}`; }
 function riverYear(id: string) {
   const r = REGIME[id];
   if (!r) return "steady";
