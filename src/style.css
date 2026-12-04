@@ -148,6 +148,13 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-node.open { border-color: #8a6a35; }
 .tt-node.ready { border-color: var(--ember); box-shadow: 0 0 0 3px rgba(233,162,59,.18); }
 .tt-node.sel { outline: 2px solid var(--sky); outline-offset: 2px; }
+.tt-node.chain { border-color: var(--sky); box-shadow: 0 0 0 2px rgba(120,170,240,.25); opacity: 1; }
+.tt-node.dim { opacity: .18; }
+.tt-edges path.chain { stroke: var(--sky); stroke-width: 2.6; stroke-dasharray: none; }
+.tt-find { width: 190px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: #141826; color: var(--fg); font: inherit; }
+.tt-eras { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.tt-eras button { padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
+.tt-eras button.on { border-color: var(--ember); color: var(--ember); }
 .tt-detail { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 8px; align-content: start; }
 .tt-detail h3 { margin: 0; font-family: var(--display); font-size: 18px; color: var(--ember); }
 .tt-detail p { margin: 0; line-height: 1.5; }
