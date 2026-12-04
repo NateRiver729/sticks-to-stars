@@ -1532,6 +1532,18 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4); c.fillStyle = "#d4cfc0"; c.fillRect(x + 2, by - 3, w - 4, 2);
       drawTexts(c, x + w - 16, by - 2, Math.min(12, Math.ceil((extra.stock ?? 0) / 10)));
       return;
+    case "dairy": {
+      // v0.153: a low shaded hut, a row of pale cheeses on a shelf outside, a milk pot and a cheese press
+      shadow(c, cx, by - 6, 14, 5);
+      c.fillStyle = "#8a6a48"; c.fillRect(cx - 11, by - 16, 16, 11);
+      c.fillStyle = "#6b4a2b"; c.beginPath(); c.moveTo(cx - 13, by - 16); c.lineTo(cx - 3, by - 23); c.lineTo(cx + 7, by - 16); c.closePath(); c.fill();
+      c.fillStyle = "#3a2a1c"; c.fillRect(cx - 5, by - 12, 4, 7);
+      c.fillStyle = "#5b4128"; c.fillRect(cx + 6, by - 9, 8, 1.2);
+      for (let i = 0; i < 3; i++) { c.fillStyle = "#e6c35c"; c.beginPath(); c.ellipse(cx + 7.5 + i * 2.7, by - 10, 1.3, 0.9, 0, 0, 7); c.fill(); c.fillRect(cx + 6.2 + i * 2.7, by - 11.5, 2.6, 1.5); }
+      c.fillStyle = "#b0603a"; c.beginPath(); c.ellipse(cx + 10, by - 4, 2.5, 3, 0, 0, 7); c.fill();
+      c.fillStyle = "#f2efe6"; c.beginPath(); c.ellipse(cx + 10, by - 6.6, 1.8, 0.6, 0, 0, 7); c.fill();
+      return;
+    }
     case "smokerack": {
       // v0.151: a pole frame over a smouldering fire, hung with dark strips of meat and split fish
       shadow(c, cx, by - 6, 13, 4);
@@ -1993,7 +2005,7 @@ export const RESOURCE_COLOR: Record<string, string> = {
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
-  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a", cores: "#6b6a73", blanks: "#9aa0ad", stonetools: "#c4b59a", debitage: "#8a877f", axes: "#9a7650", points: "#b8b2a6", sheaves: "#d8b85a", straw: "#e3cf8a", chaff: "#c9b98e", skins: "#c9a27a", hideglue: "#b48a3a", clothing: "#8e6a48", claybody: "#9a6a4a", greenware: "#b98f6e", wasters: "#a5603e", drymeat: "#8a3f2a",
+  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a", cores: "#6b6a73", blanks: "#9aa0ad", stonetools: "#c4b59a", debitage: "#8a877f", axes: "#9a7650", points: "#b8b2a6", sheaves: "#d8b85a", straw: "#e3cf8a", chaff: "#c9b98e", skins: "#c9a27a", hideglue: "#b48a3a", clothing: "#8e6a48", claybody: "#9a6a4a", greenware: "#b98f6e", wasters: "#a5603e", drymeat: "#8a3f2a", cheese: "#e6c35c", hay: "#b9b05a",
 };
 
 /** Wildlife: a red deer, a brown hare, a butterfly. x, y = where it stands. */

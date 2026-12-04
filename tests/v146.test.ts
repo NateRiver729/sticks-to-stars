@@ -146,3 +146,39 @@ describe("v0.151 smoked and dried food", () => {
     expect(g.s.r.drymeat + (pile.drymeat ?? 0)).toBeLessThanOrEqual(d0 + 1e-9);
   });
 });
+
+import { herdDay, breedOf, PASTURE_HEAD } from "../src/science/herd";
+describe("v0.153 herd and dairy", () => {
+  it("a well-fed herd grows to what the pastures carry and the extra is culled; a hungry one shrinks", () => {
+    const b = breedOf("cattle");
+    let h = 4, culled = 0;
+    for (let d = 0; d < 365 * 4; d++) { const r = herdDay(h, PASTURE_HEAD, b, 1); h = r.head; culled += r.culled; }
+    expect(h).toBeCloseTo(PASTURE_HEAD, 5);
+    expect(culled).toBeGreaterThan(1);
+    const hungry = herdDay(10, 10, b, 0);
+    expect(hungry.head).toBeLessThan(10);
+    expect(hungry.born).toBe(0);
+  });
+  it("the colony's herd eats straw through the winter and culls give meat and hides", () => {
+    const { g, w } = setup(); g.s.loc = "thames";
+    g.s.techs.animal_husbandry = 1; g.s.builds.pasture = 1; g.s.herd = 12; g.s.r.straw = 1000;
+    w.env = { ...w.env!, growth: 0 };
+    const h0 = g.s.r.hides;
+    (w as any).tendHerd();
+    expect(g.s.r.straw).toBeLessThan(1000);
+    expect(g.s.herd).toBeCloseTo(10, 5);
+    expect(g.s.r.hides).toBeGreaterThan(h0);
+  });
+  it("a cheesemaker turns milk into cheese that keeps", () => {
+    const { g, c, w } = setup();
+    for (const t of ["pottery", "farming", "animal_husbandry", "dairying", "cheese"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { milk: 200, wood: 100, clay: 100 });
+    expect(w.autoPlace("dairy")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "dairy") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "cheesemaker");
+    for (let t = 0; t < 600; t++) { g.s.r.food = 3000; c.tick(1); }
+    const pile = (w as any).pileOf(b.uid);
+    expect(g.s.r.cheese + (pile.cheese ?? 0)).toBeGreaterThan(0.5);
+    expect(g.spoilRate(undefined, "cheese")).toBeLessThan(g.spoilRate(undefined, "milk") / 10);
+  });
+});

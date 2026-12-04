@@ -28,7 +28,7 @@ export const CLOTH_PER_PERSON_YEAR = 3;
 /** v0.69: town gas the lamps burn, per person per day */
 export const GAS_PER_PERSON_DAY = 0.4;
 const POT_LIFE_DAYS = 300;
-export const EAT_ORDER: ResourceId[] = ["milk", "food", "drymeat", "pulses", "grain", "nuts", "honey", "sugar"];
+export const EAT_ORDER: ResourceId[] = ["milk", "food", "cheese", "drymeat", "pulses", "grain", "nuts", "honey", "sugar"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
 export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
 /** days the body can go without fresh food before scurvy (vitamin C stores last one to three months) */
@@ -117,6 +117,11 @@ export interface GameState {
   samples: Record<string, number>;
   /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
   known: Record<string, number>;
+  /** v0.153: head in the herd on the pastures, and how well fed they are (1 = fully) */
+  herd?: number;
+  herdFed?: number;
+  /** pastures the herd has been stocked for */
+  herdPens?: number;
   /** v0.149: the first sets of clothes, sewn from the hides spent learning to sew, have been handed out */
   firstClothes?: boolean;
   /** the best toolstone anyone has brought home, 0..1 (see KNAP) */
@@ -350,7 +355,6 @@ export class Game {
     if (c < 0) k *= 0.05;
     if (this.has("preserving")) k *= 0.75; // v0.151: a little dried at home; the real keeping is the smoke rack's dried meat
     if (this.has("storage_pits")) k *= 0.9; // v0.42
-    if (this.has("cheese")) k *= 0.9;
     if (this.has("refrigeration")) k *= 0.85; // v0.47
     if (this.has("canning")) k *= 0.9;
     if (this.s.known["min:halite"]) k *= 0.85;
@@ -381,7 +385,7 @@ export class Game {
   eat(units: number, dt: number) {
     const s = this.s, ate: Record<string, number> = {};
     let left = units;
-    for (const k of ["milk", "food", "drymeat"] as ResourceId[]) {
+    for (const k of ["milk", "food", "cheese", "drymeat"] as ResourceId[]) {
       const take = Math.min(left, Math.max(0, s.r[k]) * FOOD_UNITS[k]);
       s.r[k] -= take / FOOD_UNITS[k]; left -= take; ate[k] = take;
     }
@@ -536,5 +540,8 @@ export function storageCapFor(res: string, builds: Record<string, number>) {
   let cap = 0;
   for (const b of BUILDINGS) if (b.store) cap += b.store * (builds[b.id] ?? 0);
   if (LIQUIDS.has(res)) for (const b of BUILDINGS) if (b.tank) cap += b.tank * (builds[b.id] ?? 0);
+  // v0.153: hay and straw stand in stacks and ricks out in the open, not in the stores: a winter's worth a pasture
+  if (res === "hay") cap += 9000 * (builds.pasture ?? 0);
+  if (res === "straw") cap += 4000 * (builds.threshfloor ?? 0);
   return Math.max(cap, 300);
 }

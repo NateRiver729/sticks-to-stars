@@ -108,6 +108,7 @@ export const KCAL_PER_DAY = 2000;
 export const EDIBLE: Partial<Record<ResourceId, { kcal: number; protein: number; fresh: boolean }>> = {
   food: { kcal: 11.5, protein: 0.5, fresh: true },
   drymeat: { kcal: 3000, protein: 620, fresh: false },
+  cheese: { kcal: 4000, protein: 250, fresh: false },
   grain: { kcal: 3400, protein: 130, fresh: false },
   pulses: { kcal: 3410, protein: 245, fresh: false },
   milk: { kcal: 640, protein: 33, fresh: true },

@@ -63,6 +63,7 @@ import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
+import { FOUNDING_HEAD, PASTURE_HEAD, WINTER_GROWTH, breedOf, fodderKgDay, herdDay } from "../science/herd";
 /** v0.148: share of a sheaf's weight that is grain */
 export const SHEAF_GRAIN = 0.5;
 /** v0.149: kg of clothing each person wears through in a day: a 3 kg set a year */
@@ -223,7 +224,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -547,6 +548,32 @@ export class World {
   /** v0.147: out of hafted axes or projectile points (checked daily) */
   noAxes = false;
   noPoints = false;
+  /** v0.153: once a day the herd breeds, eats the grass or the winter fodder, and is culled to what the pastures carry */
+  private tendHerd() {
+    const g = this.game, s = g.s, e = this.env, pastures = s.builds.pasture ?? 0;
+    const kind = herdOf(s.loc, g.has("crop_exchange"));
+    if (!pastures || !kind || !e) return;
+    const b = breedOf(kind.animal);
+    if (s.herd == null) { s.herd = 0; s.herdFed = 1; }
+    // each new pasture is stocked with a few head, caught or bartered
+    if ((s.herdPens ?? 0) < pastures) { s.herd += FOUNDING_HEAD * (pastures - (s.herdPens ?? 0)); s.herdPens = pastures; }
+    let fed = 1;
+    if (e.growth < WINTER_GROWTH) {
+      const need = s.herd * fodderKgDay(b) * (1 - e.growth / WINTER_GROWTH);
+      // hay first, then straw from the threshing floor
+      const hay = Math.min(s.r.hay ?? 0, need), straw = Math.min(s.r.straw ?? 0, need - hay);
+      s.r.hay -= hay; this.track("hay", -hay); s.r.straw -= straw; this.track("straw", -straw);
+      fed = need > 0 ? (hay + straw) / need : 1;
+    }
+    s.herdFed = fed;
+    const d = herdDay(s.herd, pastures * PASTURE_HEAD, b, fed);
+    s.herd = d.head;
+    if (d.culled > 0.01) {
+      const meat = d.culled * b.meatKg * 100, hides = d.culled * b.hideKg; // food units are 10 g
+      this.track("food", g.add("food", meat)); this.track("hides", g.add("hides", hides));
+    }
+    if (d.starved > 0.2) g.log(`The ${kind.name} are going hungry: no hay or straw for the winter, and the weakest are dying. Herders make hay in summer; threshing gives straw.`, "bad");
+  }
   /** v0.150: the potter's yield at each step: greenware dries slowly in cold and wet; the firing cracks some */
   potFactor(k: string, rec?: string) {
     const g = this.game, e = this.env;
@@ -2104,7 +2131,7 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
-      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); this.migrate(day); }
+      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); this.migrate(day); this.tendHerd(); }
     }
   }
   /** v0.121: hours each person spent working out beyond the camp today, weighted for the dark */
@@ -3029,8 +3056,12 @@ export class World {
           f *= Math.max(0.3, this.env ? this.env.growth : 1); // animals give less on winter hay
           const herd = herdOf(g.s.loc, g.has("crop_exchange"));
           if (!herd) { u.timer = 0; u.waiting = "noherd"; return; }
+          // v0.153: in the growing season herders cut and stack hay for the winter
+          if ((this.env?.growth ?? 0) >= 0.5) { const hay = (job.outputs.hay ?? 0) * f; pile.hay = (pile.hay ?? 0) + hay; this.track("hay", hay); }
           if (herd.wool) { u.timer = 1; u.waiting = undefined; const amt = herd.wool * f; pile.fiber = (pile.fiber ?? 0) + amt; this.track("fiber", amt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
           f *= herd.milk;
+          // v0.153: milk comes from a well-fed herd, in proportion to the head on the pastures
+          f *= Math.min(1, (g.s.herd ?? FOUNDING_HEAD) / ((g.s.builds.pasture ?? 1) * PASTURE_HEAD)) * (g.s.herdFed ?? 1);
         }
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
@@ -3062,6 +3093,7 @@ export class World {
         if (outputs.claybody && rec) { const amt = outputs.claybody * f, have = Math.max(0, g.s.r.claybody), t = rec.id === "plain" ? 0 : 1; g.s.grade.temper = ((g.s.grade.temper ?? t) * have + t * amt) / (have + amt); }
         if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
+          if (k === "hay" && job.id === "herder") continue; // v0.153: made above, in season only
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
           const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;

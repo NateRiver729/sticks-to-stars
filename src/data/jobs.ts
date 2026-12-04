@@ -46,6 +46,12 @@ export const JOBS: Job[] = [
       { id: "salt", name: "Salt and dry", requires: "salt_making", inputs: { food: 3, salt: 0.002 }, outputs: { drymeat: 0.0108 } },
       { id: "smoke", name: "Smoke over the fire", inputs: { food: 2, wood: 0.01 }, outputs: { drymeat: 0.0069 } },
     ] },
+  // v0.153: cheese. A cheesemaker handles about 100 litres of milk a day; ten litres make a kilogram
+  { id: "cheesemaker", name: "Cheesemaker", verb: "Curdle, drain, press and salt cheese", surface: "earth", color: "#e6c35c", requires: "cheese", stations: ["dairy"], outputs: { cheese: 0.01 },
+    recipes: [
+      { id: "salted", name: "Salted hard cheese", requires: "salt_making", inputs: { milk: 0.11, salt: 0.0005 }, outputs: { cheese: 0.011 } },
+      { id: "soft", name: "Soft sour cheese", inputs: { milk: 0.1 }, outputs: { cheese: 0.009 } },
+    ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
   { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5 } },
@@ -57,7 +63,7 @@ export const JOBS: Job[] = [
       { id: "cement", name: "Portland cement", requires: "concrete", inputs: { limestone: 0.45, clay: 0.15, coal: 0.12 }, outputs: { cement: 0.3 }, fuel: "charcoal", minTemp: 1000, process: ["clinkering"] },
     ] },
   { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },
-  { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05 } },
+  { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05, hay: 0.15 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
   { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
   // v0.150: the pottery chain. Clay is prepared (with temper once known), shaped and dried to greenware, and fired;

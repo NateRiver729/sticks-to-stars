@@ -1,6 +1,6 @@
 [package]
 name = "sticks-to-stars"
-version = "0.0.152"
+version = "0.0.153"
 description = "A sim that starts with one person and sticks, and ends among the stars."
 edition = "2021"
 
