@@ -1086,6 +1086,19 @@ Twelve layers of hidden engineering that real industry can't run without. Like e
 - **Shelf life and stock.** Chemicals, food, medicine and batteries that degrade at real rates, cryogenic fuel that boils off, stock buffers and delivery lead times.
 - **More launchers and fusion types.** Railguns and coilguns, muon-catalyzed fusion, and proton-boron fusion that gives off almost no neutrons, with honest limits on each.
 
+### One simple art style at every scale
+
+The game keeps its clean, flat look from the first campfire to the cosmic web. It never switches to realistic textures. Detail comes from real data, not from hand-painted art, so the style can hold billions of objects.
+
+- **Each zoom level has its own simple form.** People and tools are outlined shapes; zoom out and buildings become blocks, then towns become glows, roads become lines, planets become spheres, systems become dots on ellipses, stars become points, galaxies become small sprites, and the cosmic web becomes filaments. What's too small to see is grouped into an icon, a glow or a heat map, never drawn one by one.
+- **Colour always means the same thing.** Orange is yours, teal is power and flows, blue is water and cold, purple is exotic or unproven, red is danger. Stars are coloured by their real surface temperature and sized by their real brightness.
+- **Worlds are painted from their chemistry.** Every planet's look is generated from its real composition, oceans, ice, clouds and lights, so millions of worlds look different without anyone drawing them.
+- **A true 3D map of the universe.** Space scales (system, neighbourhood, galaxy, galaxy groups, cosmic web) are real 3D you can orbit, tilt and fly through. Stars are drawn as instanced points on the GPU (millions per frame), with drop lines to a reference plane and a grid so depth is readable. Labels and panels stay flat 2D UI, so text is always sharp.
+- **No jitter at any scale.** A floating origin and nested coordinate frames keep the 40 orders of magnitude from a person to the observable universe precise, and a logarithmic zoom moves smoothly through all of them.
+- **Only what's visible is drawn.** An octree of space, level of detail by distance and on-demand generation mean only nearby and visible objects exist in memory, which keeps an infinite universe fast.
+- **The living universe shows on every map.** Because every object has a birth date and its own clock, scrubbing the year visibly ages the map: stars shift colour, clusters form and dissolve, nebulae fade, and everything drifts.
+- **The colony stays 2D.** Ground-level views (camps, factories, cities, bases) keep the current top-down 2D style. 3D is used for space, where depth matters.
+
 ### The universe is alive
 
 This is the core of the space game. The universe is not a picture: everything in it runs on its own clock, the way it does in real life, and every map shows the current state for the current game year.
