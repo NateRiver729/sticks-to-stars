@@ -8,6 +8,12 @@ import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
 import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL } from "../world/world";
 import { Tile } from "../world/map";
+import { aquiferOf } from "../data/water";
+
+export type Lens = "" | "rock" | "air" | "water" | "ground" | "timber";
+export const LENSES: Lens[] = ["rock", "air", "water", "ground", "timber"];
+/** durability class 1..5, green to red */
+export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a", "#d0453a"];
 import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { ROADS } from "../data/roads";
 import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
@@ -291,8 +297,53 @@ export class Renderer {
     c.lineCap = "butt";
   }
 
-  /** show the rock map instead of the soil (V) */
-  geology = false;
+  /** v0.91: map lenses (V cycles): the rock under the soil, the air, ground water, what the ground carries, the woods */
+  lens: Lens = "";
+  get geology() { return this.lens === "rock"; }
+  private airGrid?: { at: number; x0: number; y0: number; x1: number; y1: number; v: Float32Array };
+  private drawLens(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number) {
+    const L = this.lens;
+    if (L === "timber") {
+      for (const n of w.nodes) {
+        if (n.type !== "tree" || n.amount < 1 || n.x < x0 || n.x >= x1 || n.y < y0 || n.y >= y1 || !w.isRevealed(n)) continue;
+        const wd = w.woodOf(n);
+        c.fillStyle = DURABILITY_COLOR[wd.durability]; c.globalAlpha = 0.75;
+        c.beginPath(); c.ellipse((n.x + 0.5 + n.ox) * T, (n.y + 0.9 + n.oy) * T, 11, 5, 0, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
+      return;
+    }
+    let grid: Float32Array | undefined;
+    if (L === "air") {
+      const g = this.airGrid, now = performance.now();
+      if (!g || now - g.at > 700 || g.x0 !== x0 || g.y0 !== y0 || g.x1 !== x1 || g.y1 !== y1) {
+        const v = new Float32Array((x1 - x0) * (y1 - y0));
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) v[(y - y0) * (x1 - x0) + (x - x0)] = w.airAt(x, y);
+        this.airGrid = { at: now, x0, y0, x1, y1, v };
+      }
+      grid = this.airGrid!.v;
+    }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = y * w.w + x;
+      if (!w.seen[i]) continue;
+      let col = "";
+      if (L === "air") {
+        const v = grid![(y - y0) * (x1 - x0) + (x - x0)];
+        if (v < 20) continue;
+        const k = Math.min(1, Math.log10(v / 20) / 2);
+        col = `hsla(${Math.round(55 - 50 * k)},${70 + 10 * k}%,${50 - 22 * k}%,${0.18 + 0.42 * k})`;
+      } else if (L === "water") {
+        if (w.tiles[i] === Tile.Water) continue;
+        const d = w.distToWater(x, y) <= 2 ? 2 : aquiferOf(w.rockAt(x, y)).depth;
+        col = `rgba(60,140,230,${Math.max(0.08, 0.6 - d / 45)})`;
+      } else if (L === "ground") {
+        if (w.tiles[i] === Tile.Water) continue;
+        const k = Math.max(0, Math.min(1, Math.log10(w.bearingAt(x, y) / 75) / Math.log10(10000 / 75)));
+        col = `hsla(${Math.round(k * 120)},75%,${42 - 8 * Math.abs(k - 0.5)}%,.62)`;
+      }
+      c.fillStyle = col; c.fillRect(x * T, y * T, T, T);
+    }
+  }
   private geos = new Map<World, HTMLCanvasElement>();
   /** Rock types as flat colors with soft edges. Painted once per world. */
   private geologyFor(w: World) {
@@ -563,6 +614,8 @@ export class Renderer {
       }
       c.setLineDash([]);
     }
+
+    if (this.lens && this.lens !== "rock" && !moon) this.drawLens(c, w, x0, y0, x1, y1);
 
     // build queue ghosts
     for (const q of this.queued) {
@@ -850,7 +903,7 @@ export class Renderer {
   private drawSky(env: Env, W: number, H: number, z: number, x0: number, y0: number, x1: number, y1: number, time: number) {
     const c = this.ctx, w = this.world, cam = this.cam;
     // a full moon high in the sky lights the night a little (silvery, not warm)
-    const dark = settings.dayNight && !this.geology ? (1 - env.light) * (1 - 0.28 * (env.moon ?? 0)) : 0;
+    const dark = settings.dayNight && !this.lens ? (1 - env.light) * (1 - 0.28 * (env.moon ?? 0)) : 0;
     const wx = settings.weather;
     const dt = Math.min(0.05, (time - (this.lastSky || time)) / 1000);
     this.lastSky = time;

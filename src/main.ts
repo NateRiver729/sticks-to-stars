@@ -10,7 +10,9 @@ import { TECHS } from "./data/techs";
 import { BODIES } from "./data/bodies";
 import type { ResourceId } from "./data/types";
 import { Game, freshState, migrate, type GameState } from "./game/game";
-import { Renderer } from "./render/renderer";
+import { DURABILITY_COLOR, LENSES, Renderer, type Lens } from "./render/renderer";
+import { compass } from "./science/air";
+import { woodsOf } from "./data/woods";
 import { Tile } from "./world/map";
 import type { Soundscape } from "./audio/audio";
 import { T } from "./render/sprites";
@@ -436,14 +438,27 @@ function setSpeed(s: number) {
   document.body.classList.toggle("paused", speed === 0);
   uiSound("toggle");
 }
-/** Show or hide the rock map and its legend. */
-function toggleGeology() {
-  renderer.geology = !renderer.geology;
-  const el = $("geolegend");
-  el.hidden = !renderer.geology;
-  $("geobtn").classList.toggle("on", renderer.geology);
-  if (renderer.geology) el.innerHTML = `<b>Geology</b>${ROCKS.map((r) => `<a class="gl-row" data-cx="rock:${r.id}" data-tip="rock:${r.id}"><i style="background:${r.color}"></i>${r.name}<small>${KIND_NAME[r.kind]}</small></a>`).join("")}<span class="hint">V to close</span>`;
+/** v0.91: map lenses. V steps through them (rock, air, ground water, what the ground carries, the woods) and back
+ *  to the plain map; the legend's tabs jump straight to one. */
+const LENS_NAME: Record<string, string> = { rock: "Rock", air: "Air", water: "Ground water", ground: "Foundations", timber: "Woods" };
+function toggleGeology(to?: Lens) {
+  const i = LENSES.indexOf(renderer.lens as Lens);
+  renderer.lens = to !== undefined ? (renderer.lens === to ? "" : to) : i < 0 ? LENSES[0] : (LENSES[i + 1] ?? "");
+  const el = $("geolegend"), L = renderer.lens;
+  el.hidden = !L;
+  $("geobtn").classList.toggle("on", !!L);
+  if (!L) return;
+  const tabs = `<span class="gl-tabs">${LENSES.map((l) => `<button type="button" class="gl-tab${l === L ? " on" : ""}" data-lens="${l}">${LENS_NAME[l]}</button>`).join("")}</span>`;
+  const sw = (col: string, label: string, tip = "") => `<span class="gl-row"${tip ? ` data-tip="text:${tip}"` : ""}><i style="background:${col}"></i>${label}</span>`;
+  const w = colony.earth;
+  const body = L === "rock" ? ROCKS.map((r) => `<a class="gl-row" data-cx="rock:${r.id}" data-tip="rock:${r.id}"><i style="background:${r.color}"></i>${r.name}<small>${KIND_NAME[r.kind]}</small></a>`).join("")
+    : L === "air" ? `${sw("hsla(55,70%,50%,.6)", "20 µg/m³")}${sw("hsla(30,75%,39%,.7)", "200")}${sw("hsla(5,80%,28%,.8)", "2,000+")}<span class="gl-row">wind toward the ${compass(w.windDir)}${w.mixM < 150 ? ", trapped under an inversion" : ""}</span><small>Smoke and SO₂ this hour; WHO daily guide 45</small>`
+    : L === "water" ? `${sw("rgba(60,140,230,.6)", "2 m down")}${sw("rgba(60,140,230,.3)", "15 m")}${sw("rgba(60,140,230,.1)", "25 m+")}<small>Depth to the water table for a well; river and lake banks are shallowest</small>`
+    : L === "ground" ? `${sw("hsla(0,75%,38%,.62)", "75 kPa")}${sw("hsla(60,75%,42%,.62)", "900")}${sw("hsla(120,75%,38%,.62)", "10,000")}<small>What the ground carries (BS 8004); wet ground by water carries half. Heavy buildings sink on soft ground without footings</small>`
+    : `${[1, 2, 3, 4, 5].map((d) => sw(DURABILITY_COLOR[d], ["", "very durable", "durable", "fairly durable", "rots soon", "rots fast"][d])).join("")}<small>${woodsOf(colony.game.s.loc).map(([wd]) => wd.name).join(", ")}</small>`;
+  el.innerHTML = `<b>${LENS_NAME[L]}</b>${tabs}${body}<span class="hint">V: next lens</span>`;
 }
+$("geolegend").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest("[data-lens]") as HTMLElement | null; if (b) toggleGeology(b.dataset.lens as Lens); });
 
 function togglePause() { setSpeed(speed === 0 ? lastSpeed || 1 : 0); }
 /** Something happened that the player may want to stop for. */
@@ -613,7 +628,7 @@ const palette = new Palette($("palette-root"), () => {
   scr("Planner: statistics charts", () => hud.plannerP.open("stats"));
   scr("Planner: atlas of goals", () => hud.plannerP.open("atlas"));
   for (const r of RESOURCES) if (r.id !== "knowledge") items.push({ label: `Plan making ${r.name.toLowerCase()}`, group: "Planner", run: () => { hud.planner.planFor(r.id); hud.plannerP.open("plan"); hud.planner.refresh(); } });
-  scr("Geology view", () => toggleGeology(), k("geology"));
+  scr("Map lenses: rock, air, ground water, foundations, woods", () => toggleGeology(), k("geology"));
   scr("Notifications", () => hud.alertsP.open(), k("notifications"));
   scr("Settings", () => openMenu("settings"), k("settings"));
   scr("Save game", () => openMenu("save"));

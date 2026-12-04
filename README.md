@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.90**, frozen rivers: river ice thickens with the square root of the frost (Stefan's law) and melts in the thaw. Ice in the race stops the water wheels, boats are iced in, fishing goes through holes in the ice, and once it is 10 cm thick people walk straight across the river. Thin ice is grey and glassy, thick ice white with cracks and fishing holes, and it sings as it cracks.
+This is **v0.91**, map lenses: V now steps through five views of the land, each with its own legend and hover readout: the rock under the soil, the air (smoke and SO2 from every chimney, this hour), ground water (how deep a well must go), foundations (what the ground carries, kPa) and the woods (every tree by how long its timber lasts).
+
+v0.90 was, frozen rivers: river ice thickens with the square root of the frost (Stefan's law) and melts in the thaw. Ice in the race stops the water wheels, boats are iced in, fishing goes through holes in the ice, and once it is 10 cm thick people walk straight across the river. Thin ice is grey and glassy, thick ice white with cracks and fishing holes, and it sings as it cracks.
 
 v0.89 was, woods of the place: every tree is a real species with its own wood (Scots pine, oak, olive, cypress, larch, river red gum and more): density, Janka hardness, EN 350 durability and heat. Hard heavy woods are slow to cut but weigh more per stroke, resinous softwoods burn a little hotter, and timber buildings of rot-prone wood fall down sooner. The location cards list each place's timber; the woodcutter's codex page has the table.
 

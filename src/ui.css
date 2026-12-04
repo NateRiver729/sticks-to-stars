@@ -659,6 +659,10 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .geolegend .gl-row i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.35); }
 .geolegend .gl-row small { opacity: .6; }
 .geolegend .hint { opacity: .55; margin-left: auto; }
+.geolegend .gl-tabs { display: inline-flex; gap: 2px; margin-right: 6px; }
+.geolegend .gl-tab { font: inherit; font-size: .9em; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: transparent; color: inherit; opacity: .7; cursor: pointer; }
+.geolegend .gl-tab.on { opacity: 1; background: rgba(233,162,59,.2); border-color: rgba(233,162,59,.6); }
+.geolegend small { opacity: .6; }
 #geobtn.on { color: var(--ember); }
 .cx-rockbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
 .cx-rockbar span { display: block; height: 100%; }

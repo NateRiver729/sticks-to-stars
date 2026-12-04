@@ -843,6 +843,12 @@ export class Hud {
         const fieldTxt = fd ? ` · ${fd.stage === "fallow" ? "fallow" : fd.stage === "ripe" ? `${crop!.name.toLowerCase()}, ripe` : `${crop!.name.toLowerCase()}, ${Math.round((fd.gdd / crop!.gdd) * 100)}% grown`}` : "";
         if (b.kind === "well") html = `<b>Well</b> · water for ${w.wellServes(b)} people · ${aquiferOf(w.rockAt(b.x, b.y)).depth} m down`;
         else html = `<b>${def.name}</b>${fieldTxt}${def.capacity && def.capacity < 99 ? ` · ${inside}/${def.capacity} working` : ""}`;
+      } else if (this.r.lens && this.r.lens !== "rock" && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h) {
+        const L = this.r.lens, rk = w.rockAt(h.x, h.y);
+        if (L === "air") { const v = w.airAt(h.x, h.y); html = `<b>Air</b> · ${num(v)} µg/m³ of smoke and SO₂ · ${airWord(v, 0)}`; }
+        else if (L === "water") { const aq = aquiferOf(rk), near = w.distToWater(h.x, h.y) <= 2; html = `<b>Ground water</b> · ${near ? "2 m down by the water" : `${aq.depth} m down in ${esc(rk.name.toLowerCase())}`} · ${num(aq.yield)} L a day to a well`; }
+        else if (L === "ground") { const kp = w.bearingAt(h.x, h.y); html = `<b>Foundations</b> · ${num(kp)} kPa · ${esc(rk.name.toLowerCase())}${w.distToWater(h.x, h.y) <= 2 ? ", waterlogged by the river" : ""}`; }
+        else html = `<b>Woods</b> · hover a tree to see its wood`;
       } else if (!this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h && w.roads[h.y * w.w + h.x]) {
         const rd = w.roadAt(h.x, h.y);
         html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}`;

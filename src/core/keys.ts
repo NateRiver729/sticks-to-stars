@@ -22,7 +22,7 @@ export const ACTIONS: Action[] = [
   { id: "ptable", label: "Periodic table", group: "General", key: "KeyY" },
   { id: "quests", label: "Quest book", group: "General", key: "KeyK" },
   { id: "planner", label: "Planner: plans, flows, bottlenecks, statistics, atlas", group: "General", key: "KeyX" },
-  { id: "geology", label: "Geology view: rocks under the map", group: "Interface", key: "KeyV" },
+  { id: "geology", label: "Map lenses: rock, air, ground water, foundations, woods", group: "Interface", key: "KeyV" },
   { id: "pause", label: "Pause / resume", group: "Time", key: "Space" },
   { id: "speed1", label: "Speed 1×", group: "Time", key: "Digit1" },
   { id: "speed2", label: "Speed 3×", group: "Time", key: "Digit2" },

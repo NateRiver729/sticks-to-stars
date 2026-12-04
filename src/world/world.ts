@@ -1316,6 +1316,7 @@ export class World {
       const h0 = STACK_H[b.kind] ?? 12, h = tall && h0 > 5 ? Math.max(h0, TALL_STACK_M) : h0;
       plumes.push({ x: (b.x + size / 2) * TILE_M, y: (b.y + size / 2) * TILE_M, h, q: q.smoke * c.smoke / (tall ? SMOG.tallChimney : 1) + q.so2 * c.so2 / (tall ? SMOG.tallChimney : 1) });
     }
+    this.plumes = plumes; this.plumeAir = { stable, wind, cx, cy };
     const back = this.smoke + this.so2;
     let worst = 0;
     for (const u of this.units) {
@@ -1336,6 +1337,20 @@ export class World {
   }
   /** the dirtiest air anyone breathed this hour, µg/m³ of smoke and SO2 */
   worstAir = 0;
+  private plumes: { x: number; y: number; h: number; q: number }[] = [];
+  private plumeAir = { stable: false, wind: 4, cx: 1, cy: 0 };
+  /** v0.91: smoke and SO2 at a tile this hour, µg/m³ (for the air lens) */
+  airAt(tx: number, ty: number) {
+    const a = this.plumeAir;
+    let v = this.smoke + this.so2;
+    for (const p of this.plumes) {
+      const dx = (tx + 0.5) * TILE_M - p.x, dy = (ty + 0.5) * TILE_M - p.y;
+      v += plumeAt(p.q, dx * a.cx + dy * a.cy, -dx * a.cy + dy * a.cx, p.h, a.wind, a.stable);
+    }
+    return v;
+  }
+  /** v0.91: what the ground at a tile carries, kPa (for the ground lens) */
+  bearingAt(x: number, y: number) { return (BEARING[this.rockAt(x, y).id] ?? 800) * (this.distToWater(x, y) <= WET_GROUND ? 0.5 : 1); }
   private smokeSick(u: Unit, hour: number) {
     const d = DISEASE.bronchitis;
     u.disease = d.id;
@@ -1760,7 +1775,7 @@ export class World {
     const size = BUILDING[b.kind].size;
     let worst = Infinity;
     for (let y = b.y; y < b.y + size; y++) for (let x = b.x; x < b.x + size; x++) {
-      const v = (BEARING[this.rockAt(x, y).id] ?? 800) * (this.distToWater(x, y) <= WET_GROUND ? 0.5 : 1);
+      const v = this.bearingAt(x, y);
       if (v < worst) worst = v;
     }
     return worst * (b.footing === "concrete" ? 8 : b.footing === "stone" ? 3 : 1);

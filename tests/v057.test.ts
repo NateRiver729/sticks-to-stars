@@ -437,6 +437,11 @@ describe("v0.88 coal smoke", () => {
     g.s.techs.tall_chimneys = 1;
     run();
     expect(down.smog).toBeLessThan(before / 3);
+    // v0.91: the air lens reads the same air people breathe
+    const tx = Math.floor(down.x), ty = Math.floor(down.y);
+    Object.assign(down, { x: tx + 0.5, y: ty + 0.5 }); run();
+    expect(w.airAt(tx, ty)).toBeCloseTo(down.smog, 3);
+    expect(w.bearingAt(tx, ty)).toBeGreaterThan(0);
   });
 });
 
