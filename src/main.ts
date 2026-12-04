@@ -43,6 +43,7 @@ import { installErrorHandlers, errorLog, record } from "./core/errors";
 import { checkForUpdate, canAutoUpdate, type UpdateInfo } from "./core/updates";
 import { savesFolder } from "./core/filesaves";
 import pkg from "../package.json";
+import { bestClock, readClock } from "./science/clocks";
 import { clockText, dateText, snowCover, locationOf, WEATHER_NAME, MONTHS, type Moment } from "./core/calendar";
 import { MINERAL } from "./science/minerals";
 import { moonlight } from "./science/sky";
@@ -1291,8 +1292,8 @@ function frame(now: number) {
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
     if (view === "quests") qtree.refresh();
-    $("clock").innerHTML = `<span class="ck-y">Y${env.year + 1} · </span><b>${dateText(env)}</b> · ${clockText(env)}<span class="ck-w"> · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}</span>`;
-    $("clock").dataset.tip = `text:Year ${env.year + 1}, ${env.dayOfMonth} ${MONTHS[env.month]} · ${env.seasonName} · ${WEATHER_NAME[env.weather]} · ${locationOf(game.s.loc).name}. Click for the almanac (C)`;
+    $("clock").innerHTML = `<span class="ck-y">Y${env.year + 1} · </span><b>${dateText(env)}</b> · ${hudClock(env)}<span class="ck-w"> · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}</span>`;
+    $("clock").dataset.tip = `text:Year ${env.year + 1}, ${env.dayOfMonth} ${MONTHS[env.month]} · ${env.seasonName} · ${WEATHER_NAME[env.weather]} · ${locationOf(game.s.loc).name} · ${clockTip(env)}. Click for the almanac (C)`;
     $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;
     $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;
     if (surface) renderBookmarks();
@@ -1345,3 +1346,11 @@ requestAnimationFrame(frame);
 addEventListener("beforeunload", () => { if (started) autosave(); });
 document.addEventListener("visibilitychange", () => applyVolumes());
 addEventListener("focus", () => applyVolumes());
+
+/** v0.119: the HUD clock reads only as well as the colony's best timekeeper */
+function hudClock(env: Moment) { return readClock(bestClock(game.has).shows, env.timeOfDay, env.light > 0.3 && env.weather === "clear"); }
+function clockTip(env: Moment) {
+  const k = bestClock(game.has);
+  if (!k.tech) return "Time told by the Sun's height: research sundials for the hour";
+  return `Time told by ${k.name}${k.drift > 60 ? `, wandering about ${Math.round(k.drift / 60)} minutes a day` : k.drift >= 1 ? `, true to ${k.drift} seconds a day` : `, true to a fraction of a second a day`}${k.shows === 1 && !(env.light > 0.3 && env.weather === "clear") ? "; no shadow to read now" : ""}`;
+}

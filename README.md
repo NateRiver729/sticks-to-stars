@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.118**, Space stations make their own air: water recovery (Mir's SRV-K) gets back half the crew's water, oxygen generation splits recovered water for air (Elektron, the US OGS), and the Sabatier reactor turns breathed-out CO2 back into water. Real mass balance: splitting shipped water saves nothing, so the station keeps its tanks until it recycles. The station panel shows where its air comes from.
+This is **v0.119**, You start knowing the time only from the Sun: morning, midday, evening. Sundials give the hour while the Sun is out, water clocks through night and cloud, tower clocks the quarter hour, pendulum clocks the minute, and Harrison's chronometer brings longitude. The top-bar clock reads only as well as your best timekeeper, and a sundial at the camp casts a shadow that follows the Sun.
+
+v0.118 was, Space stations make their own air: water recovery (Mir's SRV-K) gets back half the crew's water, oxygen generation splits recovered water for air (Elektron, the US OGS), and the Sabatier reactor turns breathed-out CO2 back into water. Real mass balance: splitting shipped water saves nothing, so the station keeps its tanks until it recycles. The station panel shows where its air comes from.
 
 v0.117 was, Transfer windows: missions to Venus, Mars, Ceres, Jupiter and Titan cost more Δv outside their real launch windows (up to 6 km/s more at the worst time), worked out from the planets' true positions. Mars windows open in July 2020, September 2022 and October 2024 as they really did. Mission cards show when the next window opens.
 

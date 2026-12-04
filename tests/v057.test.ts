@@ -1087,3 +1087,24 @@ describe("v0.118 air from water", () => {
     for (const id of ["water_recovery", "electrolysis_oxygen", "sabatier"]) expect(TECHS.find((t) => t.id === id)?.era).toBe(7);
   });
 });
+
+describe("v0.119 telling the time", () => {
+  it("the HUD clock reads only as well as the best timekeeper known", async () => {
+    const { bestClock, readClock, partOfDay } = await import("../src/science/clocks");
+    const { TECHS } = await import("../src/data/techs");
+    const set = (...t: string[]) => (x: string) => t.includes(x);
+    const nineTen = (9 * 60 + 10) / 1440;
+    expect(bestClock(set()).shows).toBe(0);
+    expect(readClock(0, nineTen, true)).toBe("morning");
+    expect(partOfDay(12)).toBe("midday"); expect(partOfDay(2)).toBe("night"); expect(partOfDay(22)).toBe("night");
+    // a sundial needs the Sun out; a water clock does not
+    expect(readClock(bestClock(set("sundials")).shows, nineTen, true)).toBe("about 09:00");
+    expect(readClock(bestClock(set("sundials")).shows, nineTen, false)).toBe("morning");
+    expect(readClock(bestClock(set("sundials", "water_clocks")).shows, nineTen, false)).toBe("about 09:00");
+    expect(readClock(bestClock(set("mechanical_clocks")).shows, nineTen, false)).toBe("about 09:15");
+    expect(readClock(bestClock(set("pendulum_clocks")).shows, nineTen, false)).toBe("09:10");
+    expect(bestClock(set("pendulum_clocks", "marine_chronometer")).drift).toBeLessThan(1);
+    expect(readClock(3, (23 * 60 + 55) / 1440, false)).toBe("about 00:00");
+    for (const id of ["sundials", "water_clocks", "mechanical_clocks", "pendulum_clocks", "marine_chronometer"]) expect(TECHS.find((t) => t.id === id)).toBeTruthy();
+  });
+});

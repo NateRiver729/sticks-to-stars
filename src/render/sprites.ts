@@ -23,6 +23,24 @@ export function setHerd(a: string) { herdAnimal = a; }
 let script = "clay tablets";
 /** v0.80: what the library's texts are written on */
 export function setScript(m: string) { script = m; }
+let sundial: { on: boolean; tod: number; sun: number } = { on: false, tod: 0.5, sun: 0 };
+/** v0.119: a sundial by the fire once the colony knows them, its shadow following the Sun (sun = 0 none … 1 bright) */
+export function setSundial(on: boolean, tod: number, sun: number) { sundial = { on, tod, sun }; }
+/** v0.119: a flat dial stone with hour lines, the gnomon's shadow swinging from west at dawn to east at dusk */
+function drawSundial(c: C, sx: number, sy: number) {
+  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(sx + 1, sy + 1.5, 8, 3.2, 0, 0, 7); c.fill();
+  c.fillStyle = "#8d8a84"; c.fillRect(sx - 3, sy - 3, 6, 4);
+  c.fillStyle = "#b9b4aa"; c.beginPath(); c.ellipse(sx, sy - 3, 8, 3.2, 0, 0, 7); c.fill();
+  c.strokeStyle = "rgba(70,60,50,.55)"; c.lineWidth = 0.5;
+  for (let k = -3; k <= 3; k++) { const a = Math.PI / 2 + k * 0.4; c.beginPath(); c.moveTo(sx + Math.cos(a) * 3, sy - 3 - Math.sin(a) * 1.2); c.lineTo(sx + Math.cos(a) * 7, sy - 3 - Math.sin(a) * 2.8); c.stroke(); }
+  if (sundial.sun > 0.05) {
+    const a = Math.PI / 2 - (sundial.tod - 0.5) * 2 * Math.PI * 0.75; // noon's shadow points north, toward the viewer's back
+    c.strokeStyle = `rgba(40,30,20,${0.55 * sundial.sun})`; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(sx, sy - 3); c.lineTo(sx + Math.cos(a) * 7, sy - 3 - Math.sin(a) * 2.6); c.stroke();
+  }
+  c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
+}
+
 let fireSetting = false;
 /** v0.82: fires burning against the rock at the bottom of working shafts */
 export function setFireSetting(on: boolean) { fireSetting = on; }
@@ -583,6 +601,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       for (let i = 6; i >= 0; i--) c.lineTo(x + 6 + (fl * i) / 6, by - 38 - i * 0.2 + Math.sin(t * (3 + scene.wind) - i * 0.9) * (0.6 + i * 0.35));
       c.closePath(); c.fill();
       c.fillStyle = "#e9d8b8"; circle(c, x + 6, by - 47, 1.4, "#e9d8b8");
+      if (sundial.on) drawSundial(c, cx - 6, by - w * 0.64);
       return;
     }
     case "leanto":
