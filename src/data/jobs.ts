@@ -4,7 +4,7 @@ import type { Job } from "./types";
 export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass", "flint"], outputs: { sticks: 1, stones: 1, fiber: 1 } },
   { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry"], outputs: { food: 1.6 } },
-  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2 } },
+  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33 } },
   { id: "fisher", name: "Fisher", verb: "Fish from the bank", surface: "earth", color: "#4f8fb0", requires: "fishing", nodes: ["fish"], outputs: { food: 1.8 } },
   { id: "scout", name: "Scout", verb: "Walk into the unknown and see what's there", surface: "earth", color: "#d9c27a", explores: true, outputs: {} },
   { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },

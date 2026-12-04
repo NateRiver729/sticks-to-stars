@@ -345,6 +345,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       }
       return;
     }
+    case "tent": { // v0.40: a conical hide tent on poles, its seams sewn, a smoke flap at the top
+      shadow(c, cx + 2, by - 4, 15, 5);
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.4; c.lineCap = "round";
+      for (const dx of [-5, -1, 3, 6]) { c.beginPath(); c.moveTo(cx + dx * 0.4, by - 34); c.lineTo(cx + dx * 0.9 + (dx > 0 ? 2 : -2), by - 40); c.stroke(); }
+      c.fillStyle = "#b07a4e"; c.beginPath(); c.moveTo(x + 3, by - 4); c.lineTo(cx, by - 34); c.lineTo(x + w - 3, by - 4); c.quadraticCurveTo(cx, by - 1, x + 3, by - 4); c.fill();
+      c.fillStyle = "#8c5c38"; c.beginPath(); c.moveTo(cx, by - 34); c.lineTo(x + w - 3, by - 4); c.quadraticCurveTo(cx + 8, by - 2, cx + 3, by - 2.5); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(60,35,20,.45)"; c.lineWidth = 0.6; c.setLineDash([1.2, 1.2]);
+      for (const k of [0.33, 0.66]) { c.beginPath(); c.moveTo(cx - (w / 2 - 3) * k, by - 34 + 30 * k); c.lineTo(cx + (w / 2 - 3) * k, by - 34 + 30 * k); c.stroke(); }
+      c.setLineDash([]);
+      c.fillStyle = "#c9a070"; c.beginPath(); c.arc(cx - 4, by - 18, 1.6, 0, 7); c.fill(); c.fillStyle = "#7a3a24"; c.beginPath(); c.arc(cx + 5, by - 13, 1.3, 0, 7); c.fill(); // painted marks
+      c.fillStyle = "#3a2216"; c.beginPath(); c.moveTo(cx - 3, by - 3); c.lineTo(cx, by - 14); c.lineTo(cx + 3, by - 3); c.closePath(); c.fill();
+      if (scene.dark > 0.3) { c.fillStyle = `rgba(255,180,90,${scene.dark * 0.6})`; c.beginPath(); c.moveTo(cx - 2, by - 3.5); c.lineTo(cx, by - 11); c.lineTo(cx + 2, by - 3.5); c.closePath(); c.fill(); }
+      return;
+    }
     case "hut":
       shadow(c, cx + 2, by - 4, 16, 5);
       // wattle and daub walls under a thatched cone
@@ -1049,7 +1063,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

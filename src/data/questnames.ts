@@ -421,6 +421,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:chips": "The First Chip",
   "make:titanium": "Titanium",
   "make:polysilicon": "Hyperpure",
+  "make:hides": "Skin and Sinew",
+  "build:tent": "Poles and Hides",
   "recipe:cellman:membrane": "Membrane Chlorine",
   "recipe:engineer:planar": "Integrated",
   "recipe:engineer:discrete": "Discrete",

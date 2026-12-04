@@ -81,6 +81,8 @@ export const NEEDS = {
 const LIFELINE = new Set(["food", "grain", "pulses", "milk", "water", "oxygen", "ice"]);
 export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipes ?? []).map((r) => r.outputs)].some((o) => Object.keys(o).some((k) => LIFELINE.has(k))) || ["doctor", "engineman", "waterman", "hauler"].includes(j.id)).map((j) => j.id));
 export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+/** v0.40: hides that come home with each unit of meat (a deer: about 4 kg of hide to 50 kg of meat, scaled to the game's units) */
+export const HIDE_PER_FOOD = 0.15;
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -96,7 +98,7 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
-  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number };
+  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number };
   /** the square a prospector is searching */
   survey?: number;
   /** where a scout is heading, into the unknown */
@@ -2010,6 +2012,7 @@ export class World {
     // oil comes up with gas dissolved in it: saved once there are separators and pipelines, flared before
     if (u.carry.res === "oil" && !u.carry.hauled) { const gas = got * GAS_OIL_RATIO; if (this.game.has("natural_gas")) this.track("gas", this.game.add("gas", gas)); else this.flared += gas; }
     if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
+    if (u.carry.hides) this.track("hides", this.game.add("hides", u.carry.hides));
     if (got + 0.01 < u.carry.amt && u.carry.res === "slag" as ResourceId) { /* slag that doesn't fit is dumped */ }
     else if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
     else this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
@@ -2177,7 +2180,7 @@ export class World {
           if (res === "stones" && this.surface === "earth") this.noteToolstone(u, n);
           if (res === "food" && n.type === "berry") this.tasteRisk(u);
           if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
-          u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined };
+          u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);

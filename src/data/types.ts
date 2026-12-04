@@ -15,7 +15,8 @@ export type ResourceId =
   | "ammonia" | "chlorine" | "caustic" | "fertilizer" | "nitrate"
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
-  | "silicon" | "polysilicon";
+  | "silicon" | "polysilicon"
+  | "hides";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
