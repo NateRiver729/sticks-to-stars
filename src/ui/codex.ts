@@ -211,7 +211,7 @@ function powerHTML(id: string) {
 export function makers(r: ResourceId) {
   return {
     nodes: NODE_KINDS.filter((n) => n.gives === r),
-    jobs: JOBS.filter((j) => has(j.outputs, r)),
+    jobs: JOBS.filter((j) => has(j.outputs, r) || (j.recipes ?? []).some((x) => has(x.outputs, r))),
     missions: MISSIONS.filter((m) => has(m.reward.resources, r) || (r === "knowledge" && m.reward.knowledge)),
   };
 }

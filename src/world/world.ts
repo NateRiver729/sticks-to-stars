@@ -37,7 +37,7 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
-import { WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
+import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
@@ -832,11 +832,13 @@ export class World {
     }
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     // only what has been picked at grows back (a few dozen nodes, not the whole forest)
+    const coppice = this.surface === "earth" && this.game.has("coppicing");
     this.regrowing ??= new Set(this.nodes.filter((n) => NODE_KIND[n.type].regrow && n.amount < n.max));
     for (const n of this.regrowing) {
       let re = NODE_KIND[n.type].regrow;
       if (!re || n.amount >= n.max) { this.regrowing.delete(n); continue; }
       if (n.type === "berry" || n.type === "grass" || n.type === "tree") re *= growth; // nothing grows in the cold
+      if (n.type === "tree" && coppice && this.woodOf(n).coppices) re *= COPPICE_REGROW; // v0.93: the stool sends up new rods
       n.amount = Math.min(n.max, n.amount + re * dt);
     }
     const eff = this.efficiency;
@@ -2606,16 +2608,14 @@ export class World {
         const coalMJ = g.s.grade.coal ?? REF_COAL_MJ, cokeQ = job.id === "coker" || job.id === "gasman" ? cokeQuality(coalMJ) : 1, gasQ = job.id === "gasman" ? gasYield(coalMJ) : 1;
         const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : job.id === "bayerman" ? this.bauxiteGrade() / BAUXITE_REF : rec?.id === "planar" ? this.chipYield() / chipYield(DEFECTS.clean) : 1;
         // v0.92: phosphorus. Pig iron takes all the ore's phosphorus; acid converters and hearths leave it in the steel
-        let acid = 1;
-        if (rec && (rec.id === "bessemer" || rec.id === "openhearth") && inputs?.pigiron) {
-          const p = this.pigP, pig = need("pigiron", inputs.pigiron) * f;
-          if (g.has("thomas_process")) { const meal = pig * thomasMeal(p); if (meal > 0) { pile.thomasmeal = (pile.thomasmeal ?? 0) + meal; this.track("thomasmeal", meal); } }
-          else acid = acidYield(p);
-        }
+        // (the Thomas converter's lime-and-dolomite lining takes it into the slag: Thomas meal in proportion to the P)
+        let acid = 1, meal = 1;
+        if (rec?.id === "bessemer" || (rec?.id === "openhearth" && !g.has("thomas_process"))) acid = acidYield(this.pigP);
+        if (rec?.id === "thomas") meal = (inputs!.pigiron! * thomasMeal(this.pigP)) / rec.outputs.thomasmeal!;
         if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

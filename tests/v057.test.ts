@@ -521,3 +521,28 @@ describe("v0.92 phosphorus in iron", () => {
     expect(w.pigP).toBe(1.5);
   });
 });
+
+describe("v0.93 coppice woods", () => {
+  it("felled broadleaves grow back faster once the woods are coppiced; conifers do not", async () => {
+    const { WOODS, COPPICE_REGROW } = await import("../src/data/woods");
+    expect(WOODS.oak.coppices).toBe(true);
+    expect(WOODS.pine.coppices).toBe(false);
+    expect(COPPICE_REGROW).toBeGreaterThan(1);
+    const g = new Game(freshState(), rng(7));
+    const c = new Colony(g, 7);
+    const w = c.earth;
+    const trees = w.nodes.filter((n) => n.type === "tree");
+    const broad = trees.find((n) => w.woodOf(n).coppices)!, con = trees.find((n) => !w.woodOf(n).coppices);
+    const grow = (on: boolean) => {
+      if (on) g.s.techs.coppicing = 1; else delete g.s.techs.coppicing;
+      for (const n of [broad, con]) if (n) { n.amount = 1; (w as any).regrowing?.add(n); }
+      (w as any).regrowing ??= new Set();
+      for (const n of [broad, con]) if (n) (w as any).regrowing.add(n);
+      w.tick(60);
+      return [broad.amount, con?.amount ?? 0];
+    };
+    const [b0, c0] = grow(false), [b1, c1] = grow(true);
+    expect(b1 - 1).toBeGreaterThan((b0 - 1) * 2);
+    if (con) expect(c1).toBeCloseTo(c0, 5);
+  });
+});

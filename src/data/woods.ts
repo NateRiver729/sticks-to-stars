@@ -7,18 +7,18 @@
 // cumaru and andiroba; river red gum), not one tree.
 import { treesOf } from "./fauna";
 
-export interface Wood { id: string; name: string; latin: string; density: number; janka: number; durability: 1 | 2 | 3 | 4 | 5; mj: number; note: string }
+export interface Wood { id: string; name: string; latin: string; density: number; janka: number; durability: 1 | 2 | 3 | 4 | 5; mj: number; note: string; /** v0.93: grows again from the cut stump (most broadleaves do; pines, larch, cypress and palms die) */ coppices: boolean }
 export const WOODS: Record<string, Wood> = {
-  oak: { id: "oak", name: "Oak", latin: "Quercus robur", density: 675, janka: 4980, durability: 2, mj: 19.0, note: "Heart of oak: ships, frames and barrels. The tannin in it fights rot." },
-  pine: { id: "pine", name: "Scots pine", latin: "Pinus sylvestris", density: 550, janka: 2400, durability: 4, mj: 20.2, note: "Straight, light and resinous: easy to fell and split, quick to light, but it rots in the wet." },
-  birch: { id: "birch", name: "Silver birch", latin: "Betula pendula", density: 640, janka: 5380, durability: 5, mj: 19.0, note: "Burns hot even half-dry, and its bark lights in the rain, but the wood rots within a few years outdoors." },
-  olive: { id: "olive", name: "Olive", latin: "Olea europaea", density: 990, janka: 12010, durability: 2, mj: 19.5, note: "Dense, hard and twisted: hard work for the axe, superb firewood, beautiful in small pieces." },
-  cypress: { id: "cypress", name: "Cypress", latin: "Cupressus sempervirens", density: 535, janka: 3300, durability: 2, mj: 20.0, note: "Fragrant and nearly rot-proof: doors, chests and temple beams that last for centuries." },
-  palm: { id: "palm", name: "Date palm", latin: "Phoenix dactylifera", density: 450, janka: 2000, durability: 4, mj: 17.5, note: "Not true wood but a bundle of fibres: trunks for roof beams and fronds for thatch; poor fuel." },
-  acacia: { id: "acacia", name: "Umbrella thorn", latin: "Vachellia tortilis", density: 850, janka: 8000, durability: 2, mj: 19.5, note: "Hard, heavy and thorny: slow to cut, but makes long-burning firewood and excellent charcoal." },
-  jungle: { id: "jungle", name: "Rainforest hardwoods", latin: "Dipteryx, Carapa and others", density: 750, janka: 7000, durability: 2, mj: 19.5, note: "Giants of many kinds: some so hard they blunt an iron axe, all slow to dry in the damp." },
-  eucalyptus: { id: "eucalyptus", name: "River red gum", latin: "Eucalyptus camaldulensis", density: 900, janka: 7000, durability: 2, mj: 19.6, note: "Heavy, interlocked and termite-proof: railway sleepers and fence posts; its oil makes the bush burn fiercely." },
-  larch: { id: "larch", name: "Siberian larch", latin: "Larix sibirica", density: 640, janka: 3300, durability: 3, mj: 19.8, note: "The most durable conifer of the north: log houses, piles and boat planks." },
+  oak: { id: "oak", name: "Oak", latin: "Quercus robur", density: 675, janka: 4980, durability: 2, mj: 19.0, note: "Heart of oak: ships, frames and barrels. The tannin in it fights rot.", coppices: true },
+  pine: { id: "pine", name: "Scots pine", latin: "Pinus sylvestris", density: 550, janka: 2400, durability: 4, mj: 20.2, note: "Straight, light and resinous: easy to fell and split, quick to light, but it rots in the wet.", coppices: false },
+  birch: { id: "birch", name: "Silver birch", latin: "Betula pendula", density: 640, janka: 5380, durability: 5, mj: 19.0, note: "Burns hot even half-dry, and its bark lights in the rain, but the wood rots within a few years outdoors.", coppices: true },
+  olive: { id: "olive", name: "Olive", latin: "Olea europaea", density: 990, janka: 12010, durability: 2, mj: 19.5, note: "Dense, hard and twisted: hard work for the axe, superb firewood, beautiful in small pieces.", coppices: true },
+  cypress: { id: "cypress", name: "Cypress", latin: "Cupressus sempervirens", density: 535, janka: 3300, durability: 2, mj: 20.0, note: "Fragrant and nearly rot-proof: doors, chests and temple beams that last for centuries.", coppices: false },
+  palm: { id: "palm", name: "Date palm", latin: "Phoenix dactylifera", density: 450, janka: 2000, durability: 4, mj: 17.5, note: "Not true wood but a bundle of fibres: trunks for roof beams and fronds for thatch; poor fuel.", coppices: false },
+  acacia: { id: "acacia", name: "Umbrella thorn", latin: "Vachellia tortilis", density: 850, janka: 8000, durability: 2, mj: 19.5, note: "Hard, heavy and thorny: slow to cut, but makes long-burning firewood and excellent charcoal.", coppices: true },
+  jungle: { id: "jungle", name: "Rainforest hardwoods", latin: "Dipteryx, Carapa and others", density: 750, janka: 7000, durability: 2, mj: 19.5, note: "Giants of many kinds: some so hard they blunt an iron axe, all slow to dry in the damp.", coppices: true },
+  eucalyptus: { id: "eucalyptus", name: "River red gum", latin: "Eucalyptus camaldulensis", density: 900, janka: 7000, durability: 2, mj: 19.6, note: "Heavy, interlocked and termite-proof: railway sleepers and fence posts; its oil makes the bush burn fiercely.", coppices: true },
+  larch: { id: "larch", name: "Siberian larch", latin: "Larix sibirica", density: 640, janka: 3300, durability: 3, mj: 19.8, note: "The most durable conifer of the north: log houses, piles and boat planks.", coppices: false },
 };
 /** hardness the stone-and-iron axe pace is set at, N */
 export const JANKA_REF = 4000;
@@ -49,3 +49,13 @@ export function woodsOf(loc?: string): [Wood, number][] {
 export function localChop(loc?: string) { return woodsOf(loc).reduce((a, [w, s]) => a + chopRate(w) * s, 0); }
 /** how fast local timber rots, the forest mix's average */
 export function localRot(loc?: string) { return woodsOf(loc).reduce((a, [w, s]) => a + ROT[w.durability] * s, 0); }
+
+// v0.93: coppicing. Broadleaved trees cut near the ground send up a ring of straight shoots from the stump (the
+// "stool"), which grow far faster than a seedling because the roots are already there: hazel and ash rods 2 m
+// tall in a year, poles in 7–20. People managed woods this way from the Neolithic (the Sweet Track across the
+// Somerset Levels, 3806 BC, is built of coppiced hazel, ash and oak; Rackham, Ancient Woodland, 1980) until coal
+// replaced charcoal. A coppiced wood yields 4–8 oven-dry tonnes a hectare a year against 2–4 from high forest
+// that is clear-felled and left to seed (Forestry Commission yield models). Conifers mostly do not resprout:
+// cut, they die, and the wood comes back only from seed.
+/** regrowth of a cut tree that coppices, once the woods are managed, against one regrowing from seed */
+export const COPPICE_REGROW = 2.5;

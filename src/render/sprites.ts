@@ -27,6 +27,8 @@ let fireSetting = false;
 /** v0.82: fires burning against the rock at the bottom of working shafts */
 export function setFireSetting(on: boolean) { fireSetting = on; }
 let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
+/** v0.93: trees that die when cut instead of springing again from the stump */
+const NO_COPPICE = new Set(["pine", "larch", "cypress", "palm"]);
 export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
 /** a window: dark glass by day, warm lamplight at night */
@@ -57,6 +59,36 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       const gust = 0.6 + 0.4 * Math.sin(t * 0.35 + x * 0.013);
       let sway = Math.sin(t * (1.1 + r * 0.6) + x * 0.05) * (0.6 + scene.wind * 1.4) * gust;
       if (busy) sway += Math.sin(t * 40) * 1.4;
+      // v0.93: a felled tree. Broadleaves spring again from the stump in a ring of straight rods (a coppice stool);
+      // pines, larch, cypress and palms die back to a stump and come again only from a seedling
+      if (frac < 0.4) {
+        const g2 = frac / 0.4, bare = scene.season === 3, autumn = scene.season === 2;
+        shadow(c, x + 2, y - 1, 8 * s, 3 * s);
+        c.fillStyle = "#6b4a2b"; c.beginPath(); c.ellipse(x, y - 1.5 * s, 5.5 * s, 2.6 * s, 0, 0, 7); c.fill();
+        c.fillStyle = "#c8a878"; c.beginPath(); c.ellipse(x, y - 2.4 * s, 4.2 * s, 1.7 * s, 0, 0, 7); c.fill();
+        c.strokeStyle = "rgba(110,80,50,.6)"; c.lineWidth = 0.5 * s; c.beginPath(); c.ellipse(x, y - 2.4 * s, 2.2 * s, 0.9 * s, 0, 0, 7); c.stroke();
+        if (NO_COPPICE.has(kind)) {
+          if (g2 > 0.15) { // a seedling beside the stump
+            const hgt = 4 + g2 * 14, sx = x + 6 * s;
+            c.fillStyle = "#5a3c22"; c.fillRect(sx - 0.5 * s, y - hgt * 0.4 * s, 1 * s, hgt * 0.4 * s);
+            c.fillStyle = kind === "palm" ? "#4a8a3e" : "#2c6340";
+            c.beginPath(); c.moveTo(sx - 3 * s * g2 - 1.5 * s, y - hgt * 0.3 * s); c.lineTo(sx + sway * 0.2, y - hgt * s); c.lineTo(sx + 3 * s * g2 + 1.5 * s, y - hgt * 0.3 * s); c.fill();
+          }
+          return;
+        }
+        const n = 7, hgt = 6 + g2 * 30, pale = kind === "birch" || kind === "eucalyptus";
+        c.strokeStyle = pale ? "#ddd6c8" : "#7a5a38"; c.lineWidth = 1.1 * s; c.lineCap = "round";
+        const tips: [number, number][] = [];
+        for (let i = 0; i < n; i++) {
+          const a = (i / (n - 1) - 0.5) * 0.9, hh = hgt * (0.75 + 0.25 * Math.sin(i * 2.3 + x)), bx = x + (i - n / 2) * 1.2 * s;
+          const tx = bx + Math.sin(a) * hh * 0.35 * s + sway * 0.4 * (hh / 36), ty = y - 2.5 * s - Math.cos(a) * hh * s;
+          c.beginPath(); c.moveTo(bx, y - 2.5 * s); c.lineTo(tx, ty); c.stroke();
+          tips.push([tx, ty]);
+        }
+        // leaves in pairs up each rod, thinning toward the base, so the rods still show
+        if (!bare) tips.forEach(([tx, ty], i) => { for (let j = 0; j < 2; j++) circle(c, tx + (j ? 1.6 : -1.2) * s, ty + j * 4 * s + 1 * s, (1.1 + g2 * 1.5) * s, autumn ? (j ? "#c89a3a" : "#b06a2a") : (i + j) % 2 ? "#5a9a4a" : "#3e7a3a"); });
+        return;
+      }
       shadow(c, x + 3, y - 2, 13 * k, 4.5 * k);
       // v0.71: the trees of each place
       if (kind === "palm") {
