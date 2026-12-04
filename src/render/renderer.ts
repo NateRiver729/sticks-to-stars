@@ -1,4 +1,5 @@
 // Draws the world onto the main canvas each frame.
+import { predatorOf } from "../science/predators";
 import { clayOf, kilnC, ware } from "../science/ceramics";
 import { rankOf } from "../science/coal";
 const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
@@ -1009,6 +1010,27 @@ export class Renderer {
           const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
           g.addColorStop(0, `rgba(${lr},${lg},${lb},${a})`); g.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
           c.fillStyle = g; c.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+        }
+      }
+      // v0.121: eyes in the dark beyond the firelight, watching the camp: fewer once dogs keep guard
+      if (w.surface === "earth" && dark > 0.4) {
+        const pr = predatorOf(w.game.s.loc), night = Math.floor((w.game.s.t + 720) / 1440), n = Math.round((1 + pr.danger * 3) * (w.game.has("dogs") ? 0.5 : 1));
+        const hh = (a: number, b: number) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+        const [er, eg, eb] = [1, 3, 5].map((i) => parseInt(pr.eyes.slice(i, i + 2), 16));
+        for (let i = 0; i < n; i++) {
+          const ang = hh(night, i) * 6.283 + Math.sin(time / 9000 + i) * 0.15, rad = 5 + hh(night, i + 50) * 4;
+          const ex = w.camp.x + 1 + Math.cos(ang) * rad, ey = w.camp.y + 1 + Math.sin(ang) * rad * 0.8;
+          if (ex < x0 - 1 || ex > x1 + 1 || ey < y0 - 1 || ey > y1 + 1) continue;
+          const ph = (time / 1000 + hh(night, i + 99) * 40) % 9, open = ph < 6.6 ? 1 : ph < 6.75 ? 0 : ph < 8.2 ? (ph < 7.8 ? 0 : 1) : 1; // they blink, and now and then look away
+          if (!open) continue;
+          const p = toScreen(ex * T, ey * T), a = Math.min(1, (dark - 0.4) * 3), gap = 3.4 * z;
+          for (const dx of [-gap, gap]) {
+            const gr = c.createRadialGradient(p.x + dx, p.y, 0, p.x + dx, p.y, 4.5 * z);
+            gr.addColorStop(0, `rgba(${er},${eg},${eb},${0.45 * a})`); gr.addColorStop(1, `rgba(${er},${eg},${eb},0)`);
+            c.fillStyle = gr; c.fillRect(p.x + dx - 4.5 * z, p.y - 4.5 * z, 9 * z, 9 * z);
+            c.fillStyle = `rgba(${Math.min(255, er + 40)},${Math.min(255, eg + 40)},${Math.min(255, eb + 60)},${a})`;
+            c.beginPath(); c.ellipse(p.x + dx, p.y, 1.5 * z, 1.05 * z, dx < 0 ? 0.25 : -0.25, 0, 7); c.fill();
+          }
         }
       }
       c.globalCompositeOperation = "source-over";

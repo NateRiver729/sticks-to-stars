@@ -286,7 +286,6 @@ export class Colony {
     g.s.flown[m.id] = (g.s.flown[m.id] ?? 0) + 1;
     if (def.reward.knowledge) g.add("knowledge", def.reward.knowledge * (1 + 0.3 * stats(m.craft ?? []).science));
     if (def.reward.resources) for (const [k, v] of Object.entries(def.reward.resources)) g.s.r[k as "food"] += v!;
-    if (def.reward.xp) g.gainXP(def.reward.xp);
     switch (def.effect) {
       case "moonSurvey": g.s.seen.moonSurveyed = 1; break;
       case "moonLanding":
@@ -319,6 +318,9 @@ export class Colony {
         break;
     }
     if (def.returns) this.earth.addCrew(m.crew);
+    // v0.121 fix: the crew must be somewhere (the Moon, the station, home) before the reward can level the colony up,
+    // or the newcomer check counts them as missing and three extra people walk into camp
+    if (def.reward.xp) g.gainXP(def.reward.xp);
     if (def.effect !== "moonLanding" && def.effect !== "win") g.log(`${def.name} complete.${def.reward.knowledge ? ` +${def.reward.knowledge} knowledge.` : ""}`, "good");
     this.onMission(`${def.name} complete`);
     g.onStructureChange();

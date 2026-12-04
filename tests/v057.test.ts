@@ -1108,3 +1108,26 @@ describe("v0.119 telling the time", () => {
     for (const id of ["sundials", "water_clocks", "mechanical_clocks", "pendulum_clocks", "marine_chronometer"]) expect(TECHS.find((t) => t.id === id)).toBeTruthy();
   });
 });
+
+describe("v0.121 predators", () => {
+  it("people working out in the wild are sometimes attacked, worst in the dark, less with dogs, spears and torches", async () => {
+    const { attackChance, exposure, predatorOf } = await import("../src/science/predators");
+    const set = (...t: string[]) => (x: string) => t.includes(x);
+    expect(exposure(1, false)).toBeGreaterThan(exposure(0, false) * 3);
+    expect(exposure(1, true)).toBeLessThan(exposure(1, false));
+    const bare = attackChance(8, 1, set()), guarded = attackChance(8, 1, set("dogs", "spears"));
+    expect(bare).toBeGreaterThan(0.003); expect(bare).toBeLessThan(0.01);
+    expect(guarded).toBeLessThan(bare * 0.4);
+    expect(predatorOf("rift").danger).toBeGreaterThan(predatorOf("andes").danger);
+    // a whole day out in the wild: the daily roll can hurt someone, and clears the tally
+    const g = new Game(freshState(), rng(3));
+    const c = new Colony(g, 3);
+    const w = c.earth, u = w.units[0];
+    w.wild.set(u.id, 1e6);
+    const hp = u.hp;
+    (w as unknown as { prowl(d: number): void }).prowl(1);
+    expect(u.hp).toBeLessThan(hp);
+    expect(u.injured).toBeGreaterThan(0);
+    expect(w.wild.size).toBe(0);
+  });
+});

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.120**, A polish pass on the first minutes: resource rates are averaged over half an hour, so a pile that grows no longer reads as falling between loads; floating numbers are drawn crisp at screen size and ease up and fade; goal bars in What now glide instead of being rebuilt each tick, hover holds, and new goals slide in.
+This is **v0.121**, The hunters that hunt people: wolves, lions, leopards, hyenas, bears, jaguars, crocodiles and tigers, by real starting region (the Rift is the most dangerous country there is). People working out beyond camp are sometimes attacked, far more often in the dark; dogs stand guard, spears keep them at length, and the new Torches tech keeps them back after dark. At night, pairs of eyes glint beyond the firelight. Also fixes an old bug where a Moon crew landing during a level-up made three extra people walk into camp.
+
+v0.120 was, A polish pass on the first minutes: resource rates are averaged over half an hour, so a pile that grows no longer reads as falling between loads; floating numbers are drawn crisp at screen size and ease up and fade; goal bars in What now glide instead of being rebuilt each tick, hover holds, and new goals slide in.
 
 v0.119 was, You start knowing the time only from the Sun: morning, midday, evening. Sundials give the hour while the Sun is out, water clocks through night and cloud, tower clocks the quarter hour, pendulum clocks the minute, and Harrison's chronometer brings longitude. The top-bar clock reads only as well as your best timekeeper, and a sundial at the camp casts a shadow that follows the Sun.
 

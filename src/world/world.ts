@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
 import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
 import { ASCENT_MIN, BALLOON, PHOTO_CELLS, SIGHT_TILES } from "../science/flight";
@@ -980,6 +981,8 @@ export class World {
     let pollution = 0;
     const night = this.night, beds = this.beds, air = this.airC, outdoors = this.outdoorFactor;
     const dying: [Unit, string][] = [];
+    // v0.121: hours worked out in the wild today, weighted for the dark
+    const wildW = this.surface === "earth" && this.env ? exposure(Math.max(0, Math.min(1, 1 - this.env.light)), this.game.has("torches")) : 0;
     for (let i = 0; i < this.units.length; i++) {
       const u = this.units[i];
       u.anim += dt;
@@ -988,6 +991,7 @@ export class World {
       this.sleepCycle(u, night);
       this.step(u, dt, eff * this.paceOf(u), outdoors);
       this.sight(u);
+      if (wildW && u.state === "work" && Math.hypot(u.x - this.camp.x, u.y - this.camp.y) > WILD_TILES) this.wild.set(u.id, (this.wild.get(u.id) ?? 0) + (dt / 60) * wildW);
       const job = u.job ? JOB[u.job] : undefined;
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
       if (u.state === "station" && u.building != null && job?.recipes) { const rp = this.lastRecipe.get(u.building); if (rp?.pollution) pollution += rp.pollution * (this.game.has("gas_towers") ? 0.1 : 1); }
@@ -2014,9 +2018,32 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
-      if (this.surface === "earth") this.spaceWeather(day);
+      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); }
     }
   }
+  /** v0.121: hours each person spent working out beyond the camp today, weighted for the dark */
+  wild = new Map<number, number>();
+  /** v0.121: once a day, each person who worked out in the wild may have met a predator */
+  private prowl(day: number) {
+    const pr = predatorOf(this.game.s.loc), g = this.game;
+    for (const [id, hours] of this.wild) {
+      const u = this.units.find((x) => x.id === id);
+      if (!u || hours <= 0) continue;
+      if (quakeHash(this.seed + 11 + id * 31, day) >= attackChance(hours, pr.danger, g.has)) continue;
+      const dmg = 20 + 45 * quakeHash(this.seed + 12 + id * 31, day);
+      u.hp -= dmg; u.hurtBy = `a ${pr.name}`; u.injured = Math.max(u.injured ?? 0, 720 + 1440 * quakeHash(this.seed + 13 + id * 31, day));
+      this.predatorAt = { x: u.x, y: u.y, t: g.s.t };
+      this.popup(u.x, u.y - 1, `${u.name} attacked`, "#e2675c");
+      if (u.hp > 0) {
+        g.log(`${u.name} was attacked by a ${pr.name} working out from camp, and needs to rest.${g.s.seen.predator ? "" : ` This land has ${pr.plural}. ${g.has("dogs") ? "" : "Dogs stand guard; "}${g.has("torches") ? "" : "torches keep them back after dark; "}working closer to camp is safer.`}`, "bad");
+        this.wounded(u);
+      }
+      g.s.seen.predator = 1;
+    }
+    this.wild.clear();
+  }
+  /** where the last attack happened, for the renderer */
+  predatorAt?: { x: number; y: number; t: number };
   /** v0.114: an aurora in tonight's sky: the storm's strength and the game minute it fades */
   aurora?: { g: number; until: number };
   /** v0.114: a severe solar storm, rolled once a game day from its own hash: aurora, tripped grids, lost satellites */
