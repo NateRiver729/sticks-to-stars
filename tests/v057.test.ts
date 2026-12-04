@@ -1213,3 +1213,27 @@ describe("v0.125 stone edges wear out", () => {
     expect(c.earth.knapTime).toBeGreaterThan(0);
   });
 });
+
+describe("v0.126 hides rot", () => {
+  it("green hides rot in days, cured ones keep, cold slows it", async () => {
+    const { hideRot } = await import("../src/science/hides");
+    const day = 1440;
+    expect(Math.exp(-hideRot(20, false) * 2 * day)).toBeCloseTo(0.5, 2);
+    expect(hideRot(20, true)).toBeLessThan(hideRot(20, false) / 100);
+    expect(hideRot(-5, false)).toBeLessThan(hideRot(10, false) / 10);
+    const g = new Game(freshState(), rng(2));
+    g.s.r.hides = 10; g.tick(day, 0);
+    const green = g.s.r.hides;
+    expect(green).toBeLessThan(9);
+    g.s.techs.hide_curing = 1; g.techVersion++; g.s.r.hides = 10; g.tick(day, 0);
+    expect(g.s.r.hides).toBeGreaterThan(9.9);
+  });
+});
+
+describe("v0.126 toolstone wear", () => {
+  it("poor stone wears through more of itself", async () => {
+    const { stonePerDay } = await import("../src/science/knapping");
+    const has = (x: string) => x === "stone_tools";
+    expect(stonePerDay(has, 0.3)).toBeGreaterThan(stonePerDay(has, 1) * 1.4);
+  });
+});

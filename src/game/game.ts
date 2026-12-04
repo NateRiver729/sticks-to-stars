@@ -1,5 +1,6 @@
 // The economy: stockpile, levels, techs, time and Earth's health.
 // Production happens in the world (people walking and working); this file has no DOM.
+import { hideRot } from "../science/hides";
 import { clayOf, kilnC, potLife } from "../science/ceramics";
 import { GREEN_M } from "../science/firewood";
 import { mediumOf } from "../data/writing";
@@ -438,6 +439,8 @@ export class Game {
     this.spoiling = dt > 0 ? rot / dt : 0;
     // v0.110: cut cane and lifted beets lose their sugar in days unless they go to the mill
     if (s.r.cane > 0) s.r.cane -= s.r.cane * this.spoilRate(env, "cane") * dt;
+    // v0.126: green hides rot in days unless they are scraped, dried and smoked
+    if (s.r.hides > 0) s.r.hides -= s.r.hides * hideRot(env ? env.kelvin - 273.15 : 15, this.has("hide_curing")) * dt;
     // v0.63: clothes wear out. Once people dress in woven cloth, about 3 kg a person a year goes to mending and replacing it
     if (this.has("looms") && s.r.cloth > 0) s.r.cloth = Math.max(0, s.r.cloth - (this.population * CLOTH_PER_PERSON_YEAR * dt) / (365 * DAY));
     // v0.69: gas lamps burn town gas until electric light replaces them

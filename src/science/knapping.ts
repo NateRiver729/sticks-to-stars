@@ -14,13 +14,16 @@ export const KNAP_MIN_KG = 30;
 export function edgePerKg(has: (t: string) => boolean) {
   return has("blades") ? 2.5 : has("prepared_cores") ? 1.8 : has("hand_axes") ? 0.4 : 0.1;
 }
+/** v0.126: the toolstone matters too. Fine flint or obsidian (q = 1) holds its edge; coarse quartzite or basalt
+ *  (q near 0.3) dulls about twice as fast, so it wears through twice the stone */
+export const stoneWear = (q = 0.5) => 1 / (0.5 + 0.5 * Math.max(0, Math.min(1, q)));
 /** kilograms of stone each person knaps away in a day (0 once iron tools take over) */
-export function stonePerDay(has: (t: string) => boolean) {
+export function stonePerDay(has: (t: string) => boolean, q?: number) {
   if (!has("stone_tools") || has("metal_tools")) return 0;
-  return EDGE_M_DAY / edgePerKg(has);
+  return (EDGE_M_DAY / edgePerKg(has)) * stoneWear(q);
 }
 /** share of the working day spent knapping; worn edges (no stone to hand) take longer to work with */
-export function knapShare(has: (t: string) => boolean, awakeH: number, short = false) {
-  const kg = stonePerDay(has);
+export function knapShare(has: (t: string) => boolean, awakeH: number, short = false, q?: number) {
+  const kg = stonePerDay(has, q);
   return Math.min(0.1, (kg * KNAP_MIN_KG) / (awakeH * 60) * (short ? 3 : 1));
 }

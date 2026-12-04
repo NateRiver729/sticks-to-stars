@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.125**, Stone edges wear out. A stone-tool people spend part of every day knapping fresh edges and use up stone doing it: a chopped pebble gives 10 cm of edge per kilogram, a hand axe 40 cm, Levallois flakes and blades far more. With no stone in store the tools go blunt and every job slows. Iron tools end it. Also: workers no longer burn inputs making goods when the store for them is already full (rocket builders were burning fuel on parts that were thrown away).
+This is **v0.126**, Hides rot. A fresh skin starts to spoil in a day or two of warm weather, faster in heat and hardly at all in frost. Hide curing (scrape, stretch, dry and smoke) makes them keep for a year. Also: poor toolstone like quartzite dulls faster than flint or obsidian, so it wears through more stone and knapping time.
+
+v0.125 was, Stone edges wear out. A stone-tool people spend part of every day knapping fresh edges and use up stone doing it: a chopped pebble gives 10 cm of edge per kilogram, a hand axe 40 cm, Levallois flakes and blades far more. With no stone in store the tools go blunt and every job slows. Iron tools end it. Also: workers no longer burn inputs making goods when the store for them is already full (rocket builders were burning fuel on parts that were thrown away).
 
 v0.124 was, Drinking water. People need about 3 litres a day, more in heat. Before containers the camp walks to the river for it, so part of the working day goes on fetching water; water skins carry 4 litres a trip, the potter's jars 15, and a well brings it into camp.
 

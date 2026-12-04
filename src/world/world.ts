@@ -530,10 +530,10 @@ export class World {
   /** v0.125: true when there was no stone left to knap fresh edges today */
   bluntEdges = false;
   /** v0.125: share of the working day spent knapping fresh edges */
-  get knapTime() { return this.surface === "earth" ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges) : 0; }
+  get knapTime() { return this.surface === "earth" ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges, this.game.s.toolstone) : 0; }
   /** v0.125: once a day, each worker knaps away a little stone */
   private knap() {
-    const need = stonePerDay((t) => this.game.has(t)) * this.workers.length, r = this.game.s.r;
+    const need = stonePerDay((t) => this.game.has(t), this.game.s.toolstone) * this.workers.length, r = this.game.s.r;
     if (need <= 0) { this.bluntEdges = false; return; }
     const had = r.stones ?? 0;
     r.stones = Math.max(0, had - need);
