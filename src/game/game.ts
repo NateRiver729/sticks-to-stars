@@ -76,6 +76,10 @@ export interface GameState {
   samples: Record<string, number>;
   /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
   known: Record<string, number>;
+  /** the best toolstone anyone has brought home, 0..1 (see KNAP) */
+  toolstone?: number;
+  /** what that stone was */
+  toolstoneName?: string;
   /** how fast work goes against the old pace: 1 = original, 0.1 = ten times slower (food and air excepted) */
   pace?: number;
   /** everything ever produced, by resource, for the quest book */
@@ -147,7 +151,13 @@ export class Game {
   get population() { return Math.max(0, this.s.level - this.s.dead); }
   get housing() { return 1 + BUILDINGS.reduce((a, b) => a + (b.housing ?? 0) * (this.s.builds[b.id] ?? 0), 0); }
   get era() { return TECHS.reduce((m, t) => (this.has(t.id) ? Math.max(m, t.era) : m), 0); }
-  get handMultiplier() { return TECHS.reduce((m, t) => (this.has(t.id) && t.handMultiplier ? Math.max(m, t.handMultiplier) : m), 1); }
+  get handMultiplier() {
+    const m = TECHS.reduce((m, t) => (this.has(t.id) && t.handMultiplier ? Math.max(m, t.handMultiplier) : m), 1);
+    // stone tools are only as good as the stone: the best toolstone found sets how much they help
+    // (metal tools don't care)
+    if (m <= 1.5 && this.s.toolstone != null) return 1 + (m - 1) * (0.5 + 0.5 * this.s.toolstone);
+    return m;
+  }
   get workMultiplier() {
     let m = 1;
     for (const t of TECHS) if (this.has(t.id) && t.workBoost) m += t.workBoost;

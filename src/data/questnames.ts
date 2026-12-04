@@ -354,7 +354,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:steam_reforming": "Hydrogen From Gas",
   "tech:ostwald_process": "Acid From Ammonia",
   "tech:catalytic_cracking": "The Catalyst",
-  "tech:alternating_current": "Back and Forth",
+  "tech:alternating_current": "The War of the Currents",
   "tech:steam_turbine": "Spinning Steam",
   "tech:storage_batteries": "Power in a Box",
   "tech:electric_motors": "Turning by Current",
@@ -490,10 +490,11 @@ export const QUEST_NAMES: Record<string, string> = {
 };
 
 /** hand-placed goals on each main line that aren't technologies: going out, growing, surviving, looking up */
-export interface Milestone { id: string; era: number; name: string; task: string; why: string; kind: "explore" | "people" | "days" | "bodies"; goal: number }
+export interface Milestone { id: string; era: number; name: string; task: string; why: string; kind: "explore" | "people" | "days" | "bodies" | "toolstone"; goal: number }
 export const MILESTONES: Milestone[] = [
   { id: "ms:explore:5", era: 0, name: "Beyond the Firelight", task: "See 5% of the land", why: "Past the firelight is everything you don't know yet. A scout goes further.", kind: "explore", goal: 0.05 },
   { id: "ms:people:4", era: 0, name: "Four Around the Fire", task: "Have 4 people", why: "Every level brings someone new out of the wild.", kind: "people", goal: 4 },
+  { id: "ms:toolstone:9", era: 0, name: "The Flint Seam", task: "Bring home excellent toolstone", why: "Stone tools are only as good as the stone. Flint and chert nodules weather out of limestone: find limestone country.", kind: "toolstone", goal: 0.9 },
   { id: "ms:days:30", era: 0, name: "A Moon Passes", task: "Live through 30 days", why: "Long enough to see the Moon go round once.", kind: "days", goal: 30 },
   { id: "ms:explore:15", era: 0, name: "The Lay of the Land", task: "See 15% of the land", why: "Rivers, hills and coasts: where things are decides what you can do.", kind: "explore", goal: 0.15 },
   { id: "ms:days:365", era: 0, name: "The First Winter", task: "Live through a whole year", why: "Every season once: the cold, the thaw, the long days, the harvest.", kind: "days", goal: 365 },

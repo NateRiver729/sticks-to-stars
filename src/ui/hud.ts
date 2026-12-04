@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { KNAP, knapName } from "../science/rocks";
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
 import { HALL, KROLL } from "../science/lightmetals";
 import { ARC, DIE_CM2, SIEMENS, WAFER_YIELD, nines } from "../science/semiconductors";
@@ -781,7 +782,8 @@ export class Hud {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
         const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}` : "";
-        const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}` : "";
+        const kn = n.type === "rock" && w.surface === "earth" ? KNAP[w.rockAt(n.x, n.y).id] : undefined;
+        const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}${kn ? ` · ${kn.stone}, ${knapName(kn.q)} for tools` : ""}` : "";
         html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];

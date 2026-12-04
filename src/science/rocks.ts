@@ -54,6 +54,23 @@ export const ORE_TYPES: OreType[] = [
   { node: "placer", metal: "Sn", res: "tinore", minerals: [["cassiterite", 1]], grade: [0.3, 0.6] },
 ];
 export const ORE_TYPE = Object.fromEntries(ORE_TYPES.map((o) => [o.node, o])) as Record<string, OreType>;
+/** Toolstone: how well the stone from each rock knaps into an edge, 0..1. What matters is fine grain and
+ *  conchoidal fracture: flint and chert nodules in limestone are the best there is; fine basalt works; the
+ *  quartzite cobbles in river gravel are tough but usable; coarse granite and gneiss crumble.
+ *  (Andrefsky, Lithics: Macroscopic Approaches to Analysis, 2005; Whittaker, Flintknapping, 1994) */
+export const KNAP: Record<string, { q: number; stone: string }> = {
+  limestone: { q: 1, stone: "flint and chert nodules" },
+  basalt: { q: 0.75, stone: "fine-grained basalt" },
+  alluvium: { q: 0.65, stone: "quartzite river cobbles" },
+  slate: { q: 0.5, stone: "hard slate and hornfels" },
+  shale: { q: 0.4, stone: "silicified shale" },
+  sandstone: { q: 0.35, stone: "silcrete and sandstone" },
+  marble: { q: 0.3, stone: "marble" },
+  gneiss: { q: 0.25, stone: "coarse gneiss" },
+  granite: { q: 0.2, stone: "coarse granite" },
+};
+export const knapName = (q: number) => (q >= 0.9 ? "excellent" : q >= 0.65 ? "good" : q >= 0.45 ? "fair" : "poor");
+
 /** Ore bodies change as you dig. Near the surface, rain and air leach the rock and leave an oxidised,
  *  often enriched zone (malachite, azurite and native copper over a copper sulfide body; goethite in an
  *  iron gossan). Below it lies the primary ore: leaner, and sulfide. What lies beneath each oxide. */

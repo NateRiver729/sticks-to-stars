@@ -86,7 +86,7 @@ function build(): QuestDef[] {
   }
   // goals on each main line that aren't technologies: going out, growing, surviving, looking up
   for (const m of MILESTONES) {
-    const measure = m.kind === "explore" ? (c: QuestCtx) => c.explored ?? 0 : m.kind === "people" ? (c: QuestCtx) => c.g.population : m.kind === "days" ? (c: QuestCtx) => c.g.s.t / DAY : (c: QuestCtx) => bodiesKnown(c.g);
+    const measure = m.kind === "explore" ? (c: QuestCtx) => c.explored ?? 0 : m.kind === "people" ? (c: QuestCtx) => c.g.population : m.kind === "days" ? (c: QuestCtx) => c.g.s.t / DAY : m.kind === "toolstone" ? (c: QuestCtx) => c.g.s.toolstone ?? 0 : (c: QuestCtx) => bodiesKnown(c.g);
     q.push({ id: m.id, chapter: m.era, group: "Milestones", title: m.name, task: m.task, desc: m.why, req: [`start:${m.era}`], goal: m.goal, measure });
   }
   // ---- making things ----

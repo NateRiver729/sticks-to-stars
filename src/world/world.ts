@@ -1,6 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
-import { gradeAt, mineralAt } from "../science/rocks";
+import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
 import { VEHICLE, VEHICLES, type Vehicle } from "../data/vehicles";
@@ -422,6 +422,28 @@ export class World {
 
   nodeAt(tx: number, ty: number) {
     return this.nodes.find((n) => n.x === tx && n.y === ty && n.amount >= 1 && this.isRevealed(n));
+  }
+  /** Stones carry their rock: the best edge-stone ever brought home sets how good stone tools are. */
+  private noteToolstone(u: Unit, n: ResourceNode) {
+    const k = KNAP[this.rockAt(n.x, n.y).id];
+    if (!k) return;
+    const g = this.game;
+    if (g.s.toolstone == null || k.q > g.s.toolstone + 1e-9) {
+      const first = g.s.toolstone == null;
+      g.s.toolstone = k.q; g.s.toolstoneName = k.stone;
+      this.popup(u.x, u.y - 1.2, `${k.stone}: ${knapName(k.q)} toolstone`, "#e9c46a");
+      if (!first || k.q >= 0.65) g.log(`${u.name} brought back ${k.stone}: ${knapName(k.q)} stone for tools.${k.q < 1 ? " Flint in limestone country would be better." : ""}`, "good");
+    }
+  }
+  /** Before anyone knows the plants, some of what is picked makes people sick. */
+  private tasteRisk(u: Unit) {
+    const g = this.game;
+    if (g.has("plant_lore")) return;
+    const p = g.has("foraging_lore") ? 0.01 : 0.03;
+    if (g.random() >= p) return;
+    u.hp -= 12; u.hurtBy = "eating something poisonous";
+    this.popup(u.x, u.y - 1.2, `${u.name} ate something bad`, "#e2675c");
+    g.log(`${u.name} ate the wrong berries and is sick. Foraging lore and plant lore teach which plants are safe.`, "bad");
   }
   /** the ore's grade and mineral now: deposits get leaner and turn from oxide to sulfide as they're worked */
   gradeNow(n: ResourceNode) { return n.grade == null ? 0 : gradeAt(n.grade, n.amount / Math.max(1, n.max)); }
@@ -2152,6 +2174,8 @@ export class World {
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);
+          if (res === "stones" && this.surface === "earth") this.noteToolstone(u, n);
+          if (res === "food" && n.type === "berry") this.tasteRisk(u);
           u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;

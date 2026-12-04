@@ -31,4 +31,4 @@ export const TECH_ICON: Record<string, string> = {
   helium3: "🎈", deep_space: "🌠", life_support: "🫁", hydroponics: "🥬", radiation_shielding: "🛡️", ion_drive: "🔵", fusion: "🌟",
 };
 export const START_ICON = ["🌅", "🏡", "⚒️", "🏭", "🛢️", "⚡", "💻", "🚀", "🪐"];
-export const MS_ICON: Record<string, string> = { explore: "🧭", people: "👥", days: "📅", bodies: "🔭" };
+export const MS_ICON: Record<string, string> = { explore: "🧭", people: "👥", days: "📅", bodies: "🔭", toolstone: "🪨" };
