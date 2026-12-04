@@ -601,10 +601,10 @@ export class Hud {
     const piled = w.buildings.filter((b) => w.pileAt(b.uid) >= BUFFER).length;
     const hauler = w.surface === "moon" ? "moonhauler" : "hauler";
     if (piled && !w.jobCount(hauler) && g.has(JOB[hauler]?.requires)) goals.push({ icon: "🛒", text: `${piled} ${piled === 1 ? "building is" : "buildings are"} full of finished goods`, sub: "Give someone the Hauler job to keep them working", act: `job:${hauler}` });
-    // the quest book: what's open now on the chapter you're in, nearest to done first
+    // the quest book: what's open now on the chapter you're in, in the order the page reads
     const ctx = this.c.questCtx();
     const page = currentPage((id) => isDone(g, id), (q) => isOpen(g, q));
-    const open = page.quests.filter((id) => !isDone(g, id) && isOpen(g, QUEST[id])).map((id) => ({ id, pct: progress(ctx, QUEST[id]) })).sort((a, b) => b.pct - a.pct || page.quests.indexOf(a.id) - page.quests.indexOf(b.id));
+    const open = page.quests.filter((id) => !isDone(g, id) && isOpen(g, QUEST[id])).map((id) => ({ id, pct: progress(ctx, QUEST[id]) })).sort((a, b) => page.at[a.id].x - page.at[b.id].x || page.at[a.id].y - page.at[b.id].y); // reading order: left to right, as the page is laid out
     for (const { id, pct } of open.slice(0, Math.max(2, 6 - goals.length))) {
       const d = QUEST[id];
       const n = d.goal > 1 ? `${num(Math.min(d.goal, d.measure(ctx)))}/${num(d.goal)} · ` : "";
