@@ -1,4 +1,6 @@
 // Draws the world onto the main canvas each frame.
+import { rankOf } from "../science/coal";
+const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
 import { setFireSetting, setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
 import { mediumOf } from "../data/writing";
 import { CROP } from "../data/crops";
@@ -559,14 +561,14 @@ export class Renderer {
     for (const n of w.nodes) {
       if (n.x < x0 || n.x >= x1 || n.y < y0 || n.y >= y1 || n.amount < 1 || !w.isRevealed(n)) continue;
       const px = (n.x + 0.5 + n.ox) * T, py = (n.y + 0.9 + n.oy) * T;
-      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : undefined) });
+      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : n.type === "coal" && w.surface === "earth" ? COAL_TINT[rankOf(w.coalMJ(n)).id] : undefined) });
     }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
     const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5 } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.86**, coal rank: every seam is lignite, sub-bituminous, bituminous or anthracite according to the rock around it (soft young sediment, Carboniferous shale and sandstone, or folded slate country), with real heating values and volatiles, rising in rank as it is worked deeper; engines burn more of a poor coal, only bituminous coal makes good coke, and gasworks want high-volatile gas coal. Hover a seam to see its rank before you dig.
+This is **v0.87**, stooks and seams: after reaping, the sheaves stand in stooks on pale stubble for about ten days before they are carted, in each crop's colour; coal seams now look like their rank, brown and woody lignite, black bituminous, glassy anthracite.
+
+v0.86 was, coal rank: every seam is lignite, sub-bituminous, bituminous or anthracite according to the rock around it (soft young sediment, Carboniferous shale and sandstone, or folded slate country), with real heating values and volatiles, rising in rank as it is worked deeper; engines burn more of a poor coal, only bituminous coal makes good coke, and gasworks want high-volatile gas coal. Hover a seam to see its rank before you dig.
 
 v0.85 was, the main line, written properly: the 45 core technologies every game passes through (fire, stone tools, language, coal, steel, rocketry, the Moon and the rest) used to say things like 'Steelworkers.' or 'Clay diggers.'; each now explains what was actually discovered, when and where, with real figures, keeping every game effect.
 

@@ -32,6 +32,8 @@ export interface Field {
   /** soil water in the root zone, mm, and the most it holds */
   water?: number;
   awc?: number;
+  /** v0.87: days the sheaves stand in stooks on the stubble after reaping, drying before they are carted */
+  stooks?: number;
   /** soil salinity, dS/m: ditch water leaves its salt behind as it evaporates; rain and floods wash it down */
   ece?: number;
   /** sum of daily water-stress factors (1 = no stress) while growing, and days counted */
@@ -136,6 +138,7 @@ export function growField(f: Field, dt: number, meanC: number, airC: number, gro
     f.weeds = Math.min(1, f.weeds + 0.012 * growth * days);
     if (f.gdd >= c.gdd) { f.stage = "ripe"; f.ripeDays = 0; f.work = 0; return "ripe"; }
   } else if (f.stage === "ripe") f.ripeDays += days;
+  else if (f.stooks) f.stooks = f.work > 0 ? 0 : Math.max(0, f.stooks - days);
   return;
 }
 
@@ -148,6 +151,7 @@ export function harvest(f: Field) {
   f.p = Math.max(0, f.p - c.removal.p * t);
   f.k = Math.max(0, f.k - c.removal.k * t);
   f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg; f.stress = 0; f.stressDays = 0;
+  f.stooks = c.store ? 0 : 10; // roots are dug and carried, grain stands in the field to dry
   return { res: c.res, kg: kg * (c.store ?? 1) };
 }
 

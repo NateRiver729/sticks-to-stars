@@ -386,3 +386,18 @@ describe("v0.86 coal rank", () => {
     expect(w.engineBurn("coal")).toBeCloseTo(lig / 2, 5);
   });
 });
+
+describe("v0.87 stooks", () => {
+  it("reaped grain stands in stooks for about ten days; dug roots don't", async () => {
+    const { harvest, growField, newField } = await import("../src/world/farming");
+    const f = newField("alluvium");
+    Object.assign(f, { crop: "barley", stage: "ripe", ripeDays: 0 });
+    harvest(f);
+    expect(f.stooks).toBe(10);
+    for (let d = 0; d < 11; d++) growField(f, DAY, 15, 15, 1);
+    expect(f.stooks).toBe(0);
+    Object.assign(f, { crop: "potato", stage: "ripe", ripeDays: 0 });
+    harvest(f);
+    expect(f.stooks).toBe(0);
+  });
+});

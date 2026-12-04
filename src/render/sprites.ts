@@ -349,8 +349,12 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
     case "coal": {
       const k = s * (0.65 + 0.35 * frac);
       shadow(c, x, y - 3, 12 * k);
-      for (const [a, b, r] of [[-6, -6, 6], [4, -7, 7], [-1, -12, 6], [8, -3, 4]]) circle(c, x + a * k, y + b * k, r * k, "#24252a");
-      circle(c, x - 2 * k, y - 14 * k, 2 * k, "#5a5d68");
+      // v0.87: brown and dull for lignite, black for bituminous, glassy for anthracite
+      const col = tint ?? "#24252a", glassy = col === "#16181e", brown = col === "#4a3a2a";
+      for (const [a, b, r] of [[-6, -6, 6], [4, -7, 7], [-1, -12, 6], [8, -3, 4]]) circle(c, x + a * k, y + b * k, r * k, col);
+      circle(c, x - 2 * k, y - 14 * k, 2 * k, brown ? "#6a5a44" : glassy ? "#9aa4b8" : "#5a5d68");
+      if (glassy) { circle(c, x + 5 * k, y - 10 * k, 1.4 * k, "#c8d0e0"); circle(c, x - 6 * k, y - 8 * k, 1.1 * k, "#8a94a8"); }
+      if (brown) { c.strokeStyle = "rgba(120,90,60,.6)"; c.lineWidth = 0.8 * k; c.beginPath(); c.moveTo(x - 9 * k, y - 6 * k); c.lineTo(x - 2 * k, y - 8 * k); c.moveTo(x + 1 * k, y - 9 * k); c.lineTo(x + 9 * k, y - 7 * k); c.stroke(); }
       return;
     }
     case "oil": {
@@ -477,7 +481,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -705,6 +709,19 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
         // bare or tilled earth with a little stubble
         c.strokeStyle = "#5a4328"; c.lineWidth = 2;
         for (let r = 0; r < 6; r++) { c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke(); }
+        if (f && (f.stooks ?? 0) > 0) {
+          // v0.87: pale stubble, and sheaves stood up in stooks to dry, a dozen to a stook
+          const [sr, sg, sb] = CROP_RIPE[f.last ?? ""] ?? [215, 180, 70];
+          c.strokeStyle = `rgba(${sr},${sg},${sb},.55)`; c.lineWidth = 1;
+          for (let r = 0; r < 6; r++) for (let i = 0; i < 14; i++) { const sx = x + 7 + i * ((w - 14) / 13), sy = y + 12 + r * 8.5; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 0.6, sy - 2.2); c.stroke(); }
+          for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) {
+            const sx = x + 12 + i * ((w - 24) / 3) + (r % 2) * 5, sy = y + 18 + r * 16;
+            c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(sx + 2, sy + 1, 5, 2, 0, 0, 7); c.fill();
+            c.fillStyle = `rgb(${sr},${sg},${sb})`; c.beginPath(); c.moveTo(sx - 4.5, sy); c.lineTo(sx, sy - 9); c.lineTo(sx + 4.5, sy); c.closePath(); c.fill();
+            c.strokeStyle = `rgba(${sr * 0.6},${sg * 0.6},${sb * 0.6},.8)`; c.lineWidth = 0.7; c.beginPath(); c.moveTo(sx - 2, sy); c.lineTo(sx, sy - 9); c.lineTo(sx + 2, sy); c.stroke();
+            c.fillStyle = `rgb(${Math.min(255, sr + 20)},${Math.min(255, sg + 20)},${sb})`; c.fillRect(sx - 1.5, sy - 11, 3, 3); // the ears bunched at the top
+          }
+        }
       } else {
         // green while growing, turning to each crop's ripe colour: gold wheat, buff rice, red sorghum, purple quinoa
         const g = Math.min(1, f.grown), cr = f.crop ?? "";
