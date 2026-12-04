@@ -1301,26 +1301,86 @@ export function drawCritter(c: C, kind: string, x: number, y: number, f: number,
     c.fillStyle = "#d9a83a"; c.beginPath(); c.moveTo(3.4 + strike * 0.5, -19.8 + strike); c.lineTo(7 + strike * 0.5, -19.2 + strike); c.lineTo(3.4 + strike * 0.5, -19 + strike); c.fill();
     c.restore(); return;
   }
-  const step = moving ? Math.sin(t * (kind === "hare" ? 16 : 11)) : 0;
+  const SMALL = new Set(["hare", "snowhare", "agouti", "prairiedog", "viscacha"]);
+  const small = SMALL.has(kind);
+  const step = moving ? Math.sin(t * (small ? 16 : 11)) : 0;
   c.save(); c.translate(x, y); c.scale(f, 1);
-  c.fillStyle = "rgba(10,14,8,.25)"; c.beginPath(); c.ellipse(0, 0, kind === "deer" ? 8 : 4, kind === "deer" ? 2.5 : 1.5, 0, 0, 7); c.fill();
-  if (kind === "hare") {
+  const big = kind === "bison" ? 1.3 : kind === "capybara" ? 0.7 : 1;
+  c.fillStyle = "rgba(10,14,8,.25)"; c.beginPath(); c.ellipse(0, 0, small ? 4 : 8 * big, small ? 1.5 : 2.5 * big, 0, 0, 7); c.fill();
+  if (small) {
     const hop = moving ? Math.abs(step) * 3 : 0;
-    c.fillStyle = "#8a6a48"; c.beginPath(); c.ellipse(0, -3 - hop, 3.6, 2.6, 0, 0, 7); c.fill();
+    if (kind === "prairiedog" || kind === "viscacha") { // v0.67: sits up on its haunches to watch, dives into its burrow
+      const up = moving ? 0 : 1, col = kind === "prairiedog" ? "#b8915e" : "#9a9488";
+      c.fillStyle = "rgba(90,70,40,.35)"; c.beginPath(); c.ellipse(-3, -0.5, 3, 1.2, 0, 0, 7); c.fill(); // the burrow mound
+      c.fillStyle = col; c.beginPath(); c.ellipse(0, -3 - up * 2 - hop, 2.4, 2.6 + up * 1.4, 0, 0, 7); c.fill();
+      c.beginPath(); c.arc(0.8, -6.5 - up * 3 - hop, 1.6, 0, 7); c.fill();
+      if (kind === "viscacha") { c.fillStyle = "#7a7468"; c.fillRect(0.2, -10.5 - up * 3, 1, 2.6); c.fillStyle = "#2a2622"; c.fillRect(-3.5, -2.5, 2.5, 0.8); }
+      c.restore(); return;
+    }
+    const col = kind === "snowhare" ? "#eef0f2" : kind === "agouti" ? "#a0602e" : "#8a6a48", dark = kind === "snowhare" ? "#c9ccd0" : kind === "agouti" ? "#7a4520" : "#6e523a";
+    c.fillStyle = col; c.beginPath(); c.ellipse(0, -3 - hop, 3.6, 2.6, 0, 0, 7); c.fill();
     c.beginPath(); c.arc(3, -5 - hop, 1.8, 0, 7); c.fill();
-    c.fillStyle = "#6e523a"; c.save(); c.translate(3, -6.5 - hop); c.rotate(-0.5 + (moving ? 0 : Math.sin(t * 0.7) * 0.15)); c.fillRect(-0.6, -4, 1.3, 4); c.restore();
-    c.fillStyle = "#efe8dc"; c.beginPath(); c.arc(-3.6, -3.5 - hop, 1, 0, 7); c.fill();
+    c.fillStyle = dark; c.save(); c.translate(3, -6.5 - hop); c.rotate(-0.5 + (moving ? 0 : Math.sin(t * 0.7) * 0.15)); c.fillRect(-0.6, kind === "agouti" ? -1.5 : -4, 1.3, kind === "agouti" ? 1.5 : 4); c.restore();
+    if (kind !== "agouti") { c.fillStyle = "#efe8dc"; c.beginPath(); c.arc(-3.6, -3.5 - hop, 1, 0, 7); c.fill(); }
+    if (kind === "snowhare") { c.fillStyle = "#2a2622"; c.fillRect(3.2, -11 - hop, 1, 1); } // black ear tips
     c.restore(); return;
   }
-  // deer: legs, body, neck and head, which dips to graze when it stands still
+  if (kind === "kangaroo") { // v0.67: a red kangaroo, upright on its tail, bounding when it moves
+    const hop = moving ? Math.abs(Math.sin(t * 7)) * 6 : 0, lean = moving ? 0.5 : 0.15;
+    c.save(); c.translate(0, -hop); c.rotate(lean);
+    c.fillStyle = "#b0603a"; c.beginPath(); c.ellipse(0, -8, 3.4, 6, 0, 0, 7); c.fill();
+    c.strokeStyle = "#a0552f"; c.lineWidth = 2; c.beginPath(); c.moveTo(-1, -3); c.quadraticCurveTo(-8, -1, -11, 0); c.stroke(); // tail
+    c.fillStyle = "#a0552f"; c.beginPath(); c.ellipse(1.5, -1.2, 3.6, 1.3, 0, 0, 7); c.fill(); // big feet
+    c.fillStyle = "#b8683f"; c.beginPath(); c.ellipse(1.2, -15.5, 1.8, 2.2, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(3, -15, 1.6, 1, 0, 0, 7); c.fill();
+    c.fillStyle = "#8a4a2a"; c.fillRect(0.2, -19.5, 1, 2.6); c.fillRect(1.6, -19.5, 1, 2.6);
+    c.fillStyle = "#e8d8c0"; c.beginPath(); c.ellipse(1, -7, 1.6, 3.5, 0, 0, 7); c.fill();
+    c.restore(); c.restore(); return;
+  }
+  if (kind === "capybara") { // v0.67: a barrel of a rodent, short legs, blunt square head
+    c.strokeStyle = "#5a3e28"; c.lineWidth = 1.3; c.lineCap = "round";
+    for (const [lx, ph] of [[-3, 0], [3, Math.PI]]) { c.beginPath(); c.moveTo(lx, -3); c.lineTo(lx + Math.sin(t * 9 + ph) * (moving ? 1.2 : 0), -0.4); c.stroke(); }
+    c.fillStyle = "#8a6440"; c.beginPath(); c.ellipse(0, -5, 6, 3.4, 0, 0, 7); c.fill();
+    c.fillStyle = "#7a5636"; c.beginPath(); c.roundRect(4, -8.2, 4.2, 3.6, 1.2); c.fill();
+    c.fillStyle = "#2a2018"; c.fillRect(6.2, -7.6, 0.8, 0.8);
+    c.restore(); return;
+  }
+  // grazers: legs, body, neck and head, which dips to graze when it stands still
+  const SP: Record<string, { body: string; back: string; leg: string; neck: number; horns: "antler" | "big" | "short" | "goat" | "lyre" | "none"; rump?: string; hump?: boolean; stripes?: boolean; spots?: boolean; bib?: string }> = {
+    deer: { body: "#9a6a42", back: "#b08058", leg: "#5a3e28", neck: 1, horns: "antler", rump: "#e8dcc8" },
+    sika: { body: "#8a5a3a", back: "#9e6a46", leg: "#4a3220", neck: 1, horns: "antler", rump: "#f0eadc", spots: true },
+    reindeer: { body: "#7e7466", back: "#93897a", leg: "#4a4238", neck: 0.9, horns: "big", rump: "#e8e4dc", bib: "#e8e4dc" },
+    goat: { body: "#6a5444", back: "#7e6654", leg: "#3e3028", neck: 0.6, horns: "goat" },
+    gazelle: { body: "#c8a06a", back: "#d8b47e", leg: "#8a6a40", neck: 1.1, horns: "lyre", rump: "#f4ecdc" },
+    zebra: { body: "#ecebe6", back: "#f4f3ee", leg: "#2a2622", neck: 1, horns: "none", stripes: true },
+    bison: { body: "#4a3424", back: "#5e4430", leg: "#2e2018", neck: 0.4, horns: "short", hump: true },
+    vicuna: { body: "#c8925a", back: "#d6a46c", leg: "#a07040", neck: 1.7, horns: "none", bib: "#f2ead8" },
+  };
+  const sp = SP[kind] ?? SP.deer;
   const graze = moving ? 0 : Math.max(0, Math.sin(t * 0.4)) * 5;
-  c.strokeStyle = "#5a3e28"; c.lineWidth = 1.3; c.lineCap = "round";
+  c.scale(big, big);
+  c.strokeStyle = sp.leg; c.lineWidth = 1.3; c.lineCap = "round";
   for (const [lx, ph] of [[-5, 0], [-3, Math.PI], [4, Math.PI], [6, 0]]) { c.beginPath(); c.moveTo(lx, -7); c.lineTo(lx + Math.sin(t * 11 + ph) * (moving ? 2 : 0), -0.5); c.stroke(); }
-  c.fillStyle = "#9a6a42"; c.beginPath(); c.ellipse(0, -8.5, 7.5, 3.4, 0, 0, 7); c.fill();
-  c.fillStyle = "#b08058"; c.beginPath(); c.ellipse(-1, -9.5, 5, 1.6, 0, 0, 7); c.fill();
-  c.fillStyle = "#e8dcc8"; c.beginPath(); c.arc(-7.2, -9, 1.4, 0, 7); c.fill(); // white rump
-  c.strokeStyle = "#9a6a42"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(5.5, -10); c.lineTo(8, -15 + graze * 1.6); c.stroke();
-  c.fillStyle = "#8e6040"; c.beginPath(); c.ellipse(9.3, -15.5 + graze * 1.6, 2.6, 1.6, 0.3, 0, 7); c.fill();
-  c.strokeStyle = "#6a4a30"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(8.5, -17 + graze * 1.6); c.lineTo(7.5, -21 + graze * 1.6); c.lineTo(6, -22.5 + graze * 1.6); c.moveTo(7.8, -20 + graze * 1.6); c.lineTo(9.5, -22 + graze * 1.6); c.stroke(); // antlers
+  c.fillStyle = sp.body; c.beginPath(); c.ellipse(0, -8.5, 7.5, 3.4, 0, 0, 7); c.fill();
+  if (sp.hump) { c.fillStyle = "#3a281a"; c.beginPath(); c.ellipse(3.5, -10.5, 4.5, 3.6, -0.3, 0, 7); c.fill(); }
+  c.fillStyle = sp.back; c.beginPath(); c.ellipse(-1, -9.5, 5, 1.6, 0, 0, 7); c.fill();
+  if (sp.stripes) { c.strokeStyle = "#1e1c1a"; c.lineWidth = 0.9; for (let k = -5; k <= 5; k += 2) { c.beginPath(); c.moveTo(k, -11.5); c.lineTo(k + 0.6, -5.5); c.stroke(); } }
+  if (sp.spots) { c.fillStyle = "#f0e6d0"; for (const [sx, sy] of [[-4, -9.5], [-1.5, -10.2], [1, -9.6], [3.5, -10.1], [-2.5, -8.4], [2, -8.5]]) { c.beginPath(); c.arc(sx, sy, 0.55, 0, 7); c.fill(); } }
+  if (sp.rump) { c.fillStyle = sp.rump; c.beginPath(); c.arc(-7.2, -9, 1.4, 0, 7); c.fill(); }
+  const nx = 5.5 + 2.5 * sp.neck, ny = -10 - 5 * sp.neck + graze * 1.6;
+  c.strokeStyle = sp.stripes ? "#d8d6d0" : sp.body; c.lineWidth = sp.hump ? 4 : 2.6; c.beginPath(); c.moveTo(5.5, -10); c.lineTo(nx, ny); c.stroke();
+  if (sp.bib) { c.strokeStyle = sp.bib; c.lineWidth = 1; c.beginPath(); c.moveTo(6.6, -9.4); c.lineTo(6.6 + (nx - 5.5) * 0.45, -9.4 + (ny + 10) * 0.45); c.stroke(); }
+  if (sp.stripes) { c.strokeStyle = "#1e1c1a"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(6.2, -11.5); c.lineTo(5.6, -12); c.moveTo(6.8, -13); c.lineTo(6.2, -13.5); c.stroke(); c.fillStyle = "#1e1c1a"; c.fillRect(nx - 1.5, ny - 2.5, 3, 1); } // mane
+  c.fillStyle = sp.stripes ? "#d8d6d0" : sp.body; c.beginPath(); c.ellipse(nx + 1.3, ny - 0.5, 2.6, 1.6, 0.3, 0, 7); c.fill();
+  const hx = nx + 0.5, hy = ny - 1.8;
+  c.strokeStyle = sp.horns === "short" || sp.horns === "goat" ? "#2a2420" : "#6a4a30"; c.lineWidth = 0.9;
+  c.beginPath();
+  if (sp.horns === "antler") { c.moveTo(hx, hy); c.lineTo(hx - 1, hy - 4); c.lineTo(hx - 2.5, hy - 5.5); c.moveTo(hx - 0.7, hy - 3); c.lineTo(hx + 1, hy - 5); }
+  else if (sp.horns === "big") { c.moveTo(hx, hy); c.quadraticCurveTo(hx - 4, hy - 4, hx - 3, hy - 8); c.moveTo(hx - 2, hy - 3.5); c.lineTo(hx - 4.5, hy - 4.5); c.moveTo(hx - 3.2, hy - 6.5); c.lineTo(hx - 1, hy - 8.5); c.moveTo(hx + 0.3, hy); c.quadraticCurveTo(hx + 2, hy - 4, hx + 0.5, hy - 7); c.moveTo(hx + 0.8, hy - 1); c.lineTo(hx + 2.6, hy + 0.4); }
+  else if (sp.horns === "short") { c.moveTo(hx, hy + 0.5); c.quadraticCurveTo(hx + 1.5, hy - 1, hx + 0.6, hy - 2); }
+  else if (sp.horns === "goat") { c.moveTo(hx, hy); c.quadraticCurveTo(hx - 3, hy - 3, hx - 3.5, hy + 0.5); }
+  else if (sp.horns === "lyre") { c.moveTo(hx, hy); c.quadraticCurveTo(hx - 1.5, hy - 3, hx - 0.4, hy - 5.5); }
+  c.stroke();
+  if (kind === "goat") { c.fillStyle = sp.leg; c.fillRect(nx + 2.2, ny + 0.6, 0.8, 1.6); } // beard
   c.restore();
 }

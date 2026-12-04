@@ -10,6 +10,14 @@ import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
+/** v0.67: the big grazer and the small animal of each real place */
+const FAUNA: Record<string, { grazer: string; small: string }> = {
+  thames: { grazer: "deer", small: "hare" }, aegean: { grazer: "goat", small: "hare" }, nile: { grazer: "gazelle", small: "hare" },
+  rift: { grazer: "zebra", small: "hare" }, amazon: { grazer: "capybara", small: "agouti" }, plains: { grazer: "bison", small: "prairiedog" },
+  kyoto: { grazer: "sika", small: "hare" }, andes: { grazer: "vicuna", small: "viscacha" }, outback: { grazer: "kangaroo", small: "hare" },
+  taiga: { grazer: "reindeer", small: "snowhare" },
+};
+
 export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number; timeOfDay?: number; sunrise?: number; sunset?: number; /** snow on the ground, 0..1 */ snow?: number; /** moonlight at night, 0..1 */ moon?: number }
 export interface Queued { kind: string; x: number; y: number }
 interface Particle { x: number; y: number; vx: number; vy: number; r: number; s: number; c: number }
@@ -515,7 +523,9 @@ export class Renderer {
       items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
-    for (const k of this.critters) if (k.x >= x0 && k.x < x1 && k.y >= y0 && k.y < y1) items.push({ y: k.y * T, draw: () => drawCritter(c, k.kind, k.x * T, k.y * T, k.f, k.moving, t + k.s, k.s / 10) });
+    // v0.67: the animals that really live there
+    const fauna = FAUNA[w.game.s.loc ?? ""] ?? FAUNA.thames, grazer = fauna.grazer, small = fauna.small;
+    for (const k of this.critters) if (k.x >= x0 && k.x < x1 && k.y >= y0 && k.y < y1) items.push({ y: k.y * T, draw: () => drawCritter(c, k.kind === "deer" ? grazer : k.kind === "hare" ? small : k.kind, k.x * T, k.y * T, k.f, k.moving, t + k.s, k.s / 10) });
     const sleepers = new Map<string, { x: number; y: number; n: number }>();
     for (const u of w.units) {
       if (u.x < x0 - 1 || u.x > x1 + 1 || u.y < y0 - 1 || u.y > y1 + 1) continue;
