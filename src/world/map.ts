@@ -251,6 +251,15 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
       if (Math.hypot(x - camp.x, y - camp.y) > 45 && place("meteorite", x, y, rf)) k++;
     }
     ensure("fish", 2, 6, 30, rs, shore);
+    // ---- v0.105: pitchblende veins in granite and gneiss, buried, far from camp. Their own stream, placed last. ----
+    const ru = rng(seed * 37 + 11);
+    let veins = 0;
+    for (let k = 0, tries = 0; k < 3 && tries < 4000; tries++) {
+      const x = 1 + Math.floor(ru() * (w - 2)), y = 1 + Math.floor(ru() * (h - 2)), rk = rockAt(x, y);
+      if ((rk !== "granite" && rk !== "gneiss" && tries < 3000) || Math.hypot(x - camp.x, y - camp.y) < 30) continue;
+      if (place("pitchblende", x, y, ru)) { nodes[nodes.length - 1].hidden = true; k++; veins++; }
+    }
+    void veins;
   } else {
     ensure("regolith", 6, 3, 10);
     ensure("ilmenite", 4, 5, 14);

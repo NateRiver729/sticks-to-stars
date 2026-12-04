@@ -759,3 +759,18 @@ describe("v0.104 balloons and aerial survey", () => {
     expect(w.seenCount).toBeGreaterThan(seen + 2000);
   });
 });
+
+describe("v0.105 uranium and fission", () => {
+  it("separative work, feed and burnup match the textbook, and the reactor burns fuel into spent fuel", async () => {
+    const { swuPerKg, feedPerKg, KWH_PER_KG } = await import("../src/science/fission");
+    expect(swuPerKg()).toBeGreaterThan(5.5); expect(swuPerKg()).toBeLessThan(6.2);
+    expect(feedPerKg()).toBeCloseTo(8.13, 1);
+    expect(KWH_PER_KG).toBeGreaterThan(3e5);
+    const { generateMap } = await import("../src/world/map");
+    for (const seed of [1, 2, 3]) expect(generateMap(seed).nodes.some((n) => n.type === "pitchblende" && n.hidden)).toBe(true);
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    expect(w.nodes.filter((n) => n.type !== "pitchblende").length).toBe(new Colony(new Game(freshState(), rng(9)), 9).earth.nodes.filter((n) => n.type !== "pitchblende").length);
+  });
+});

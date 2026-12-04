@@ -357,6 +357,17 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       if (busy) circle(c, x, y - 12 * k, 2.4 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
       return;
     }
+    case "pitchblende": {
+      // v0.105: black, pitch-lustred uraninite in a granite vein, with the yellow and green bloom of its weathering
+      const k = s * (0.65 + 0.35 * frac);
+      shadow(c, x, y - 3, 12 * k);
+      c.fillStyle = "#a8988f"; c.beginPath(); c.moveTo(x - 12 * k, y - 3); c.lineTo(x - 7 * k, y - 15 * k); c.lineTo(x + 5 * k, y - 16 * k); c.lineTo(x + 12 * k, y - 7 * k); c.lineTo(x + 11 * k, y - 3); c.closePath(); c.fill();
+      c.fillStyle = "#1c1c18"; c.beginPath(); c.moveTo(x - 8 * k, y - 6 * k); c.lineTo(x + 7 * k, y - 13 * k); c.lineTo(x + 8 * k, y - 10 * k); c.lineTo(x - 6 * k, y - 4 * k); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(x - 2 * k, y - 9.5 * k, 3 * k, 0.8 * k);
+      for (const [a, b, col] of [[-6, -9, "#e8d030"], [4, -14, "#c8e040"], [8, -6, "#e8c020"]] as [number, number, string][]) circle(c, x + a * k, y + b * k, 1.3 * k, col);
+      if (busy) circle(c, x, y - 10 * k, 2.4 * k + Math.sin(t * 20) * 0.6, "rgba(255,210,140,.7)");
+      return;
+    }
     case "tinlode": {
       const k = s * (0.65 + 0.35 * frac);
       shadow(c, x, y - 3, 12 * k);
@@ -867,6 +878,37 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 12) * 40},60,1)` : "#2a1a14"; c.fillRect(cx + 3, by - 13, 6, 5); // the forge
       c.fillStyle = "#4a4a4a"; c.fillRect(cx + 6, by - 34, 4, 12);
       return;
+    case "uraniummill": {
+      // v0.105: a crusher house, two round leach tanks and a yellow drum or two waiting
+      shadow(c, cx, by - 4, w * 0.45, 6);
+      c.fillStyle = "#8a8e94"; c.fillRect(x + 4, by - 30, 22, 26); c.fillStyle = "#6a6e74"; c.beginPath(); c.moveTo(x + 2, by - 30); c.lineTo(x + 15, by - 38); c.lineTo(x + 28, by - 30); c.closePath(); c.fill();
+      c.fillStyle = "#2a2a2a"; c.fillRect(x + 12, by - 14, 6, 10);
+      for (const [ox, r] of [[38, 9], [55, 7]]) { c.fillStyle = "#9aa0a6"; c.fillRect(x + ox - r, by - 16, r * 2, 12); c.fillStyle = "#c8b850"; c.beginPath(); c.ellipse(x + ox, by - 16, r, 3, 0, 0, 7); c.fill(); }
+      for (let i = 0; i < 2; i++) { c.fillStyle = "#e8c020"; c.fillRect(x + 30 + i * 6, by - 8, 5, 6); c.fillStyle = "#2a2a2a"; c.fillRect(x + 30 + i * 6, by - 6, 5, 1); }
+      if (busy) for (let i = 0; i < 2; i++) { const a = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(230,230,210,${0.3 * (1 - a)})`; c.beginPath(); c.arc(x + 38, by - 20 - a * 14, 2 + a * 3, 0, 7); c.fill(); }
+      break;
+    }
+    case "enrichmentplant": {
+      // v0.105: a long low cascade hall, its roof lined with vents, power lines running in
+      shadow(c, cx, by - 4, w * 0.48, 6);
+      c.fillStyle = "#b8bcc2"; c.fillRect(x + 2, by - 22, w - 4, 18); c.fillStyle = "#8e9298"; c.fillRect(x + 2, by - 24, w - 4, 3);
+      for (let i = 0; i < 7; i++) { c.fillStyle = "#6e7278"; c.fillRect(x + 6 + i * 8, by - 28, 4, 4); }
+      c.fillStyle = busy ? "#ffd27a" : "#3a3e44"; for (let i = 0; i < 5; i++) c.fillRect(x + 8 + i * 11, by - 15, 5, 3);
+      c.fillStyle = "#3a3e44"; c.fillRect(x + w / 2 - 4, by - 10, 8, 6);
+      c.strokeStyle = "rgba(40,40,40,.6)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + w - 4, by - 24); c.lineTo(x + w + 6, by - 40); c.stroke();
+      break;
+    }
+    case "fissionplant": {
+      // v0.105: a domed containment, the turbine hall beside it and a cooling tower breathing steam
+      shadow(c, cx, by - 4, w * 0.48, 6);
+      c.fillStyle = "#a9adb3"; c.fillRect(x + 30, by - 20, 30, 16); c.fillStyle = "#8a8e94"; c.fillRect(x + 30, by - 22, 30, 3);
+      c.fillStyle = "#d8dade"; c.beginPath(); c.moveTo(x + 6, by - 4); c.lineTo(x + 6, by - 26); c.arc(x + 18, by - 26, 12, Math.PI, 0); c.lineTo(x + 30, by - 4); c.closePath(); c.fill();
+      c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.moveTo(x + 22, by - 4); c.lineTo(x + 22, by - 30); c.arc(x + 18, by - 26, 12, -0.35, 0); c.lineTo(x + 30, by - 4); c.closePath(); c.fill();
+      c.fillStyle = "#9aa0a6"; c.beginPath(); c.moveTo(x + 44, by - 22); c.quadraticCurveTo(x + 48, by - 34, x + 45, by - 44); c.lineTo(x + 59, by - 44); c.quadraticCurveTo(x + 56, by - 34, x + 60, by - 22); c.closePath(); c.fill();
+      if (busy) for (let i = 0; i < 4; i++) { const a = (t * 0.25 + i / 4) % 1; c.fillStyle = `rgba(245,245,250,${0.55 * (1 - a)})`; c.beginPath(); c.arc(x + 52 + Math.sin(t + i) * 3, by - 46 - a * 22, 4 + a * 8, 0, 7); c.fill(); }
+      c.fillStyle = "#2a3a5a"; c.fillRect(x + 14, by - 10, 6, 6);
+      break;
+    }
     case "balloonfield": {
       // v0.104: a levelled field, a fire pit in a ring of stones, a tall mast and a winch for the tether; the
       // envelope lies folded on the grass when nobody is up
@@ -1595,7 +1637,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
-  honey: "#e0a020", wax: "#efd27a",
+  honey: "#e0a020", wax: "#efd27a", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",

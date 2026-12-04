@@ -9,6 +9,7 @@ export const NODE_KINDS: NodeKind[] = [
   { id: "clay", name: "Clay bank", surface: "earth", gives: "clay", requires: "pottery", amount: 300, regrow: 0.01 },
   { id: "ore", name: "Iron ore outcrop", surface: "earth", gives: "ore", requires: "mining", amount: 3000 },
   { id: "coal", name: "Coal seam", surface: "earth", gives: "coal", requires: "coal", revealedBy: "coal", amount: 3000 },
+  { id: "pitchblende", name: "Pitchblende vein", surface: "earth", gives: "uraniumore", requires: "radioactivity", amount: 2500 },
   { id: "oil", name: "Oil seep", surface: "earth", gives: "oil", requires: "oil_drilling", revealedBy: "oil_drilling", amount: 40000 },
   { id: "coppervein", name: "Copper outcrop", surface: "earth", gives: "copperore", requires: "mining", amount: 1500 },
   { id: "galena", name: "Lead vein", surface: "earth", gives: "leadore", requires: "mining", amount: 1000 },

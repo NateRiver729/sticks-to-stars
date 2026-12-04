@@ -2,6 +2,8 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { MATERIAL } from "../science/materials";
+import { KWH_PER_KG, PLANT_KW, SWU_KWH, feedPerKg, swuPerKg } from "../science/fission";
 import { absorption, clayOf, kilnC, potLife, ware } from "../science/ceramics";
 import { cokeQuality, rankOf } from "../science/coal";
 import { cutRate, FIRE_WOOD_PER_M } from "../science/rocks";
@@ -824,6 +826,9 @@ export class Hud {
       const p = w.pigP, basic = this.g.has("thomas_process");
       body += `<div class="soil"><span data-tip="text:Nearly all the phosphorus in iron ore goes into the pig iron. Above ${COLD_SHORT_P}% the steel is cold short: brittle in the cold.">pig iron ${p.toFixed(2)}% P</span><span class="${!basic && p > COLD_SHORT_P ? "short" : ""}">${p <= COLD_SHORT_P ? "low phosphorus: sound acid steel" : basic ? `Thomas steel takes it into the slag: ${num(thomasMeal(p) * 1000)} kg of Thomas meal a tonne of pig; acid Bessemer steel only ${Math.round(acidYield(p) * 100)}% sound` : `acid steel: only ${Math.round(acidYield(p) * 100)}% sound`}</span></div>`;
     }
+    // v0.105: the fuel cycle in numbers
+    if (b.kind === "enrichmentplant") { const cent = this.g.has("gas_centrifuge"), kwh = cent ? SWU_KWH.centrifuge : SWU_KWH.diffusion; body += `<div class="soil"><span data-tip="text:SWU = P·V(xp) + T·V(xt) − F·V(xf), with V(x) = (2x − 1)·ln(x/(1 − x))">${swuPerKg().toFixed(1)} SWU a kilo of 4% fuel</span><span>${feedPerKg().toFixed(1)} kg natural uranium in, tails at 0.25%</span><span>${cent ? "centrifuges" : "gaseous diffusion"}: ${num(kwh)} kWh a SWU, ${num(kwh * swuPerKg())} kWh a kilo</span></div>`; }
+    if (b.kind === "fissionplant") { const kg = this.g.s.r.fuelrods, days = kg * KWH_PER_KG / (PLANT_KW * 24); body += `<div class="soil"><span data-tip="text:45 thermal megawatt-days a kilo, a third of it as electricity">${num(KWH_PER_KG)} kWh a kilo of fuel</span><span>${num(kg)} kg of fuel rods: ${days >= 1 ? `${num(days)} days at full power` : "nearly out"}</span><span data-tip="text:${esc(MATERIAL.spentfuel.facts)}">${num(this.g.s.r.spentfuel)} kg spent fuel in the pool</span></div>`; }
     const stack = w.stacks.get(b.uid);
     if (stack && (stack.smoke > 0.01 || stack.so2 > 0.01)) {
       const h0 = STACK_H[b.kind] ?? 12, h = this.g.has("tall_chimneys") && h0 > 5 ? Math.max(h0, TALL_STACK_M) : h0;

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.104**, balloons and aerial survey: Balloons (hot air, 1783) put up a Balloon ground where an aeronaut rises on a tether and maps the land half a kilometre around, Hydrogen balloons go higher and see farther, and Aerial survey sends a camera biplane over the whole country that traces outcrops for buried ore; striped balloon and circling biplane sprites.
+This is **v0.105**, uranium and fission: Radioactivity lets prospectors find buried pitchblende veins in granite; a Uranium mill leaches the ore into yellowcake; an Enrichment plant raises it to 4% U-235 by real separative work (6 SWU a kilo, 2,400 kWh each by diffusion, 50 with Gas centrifuges); and a 2,000 kW Fission reactor like BORAX-III burns the fuel rods into spent fuel kept in its pool.
+
+v0.104 was, balloons and aerial survey: Balloons (hot air, 1783) put up a Balloon ground where an aeronaut rises on a tether and maps the land half a kilometre around, Hydrogen balloons go higher and see farther, and Aerial survey sends a camera biplane over the whole country that traces outcrops for buried ore; striped balloon and circling biplane sprites.
 
 v0.103 was, the river's year: every river now rises and falls on its own real season (the Nile in August and September from Ethiopia's monsoon, the Lena with June's snowmelt, the Amazon in May and June, the Thames in winter), water wheels follow it and stand drowned at the height of a flood, and the river spills over its floodplain once a year, leaving wet silt; Embankments hold it in at the cost of the silt; the start screen shows each place's clay, river and lightning.
 

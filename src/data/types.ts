@@ -16,7 +16,7 @@ export type ResourceId =
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
   | "silicon" | "polysilicon"
-  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "wax";
+  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "wax" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -36,7 +36,7 @@ export type NodeType =
   | "regolith" | "ice" | "ilmenite" | "helium3"
   | "coppervein" | "galena" | "tinlode" | "placer"
   | "game" | "fish" | "flint"
-  | "obsidian" | "saltlick" | "meteorite";
+  | "obsidian" | "saltlick" | "meteorite" | "pitchblende";
 
 export interface NodeKind {
   id: NodeType;

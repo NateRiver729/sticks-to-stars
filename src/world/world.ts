@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
 import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
 import { ASCENT_MIN, BALLOON, PHOTO_CELLS, SIGHT_TILES } from "../science/flight";
 import { cokeQuality, gasYield, REF_COAL_MJ, seamMJ } from "../science/coal";
@@ -37,7 +38,7 @@ import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind,
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
 import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
-const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
+const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
@@ -1602,6 +1603,7 @@ export class World {
     if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
     if (b.kind === "windmill") return this.windPower(this.windAt(b), this.furlAt(b));
     if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
+    if (b.kind === "fissionplant") return this.game.s.r.fuelrods > 0.001 ? PLANT_KW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;
     if (b.kind === "powerstation") return this.game.has("electricity") && this.engineFuel() ? TURBINE.kW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;
     return 0;
   }
@@ -1613,7 +1615,7 @@ export class World {
     return (crewed ? this.useKW(b) : 0) + (b.mine ? this.pumpNeed(b) : 0);
   }
   /** kW a building's machines take when running: a computer's depends on what it is built from */
-  useKW(b: PlacedBuilding) { return b.kind === "computer" ? this.computerOf(b)?.sw.kW ?? POWER_USE.computer.kW : POWER_USE[b.kind]?.kW ?? 0; }
+  useKW(b: PlacedBuilding) { if (b.kind === "enrichmentplant" && this.game.has("gas_centrifuge")) return (POWER_USE.enrichmentplant.kW * SWU_KWH.centrifuge) / SWU_KWH.diffusion; return b.kind === "computer" ? this.computerOf(b)?.sw.kW ?? POWER_USE.computer.kW : POWER_USE[b.kind]?.kW ?? 0; }
   /** a computer's switching elements and how it holds its program */
   computerOf(b: PlacedBuilding): { sw: SwitchKind; mem: MemoryKind } | undefined {
     if (b.kind !== "computer" || !b.machine) return undefined;
@@ -1704,6 +1706,8 @@ export class World {
     }
     // engines burn fuel for the work they do: kg = energy / (efficiency × heat of the fuel)
     for (const s of sources) {
+      // v0.105: the reactor burns fuel rods by the energy it sends out, and the same mass comes out spent
+      if (s.kind === "fissionplant") { const kg = Math.min(g.s.r.fuelrods, ((this.powerUsed.get(s.uid) ?? 0) * dt) / 60 / KWH_PER_KG); if (kg > 0) { g.s.r.fuelrods -= kg; this.track("fuelrods", -kg); g.s.r.spentfuel += kg; this.track("spentfuel", kg); } continue; }
       if (s.kind !== "steamengine" && s.kind !== "powerstation") continue;
       const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel();
       if (used <= 0 || !fuel) continue;
@@ -2740,6 +2744,7 @@ export class World {
         }
         if (job.id === "operator") { this.computeWork(u, b, f, dt); return; }
         if (job.id === "aeronaut") { this.flyWork(u, b, f * outdoors); return; }
+        if (job.id === "reactorop") { const run = g.s.r.fuelrods > 0.001; u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.01 * f); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
