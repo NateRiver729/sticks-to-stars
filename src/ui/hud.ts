@@ -35,7 +35,7 @@ import { ROAD_BY_KEY } from "../data/roads";
 import type { Amounts, Job, ResourceId } from "../data/types";
 const amountsText = (a: Partial<Record<string, number>>) => Object.entries(a).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
 const TECH_NAME = Object.fromEntries(TECHS.map((t) => [t.id, t.name.toLowerCase()])) as Record<string, string>;
-import { EARTH_RECOVERY, POLLUTION_DAMAGE } from "../game/game";
+import { EARTH_RECOVERY, FOOD_PER_PERSON, POLLUTION_DAMAGE } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
@@ -204,7 +204,7 @@ export class Hud {
       else if (k === "tech") this.act.tech(id);
       else if (k === "build") this.act.place(id);
       else if (k === "idle") this.act.nextIdle();
-      else if (k === "job") this.act.codex(`job:${id}`);
+      else if (k === "job") { const st = JOB[id]?.stations, b = st && this.w.buildings.find((x) => st.includes(x.kind)); if (b) { this.act.openBuilding(b); this.act.lookAt(b.x + 1, b.y + 1); } else this.act.codex(`job:${id}`); } // v0.152: open the floor to staff it
       else if (k === "node") this.act.codex(`node:${id}`);
       else if (k === "inq") { this.g.holdInquiry(Number(id)); this.renderGoals(); }
     });
@@ -515,7 +515,7 @@ export class Hud {
       if (!el) continue;
       const n = s.builds[b.id] ?? 0, maxed = !!b.max && n >= b.max;
       const needs = b.needsBuilding && !s.builds[b.needsBuilding] ? `Needs a ${BUILDING[b.needsBuilding].name.toLowerCase()}` : "";
-      const html = maxed ? "Built" : needs || costHTML(s.r, b.cost);
+      const html = maxed ? "Built" : needs || costHTML(s.r, b.surface === w.surface ? w.buildCost(b.id) : b.cost);
       if (el.innerHTML !== html) el.innerHTML = html;
       $("bo-" + b.id).textContent = n ? `×${n}` : "";
       const card = $("b-" + b.id) as HTMLButtonElement;
@@ -674,6 +674,18 @@ export class Hud {
     for (const q of (s.inquiries ?? []).slice(0, 2)) {
       const cost = g.inquiryCost(q.cause);
       goals.push({ icon: "🔎", text: `Hold an inquiry: ${LESSON[q.cause]?.name.toLowerCase() ?? q.cause}`, sub: `${q.what}${q.count > 1 ? ` (and ${q.count - 1} more)` : ""}. Costs ${num(cost)} knowledge; each finding makes these accidents a quarter rarer.`, act: `inq:${q.id}`, pct: Math.min(1, s.r.knowledge / cost) });
+    }
+    // v0.152: the early chains: when a chain is stuck, point at the floor or the trade that unsticks it
+    if (w.surface === "earth") {
+      const chain = (when: boolean, bld: string, job: string, icon: string, text: string, sub: string) => {
+        if (!when || !g.has(BUILDING[bld]?.requires) || !g.has(JOB[job]?.requires)) return;
+        if (!s.builds[bld]) goals.push({ icon, text: `Build a ${BUILDING[bld].name.toLowerCase()}: ${text}`, sub, act: `build:${bld}` });
+        else if (!w.jobCount(job)) goals.push({ icon, text: `Give someone the ${JOB[job].name} job: ${text}`, sub, act: `job:${job}` });
+      };
+      chain(g.population >= 3 && (w.noAxes || w.noPoints || (w.selfKnap && w.knapTime >= 0.01)), "knapfloor", "knapper", "🪨", "tools for everyone", w.noAxes ? "The woodcutters have no hafted axes" : w.noPoints ? "The hunters are out of points" : `Everyone loses ${Math.round(w.knapTime * 100)}% of the day knapping their own edges`);
+      chain(s.r.sheaves > 20, "threshfloor", "thresher", "🌾", "thresh the harvest", `${num(s.r.sheaves)} kg of sheaves are waiting: no one can eat grain still in the ear`);
+      chain(g.has("sewn_clothing") && !w.clothed, "hiderack", "hideworker", "🧥", "clothes are worn through", "People feel the cold as if they had nothing on");
+      chain(s.r.food > g.population * FOOD_PER_PERSON * DAY * 8 && s.r.drymeat < g.population * 20, "smokerack", "smoker", "🥩", "put the surplus by", "Fresh food rots in days; dried meat keeps a year");
     }
     if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them, then pick a job on the card beside them", act: "idle:" });
     if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
