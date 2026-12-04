@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.137**, Better hunting. Two Stone Age hunting techniques: arrow poison (Border Cave, 24,000 years ago), so a wounded animal drops instead of escaping, hunters +20%; and game drives, lines of cairns that funnel a herd over a cliff or into a pound (Head-Smashed-In buffalo jump), hunters +15%.
+This is **v0.138**, A camp that shows what you know. The camp fills with gear as people learn: spears leaned together once they have spears, fish drying on a rack once they fish and preserve, coiled baskets by the goods.
+
+v0.137 was, Better hunting. Two Stone Age hunting techniques: arrow poison (Border Cave, 24,000 years ago), so a wounded animal drops instead of escaping, hunters +20%; and game drives, lines of cairns that funnel a herd over a cliff or into a pound (Head-Smashed-In buffalo jump), hunters +15%.
 
 v0.136 was, Smoother chronicle. New lines in the Chronicle slide in at the top with a brief glow instead of the whole list being redrawn, so what you were reading stays put.
 

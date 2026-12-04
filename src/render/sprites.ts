@@ -41,6 +41,32 @@ function drawSundial(c: C, sx: number, sy: number) {
   c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
 }
 
+let props = { spears: false, fish: false, baskets: false };
+/** v0.138: the camp fills with the gear of what people know: spears leaned together, fish drying on a rack, baskets */
+export function setCampProps(p: typeof props) { props = p; }
+function drawCampProps(c: C, cx: number, by: number, t: number) {
+  if (props.spears) { // three spears leaned together, points up
+    const sx = cx - 37, sy = by - 4;
+    c.fillStyle = "rgba(0,0,0,.15)"; c.beginPath(); c.ellipse(sx, sy + 1, 5, 1.6, 0, 0, 7); c.fill();
+    c.strokeStyle = "#7a5634"; c.lineWidth = 1; c.lineCap = "round"; c.beginPath();
+    c.moveTo(sx - 4, sy); c.lineTo(sx + 1, sy - 22); c.moveTo(sx + 4, sy); c.lineTo(sx - 1, sy - 22); c.moveTo(sx, sy + 0.5); c.lineTo(sx, sy - 23); c.stroke();
+    c.fillStyle = "#6f6a62"; for (const [dx, dy] of [[1, -22], [-1, -22], [0, -23]]) { c.beginPath(); c.moveTo(sx + dx - 1, sy + dy); c.lineTo(sx + dx + 1, sy + dy); c.lineTo(sx + dx, sy + dy - 4); c.fill(); }
+  }
+  if (props.fish) { // a drying rack with fish hung by the tail, swaying a little
+    const fx = cx - 4, fy = by + 6;
+    c.strokeStyle = "#5e4128"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(fx - 9, fy); c.lineTo(fx - 9, fy - 11); c.moveTo(fx + 9, fy); c.lineTo(fx + 9, fy - 11); c.moveTo(fx - 10, fy - 10.5); c.lineTo(fx + 10, fy - 10.5); c.stroke();
+    for (let i = 0; i < 4; i++) { const ix = fx - 6 + i * 4, sw = Math.sin(t * 1.3 + i) * 0.5; c.fillStyle = i % 2 ? "#b8a37a" : "#c9b38a"; c.beginPath(); c.ellipse(ix + sw, fy - 6.5, 1.2, 3.2, sw * 0.1, 0, 7); c.fill(); }
+  }
+  if (props.baskets) { // two coiled baskets by the goods
+    for (const [bx, s] of [[cx + 3, 1], [cx + 9, 0.8]] as const) {
+      const yy = by - 5;
+      c.fillStyle = "#a9864f"; c.beginPath(); c.moveTo(bx - 3.5 * s, yy - 5 * s); c.lineTo(bx + 3.5 * s, yy - 5 * s); c.lineTo(bx + 2.6 * s, yy); c.lineTo(bx - 2.6 * s, yy); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(90,65,35,.6)"; c.lineWidth = 0.4; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(bx - 3.4 * s + k * 0.2, yy - 5 * s + k * 1.25 * s); c.lineTo(bx + 3.4 * s - k * 0.2, yy - 5 * s + k * 1.25 * s); c.stroke(); }
+      c.fillStyle = "#7d5f35"; c.beginPath(); c.ellipse(bx, yy - 5 * s, 3.5 * s, 1 * s, 0, 0, 7); c.fill();
+    }
+  }
+}
+
 let hideFrame = false;
 /** v0.128: a hide laced into a pole frame to dry, once hides are cured and there are some in store */
 export function setHideFrame(on: boolean) { hideFrame = on; }
@@ -648,6 +674,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#e9d8b8"; circle(c, x + 6, by - 47, 1.4, "#e9d8b8");
       if (sundial.on) drawSundial(c, cx - 6, by - w * 0.64);
       if (hideFrame) drawHideFrame(c, cx + 46, by - 6);
+      drawCampProps(c, cx, by, t);
       return;
     }
     case "leanto":
