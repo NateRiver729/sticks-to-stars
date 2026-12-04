@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.44**, against the cold. Clothes now matter: sewn clothing keeps out 7 °C more cold and woven layers 2 °C more, so people can work through winters that would have hurt them. While the colony still lives off the wild, the What now panel warns in late autumn that winter is coming, with how much the bushes give now and what would make food keep. Hide tents have a hide drying on a frame beside them. The veil over unexplored land is drawn only where it's on screen.
+This is **v0.45**, the Forge in depth. Sixteen new metalworking techs between native copper and steel, in the order people learned them: annealing, crucibles, casting moulds, arsenical copper, lost-wax casting, tin streams, sheet and wire, the bloom, tongs and anvils, carburizing, quenching, tempering, pattern welding, iron ploughshares, the collar harness and horseshoes. Each makes some job better (smelters, smiths, panners, miners, woodcutters, farmers, haulers) and says what really happened and where.
+
+v0.44 was, against the cold. Clothes now matter: sewn clothing keeps out 7 °C more cold and woven layers 2 °C more, so people can work through winters that would have hurt them. While the colony still lives off the wild, the What now panel warns in late autumn that winter is coming, with how much the bushes give now and what would make food keep. Hide tents have a hide drying on a frame beside them. The veil over unexplored land is drawn only where it's on screen.
 
 v0.43 was, dusk and the unknown. Two new kinds of music: dusk pieces (cello and strings around sunset) and wandering "into the unknown" pieces that play when most of the screen is land nobody has seen yet, with extra variations for the early eras. The Stone Age now sounds like itself: flint being knapped, grass being cut, spears thrown, fish splashing, and the clack of the loom.
 
