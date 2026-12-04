@@ -72,6 +72,8 @@ export const RESOURCES: Resource[] = [
   { id: "texts", name: "Texts" },
   { id: "thomasmeal", name: "Thomas meal" },
   { id: "honey", name: "Honey" },
+  { id: "cane", name: "Cane and beets" },
+  { id: "sugar", name: "Sugar" },
   { id: "wax", name: "Beeswax" },
   { id: "uraniumore", name: "Uranium ore" },
   { id: "yellowcake", name: "Yellowcake" },

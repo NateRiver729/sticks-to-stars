@@ -119,10 +119,10 @@ export function canSow(loc: Location, doy: number, meanC: number, c: Crop) {
   return meanC >= c.sowC && seasonGDD(loc, doy, c) >= c.gdd * 1.05;
 }
 /** The best crop to sow now: most food from this soil, peas after a grain crop or when nitrogen runs short. */
-export function pickCrop(f: Field, loc: Location, doy: number, meanC: number, has: (tech: string) => boolean): Crop | undefined {
+export function pickCrop(f: Field, loc: Location, doy: number, meanC: number, has: (tech: string) => boolean, skip?: (c: Crop) => boolean): Crop | undefined {
   let best: Crop | undefined, score = 0;
   for (const c of CROPS) {
-    if (!cropKnown(c, loc.id, has) || !canSow(loc, doy, meanC, c)) continue;
+    if (!cropKnown(c, loc.id, has) || skip?.(c) || !canSow(loc, doy, meanC, c)) continue;
     let s = expectedYield(f, c.id) * c.kcalPerKg;
     if (c.fixes && (f.last && !CROP[f.last]?.fixes || f.n < 45)) s *= 1.6; // rotation: put nitrogen back
     if (c.id === f.last) s *= 0.85; // the same crop twice breeds its pests

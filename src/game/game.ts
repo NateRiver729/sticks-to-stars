@@ -27,7 +27,7 @@ export const CLOTH_PER_PERSON_YEAR = 3;
 /** v0.69: town gas the lamps burn, per person per day */
 export const GAS_PER_PERSON_DAY = 0.4;
 const POT_LIFE_DAYS = 300;
-export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain", "honey"];
+export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain", "honey", "sugar"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
 export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
 /** days the body can go without fresh food before scurvy (vitamin C stores last one to three months) */
@@ -383,6 +383,8 @@ export class Game {
     }
     // v0.97: honey never spoils, so it is the last thing eaten
     if (left > 0 && s.r.honey > 0) { const take = Math.min(left, s.r.honey * FOOD_UNITS.honey); s.r.honey -= take / FOOD_UNITS.honey; left -= take; ate.honey = take; }
+    // v0.110: and sugar, which keeps for ever too
+    if (left > 0 && s.r.sugar > 0) { const take = Math.min(left, s.r.sugar * FOOD_UNITS.sugar); s.r.sugar -= take / FOOD_UNITS.sugar; left -= take; ate.sugar = take; }
     for (const k of EAT_ORDER) if (s.r[k] < 1e-9) s.r[k] = 0;
     this.lastAte = {};
     for (const k of EAT_ORDER) if (ate[k]) this.lastAte[k] = ate[k] / FOOD_UNITS[k];
@@ -422,6 +424,8 @@ export class Game {
       rot += lost * FOOD_UNITS[k];
     }
     this.spoiling = dt > 0 ? rot / dt : 0;
+    // v0.110: cut cane and lifted beets lose their sugar in days unless they go to the mill
+    if (s.r.cane > 0) s.r.cane -= s.r.cane * this.spoilRate(env, "cane") * dt;
     // v0.63: clothes wear out. Once people dress in woven cloth, about 3 kg a person a year goes to mending and replacing it
     if (this.has("looms") && s.r.cloth > 0) s.r.cloth = Math.max(0, s.r.cloth - (this.population * CLOTH_PER_PERSON_YEAR * dt) / (365 * DAY));
     // v0.69: gas lamps burn town gas until electric light replaces them

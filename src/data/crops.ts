@@ -60,6 +60,13 @@ export const CROPS: Crop[] = [
   { id: "potato", name: "Potatoes", res: "grain", requires: "farming", baseC: 7, gdd: 1200, killC: -2, sowC: 8, yield: 6, seed: 450, need: { n: 80, p: 15, k: 120 }, removal: { n: 3.3, p: 0.6, k: 5.5 }, salt: [1.7, 12], ph: [4.8, 6.5], kcalPerKg: 770, proteinPct: 2, facts: "From the shores of Lake Titicaca, about 8,000 years ago, in thousands of kinds. Andean farmers freeze-dry them into chuño, which keeps for years. Seed is sown as tubers.", native: ["andes"], store: 0.23 },
   { id: "quinoa", name: "Quinoa", res: "grain", requires: "farming", baseC: 3, gdd: 1300, killC: -6, sowC: 6, yield: 0.8, seed: 12, need: { n: 50, p: 10, k: 40 }, removal: { n: 22, p: 4, k: 8 }, salt: [8.0, 6], ph: [6.0, 8.5], kcalPerKg: 3680, proteinPct: 14, facts: "The mother grain of the Andes, grown above 3,500 m where maize cannot ripen. Bitter saponins coat the seed and must be washed off.", native: ["andes"] },
   { id: "manioc", name: "Manioc", res: "grain", requires: "farming", baseC: 15, gdd: 3500, killC: 0, sowC: 20, yield: 8, seed: 120, need: { n: 50, p: 8, k: 70 }, removal: { n: 2.4, p: 0.4, k: 3.3 }, salt: [1.5, 10], ph: [4.5, 7.0], kcalPerKg: 1600, proteinPct: 1.4, facts: "Tamed in southwestern Amazonia about 8,000 years ago. Grows from a cut stem in poor acid soil, but the bitter kinds are poisonous with cyanide until grated, soaked and roasted.", native: ["amazon"], store: 0.47 },
+  // v0.110: sugar. Cane from New Guinea (about 8000 BC) by way of India, Persia and the Mediterranean to the Caribbean;
+  // beets from Marggraf's discovery (Berlin, 1747) and Achard's first beet-sugar factory (Silesia, 1801). Pre-modern
+  // yields: Caribbean cane 20–40 t/ha (Galloway 1989); 19th-century beets 15–20 t/ha. Ecocrop temperature limits;
+  // salt tolerance from Ayers and Westcot (FAO 29), table 4; nutrients removed per tonne of cane or roots (IPNI).
+  // Food value is the sugar a tonne gives when it is crushed and boiled at a sugar mill.
+  { id: "sugarcane", name: "Sugar cane", res: "cane", requires: "sugar_milling", baseC: 12, gdd: 4200, killC: 0, sowC: 18, yield: 30, seed: 1500, need: { n: 100, p: 20, k: 150 }, removal: { n: 1.0, p: 0.2, k: 1.6 }, salt: [1.7, 5.9], ph: [5.0, 8.5], kcalPerKg: 390, proteinPct: 0, facts: "A giant grass that stores sucrose in its stems, planted from cuttings (setts) and cut after a year or more of heat. Tamed in New Guinea about 10,000 years ago. Useless until it is crushed and boiled at a sugar mill within a day of cutting.", native: [] },
+  { id: "sugarbeet", name: "Sugar beet", res: "cane", requires: "beet_sugar", baseC: 3, gdd: 1900, killC: -4, sowC: 6, yield: 16, seed: 5, need: { n: 100, p: 18, k: 160 }, removal: { n: 1.8, p: 0.3, k: 2.2 }, salt: [7.0, 5.9], ph: [6.5, 8.0], kcalPerKg: 270, proteinPct: 0, facts: "A beet bred for the sugar in its white root, 6–8% in Achard's day and 17% now. It made sugar a crop of cold countries: Napoleon backed it when the British blockade cut off cane in 1806. Must go to a sugar mill." },
 ];
 /** v0.79: salt tolerances from Ayers & Westcot, Water Quality for Agriculture (FAO Irrigation Paper 29, 1985), table 4:
  * wheat stands for emmer and broad bean for field peas; quinoa (Jacobsen et al. 2003), millet and manioc are estimates.
@@ -104,4 +111,5 @@ export const EDIBLE: Partial<Record<ResourceId, { kcal: number; protein: number;
   pulses: { kcal: 3410, protein: 245, fresh: false },
   milk: { kcal: 640, protein: 33, fresh: true },
   honey: { kcal: 3040, protein: 3, fresh: false },
+  sugar: { kcal: 3870, protein: 0, fresh: false },
 };

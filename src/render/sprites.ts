@@ -536,7 +536,7 @@ function drawHerdBeast(c: C, kind: string, px: number, py: number, dir: number, 
 /** Ripe colours of each crop in the field. */
 const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
-  sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
+  sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60], sugarcane: [170, 180, 90], sugarbeet: [85, 140, 60],
 };
 export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; /** v0.109: the yakhchāl's cone */ cone?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
@@ -800,19 +800,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
         const [r1, g1, b1] = CROP_RIPE[cr] ?? [220, 190, 50], [r0, g0, b0] = cr === "rice" ? [90, 170, 70] : [110, 160, 60];
         const col = `rgb(${r0 + ripe * (r1 - r0)},${g0 + ripe * (g1 - g0)},${b0 + ripe * (b1 - b0)})`;
         if (cr === "rice" && f.stage === "growing") { c.fillStyle = "rgba(90,130,150,0.55)"; c.fillRect(x + 3, y + 7, w - 6, w - 10); }
-        const hills = cr === "potato" || cr === "manioc" || cr === "maize" || cr === "bean";
+        const hills = cr === "potato" || cr === "manioc" || cr === "maize" || cr === "bean" || cr === "sugarcane" || cr === "sugarbeet";
         for (let r = 0; r < 6; r++) {
           const ry = y + 12 + r * 8.5;
           if (hills) {
             // planted in hills, not drilled rows: a clump every few steps, tall stalks for maize and manioc
-            const tall = cr === "maize" || cr === "manioc";
+            const tall = cr === "maize" || cr === "manioc" || cr === "sugarcane";
             for (let k = 0; k < 7; k++) {
               const hx = x + 9 + k * ((w - 18) / 6) + (r % 2) * 3;
               c.fillStyle = "#5a4328"; c.fillRect(hx - 2.5, ry - 1, 5, 3);
               c.strokeStyle = col; c.lineWidth = 1.2 + g;
-              const hgt = (tall ? 9 : 4) * (0.3 + g);
+              const hgt = (cr === "sugarcane" ? 14 : tall ? 9 : 4) * (0.3 + g);
               c.beginPath(); c.moveTo(hx, ry); c.lineTo(hx, ry - hgt); c.stroke();
-              if (cr === "maize" && g > 0.6) { c.fillStyle = `rgb(${200 + ripe * 30},${170 + ripe * 20},60)`; c.fillRect(hx + 0.5, ry - hgt * 0.6, 2, 3); }
+              if (cr === "sugarcane") { c.lineWidth = 0.9; c.beginPath(); c.moveTo(hx, ry - hgt); c.lineTo(hx - 4, ry - hgt + 4); c.moveTo(hx, ry - hgt); c.lineTo(hx + 4, ry - hgt + 3); c.moveTo(hx, ry - hgt * 0.6); c.lineTo(hx + 3.5, ry - hgt * 0.6 + 3); c.stroke(); }
+              else if (cr === "maize" && g > 0.6) { c.fillStyle = `rgb(${200 + ripe * 30},${170 + ripe * 20},60)`; c.fillRect(hx + 0.5, ry - hgt * 0.6, 2, 3); }
               else if (!tall) { c.fillStyle = col; c.beginPath(); c.arc(hx, ry - hgt, 1.6 + g * 1.6, 0, Math.PI * 2); c.fill(); }
               else { c.fillStyle = col; c.beginPath(); c.moveTo(hx, ry - hgt); c.lineTo(hx - 3, ry - hgt + 3); c.lineTo(hx + 3, ry - hgt + 3); c.fill(); }
             }
@@ -928,6 +929,27 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.strokeStyle = "rgba(60,40,25,.6)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + 9, by - 52); c.lineTo(x + 2, by - 6); c.moveTo(x + 9, by - 52); c.lineTo(x + 18, by - 6); c.stroke();
       c.fillStyle = "#6e5232"; c.beginPath(); c.arc(x + 9, by - 9, 3, 0, 7); c.fill();
       if (!busy) { c.fillStyle = "#c9a64a"; c.beginPath(); c.ellipse(cx + 12, by - 10, 13, 4, 0.1, 0, 7); c.fill(); c.fillStyle = "#3a5a9a"; c.fillRect(cx + 2, by - 11, 20, 1.6); }
+      break;
+    }
+    case "sugarmill": {
+      // v0.110: a round thatched mill house where oxen walk the sweep that turns the rollers, and the long boiling
+      // house beside it with its row of copper kettles over the fire and a chimney trailing sweet steam
+      shadow(c, cx, by - 4, w * 0.46, 6);
+      const mx = x + 18, my = by - 14;
+      c.fillStyle = "rgba(120,95,60,.35)"; c.beginPath(); c.ellipse(mx, my + 6, 15, 6, 0, 0, 7); c.fill(); // the ox walk
+      c.fillStyle = "#6e5232"; c.fillRect(mx - 1.5, my - 16, 3, 20);
+      const a = busy ? t * 0.9 : 0.6;
+      c.strokeStyle = "#5b4128"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(mx, my - 4); c.lineTo(mx + Math.cos(a) * 14, my + 6 + Math.sin(a) * 5); c.stroke();
+      const ox = mx + Math.cos(a) * 14, oy = my + 6 + Math.sin(a) * 5;
+      c.fillStyle = "#8a6a4a"; c.fillRect(ox - 4, oy - 4, 8, 4); c.fillRect(ox + (Math.sin(a) > 0 ? -6 : 3), oy - 6, 3, 3); c.fillStyle = "#2a2018"; c.fillRect(ox - 3, oy, 1.5, 2.5); c.fillRect(ox + 2, oy, 1.5, 2.5);
+      c.fillStyle = "#b8955a"; c.beginPath(); c.moveTo(mx - 12, my - 8); c.lineTo(mx, my - 22); c.lineTo(mx + 12, my - 8); c.closePath(); c.fill(); // conical thatch over the rollers
+      c.fillStyle = "#4a4a4e"; c.fillRect(mx - 3, my - 8, 6, 6); // the rollers
+      const hx = x + 34, hw = w - 38;
+      c.fillStyle = "#c8b89a"; c.fillRect(hx, by - 22, hw, 18); c.fillStyle = "#8a5a3a"; c.beginPath(); c.moveTo(hx - 2, by - 22); c.lineTo(hx + hw / 2, by - 30); c.lineTo(hx + hw + 2, by - 22); c.closePath(); c.fill();
+      for (let i = 0; i < 4; i++) { c.fillStyle = "#b06a30"; c.beginPath(); c.ellipse(hx + 4 + i * (hw - 8) / 3, by - 9, 2.8, 1.4, 0, 0, 7); c.fill(); }
+      if (busy) { c.fillStyle = `rgba(255,${140 + Math.sin(t * 10) * 40},50,.9)`; c.fillRect(hx + 2, by - 6, hw - 4, 1.5); }
+      c.fillStyle = "#9a4a34"; c.fillRect(hx + hw - 6, by - 40, 4, 14);
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; c.fillStyle = `rgba(240,236,228,${0.55 * (1 - k)})`; c.beginPath(); c.arc(hx + hw - 4 + Math.sin(t + i) * 2, by - 42 - k * 16, 2 + k * 4, 0, 7); c.fill(); }
       break;
     }
     case "icehouse": {
@@ -1689,7 +1711,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
-  honey: "#e0a020", wax: "#efd27a", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
+  honey: "#e0a020", wax: "#efd27a", cane: "#9ab84a", sugar: "#f4f0e6", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",

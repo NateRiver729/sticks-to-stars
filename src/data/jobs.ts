@@ -13,7 +13,7 @@ export const JOBS: Job[] = [
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
-  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { grain: 0.4, pulses: 0.25 } },
+  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { grain: 0.4, pulses: 0.25, cane: 0.5 } },
   { id: "quarrier", name: "Quarrier", verb: "Cut limestone from outcrops", surface: "earth", color: "#d8d1b8", requires: "lime_burning", nodes: ["rock"], rocks: ["limestone", "marble"], takes: "limestone", outputs: { limestone: 1 } },
   { id: "limeburner", name: "Lime burner", verb: "Burn lime at the lime kiln", surface: "earth", color: "#e8e4d8", requires: "lime_burning", stations: ["limekiln"], outputs: { lime: 0.28, cement: 0.3 },
     // CaCO3 -> CaO + CO2 loses 44% of the mass; Portland clinker is about 3 parts limestone to 1 of clay
@@ -51,6 +51,7 @@ export const JOBS: Job[] = [
   { id: "reactorop", name: "Reactor operator", verb: "Watch the core and the turbine", surface: "earth", color: "#6ac0e8", requires: "uranium_enrichment", stations: ["fissionplant"], outputs: { knowledge: 0.01, spentfuel: 0.00005 } },
   { id: "reprocessor", name: "Hot-cell operator", verb: "Dissolve spent fuel and separate uranium and plutonium", surface: "earth", color: "#7ab0d0", requires: "reprocessing", stations: ["reprocessingplant"], inputs: { spentfuel: 0.001, acid: 0.002 }, outputs: { yellowcake: 0.0011, fuelrods: 0.000125 } },
   { id: "aeronaut", name: "Aeronaut", verb: "Go up in the balloon and map the land", surface: "earth", color: "#d9a0c0", requires: "balloons", stations: ["balloonfield"], inputs: { wood: 0.05 }, outputs: { knowledge: 0.05 } },
+  { id: "sugarboiler", name: "Sugar boiler", verb: "Crush the cane and boil the juice down to sugar", surface: "earth", color: "#e8dcc0", requires: "sugar_milling", stations: ["sugarmill"], inputs: { cane: 1, wood: 0.25 }, outputs: { sugar: 0.09 } },
   { id: "icecutter", name: "Ice cutter", verb: "Saw ice from the river and pack it in straw", surface: "earth", color: "#a8d8f0", requires: "ice_houses", stations: ["icehouse"], outputs: { knowledge: 0.0005 } },
   { id: "gardener", name: "Gardener", verb: "Tend the beds under glass", surface: "earth", color: "#6ab04c", requires: "glasshouses", stations: ["glasshouse"], outputs: { food: 0.6 } },
   { id: "beekeeper", name: "Beekeeper", verb: "Keep the bees and cut the comb", surface: "earth", color: "#e0a020", requires: "beekeeping", stations: ["apiary"], outputs: { honey: 0.004, wax: 0.0004 } },

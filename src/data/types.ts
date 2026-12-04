@@ -16,7 +16,7 @@ export type ResourceId =
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
   | "silicon" | "polysilicon"
-  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "wax" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel";
+  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "wax" | "cane" | "sugar" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 

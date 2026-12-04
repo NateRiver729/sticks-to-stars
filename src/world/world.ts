@@ -1143,7 +1143,9 @@ export class World {
     if (!e) return undefined;
     const f = this.fieldOf(b);
     if (b.recipe) { const c = CROP[b.recipe]; return c && cropKnown(c, this.loc.id, this.game.has) && canSow(this.loc, e.dayOfYear, e.meanC, c) ? c : undefined; }
-    return pickCrop(f, this.loc, e.dayOfYear, e.meanC, this.game.has);
+    // v0.110: cane and beets are only worth growing with a sugar mill to take them
+    const mill = this.buildings.some((m) => m.kind === "sugarmill");
+    return pickCrop(f, this.loc, e.dayOfYear, e.meanC, this.game.has, (c) => c.res === "cane" && !mill);
   }
   /** Fields grow on their own; pastures spread dung on fields nearby. */
   private updateFields(dt: number) {

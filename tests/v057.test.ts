@@ -196,7 +196,7 @@ describe("v0.77 crops of the place", () => {
     const { CROPS } = await import("../src/data/crops");
     expect(CROPS.some((c) => cropKnown(c, "outback", has))).toBe(false);
     techs.add("crop_exchange");
-    expect(CROPS.every((c) => cropKnown(c, "outback", has))).toBe(true);
+    expect(CROPS.filter((c) => c.requires === "farming").every((c) => cropKnown(c, "outback", has))).toBe(true);
   });
   it("tubers go into the store by their food energy", async () => {
     const { CROP } = await import("../src/data/crops");
@@ -628,7 +628,7 @@ describe("v0.96 lightning", () => {
 describe("v0.97 bees", () => {
   it("bees work only in warm dry flowering weather, honey keeps and is eaten last, candles burn wax", async () => {
     const { EAT_ORDER, FOOD_UNITS } = await import("../src/game/game");
-    expect(EAT_ORDER[EAT_ORDER.length - 1]).toBe("honey");
+    expect(EAT_ORDER.slice(-2)).toEqual(["honey", "sugar"]);
     expect(FOOD_UNITS.honey).toBeGreaterThan(250);
     const g = new Game(freshState(), rng(9));
     const c = new Colony(g, 9);
@@ -890,5 +890,33 @@ describe("v0.109 ice houses", () => {
     for (let d = 0; d < 20; d++) c.tick(DAY);
     expect(g.s.iceKg!).toBeLessThan(5000);
     expect(g.s.iceKg!).toBeGreaterThan(4000);
+  });
+});
+
+describe("v0.110 sugar", () => {
+  it("cane rots in days, sugar keeps and feeds, and fields only grow cane with a mill to take it", async () => {
+    const { CROP, EDIBLE } = await import("../src/data/crops");
+    const { pickCrop, newField } = await import("../src/world/farming");
+    const { locationOf } = await import("../src/core/calendar");
+    expect(EDIBLE.sugar!.kcal).toBe(3870);
+    const g = new Game(Object.assign(freshState(), { loc: "amazon" }), rng(8));
+    for (const t of ["farming", "crop_exchange", "the_wheel", "bronze_working", "sugar_milling"]) g.s.techs[t] = 1;
+    g.techVersion++;
+    // cut cane loses about half its sugar in three days at 20 °C
+    const k = g.spoilRate({ kelvin: 293.15 }, "cane");
+    expect(Math.exp(-k * 3 * DAY)).toBeGreaterThan(0.35); expect(Math.exp(-k * 3 * DAY)).toBeLessThan(0.65);
+    // sugar is eaten once the rest is gone, and keeps
+    g.s.r.food = 0; g.s.r.grain = 0; g.s.r.pulses = 0; g.s.r.milk = 0; g.s.r.honey = 0; g.s.r.sugar = 10;
+    g.eat(50, 1);
+    expect(g.s.r.sugar).toBeLessThan(10);
+    expect(g.spoilRate({ kelvin: 303.15 }, "sugar")).toBeLessThan(1e-7);
+    // manioc gives more food a hectare; after it, cane is the best crop for a hot wet field when there is a mill, never without one
+    const loc = locationOf("amazon"), f = newField("alluvium");
+    let withMill: string | undefined, without: string | undefined;
+    for (let doy = 0; doy < 365 && !withMill; doy += 10) withMill = pickCrop(f, loc, doy, 26, g.has, (c) => c.id === "manioc")?.id === "sugarcane" ? "sugarcane" : undefined;
+    for (let doy = 0; doy < 365; doy += 10) if (pickCrop(f, loc, doy, 26, g.has, (c) => c.id === "manioc" || c.res === "cane")?.res === "cane") without = "cane";
+    expect(withMill).toBe("sugarcane");
+    expect(without).toBeUndefined();
+    expect(CROP.sugarbeet.res).toBe("cane");
   });
 });

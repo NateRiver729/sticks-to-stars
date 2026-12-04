@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.109**, Ice houses: cutters saw river ice once it is 10 cm thick and pack it in straw underground; 30 tonnes per house keeps the larder at 2 °C and loses about half a year. The yakhchāl freezes desert pools on clear nights.
+This is **v0.110**, Sugar: cane (from far away, in warm places) and beets (after Achard, in cold ones) as field crops, a sugar mill with ox-turned rollers and copper kettles that turns 100 kg of cane into 9 kg of sugar, cane that loses its sugar within days of cutting, and sugar as a food that keeps for ever.
+
+v0.109 was, Ice houses: cutters saw river ice once it is 10 cm thick and pack it in straw underground; 30 tonnes per house keeps the larder at 2 °C and loses about half a year. The yakhchāl freezes desert pools on clear nights.
 
 v0.108 was, Glasshouses: glass runs 2 to 8 °C warmer than the air with the sun, gardeners grow fresh food under it, and hot-water pipes burn coal (about 90 kg a day per 10 °C of frost) to hold 14 °C all winter.
 

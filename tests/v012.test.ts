@@ -18,7 +18,7 @@ function setup(seed = 4) {
 describe("v0.12 crops and soil", () => {
   it("uses real numbers: food energy, protein and seed rates", () => {
     for (const c of CROPS) {
-      if (!c.store) {
+      if (!c.store && c.res !== "cane") {
         expect(c.kcalPerKg).toBeGreaterThan(3000);
         expect(c.kcalPerKg).toBeLessThan(3800);
       }
