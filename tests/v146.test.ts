@@ -226,3 +226,32 @@ describe("v0.155 stone methods inside the chain", () => {
     expect(w.toolFactor("gatherer")).toBe(1); // making do: knapping their own
   });
 });
+
+describe("v0.156 cord, baskets, snares and nets", () => {
+  it("a cordmaker twists fibre into cord and cord into gear; the gear wears out and its help goes with it", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["cordage", "baskets", "snares", "nets"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, c, w } = setup();
+    for (const t of ["cordage", "baskets", "snares", "fishing", "bone_tools", "nets"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { fiber: 300, sticks: 300 });
+    g.s.level = 3; w.syncUnits();
+    (w as any).wearGear();
+    expect(g.s.r.cord).toBeGreaterThan(0); // the starter kit
+    w.workers[0].job = "gatherer"; w.workers[1].job = "fisher"; w.workers[2].job = "forager";
+    (w as any).wearGear();
+    expect(w.basketLoad("gatherer")).toBeCloseTo(1.25 * 1.25);
+    expect(w.toolFactor("fisher")).toBe(1.5);
+    Object.assign(g.s.r, { cord: 0, baskets: 0, snares: 0, nets: 0 });
+    (w as any).wearGear();
+    expect(w.basketLoad("gatherer")).toBe(1);
+    expect(w.toolFactor("fisher")).toBe(1);
+    expect(w.toolFactor("forager")).toBe(1);
+    w.workers[1].job = null;
+    expect(w.autoPlace("fibreshelter")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "fibreshelter") as PlacedBuilding;
+    w.assignTo(w.workers[1], b, "cordmaker");
+    const got = (k: string) => (g.s.r as any)[k] + ((w as any).pileOf(b.uid)[k] ?? 0);
+    for (let i = 0; i < 1500; i++) { g.s.r.food = 3000; g.s.r.fiber = Math.max(g.s.r.fiber, 100); c.tick(1); }
+    expect(got("cord") + got("baskets") + got("snares") + got("nets")).toBeGreaterThan(1);
+  });
+});

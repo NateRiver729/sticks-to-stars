@@ -39,6 +39,11 @@ export function toolWearPerDay(has: (t: string) => boolean, q?: number) {
   if (!has("stone_tools") || has("metal_tools")) return 0;
   return (EDGE_M_DAY / toolEdge(has)) * stoneWear(q);
 }
+/** v0.156: what cord, baskets, snares and nets wear out, in kg per worker-day, and what they are worth while there are some */
+export const CORD_TIE_KG_DAY = 0.004, BASKET_KG_DAY = 0.012, SNARE_KG_DAY = 0.01, NET_KG_DAY = 0.03;
+export const TIED_LOAD = 1.25, BASKET_LOAD = 1.25, SNARE_HUNT = 1.15, SNARE_FORAGE = 1.1, NET_FISH = 1.5;
+/** v0.156: the first few made while learning: the fibre spent on the research went into them */
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
 /** v0.147: kg of points a hunter loses or breaks in a day (about four a day at 5 g) */

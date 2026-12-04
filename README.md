@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.155**, Hand axes, prepared cores, blades, hafting, birch tar and microliths no longer give flat job bonuses. The method now sets how much edge a finished kilogram of tools carries (so less is worn away), Levallois flakes give a third more blanks per core, microlith barbs tip nearly three times the darts per blank, birch tar keeps hafts and points from working loose, and woodcutters need a hafted axe for leverage. Gatherers work faster only when supplied with tools from the knapping floor.
+This is **v0.156**, Cordage, baskets, snares and nets no longer give flat bonuses. A Fibre shelter and a Cordmaker twist fibre into cord (a quarter is lost as pith and short ends) and make cord into baskets, snares and nets. All of them wear out every day. While there is cord, gatherers tie bigger bundles; baskets let gatherers, foragers and people carrying by hand take a quarter more; snares add to hunters and foragers; nets add half again to fishers. Each craft hands out a first few when it is learned.
+
+v0.155 was, Hand axes, prepared cores, blades, hafting, birch tar and microliths no longer give flat job bonuses. The method now sets how much edge a finished kilogram of tools carries (so less is worn away), Levallois flakes give a third more blanks per core, microlith barbs tip nearly three times the darts per blank, birch tar keeps hafts and points from working loose, and woodcutters need a hafted axe for leverage. Gatherers work faster only when supplied with tools from the knapping floor.
 
 v0.154 was, Flax is a crop now. A Flax dresser breaks the straw into long line, short tow and woody shives; a Spinner turns line, tow or wild fibre into yarn; weavers weave yarn into linen. Shives fuel the smoke racks. Stations use what already sits in their own building's pile, and output crates stack along the front edge.
 

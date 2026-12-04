@@ -83,6 +83,7 @@ export const STRUCTURE: Record<string, Structure> = {
   library: { kind: "brick", load: 50, life: 120 },
   clamp: { kind: "timber", load: 10, life: 10 },
   knapfloor: { kind: "timber", load: 4, life: 40 },
+  fibreshelter: { kind: "timber", load: 3, life: 8 },
   threshfloor: { kind: "timber", load: 4, life: 30 },
   hiderack: { kind: "timber", load: 4, life: 15 },
   smokerack: { kind: "timber", load: 4, life: 12 },

@@ -13,6 +13,15 @@ export const JOBS: Job[] = [
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
   // v0.146: the stone chain. Per worker per game minute: a nodule shaped into a core sheds about 40% as chips;
   // blades take more edge from a core than flakes (Muller and Clarkson, PLoS ONE 2016); retouch takes a quarter off
+  // v0.156: cord, the first made material after stone tools. Fibre is stripped, twisted and plied (a quarter or more
+  // is lost as pith and short ends); cord is twined into baskets and tied into snares and nets, which all wear out.
+  { id: "cordmaker", name: "Cordmaker", verb: "Twist cord; twine baskets, snares and nets", surface: "earth", color: "#a88a5a", requires: "cordage", stations: ["fibreshelter"], outputs: { cord: 0.05, baskets: 0.04, snares: 0.035, nets: 0.04 },
+    recipes: [
+      { id: "cord", name: "Twist cord", inputs: { fiber: 0.07 }, outputs: { cord: 0.05 } },
+      { id: "baskets", name: "Twine baskets", requires: "baskets", inputs: { fiber: 0.025, sticks: 0.015, cord: 0.004 }, outputs: { baskets: 0.04 } },
+      { id: "snares", name: "Set up snares", requires: "snares", inputs: { cord: 0.025, sticks: 0.012 }, outputs: { snares: 0.035 } },
+      { id: "nets", name: "Knot nets", requires: "nets", inputs: { cord: 0.045 }, outputs: { nets: 0.04 } },
+    ] },
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },

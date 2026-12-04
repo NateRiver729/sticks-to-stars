@@ -684,6 +684,7 @@ export class Hud {
         else if (!w.jobCount(job)) goals.push({ icon, text: `Give someone the ${JOB[job].name} job: ${text}`, sub, act: `job:${job}` });
       };
       chain(g.population >= 3 && (w.noAxes || w.noPoints || (w.selfKnap && w.knapTime >= 0.01)), "knapfloor", "knapper", "🪨", "tools for everyone", w.noAxes ? "The woodcutters have no hafted axes" : w.noPoints ? "The hunters are out of points" : `Everyone loses ${Math.round(w.knapTime * 100)}% of the day knapping their own edges`);
+      chain(g.has("cordage") && !(w.gear.cord && w.gear.baskets && w.gear.snares && w.gear.nets), "fibreshelter", "cordmaker", "🧺", "cord and baskets", !w.gear.nets ? "The fishers' nets are torn and not replaced" : !w.gear.snares ? "The traplines are empty of snares" : !w.gear.baskets ? "The baskets have worn through: everyone carries less" : "No cord to tie bundles: gatherers carry less");
       chain(s.r.sheaves > 20, "threshfloor", "thresher", "🌾", "thresh the harvest", `${num(s.r.sheaves)} kg of sheaves are waiting: no one can eat grain still in the ear`);
       chain(g.has("sewn_clothing") && !w.clothed, "hiderack", "hideworker", "🧥", "clothes are worn through", "People feel the cold as if they had nothing on");
       chain(s.r.food > g.population * FOOD_PER_PERSON * DAY * 8 && s.r.drymeat < g.population * 20, "smokerack", "smoker", "🥩", "put the surplus by", "Fresh food rots in days; dried meat keeps a year");

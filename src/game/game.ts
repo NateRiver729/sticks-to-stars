@@ -124,6 +124,8 @@ export interface GameState {
   herdPens?: number;
   /** v0.149: the first sets of clothes, sewn from the hides spent learning to sew, have been handed out */
   firstClothes?: boolean;
+  /** v0.156: starter kits already handed out, by tech */
+  kits?: Record<string, 1>;
   /** the best toolstone anyone has brought home, 0..1 (see KNAP) */
   toolstone?: number;
   /** what that stone was */

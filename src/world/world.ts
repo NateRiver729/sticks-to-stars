@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, POINT_KG_DAY, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, POINT_KG_DAY, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -224,7 +224,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -588,10 +588,13 @@ export class World {
   toolFactor(jobId: string) {
     if (this.surface !== "earth") return 1;
     const g = this.game, has = (t: string) => g.has(t);
-    if (has("metal_tools")) return 1;
-    if (jobId === "woodcutter") return !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
-    if (jobId === "gatherer") return has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
-    if (jobId === "hunter" && this.noPoints) return NO_POINTS;
+    const metal = has("metal_tools"); // iron holds an edge: no more knapped tools to run short of
+    if (jobId === "woodcutter") return metal ? 1 : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
+    if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
+    const snare = g.has("snares") && this.gear.snares;
+    if (jobId === "hunter") return (this.noPoints ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
+    if (jobId === "forager") return snare ? SNARE_FORAGE : 1;
+    if (jobId === "fisher") return g.has("nets") && this.gear.nets ? NET_FISH : 1;
     return 1;
   }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
@@ -1261,7 +1264,30 @@ export class World {
     return Math.max(0, Math.min(1, (cold - 14) / 6)) * Math.max(0.1, Math.min(1, wet / 140));
   }
   /** v0.51: baskets carry more home per trip for those who gather by hand, so fewer walks back */
-  basketLoad(job: string) { return this.surface === "earth" && this.game.has("baskets") && (job === "gatherer" || job === "forager") ? 1.25 : 1; }
+  /** v0.156: cord ties a bundle and a basket carries more, while there are any to use */
+  basketLoad(job: string) {
+    if (this.surface !== "earth" || (job !== "gatherer" && job !== "forager")) return 1;
+    const g = this.game;
+    return (job === "gatherer" && g.has("cordage") && this.gear.cord ? TIED_LOAD : 1) * (g.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
+  }
+  /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
+  gear: Record<"cord" | "baskets" | "snares" | "nets", boolean> = { cord: true, baskets: true, snares: true, nets: true };
+  /** v0.156: wear out cord, baskets, snares and nets; hand out the first few when a craft is learned */
+  private wearGear() {
+    const g = this.game, r = g.s.r, has = (t: string) => g.has(t), n = (j: string) => this.workers.filter((u) => u.job === j).length;
+    const kits = (g.s.kits ??= {});
+    for (const [t, kit] of Object.entries(STARTER_KIT)) if (has(t) && !kits[t]) { kits[t] = 1; for (const [k, v] of Object.entries(kit)) r[k as ResourceId] = (r[k as ResourceId] ?? 0) + v! * (k === "baskets" ? Math.max(1, this.workers.length / 2) : 1); }
+    const use = (k: "cord" | "baskets" | "snares" | "nets", tech: string, users: number, perDay: number) => {
+      if (!has(tech) || users <= 0) { this.gear[k] = true; return; }
+      const need = users * perDay;
+      this.gear[k] = (r[k] ?? 0) >= need;
+      if (this.gear[k]) { r[k] -= need; this.track(k, -need); }
+    };
+    use("cord", "cordage", n("gatherer"), CORD_TIE_KG_DAY);
+    use("baskets", "baskets", n("gatherer") + n("forager") + n("hauler"), BASKET_KG_DAY);
+    use("snares", "snares", n("hunter") + n("forager"), SNARE_KG_DAY);
+    use("nets", "nets", n("fisher"), NET_KG_DAY);
+  }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   /** v0.63: woven layers only count while there is linen to replace what wears out */
   get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") && this.clothed ? 7 : 0) + (g.has("looms") && g.s.r.cloth > 0.5 ? 2 : 0) + (g.has("factory_system") && g.s.r.cloth > 0.5 ? 1 : 0); }
@@ -2142,7 +2168,7 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
-      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); this.migrate(day); this.tendHerd(); }
+      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); this.wearGear(); this.migrate(day); this.tendHerd(); }
     }
   }
   /** v0.121: hours each person spent working out beyond the camp today, weighted for the dark */
@@ -2481,7 +2507,7 @@ export class World {
     const hauler = !!(u.job && JOB[u.job].hauls);
     if (hauler && this.game.has("ox_carts")) return CARTS.oxcart.load;
     if (this.game.has("the_wheel")) return hauler ? CARTS.handcart.load : 30;
-    return CARTS.none.load;
+    return CARTS.none.load * (this.game.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
   }
   private footstep(i: number) {
     if (this.roads[i] || this.blocks(this.tiles[i])) return;
