@@ -65,3 +65,17 @@ describe("v0.61 snow, storm and lament music", () => {
     expect(new Set(TRACKS.map((t) => t.name)).size).toBe(TRACKS.length);
   });
 });
+
+describe("v0.62 storage jars", () => {
+  it("food in sealed jars rots half as fast, and jars slowly break", () => {
+    const g = new Game(freshState(), rng(1));
+    g.s.r.food = 200;
+    const bare = g.spoilRate();
+    g.s.r.pots = 10;
+    expect(g.spoilRate()).toBeCloseTo(bare * 0.5, 6);
+    g.s.r.pots = 5;
+    expect(g.spoilRate()).toBeCloseTo(bare * 0.75, 6);
+    g.tick(86400, 0);
+    expect(g.s.r.pots).toBeLessThan(5);
+  });
+});

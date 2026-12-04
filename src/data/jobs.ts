@@ -25,6 +25,7 @@ export const JOBS: Job[] = [
   { id: "herder", name: "Herder", verb: "Tend cattle on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
   { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
+  { id: "potter", name: "Potter", verb: "Coil, burnish and fire storage jars", surface: "earth", color: "#c07a4a", requires: "pottery", stations: ["potteryard"], inputs: { clay: 0.3, wood: 0.12 }, outputs: { pots: 0.06 } },
   { id: "brickmaker", name: "Brickmaker", verb: "Fire bricks at a kiln", surface: "earth", color: "#b5523c", requires: "kilns", stations: ["kiln"], inputs: { clay: 0.4, wood: 0.1 }, outputs: { bricks: 0.35 } },
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },
   { id: "miner", name: "Miner", verb: "Mine ore", surface: "earth", color: "#8a8f99", requires: "mining", nodes: ["ore", "coppervein", "galena", "tinlode"], outputs: { ore: 1, copperore: 1, leadore: 1, tinore: 0.8 } },

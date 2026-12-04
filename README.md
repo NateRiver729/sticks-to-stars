@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.61**, snow, storm and lament. Three new kinds of music, written for every era: quiet glassy snowfall pieces on winter days with snow on the ground, driving storm music when a real storm breaks, and a slow lament for a while after someone dies. 36 new tracks in all.
+This is **v0.62**, storage jars. Potters now work at a potter's yard from the start of the Settlement era, coiling and firing storage jars from clay and firewood. Each sealed jar keeps 20 food, and food in jars rots half as fast. Jars crack over time (about one in 300 a day), so potters stay busy; glazed ware in the Metal age halves the breakage, and the wheel speeds potters up. The almanac shows how much of your food is in jars.
+
+v0.61 was, snow, storm and lament. Three new kinds of music, written for every era: quiet glassy snowfall pieces on winter days with snow on the ground, driving storm music when a real storm breaks, and a slow lament for a while after someone dies. 36 new tracks in all.
 
 v0.60 was, rockets can fail. Early rockets blew up about a third of the time, and now yours can too: a launch can come apart on the way up in a fireball, losing the craft and its cost. Every flight flown or lost makes the next one safer, and telemetry, inertial guidance, the tracking network, turbopumps, quality control and a new engine test stand each cut the risk. The missions panel shows the chance of failure. Crews die with a failed rocket unless you have the launch escape tower.
 

@@ -398,6 +398,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "potteryard": { // v0.62: a thatched shelter, jars drying in rows, and a little updraft kiln smoking
+      shadow(c, cx + 2, by - 4, 17, 5);
+      c.fillStyle = "#6a4c30"; c.fillRect(x + 4, by - 22, 2, 18); c.fillRect(x + 18, by - 22, 2, 18);
+      c.fillStyle = "#c8a46a"; c.beginPath(); c.moveTo(x + 1, by - 20); c.lineTo(x + 12, by - 28); c.lineTo(x + 23, by - 20); c.closePath(); c.fill();
+      c.fillStyle = "#a9853e"; c.beginPath(); c.moveTo(x + 12, by - 28); c.lineTo(x + 23, by - 20); c.lineTo(x + 12, by - 20); c.closePath(); c.fill();
+      // a pot on the wheel, turning
+      c.fillStyle = "#5a3a20"; c.fillRect(x + 9, by - 9, 6, 2);
+      c.fillStyle = "#b8784a"; c.beginPath(); c.ellipse(x + 12, by - 12, 2.5 + Math.sin(t * 6) * 0.2, 3, 0, 0, 7); c.fill();
+      // jars drying: pale when raw, terracotta once fired
+      for (let k = 0; k < 4; k++) { const px = x + 5 + k * 5, raw = k < 2; c.fillStyle = raw ? "#cdb08a" : "#b0603a"; c.beginPath(); c.ellipse(px, by - 4, 2, 2.6, 0, 0, 7); c.fill(); c.fillRect(px - 1, by - 7.5, 2, 1.5); }
+      // the kiln
+      c.fillStyle = "#9a5a3e"; c.beginPath(); c.arc(x + w - 7, by - 8, 6, Math.PI, 0); c.lineTo(x + w - 1, by - 3); c.lineTo(x + w - 13, by - 3); c.fill();
+      c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 9) * 30},60,1)` : "#2a1a14"; c.beginPath(); c.arc(x + w - 7, by - 4, 2.2, Math.PI, 0); c.fill();
+      if (busy) for (let i = 0; i < 3; i++) { const a = (t * 0.5 + i / 3) % 1; c.fillStyle = `rgba(200,200,200,${0.3 * (1 - a)})`; c.beginPath(); c.arc(x + w - 7 + Math.sin(i + t) * 2, by - 15 - a * 14, 2 + a * 3, 0, 7); c.fill(); }
+      return;
+    }
     case "teststand": { // v0.60: a concrete block over a flame trench, a steel tower holding an engine nozzle-down
       shadow(c, cx, by - 3, w / 2);
       c.fillStyle = "#a8a8a2"; c.fillRect(x + 6, by - 20, w - 12, 17);
@@ -1218,7 +1234,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

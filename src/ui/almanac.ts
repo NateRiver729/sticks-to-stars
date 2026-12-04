@@ -9,6 +9,7 @@ import { MISSION } from "../data/missions";
 import { FIGURES, nextPhase, phaseName, skyAt, type SkyNow } from "../science/sky";
 import { feelsLike, tempText } from "../science/measure";
 import type { Colony } from "../world/colony";
+import { EAT_ORDER, POT_HOLDS } from "../game/game";
 
 const ICON: Record<string, string> = { clear: "☀", cloudy: "☁", rain: "☂", storm: "⚡", snow: "❄", fog: "≋" };
 const DIRS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
@@ -92,6 +93,7 @@ export class Almanac {
         <span>Moon</span><b>${m}</b>
         <span>Firewood</span><b>${col.fuelUse > 0 ? `${rate(col.fuelUse)} burning` : "Not needed"}</b>
         <span>Food rotting</span><b>${g.spoiling > 0.001 ? rate(g.spoiling) : "None"}</b>
+        ${g.s.r.pots > 0.5 ? `<span>In sealed jars</span><b>${Math.round(Math.min(1, (g.s.r.pots * POT_HOLDS) / Math.max(1, EAT_ORDER.reduce((a, k) => a + Math.max(0, g.s.r[k]), 0))) * 100)}% of food</b>` : ""}
       </div></div>`;
     const log = this.warpLog();
     this.body.querySelector(".alm-cal")!.innerHTML = `${today}

@@ -15,6 +15,9 @@ import { REF_GRADE } from "../science/rocks";
 import { EDIBLE } from "../data/crops";
 
 /** Everything people eat, in eating order: what spoils fastest goes first. */
+/** v0.62: food one sealed storage jar keeps */
+export const POT_HOLDS = 20;
+const POT_LIFE_DAYS = 300;
 export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
 export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
@@ -310,6 +313,9 @@ export class Game {
     if (this.has("refrigeration")) k *= 0.85; // v0.47
     if (this.has("canning")) k *= 0.9;
     if (this.s.known["min:halite"]) k *= 0.85;
+    // v0.62: food in sealed jars rots half as fast; each jar holds 20 food
+    const pots = this.s.r.pots ?? 0;
+    if (pots > 0) { let stock = 0; for (const f of EAT_ORDER) stock += Math.max(0, this.s.r[f]); k *= 1 - 0.5 * Math.min(1, (pots * POT_HOLDS) / Math.max(1, stock)); }
     return k;
   }
   /** People eat what spoils first, then peas and grain together. Tracks the diet and vitamin C. */
@@ -368,6 +374,8 @@ export class Game {
       rot += lost * FOOD_UNITS[k];
     }
     this.spoiling = dt > 0 ? rot / dt : 0;
+    // jars crack and get dropped: about one in 300 a day, half that once glazed
+    if (s.r.pots > 0) s.r.pots -= s.r.pots * (this.has("glazes") ? 0.5 : 1) * dt / (DAY * POT_LIFE_DAYS);
     if (moonPeople) {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
       s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
