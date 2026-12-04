@@ -210,3 +210,42 @@ describe("v0.77 crops of the place", () => {
     expect(Math.abs(kg * 3400 / (f.lastYield! * CROP.potato.kcalPerKg) - 1)).toBeLessThan(0.03);
   });
 });
+
+describe("v0.78 herds of the place", () => {
+  it("pastures hold the animals tamed nearby: none where nothing was ever tamed, wool not milk from llamas", async () => {
+    const { herdOf } = await import("../src/data/fauna");
+    expect(herdOf("aegean", false)?.milk).toBe(1);
+    expect(herdOf("andes", false)?.milk).toBe(0);
+    expect(herdOf("andes", false)?.wool).toBeGreaterThan(0);
+    expect(herdOf("taiga", false)!.milk).toBeLessThan(1);
+    for (const loc of ["kyoto", "amazon", "plains", "outback"]) {
+      expect(herdOf(loc, false)).toBeUndefined();
+      expect(herdOf(loc, true)?.animal).toBe("cattle");
+    }
+  });
+});
+
+describe("v0.78 salt in irrigated fields", () => {
+  it("ditch water in a dry land leaves salt; barley stands it, beans do not; floods wash it out", async () => {
+    const { CROP, saltFactor } = await import("../src/data/crops");
+    const { waterField, floodField, newField } = await import("../src/world/farming");
+    const f = newField("alluvium");
+    f.stage = "growing";
+    // a hot, rainless year of ditch watering
+    for (let d = 0; d < 365; d++) waterField(f, DAY, 0, 28, true);
+    expect(f.ece!).toBeGreaterThan(2);
+    expect(saltFactor(CROP.barley, f.ece!)).toBe(1);
+    expect(saltFactor(CROP.bean, f.ece!)).toBeLessThan(0.9);
+    const drained = newField("alluvium");
+    drained.stage = "growing";
+    for (let d = 0; d < 365; d++) waterField(drained, DAY, 0, 28, true, true);
+    expect(drained.ece!).toBeLessThan(f.ece! * 0.6);
+    const salty = f.ece!;
+    floodField(f);
+    expect(f.ece!).toBeLessThan(salty * 0.5);
+    // a wet season washes it down too
+    f.ece = 6;
+    for (let d = 0; d < 60; d++) waterField(f, DAY, 12, 10, false);
+    expect(f.ece!).toBeLessThan(2);
+  });
+});

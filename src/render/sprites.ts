@@ -17,6 +17,9 @@ let grazer = "deer";
 let flora: { form: string; fruit: string } = { form: "bush", fruit: "#d8394f" };
 let hutStyle = "roundhouse";
 export function setHutStyle(s: string) { hutStyle = s; }
+let herdAnimal = "sheep";
+/** v0.78: what grazes the pastures here ("" for none yet) */
+export function setHerd(a: string) { herdAnimal = a; }
 let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
 export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
@@ -395,12 +398,53 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
+function drawHerdBeast(c: C, kind: string, px: number, py: number, dir: number, i: number) {
+  const legs = (col: string, x0: number, x1: number, y0: number, h: number) => { c.fillStyle = col; c.fillRect(px + x0, py + y0, 1.6, h); c.fillRect(px + x1, py + y0, 1.6, h); };
+  if (kind === "sheep") {
+    if (i % 3 === 2) { // a goat: brown, slimmer, swept-back horns
+      c.fillStyle = "#7a5838"; c.fillRect(px - 4, py - 2, 8, 4);
+      c.fillRect(px + dir * 4 - 1, py - 5, 3, 3);
+      c.strokeStyle = "#3a2a1a"; c.lineWidth = 1; c.beginPath(); c.moveTo(px + dir * 4.5, py - 5); c.lineTo(px + dir * 2.5, py - 8); c.stroke();
+      legs("#3a2a1a", -3, 2, 2, 3);
+    } else { // a sheep: a puff of wool with a dark face
+      c.fillStyle = "#ece6d6"; c.beginPath(); c.ellipse(px, py, 5, 3.5, 0, 0, 7); c.fill();
+      c.fillStyle = "#2a2420"; c.fillRect(px + dir * 4.5 - 1.5, py - 3, 3, 3);
+      legs("#2a2420", -3, 2, 2.5, 2.5);
+    }
+    return;
+  }
+  if (kind === "llama") {
+    const col = i % 2 ? "#e6d8bc" : "#8a6040";
+    c.fillStyle = col; c.fillRect(px - 5, py - 2, 10, 5);
+    c.fillRect(px + dir * 4 - 1, py - 10, 2.5, 9); // the long neck
+    c.fillRect(px + dir * 4 - (dir > 0 ? 0 : 2), py - 11, 4, 2.5);
+    c.fillRect(px + dir * 4, py - 13, 1, 2); // ears
+    legs("#5a4030", -4, 3, 3, 4);
+    return;
+  }
+  if (kind === "horse") {
+    const col = i % 2 ? "#a08868" : "#6a4a30";
+    c.fillStyle = col; c.fillRect(px - 6, py - 3, 12, 5);
+    c.beginPath(); c.moveTo(px + dir * 5, py - 2); c.lineTo(px + dir * 8, py - 8); c.lineTo(px + dir * 10, py - 6); c.lineTo(px + dir * 7, py); c.fill();
+    c.fillStyle = "#2a2018"; c.fillRect(px + dir * 5 - 1, py - 7, 2, 5); c.fillRect(px - dir * 7, py - 2, 2, 5); // mane and tail
+    legs("#2a2018", -5, 4, 2, 5);
+    return;
+  }
+  // cattle and zebu
+  const zebu = kind === "zebu";
+  c.fillStyle = zebu ? (i % 2 ? "#b8b0a4" : "#8a7a6a") : i % 2 ? "#5a3d28" : "#e8e0d0";
+  c.fillRect(px - 6, py - 3, 12, 6);
+  c.fillRect(px + (dir > 0 ? 5 : -8), py - 5, 4, 4);
+  if (zebu) { c.beginPath(); c.arc(px + dir * 3, py - 3, 2.6, Math.PI, 0); c.fill(); c.fillRect(px + dir * 6 - 1, py + 1, 2, 3); } // hump and dewlap
+  c.fillStyle = "#2a2018"; c.fillRect(px - 5, py + 3, 2, 3); c.fillRect(px + 3, py + 3, 2, 3);
+}
+
 /** Ripe colours of each crop in the field. */
 const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -660,6 +704,17 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
         }
         if (f.weeds > 0.2) { c.fillStyle = "#4f7f2f"; for (let i = 0; i < f.weeds * 14; i++) c.fillRect(x + 6 + ((i * 37) % (w - 12)), y + 10 + ((i * 53) % (w - 16)), 3, 3); }
       }
+      if (f && (f.salt ?? 0) > 3) {
+        // salt crusting white between the rows, patchy at first
+        const a = Math.min(0.75, ((f.salt ?? 0) - 3) / 8);
+        c.fillStyle = `rgba(236,232,220,${a})`;
+        for (let i = 0; i < 26; i++) {
+          // scattered by a hash so the crust lies in patches, not lines
+          const hx = Math.sin(i * 12.9898 + x * 0.013) * 43758.5453, hy = Math.sin(i * 78.233 + y * 0.017) * 24634.6345;
+          const sx = x + 5 + (hx - Math.floor(hx)) * (w - 14), sy = y + 9 + (hy - Math.floor(hy)) * (w - 18);
+          c.beginPath(); c.ellipse(sx, sy, 2 + (i % 4), 1.2 + (i % 3) * 0.6, 0, 0, 7); c.fill();
+        }
+      }
       c.strokeStyle = "#8f6840"; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 5, w - 2, w - 6);
       return;
     }
@@ -667,12 +722,12 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#6f9a46"; c.fillRect(x + 2, y + 4, w - 4, w - 6);
       c.strokeStyle = "#8f6840"; c.lineWidth = 2; c.strokeRect(x + 2, y + 4, w - 4, w - 6);
       for (let i = 0; i < 6; i++) { c.fillStyle = "#7a5a3a"; c.fillRect(x + 2 + i * ((w - 6) / 5), y + 2, 2, 6); }
-      // a few cattle wandering slowly
-      for (let i = 0; i < 4; i++) {
-        const px = cx + Math.sin(t * 0.05 + i * 1.7) * w * 0.3, py = y + w * 0.3 + i * w * 0.15 + Math.cos(t * 0.04 + i) * 3;
-        c.fillStyle = i % 2 ? "#5a3d28" : "#e8e0d0"; c.fillRect(px - 6, py - 3, 12, 6);
-        c.fillRect(px + (Math.sin(t * 0.05 + i * 1.7) > 0 ? 5 : -8), py - 5, 4, 4);
-        c.fillStyle = "#2a2018"; c.fillRect(px - 5, py + 3, 2, 3); c.fillRect(px + 3, py + 3, 2, 3);
+      // the local herd wandering slowly: sheep and goats, cattle, humped zebu, shaggy horses or long-necked llamas
+      const n = herdAnimal === "sheep" ? 6 : herdAnimal ? 4 : 0;
+      for (let i = 0; i < n; i++) {
+        const sx = Math.sin(t * 0.05 + i * 1.7), px = cx + sx * w * 0.3, py = y + w * 0.26 + i * w * (0.6 / n) + Math.cos(t * 0.04 + i) * 3;
+        const dir = sx > 0 ? 1 : -1;
+        drawHerdBeast(c, herdAnimal, px, py, dir, i);
       }
       return;
     }

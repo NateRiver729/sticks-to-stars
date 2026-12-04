@@ -2,7 +2,7 @@
 // so the world, the UI and the tests share them.
 import { DAY, normalTemp } from "../core/calendar";
 import type { Location } from "../data/locations";
-import { CROP, CROPS, cropKnown, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
+import { BASE_EC, CROP, CROPS, IRRIGATION_EC, cropKnown, saltFactor, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
 import { AQUIFER } from "../data/water";
 
 export type FieldStage = "fallow" | "growing" | "ripe";
@@ -32,6 +32,8 @@ export interface Field {
   /** soil water in the root zone, mm, and the most it holds */
   water?: number;
   awc?: number;
+  /** soil salinity, dS/m: ditch water leaves its salt behind as it evaporates; rain and floods wash it down */
+  ece?: number;
   /** sum of daily water-stress factors (1 = no stress) while growing, and days counted */
   stress?: number;
   stressDays?: number;
@@ -39,18 +41,29 @@ export interface Field {
 
 export function newField(rockId: string): Field {
   const s = SOIL[rockId] ?? SOIL.shale, awc = (AQUIFER[rockId] ?? AQUIFER.shale).awc;
-  return { stage: "fallow", work: 0, gdd: 0, weeds: 0, seed: 1, ripeDays: 0, n: s.n, p: s.p, k: s.k, ph: s.ph, base: { n: s.n, p: s.p, k: s.k }, water: awc * 0.7, awc, stress: 0, stressDays: 0 };
+  return { stage: "fallow", work: 0, gdd: 0, weeds: 0, seed: 1, ripeDays: 0, n: s.n, p: s.p, k: s.k, ph: s.ph, base: { n: s.n, p: s.p, k: s.k }, water: awc * 0.7, awc, stress: 0, stressDays: 0, ece: BASE_EC };
 }
 /** 0..1: how much of a full harvest the crop's water so far allows */
 export function waterFactor(f: Field) { return f.stressDays ? Math.max(0.1, (f.stress ?? 0) / f.stressDays) : 1; }
 /** today's water stress: none above half the soil's capacity, then falling to nothing as it dries out */
 export function dryness(f: Field) { const awc = f.awc ?? 100; return Math.min(1, (f.water ?? awc) / (0.5 * awc)); }
 /** Rain in, evaporation and the crop's use out (mm a day); ditches keep a watered field from drying below 70%. */
-export function waterField(f: Field, dt: number, rainMmDay: number, meanC: number, irrigated: boolean) {
+export function waterField(f: Field, dt: number, rainMmDay: number, meanC: number, irrigated: boolean, drains = false) {
   const awc = f.awc ?? 100, days = dt / DAY;
   const et = Math.max(0, 0.15 * (meanC + 5)) * (f.stage === "growing" ? 1 : 0.4);
-  f.water = Math.max(0, Math.min(awc, (f.water ?? awc * 0.7) + (rainMmDay - et) * days));
-  if (irrigated) f.water = Math.max(f.water, awc * 0.7);
+  const before = (f.water ?? awc * 0.7) + (rainMmDay - et) * days;
+  f.water = Math.max(0, Math.min(awc, before));
+  // rain beyond what the soil holds drains through and carries salt down with it
+  const surplus = Math.max(0, before - awc);
+  let ece = f.ece ?? BASE_EC;
+  if (surplus > 0) ece = BASE_EC + (ece - BASE_EC) * Math.exp(-surplus / (drains ? 150 : 300));
+  if (irrigated && f.water < awc * 0.7) {
+    // each 1,000 mm of ditch water evaporated leaves about IRRIGATION_EC dS/m of salt in the root zone; drains carry most away
+    const mm = awc * 0.7 - f.water;
+    ece += (mm / 1000) * IRRIGATION_EC * (drains ? 0.35 : 1);
+    f.water = awc * 0.7;
+  }
+  f.ece = ece;
   if (f.stage === "growing") { f.stress = (f.stress ?? 0) + dryness(f) * days; f.stressDays = (f.stressDays ?? 0) + days; }
 }
 
@@ -73,7 +86,7 @@ export function expectedYield(f: Field, cropId = f.crop) {
   if (!c) return 0;
   const weeds = f.stage === "fallow" ? 0 : f.weeds;
   const loss = f.stage === "ripe" ? Math.max(0, f.ripeDays - 14) * 0.015 : 0; // ripe grain sheds and birds take it
-  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
+  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * saltFactor(c, f.ece ?? BASE_EC) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
 }
 
 /** Degree-days a crop sown today can count on before frost or the cold stops it, from the climate normals. */
@@ -143,6 +156,8 @@ export function floodField(f: Field) {
   const lost = f.stage !== "fallow" ? f.crop : undefined;
   if (lost) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.stress = 0; f.stressDays = 0; }
   f.n += 15; f.p += 4; f.k += 10;
+  // the flood soaks the ground and drains away again, taking the salt with it: why Egypt's basins farmed for 5,000 years
+  f.ece = BASE_EC + ((f.ece ?? BASE_EC) - BASE_EC) * 0.2;
   f.water = f.awc ?? 100;
   return lost;
 }

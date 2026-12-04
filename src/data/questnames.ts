@@ -184,6 +184,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:barometer": "A Falling Glass",
   "tech:glazes": "A Skin of Glass",
   "tech:crop_exchange": "Seed from Far Away",
+  "tech:field_drains": "White Fields",
   "build:teststand": "Bolted Down and Burning",
   "make:rubber": "White Tears of the Tree",
   "build:rubbergrove": "Rows of Hevea",

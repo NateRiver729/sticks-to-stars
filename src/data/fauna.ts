@@ -56,3 +56,20 @@ export const HUTS: Record<string, { style: string; name: string }> = {
   outback: { style: "gunyah", name: "bark gunyah" }, taiga: { style: "chum", name: "bark-and-hide chum" },
 };
 export const hutOf = (loc?: string) => HUTS[loc ?? ""] ?? HUTS.thames;
+
+/** v0.78: the herd animals first tamed near each place. `milk` scales a herder's milk against cattle; llamas and
+ * alpacas were never milked, so Andean herders bring in wool instead. Where nothing was tamed (bison, kangaroos and
+ * capybaras never were) the pasture stays empty until animals come by trade (Crops and herds from afar). Sakha mare's
+ * milk: about 1,000 L a mare a season against 2,000–3,000 L for a pre-modern cow (Zeder 2008; Gregory 1996). */
+export interface Herd { animal: string; name: string; milk: number; wool?: number; note: string }
+export const HERDS: Record<string, Herd> = {
+  aegean: { animal: "sheep", name: "sheep and goats", milk: 1, note: "tamed in the Zagros hills 11,000 years ago, in Greece by 8,500" },
+  thames: { animal: "cattle", name: "cattle", milk: 1, note: "aurochs tamed in the Near East, brought to Britain by the first farmers" },
+  nile: { animal: "cattle", name: "cattle", milk: 1, note: "herded on the green Sahara before the Nile was farmed" },
+  rift: { animal: "zebu", name: "zebu cattle", milk: 0.85, note: "humped cattle that shrug off heat and ticks" },
+  taiga: { animal: "horse", name: "Yakut horses", milk: 0.5, note: "shaggy horses that dig through snow for grass; their milk becomes kumis" },
+  andes: { animal: "llama", name: "llamas and alpacas", milk: 0, wool: 0.03, note: "never milked: kept for wool, meat, dung and to carry loads" },
+};
+export const CATTLE: Herd = { animal: "cattle", name: "cattle", milk: 1, note: "brought by trade" };
+/** The herd on this place's pastures, or none until animals come from elsewhere. */
+export const herdOf = (loc: string | undefined, traded: boolean): Herd | undefined => HERDS[loc ?? ""] ?? (traded ? CATTLE : undefined);

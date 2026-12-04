@@ -2,7 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
-import { floraOf, hutOf } from "../data/fauna";
+import { floraOf, herdOf, hutOf } from "../data/fauna";
 import { forecastSkill, forecastWeather } from "../game/forecast";
 import { lunarDaysToTurn } from "../world/world";
 import { KNAP, knapName } from "../science/rocks";
@@ -16,7 +16,7 @@ import { MINING } from "../data/mining";
 import { BATTERY, POWER_USE, REACH } from "../data/power";
 import { DESIGNS, LESSON, WORN, partOf } from "../data/machines";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
-import { CROP, CROPS, cropKnown } from "../data/crops";
+import { CROP, CROPS, cropKnown, saltFactor } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
 import { aquiferOf } from "../data/water";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
@@ -71,7 +71,7 @@ export function doing(u: Unit) {
   if (job.hauls) return u.state === "walk" ? "Going to pick up goods" : "Looking for goods to haul";
   if (u.state === "work") return "Working";
   if (u.state === "repair") return u.timer > 0 ? "Mending a building" : "Waiting for materials to mend with";
-  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.waiting === "power" ? "No power for the machines" : u.waiting === "debugging" ? "Finding a failed part" : u.waiting === "tubes" ? "A tube failed: none in stock" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
+  if (u.state === "station") return u.waiting === "full" ? "Output full: needs a hauler" : u.waiting === "heat" ? "Furnace not hot enough" : u.waiting === "season" ? "Waiting for sowing weather" : u.waiting === "flooded" ? "Bailing out the flooded mine" : u.waiting === "exhausted" ? "The mine is worked out" : u.waiting === "inputs" && u.job === "engineman" ? "No fuel for the boiler" : u.waiting === "fitting" ? "Fitting a new part" : u.waiting === "power" ? "No power for the machines" : u.waiting === "debugging" ? "Finding a failed part" : u.waiting === "tubes" ? "A tube failed: none in stock" : u.waiting === "noherd" ? "No animals: none were tamed here" : u.job === "engineman" ? "Firing the boiler" : u.waiting === "growing" ? "Watching the crop grow" : u.timer > 0 ? "Working" : "Waiting for materials";
   return "Walking";
 }
 
@@ -676,7 +676,7 @@ export class Hud {
     }).join("");
     const t = hot("charcoal");
     return `<div class="recipes"><div class="row-between"><b>Makes</b>${job.recipes!.some((r) => r.minTemp) ? `<span class="tag" data-tip="text:Wood fire about 850 °C, charcoal about 1,150 °C. Bellows add 150 °C.">${g.s.r.charcoal > 0 || g.has("charcoal_burning") ? `${t.toLocaleString("en-US")} °C with charcoal` : `${hot("wood")} °C with wood`}</span>` : ""}</div>
-      ${rows ? "" : `<div class="hint">No crop was first tamed here. Seed has to come from elsewhere: research Crops from afar.</div>`}<div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
+      <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
   }
 
   /** A field: what's growing, how far along, the soil, and which crop to sow. */
@@ -686,16 +686,16 @@ export class Hud {
     const stage = f.stage === "fallow" ? (f.crop && f.work > 0 ? `Tilling for ${crop!.name.toLowerCase()}: ${Math.round((f.work / tillWork(g.has("animal_husbandry"))) * 100)}%` : "Fallow")
       : f.stage === "growing" ? `${crop!.name}: ${Math.round((f.gdd / crop!.gdd) * 100)}% grown` : `${crop!.name}: ripe${f.ripeDays > 14 ? ", shedding grain" : ""}${f.work > 0 ? `, reaped ${Math.round((f.work / reapWork()) * 100)}%` : ""}`;
     const nut = crop ? nutrientFactor(crop, f) : undefined;
-    const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span><span data-tip="text:Water in the root zone, of the most this soil holds. Crops suffer below half.">water ${Math.round(f.water ?? 0)}/${Math.round(f.awc ?? 100)} mm</span>${w.irrigated(b) ? `<span>ditch-watered</span>` : ""}${f.stage === "growing" && waterFactor(f) < 0.9 ? `<span class="short">drought −${Math.round((1 - waterFactor(f)) * 100)}%</span>` : ""}${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
+    const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span><span data-tip="text:Water in the root zone, of the most this soil holds. Crops suffer below half.">water ${Math.round(f.water ?? 0)}/${Math.round(f.awc ?? 100)} mm</span>${w.irrigated(b) ? `<span>ditch-watered</span>` : ""}${(f.ece ?? 0.5) >= 1.5 ? `<span ${crop && saltFactor(crop, f.ece!) < 0.95 ? `class="short"` : ""} data-tip="text:Salt in the soil, dS/m. Ditch water leaves it behind as it dries; rain and floods wash it down.${crop ? ` ${esc(crop.name)} loses yield above ${crop.salt[0]}.` : ""}">salt ${f.ece!.toFixed(1)}</span>` : ""}${f.stage === "growing" && waterFactor(f) < 0.9 ? `<span class="short">drought −${Math.round((1 - waterFactor(f)) * 100)}%</span>` : ""}${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
     const sowNow = w.cropToSow(b);
     const rows = CROPS.filter((c) => !c.native || c.native.includes(g.s.loc) || g.has("crop_exchange")).map((c) => {
       const known = cropKnown(c, g.s.loc, g.has);
       const ok = known && !!e && canSow(locationOf(g.s.loc), e.dayOfYear, e.meanC, c);
       const kg = expectedYield({ ...f, stage: "fallow" }, c.id);
-      return `<button type="button" class="rec ${b.recipe === c.id ? "on" : ""} ${f.crop === c.id ? "now" : ""}" data-recipe="${c.id}" ${known ? "" : "disabled"} data-tip="text:${esc(c.facts)} Sow above ${c.sowC} °C; needs ${c.gdd.toLocaleString("en-US")} degree-days; killed below ${c.killC} °C; pH ${c.ph[0]}–${c.ph[1]}."><b>${c.name}</b><small>${ok ? `~${num(kg)} kg here` : "not now"}</small></button>`;
+      return `<button type="button" class="rec ${b.recipe === c.id ? "on" : ""} ${f.crop === c.id ? "now" : ""}" data-recipe="${c.id}" ${known ? "" : "disabled"} data-tip="text:${esc(c.facts)} Sow above ${c.sowC} °C; needs ${c.gdd.toLocaleString("en-US")} degree-days; killed below ${c.killC} °C; pH ${c.ph[0]}–${c.ph[1]}; salt up to ${c.salt[0]} dS/m."><b>${c.name}</b><small>${ok ? `~${num(kg)} kg here` : "not now"}</small></button>`;
     }).join("");
     return `<div class="recipes"><div class="row-between"><b>${stage}</b>${f.stage !== "fallow" ? `<span class="tag">expect ~${num(expectedYield(f))} kg</span>` : f.lastYield ? `<span class="tag">last harvest ${num(f.lastYield)} kg</span>` : ""}</div>${soil}
-      ${rows ? "" : `<div class="hint">No crop was first tamed here. Seed has to come from elsewhere: research Crops from afar.</div>`}<div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Sow whatever gives most food now, with peas in rotation"><b>Automatic</b><small>${sowNow && f.stage === "fallow" ? `next: ${sowNow.name.toLowerCase()}` : "best crop"}</small></button>${rows}</div></div>`;
+      ${rows ? "" : `<div class="hint">No crop was first tamed here. Seed has to come from elsewhere: research Crops and herds from afar.</div>`}<div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Sow whatever gives most food now, with peas in rotation"><b>Automatic</b><small>${sowNow && f.stage === "fallow" ? `next: ${sowNow.name.toLowerCase()}` : "best crop"}</small></button>${rows}</div></div>`;
   }
 
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {
@@ -710,7 +710,7 @@ export class Hud {
     const key = `b${b.uid}:${here.map((u) => u.id + (u.job ?? "") + doing(u)).join()}:${others.map((u) => u.id + (u.job ?? "")).join()}:${this.clipboard}:${pileTxt}:${b.recipe}:${making}:${w.game.techVersion}:${Math.round((b.wear ?? 0) * 100)}:${(w.powerAvail.get(b.uid) ?? 0).toFixed(1)}:${(w.powerIn.get(b.uid) ?? 0).toFixed(1)}:${b.mine ? Math.round(b.mine.depth * 10) + ":" + Math.round(b.mine.water) : ""}:${b.machine ? JSON.stringify(b.machine.parts) + Object.values(b.machine.cond).map((c) => Math.round(c * 50)).join() + (b.machine.fit ? Math.round((b.machine.fit.work / b.machine.fit.need) * 20) : "") + Math.floor(this.g.s.r.spares) : ""}:${b.field ? `${b.field.stage}${Math.round(b.field.gdd / 20)}${Math.round(b.field.work / 60)}${Math.round(b.field.weeds * 20)}` : ""}`;
     if (box.dataset.key === key) return;
     box.dataset.key = key;
-    const facts = [b.kind === "hut" && w.surface === "earth" ? `A ${hutOf(w.game.s.loc).name}, as people build here` : "", b.kind === "rubbergrove" ? `The trees here yield ${Math.round(w.heveaFactor * 100)}% of a tropical plantation` : "", def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
+    const facts = [b.kind === "hut" && w.surface === "earth" ? `A ${hutOf(w.game.s.loc).name}, as people build here` : "", b.kind === "pasture" && w.surface === "earth" ? ((h) => h ? `Grazing ${h.name}: ${h.note}${h.wool ? ". Herders shear wool, no milk" : h.milk < 1 ? `. ${Math.round(h.milk * 100)}% of a cow's milk` : ""}` : "No herd animal was ever tamed here. Research Crops and herds from afar")(herdOf(w.game.s.loc, w.game.has("crop_exchange"))) : "", b.kind === "rubbergrove" ? `The trees here yield ${Math.round(w.heveaFactor * 100)}% of a tropical plantation` : "", def.housing ? `Sleeps ${def.housing}` : "", def.storage ? `Workers drop their loads here${def.store ? `, holds ${def.store} of each thing` : ""}` : "", def.workBoost ? `Everyone +${Math.round(def.workBoost * 100)}%` : "", def.knowledgeBoost ? `Knowledge +${Math.round(def.knowledgeBoost * 100)}%` : ""].filter(Boolean).join(" · ");
     let body = "";
     if (jobs.length && cap) {
       const full = here.length >= cap;

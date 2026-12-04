@@ -1,7 +1,7 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
 import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
-import { faunaOf } from "../data/fauna";
+import { faunaOf, herdOf } from "../data/fauna";
 import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
@@ -129,7 +129,7 @@ export interface Unit {
   /** a hauler's (or self-hauling worker's) pickup building */
   haulFrom?: number;
   /** why a station worker is waiting, for the UI */
-  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting" | "power" | "debugging" | "tubes";
+  waiting?: "inputs" | "full" | "heat" | "season" | "growing" | "flooded" | "exhausted" | "fitting" | "power" | "debugging" | "tubes" | "noherd";
   timer: number;
   /** animation clock */
   anim: number;
@@ -972,7 +972,7 @@ export class World {
     for (const b of this.buildings) {
       if (b.kind !== "farm") continue;
       const f = this.fieldOf(b);
-      waterField(f, dt, this.rainRate, e.meanC, this.irrigated(b));
+      waterField(f, dt, this.rainRate, e.meanC, this.irrigated(b), this.game.has("field_drains"));
       const ev = growField(f, dt, e.meanC, this.airC, e.growth);
       const near = pastures.filter((p) => Math.hypot(p.x - b.x, p.y - b.y) <= 12).length;
       if (near) { const d = (dt / DAY) * near; f.n += MANURE.n * d; f.p += MANURE.p * d; f.k += MANURE.k * d; }
@@ -2372,7 +2372,13 @@ export class World {
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
-        if (job.id === "herder") f *= Math.max(0.3, this.env ? this.env.growth : 1); // cattle give less on winter hay
+        if (job.id === "herder") {
+          f *= Math.max(0.3, this.env ? this.env.growth : 1); // animals give less on winter hay
+          const herd = herdOf(g.s.loc, g.has("crop_exchange"));
+          if (!herd) { u.timer = 0; u.waiting = "noherd"; return; }
+          if (herd.wool) { u.timer = 1; u.waiting = undefined; const amt = herd.wool * f; pile.fiber = (pile.fiber ?? 0) + amt; this.track("fiber", amt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
+          f *= herd.milk;
+        }
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
