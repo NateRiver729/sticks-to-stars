@@ -1,5 +1,6 @@
 // The economy: stockpile, levels, techs, time and Earth's health.
 // Production happens in the world (people walking and working); this file has no DOM.
+import { GREEN_M } from "../science/firewood";
 import { mediumOf } from "../data/writing";
 import { BUILDINGS } from "../data/buildings";
 import { ERAS, RESOURCES } from "../data/resources";
@@ -257,6 +258,8 @@ export class Game {
       const have = Math.max(0, this.s.r[res]), old = this.s.grade[res] ?? grade;
       this.s.grade[res] = (old * have + grade * amount) / (have + amount);
     }
+    // v0.98: all timber comes into store green; it seasons in the stack
+    if (res === "wood" && amount > 0) { const have = Math.max(0, this.s.r.wood); this.s.grade.woodM = ((this.s.grade.woodM ?? GREEN_M) * have + GREEN_M * amount) / (have + amount); }
     this.s.r[res] += amount;
     return amount;
   }

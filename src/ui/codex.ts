@@ -1,6 +1,7 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { GREEN_M, moistureWord, netMJ } from "../science/firewood";
 import { WOODS, chopRate } from "../data/woods";
 import { cokeQuality, gasYield, rankOf } from "../science/coal";
 import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
@@ -406,6 +407,7 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
       <div class="tip-row"><span>From</span><b>${esc(from.join(", ") || "nothing yet")}</b></div>
       <div class="tip-row"><span>Used for</span><b>${esc(to.slice(0, detail ? 40 : 4).join(", ") || "nothing yet")}${!detail && to.length > 4 ? ` +${to.length - 4}` : ""}</b></div>
       ${r === "coal" && g.s.grade.coal != null && g.s.r.coal > 0.5 ? `<div class="tip-row"><span>Rank</span><b>${esc(rankOf(g.s.grade.coal).name)}, ${g.s.grade.coal.toFixed(1)} MJ/kg · coke ${Math.round(cokeQuality(g.s.grade.coal) * 100)}%, gas ${Math.round(gasYield(g.s.grade.coal) * 100)}%</b></div>` : ""}
+      ${r === "wood" && (g.s.r.wood ?? 0) > 0.5 ? `<div class="tip-row"><span>Seasoning</span><b>${Math.round((g.s.grade.woodM ?? GREEN_M) * 100)}% water, ${moistureWord(g.s.grade.woodM ?? GREEN_M)} · ${netMJ(g.s.grade.wood ?? 19.3, g.s.grade.woodM ?? GREEN_M).toFixed(1)} MJ/kg</b></div>` : ""}
       ${g.s.grade[r] != null && ORE_NODE_OF[r] && (g.s.r[r] ?? 0) > 0.5 ? `<div class="tip-row"><span>Grade</span><b>${oreGradeText(g.has("fire_assay"), ORE_NODE_OF[r], g.s.grade[r])}</b></div>` : ""}
       ${EDIBLE[r] ? `<div class="tip-row"><span>Diet lately</span><b>${EAT_ORDER.filter((k) => (g.s.diet[k] ?? 0) > 0.01).map((k) => `${Math.round(g.s.diet[k] * 100)}% ${RESOURCE_NAME[k].toLowerCase()}`).join(", ") || "nothing"}</b></div><div class="tip-row"><span>Vitamin C</span><b>${g.scurvy ? "scurvy!" : `${Math.round(g.s.vitC)} days stored`}</b></div><div class="tip-row"><span>All food</span><b>${num(g.foodDays / Math.max(1, g.population))} days for everyone</b></div>` : ""}
       ${MATERIAL[r]?.kgPerUnit ? `<div class="tip-row"><span>Really</span><b>${esc(MATERIAL[r].material)}, ${massText(g, (g.s.r[r] ?? 0) * MATERIAL[r].kgPerUnit)}</b></div>${detail ? `<div class="tip-text">${esc(MATERIAL[r].facts)}</div>` : ""}` : ""}`;

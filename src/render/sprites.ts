@@ -527,7 +527,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -542,6 +542,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
         c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(px, py, 8, 1.5);
         c.fillStyle = "rgba(0,0,0,.22)"; c.fillRect(px + 6, py, 2, 7);
         c.strokeStyle = "rgba(0,0,0,.3)"; c.lineWidth = 0.6; c.strokeRect(px, py, 8, 7);
+      }
+      // v0.98: the woodpile, split logs stacked end-on: fresh pale wood when green, grey and split with drying cracks when seasoned
+      if (extra.wood && extra.wood.kg > 1) {
+        const n = Math.min(15, Math.ceil(Math.log2(1 + extra.wood.kg) * 1.6)), dry = Math.max(0, Math.min(1, (0.45 - extra.wood.m) / 0.27));
+        const lx = x + 10, ly = by - 5;
+        if (extra.wood.shed) { c.fillStyle = "#5b4128"; c.fillRect(lx - 2, ly - 17, 1.5, 17); c.fillRect(lx + 26, ly - 17, 1.5, 17); c.fillStyle = "#8a6a3e"; c.beginPath(); c.moveTo(lx - 4, ly - 16); c.lineTo(lx + 30, ly - 19); c.lineTo(lx + 30, ly - 16); c.lineTo(lx - 4, ly - 13); c.closePath(); c.fill(); }
+        const end = `rgb(${Math.round(226 - dry * 70)},${Math.round(206 - dry * 58)},${Math.round(160 - dry * 30)})`, bark = dry > 0.5 ? "#5a4636" : "#5f6a3a";
+        for (let i = 0; i < n; i++) {
+          const row = i < 6 ? 0 : i < 11 ? 1 : i < 14 ? 2 : 3, k = row === 0 ? i : row === 1 ? i - 6 : row === 2 ? i - 11 : 0;
+          const ex = lx + 2 + k * 4.4 + row * 2.2, ey = ly - 2 - row * 3.8;
+          c.fillStyle = bark; c.beginPath(); c.arc(ex, ey, 2.3, 0, 7); c.fill();
+          c.fillStyle = end; c.beginPath(); c.arc(ex, ey, 1.7, 0, 7); c.fill();
+          if (dry > 0.6) { c.strokeStyle = "rgba(60,45,30,.6)"; c.lineWidth = 0.35; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + 1.5, ey - 0.6); c.moveTo(ex, ey); c.lineTo(ex - 0.6, ey + 1.5); c.stroke(); }
+        }
       }
       // a tent of hides on poles, its guy ropes pegged out
       c.strokeStyle = "rgba(60,40,25,.7)"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(cx + 18, by - 38); c.lineTo(cx + 36, by - 8); c.moveTo(cx + 18, by - 38); c.lineTo(cx, by - 8); c.stroke();

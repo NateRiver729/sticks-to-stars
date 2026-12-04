@@ -648,3 +648,21 @@ describe("v0.97 bees", () => {
     expect(g.s.r.honey).toBeLessThan(10);
   });
 });
+
+describe("v0.98 seasoning firewood", () => {
+  it("green wood gives about two-thirds the heat of seasoned, and the pile dries in warm dry weather", async () => {
+    const { netMJ, heatFactor, GREEN_M } = await import("../src/science/firewood");
+    expect(netMJ(19.3, 0.5)).toBeGreaterThan(8); expect(netMJ(19.3, 0.5)).toBeLessThan(9);
+    expect(heatFactor(GREEN_M)).toBeLessThan(0.66);
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    g.s.r.wood = 0; g.add("wood", 100);
+    expect(g.s.grade.woodM).toBeCloseTo(GREEN_M);
+    const green = w.woodHeat;
+    w.env = { ...w.env!, weather: "clear", meanC: 22 };
+    for (let d = 0; d < 200; d++) (w as unknown as { seasonWood(dt: number): void }).seasonWood(DAY);
+    expect(g.s.grade.woodM!).toBeLessThan(0.2);
+    expect(w.woodHeat).toBeGreaterThan(green * 1.6);
+  });
+});

@@ -1,5 +1,6 @@
 import { checkQuests, type QuestCtx } from "../game/questbook";
 // Everything you run: the economy, Earth, the Moon base and the space program.
+import { STICK_M, heatFactor } from "../science/firewood";
 import { MISSION, MISSIONS } from "../data/missions";
 import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
 import { MOON_AIR, type Game } from "../game/game";
@@ -59,9 +60,11 @@ export class Colony {
     const thrift = (g.has("fire_keeping") ? 0.75 : 1) * (g.has("mudbrick") ? 0.9 : 1);
     const need = air < 12 ? NEEDS.fuelPerDegree * (12 - air) * people * thrift * dt : 0;
     let left = need;
+    // v0.98: the need is in dry sticks; green wood gives less heat a kilo, so more of it goes on the fire
     for (const r of ["sticks", "wood"] as const) {
-      const take = Math.min(left, g.s.r[r]);
-      if (take > 0) { g.s.r[r] -= take; this.earth.track(r, -take); left -= take; }
+      const per = r === "wood" ? heatFactor(STICK_M) / Math.max(0.2, this.earth.woodHeat) : 1;
+      const take = Math.min(left * per, g.s.r[r]);
+      if (take > 0) { g.s.r[r] -= take; this.earth.track(r, -take); left -= take / per; }
     }
     this.fuelUse = need / dt;
     this.earth.fireLit = need === 0 || left < need * 0.05;

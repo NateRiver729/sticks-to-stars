@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.97**, bees: Beekeeping puts straw skeps on a bench (the Bee garden); beekeepers take honey and beeswax only when it is warm, dry and something is in flower; honey never spoils and is eaten last; beeswax candles give an hour of work after dark until gas or electric light takes over.
+This is **v0.98**, seasoning firewood: felled wood comes in green, nearly half water, and gives only about two-thirds the heat of seasoned wood, so the hearth and engines burn more of it; the woodpile dries toward the local air in warm dry weather and rain wets it again; Woodsheds dry it 60% faster and keep the rain off; the camp's log stack turns from pale green ends to grey cracked ones.
+
+v0.97 was, bees: Beekeeping puts straw skeps on a bench (the Bee garden); beekeepers take honey and beeswax only when it is warm, dry and something is in flower; honey never spoils and is eaten last; beeswax candles give an hour of work after dark until gas or electric light takes over.
 
 v0.96 was, lightning: in a thunderstorm, bolts find the tallest buildings in camp, as often as the place's real flash density and the IEC 62305 collection area say (the Amazon and the Great Plains most, the Nile almost never); timber roofs catch fire and masonry cracks until Lightning rods carry strikes to earth.
 

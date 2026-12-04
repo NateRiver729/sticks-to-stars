@@ -110,7 +110,8 @@ describe("v0.16 steam engines", () => {
     g.s.techs.thermometer = 1; g.s.techs.watt_engine = 1;
     expect(w.engineKind().id).toBe("watt");
     expect(w.engineBurn("coal") / w.engineKind().kW).toBeLessThan(newcomen / 3);
-    // wood has half the heat of coal, so twice as much goes in
+    // seasoned wood has half the heat of coal, so twice as much goes in (v0.98: green wood more again)
+    g.s.grade.woodM = 0.2;
     expect(w.engineBurn("wood")).toBeCloseTo(w.engineBurn("coal") * (FUEL_MJ.coal / FUEL_MJ.wood), 3);
   });
 

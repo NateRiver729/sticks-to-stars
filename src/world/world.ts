@@ -39,6 +39,7 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
+import { DRY_DAYS, GREEN_M, SHED_SPEED, airDryM, heatFactor } from "../science/firewood";
 import { FLASH_DENSITY, ROOF_H, STRIKE_HARM, THUNDER_HOURS, collectionArea, strikesPerYear, thunderDays } from "../science/lightning";
 import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
@@ -532,7 +533,18 @@ export class World {
   /** v0.86: a coal seam's heating value, MJ/kg, from the rock around it; the seam rises in rank as it is worked deeper (Hilt's law) */
   coalMJ(n: ResourceNode) { return seamMJ(this.rockAt(n.x, n.y).id, n.x, n.y) + 1.5 * (1 - n.amount / Math.max(1, n.max)); }
   /** heat in a kilo of fuel: coal by the rank of what is in store */
-  fuelMJ(fuel: string) { return fuel === "coal" ? this.game.s.grade.coal ?? REF_COAL_MJ : fuel === "wood" ? FUEL_MJ.wood * (this.game.s.grade.wood ?? WOOD_REF_MJ) / WOOD_REF_MJ : FUEL_MJ[fuel]; }
+  fuelMJ(fuel: string) { return fuel === "coal" ? this.game.s.grade.coal ?? REF_COAL_MJ : fuel === "wood" ? FUEL_MJ.wood * (this.game.s.grade.wood ?? WOOD_REF_MJ) / WOOD_REF_MJ * this.woodHeat : FUEL_MJ[fuel]; }
+  /** v0.98: heat from a kilo of the wood in store against air-dried wood, by how much water it still holds */
+  get woodHeat() { return heatFactor(this.game.s.grade.woodM ?? 0.2, this.game.s.grade.wood ?? WOOD_REF_MJ); }
+  /** v0.98: the woodpile seasons: it dries toward the moisture of the air in warm dry weather, and rain wets it again unless it is under a shed */
+  private seasonWood(dt: number) {
+    const g = this.game, e = this.env;
+    if (!e || g.s.r.wood <= 0) return;
+    const m = g.s.grade.woodM ?? GREEN_M, shed = g.has("woodsheds"), wet = e.weather === "rain" || e.weather === "storm" || e.weather === "snow";
+    const target = wet && !shed ? 0.3 : airDryM(locationOf(g.s.loc).wetDays.reduce((a, d) => a + d, 0));
+    const warm = 0.25 + 0.75 * Math.max(0, Math.min(1, e.meanC / 20)), rate = (wet && !shed ? 0.5 : warm * (shed ? SHED_SPEED : 1)) / DRY_DAYS;
+    if (target < m || wet) g.s.grade.woodM = m + (target - m) * Math.min(1, (rate * dt) / DAY);
+  }
   /** v0.89: the wood of a tree */
   woodOf(n: { x: number; y: number }) { return WOODS[treeKindAt(n.x, n.y, this.game.s.loc)] ?? WOODS.oak; }
   /** kilos felled an hour at this tree against the local forest's average */
@@ -864,7 +876,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
     // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
