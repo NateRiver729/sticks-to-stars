@@ -2,7 +2,19 @@
 import { clayOf, kilnC, ware } from "../science/ceramics";
 import { rankOf } from "../science/coal";
 const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
-import { setFireSetting, setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
+import { setFireSetting, setGrazer, setHerd, setHutStyle, setScript, type Tool } from "./sprites";
+/** v0.111: what each trade carries (gatherers, hunters, woodcutters and miners get theirs from what they work) */
+const JOB_TOOL: Record<string, Tool> = Object.fromEntries([
+  ...["farmer", "gardener"].map((j) => [j, "hoe"]),
+  ...["digger", "sanddigger", "panner"].map((j) => [j, "spade"]),
+  ...["smith", "builder", "brickmaker", "tanner"].map((j) => [j, "hammer"]),
+  ...["smelter", "lead", "copper", "tin", "bronze", "iron", "furnaceman", "openhearth", "thomas", "bessemer", "crucible", "puddling", "coker", "beehive", "charcoal", "collier", "limeburner", "lime", "saltboiler", "sugarboiler", "steelworker", "asher", "potman"].map((j) => [j, "poker"]),
+  ["glassmaker", "blowpipe"],
+  ...["scholar", "scribe", "thinker", "naturalist", "researcher", "lunarscientist", "chemist", "pharmacist"].map((j) => [j, "book"]),
+  ["herder", "crook"], ["icecutter", "saw"],
+  ...["engineer", "rocketeer", "engineman", "driller", "tubemaker", "operator"].map((j) => [j, "spanner"]),
+  ...["gatherer", "forager"].map((j) => [j, "basket"]),
+]);
 import { mediumOf } from "../data/writing";
 import { CROP } from "../data/crops";
 import { ROCKS } from "../science/rocks";
@@ -1213,15 +1225,17 @@ export class Renderer {
   private lerpOk(u: Unit) { return u.px !== undefined && Math.abs(u.x - u.px) + Math.abs(u.y - u.py!) < 1.5; }
   ux(u: Unit) { return this.lerpOk(u) ? u.px! + (u.x - u.px!) * this.alpha : u.x; }
   uy(u: Unit) { return this.lerpOk(u) ? u.py! + (u.y - u.py!) * this.alpha : u.y; }
-  private look?: { garb: "hide" | "linen" | "modern"; furs: boolean };
+  private look?: { garb: "hide" | "linen" | "modern"; furs: boolean; metal: string };
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
-    const tool = u.job === "hunter" ? "spear" : u.job === "fisher" ? "rod" : job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
+    const tool: Tool = (u.job && JOB_TOOL[u.job]) || (u.job === "hunter" ? "spear" : u.job === "fisher" ? "rod" : job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none");
     if (!this.look) { // once a frame: what people wear follows the age and the season
       const g = this.world.game, era = g.era;
-      this.look = { garb: era >= 3 || g.has("spinning_jenny") ? "modern" : g.has("looms") || era >= 2 ? "linen" : "hide", furs: this.env?.season === 3 && g.has("sewn_clothing") && era < 4 };
+      // v0.111: tool heads follow the metals the colony knows: knapped stone, then bronze, iron and steel
+      const metal = g.has("steel") ? "#c8ccd6" : g.has("iron_smelting") ? "#8f959e" : g.has("bronze_working") ? "#c8903c" : "#8d8b84";
+      this.look = { garb: era >= 3 || g.has("spinning_jenny") ? "modern" : g.has("looms") || era >= 2 ? "linen" : "hide", furs: this.env?.season === 3 && g.has("sewn_clothing") && era < 4, metal };
     }
-    const { garb, furs } = this.look;
+    const { garb, furs, metal } = this.look;
     const working = u.state === "work" || (u.state === "station" && u.timer > 0);
     const cart = this.world.cartOf(u);
     if (cart !== "none") drawCart(this.ctx, this.ux(u) * T, this.uy(u) * T, u.facing, cart, u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined, u.anim, u.state === "walk");
@@ -1235,6 +1249,7 @@ export class Renderer {
       facing: u.facing,
       carry: u.carry && cart === "none" ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined,
       tool,
+      metal,
       selected: this.selected === u || this.multi.has(u),
       suit: this.world.surface === "moon",
       sitting: (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),

@@ -1537,7 +1537,9 @@ export function drawRocket(c: C, x: number, y: number, scale: number, thrust: nu
 }
 
 // ---------- people ----------
-export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: "axe" | "pick" | "spear" | "rod" | "none"; isPlayer?: boolean; selected?: boolean; sitting?: boolean; suit?: boolean;
+/** v0.111: what a worker carries for their job */
+export type Tool = "axe" | "pick" | "spear" | "rod" | "hoe" | "spade" | "hammer" | "poker" | "blowpipe" | "book" | "crook" | "saw" | "spanner" | "basket" | "none";
+export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: Tool; /** v0.111: what the tool heads are made of: stone, bronze, iron or steel */ metal?: string; isPlayer?: boolean; selected?: boolean; sitting?: boolean; suit?: boolean;
   /** v0.52: what they wear: a hide wrap, a linen tunic, or shirt and trousers; furs over it in winter */
   garb?: "hide" | "linen" | "modern"; furs?: boolean }
 
@@ -1583,7 +1585,7 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
     c.fillStyle = "#c8b49a"; c.beginPath(); c.ellipse(x + lean, body - 15.5, 4.6, 1.6, 0, 0, 7); c.fill(); // pale fur at the collar
   }
   // arms + tool
-  const swing = g.working ? (g.tool === "axe" || g.tool === "pick" ? chop : Math.sin(g.anim * 9)) : g.walking ? -step * 0.5 : 0;
+  const swing = g.working ? (g.tool === "axe" || g.tool === "pick" || g.tool === "hammer" || g.tool === "hoe" || g.tool === "spade" ? chop : g.tool === "book" || g.tool === "crook" || g.tool === "poker" || g.tool === "blowpipe" ? Math.sin(g.anim * 2) * 0.15 : Math.sin(g.anim * 9)) : g.walking ? -step * 0.5 : 0;
   c.save(); c.translate(x + 2.5 * g.facing, body - 13); c.rotate(g.facing * (0.4 + swing * 0.9));
   c.strokeStyle = g.skin; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 6); c.stroke();
   if (g.tool === "spear") { // a long spear with a flint point
@@ -1593,13 +1595,38 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
     c.strokeStyle = "#7a5a34"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 6); c.lineTo(6 * g.facing, -10); c.stroke();
     c.strokeStyle = "rgba(230,230,230,.6)"; c.lineWidth = 0.5; c.beginPath(); c.moveTo(6 * g.facing, -10); c.lineTo(8 * g.facing, 2); c.stroke();
   }
+  const head = g.metal ?? "#b8bcc6", haft = "#6b4a2b";
   if (g.tool === "axe" || g.tool === "pick") {
-    c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, -4); c.stroke();
-    c.strokeStyle = "#b8bcc6"; c.lineWidth = 2; c.beginPath();
+    c.strokeStyle = haft; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, -4); c.stroke();
+    c.strokeStyle = head; c.lineWidth = 2; c.beginPath();
     if (g.tool === "axe") { c.moveTo(0, -4); c.lineTo(3 * g.facing, -2); } else { c.moveTo(-3, -4); c.quadraticCurveTo(0, -6, 3, -4); }
     c.stroke();
+  } else if (g.tool === "hoe" || g.tool === "spade") { // a long handle; a blade across it, or a spade's flat blade at the foot
+    c.strokeStyle = haft; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, -6); c.lineTo(0, 10); c.stroke();
+    c.fillStyle = head;
+    if (g.tool === "hoe") c.fillRect(-0.5 + (g.facing > 0 ? 0 : -3), 9, 3.5, 2); else c.fillRect(-1.6, 9, 3.2, 4);
+  } else if (g.tool === "hammer") {
+    c.strokeStyle = haft; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, -1); c.stroke();
+    c.fillStyle = head; c.fillRect(-2.2, -3, 4.4, 2.4);
+  } else if (g.tool === "poker" || g.tool === "blowpipe") { // a long iron bar into the fire, or a glass-blower's pipe with a glowing gather
+    c.strokeStyle = g.tool === "poker" ? "#4a4a50" : "#7a7a80"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 6); c.lineTo(9 * g.facing, 10); c.stroke();
+    c.fillStyle = g.tool === "poker" ? "rgba(255,140,50,.9)" : "rgba(255,190,90,.95)"; c.beginPath(); c.arc(9.5 * g.facing, 10.2, g.tool === "poker" ? 0.9 : 1.6, 0, 7); c.fill();
+  } else if (g.tool === "spanner") {
+    c.strokeStyle = "#9aa0a8"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, 1); c.stroke();
+    c.strokeStyle = "#9aa0a8"; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 1.4, Math.PI * 0.2, Math.PI * 1.8); c.stroke();
+  } else if (g.tool === "saw") { // a long two-handed ice saw, teeth down
+    c.strokeStyle = haft; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-1.5, 6); c.lineTo(1.5, 6); c.stroke();
+    c.fillStyle = "#c8ccd6"; c.fillRect(-1, 6, 2.4, 10); c.fillStyle = "#5a5e66"; for (let k = 0; k < 5; k++) c.fillRect(1.1, 7 + k * 2, 0.8, 0.8); // the blade and its teeth
+  } else if (g.tool === "crook") { // a herder's staff with a hook
+    c.strokeStyle = "#7a5a34"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(0, 9); c.lineTo(0, -12); c.arc(1.6 * g.facing, -12, 1.6, Math.PI, g.facing > 0 ? Math.PI * 2.1 : -0.1, g.facing < 0); c.stroke();
   }
+  if (g.tool === "basket" && !g.carry) { c.fillStyle = "#b08a4a"; c.beginPath(); c.roundRect(-2.5, 5, 5, 3.5, 1); c.fill(); c.strokeStyle = "#8a6a34"; c.lineWidth = 0.6; c.beginPath(); c.arc(0, 5, 2, Math.PI, 0); c.stroke(); }
   c.restore();
+  if (g.tool === "book") { // a book or scroll held open in front, a page turning now and then
+    const bx = x + 3 * g.facing, byy = body - 9;
+    c.fillStyle = "#6a3a2a"; c.fillRect(bx - 3, byy - 1, 6, 4); c.fillStyle = "#efe6cf"; c.fillRect(bx - 2.6, byy - 1.6, 2.4, 3.6); c.fillRect(bx + 0.2, byy - 1.6, 2.4, 3.6);
+    if (g.working && Math.sin(g.anim * 0.7) > 0.97) { c.fillStyle = "#fff8e6"; c.fillRect(bx - 0.4, byy - 2.6, 1.6, 3.6); }
+  }
   c.strokeStyle = g.skin; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 2.5 * g.facing, body - 13); c.lineTo(x - 3 * g.facing - swing * 1.5, body - 8); c.stroke();
   // head
   if (g.suit) { // helmet with a gold visor; the shirt colour shows as a stripe
@@ -1616,6 +1643,8 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   }
   // wood chips fly at the strike
   if (g.working && g.tool === "axe" && ph > 0.9) { c.fillStyle = "#c9a26a"; for (let i = 0; i < 3; i++) c.fillRect(x + (8 + i * 2 + (ph - 0.9) * 40) * g.facing, body - 8 - i * 2 - (ph - 0.9) * 30 + i, 1.4, 1.4); }
+  if (g.working && g.tool === "hammer" && ph > 0.92) { c.fillStyle = "#ffd070"; for (let i = 0; i < 4; i++) c.fillRect(x + (7 + i * 1.5) * g.facing, body - 3 - i * 1.6, 1, 1); } // sparks
+  if (g.working && (g.tool === "hoe" || g.tool === "spade") && ph > 0.9) { c.fillStyle = "#6a4a2a"; for (let i = 0; i < 3; i++) c.fillRect(x + (7 + i * 2) * g.facing, body - 1 - i * 1.5, 1.4, 1.4); } // clods
   if (g.working && g.tool === "pick" && ph > 0.9) { c.fillStyle = "#d8d4c8"; for (let i = 0; i < 3; i++) c.fillRect(x + (8 + i * 2 + (ph - 0.9) * 30) * g.facing, body - 4 - i * 2 - (ph - 0.9) * 25, 1.2, 1.2); }
   if (g.carry) { c.fillStyle = g.carry; c.beginPath(); c.roundRect(x - 4 - 3 * g.facing, body - 17, 6, 7, 1.5); c.fill(); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.stroke(); }
   if (g.isPlayer) { // a little banner so you can always spot yourself
