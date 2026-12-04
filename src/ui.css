@@ -582,6 +582,11 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .loc-strip i { display: block; }
 .loc-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .76em; color: var(--muted); margin: 6px 0 4px; }
 .loc-card p { margin: 6px 0 0; font-size: .88em; line-height: 1.4; }
+.land { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 2px; font-size: .76em; }
+.land-row { display: grid; grid-template-columns: 78px 1fr; gap: 6px; }
+.land-row span { color: var(--muted); }
+.land-row b { font-weight: 500; }
+.land-row.bad b { color: var(--warn); }
 
 /* almanac */
 .alm { padding: 10px 12px; }

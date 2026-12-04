@@ -20,6 +20,9 @@ export function setHutStyle(s: string) { hutStyle = s; }
 let herdAnimal = "sheep";
 /** v0.78: what grazes the pastures here ("" for none yet) */
 export function setHerd(a: string) { herdAnimal = a; }
+let script = "clay tablets";
+/** v0.80: what the library's texts are written on */
+export function setScript(m: string) { script = m; }
 let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
 export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
@@ -398,6 +401,33 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
+/** v0.80: the texts stacked outside the library, drawn as whatever the place writes on */
+function drawTexts(c: C, x: number, y: number, n: number) {
+  if (n <= 0) return;
+  c.fillStyle = "#6a5034"; c.fillRect(x - 1, y - 2, 16, 2); // a low bench
+  for (let i = 0; i < n; i++) {
+    const col = i % 4, row = Math.floor(i / 4), px = x + col * 3.8, py = y - 4 - row * 3.2;
+    switch (script) {
+      case "clay tablets": c.fillStyle = i % 2 ? "#b06a3a" : "#c07a48"; c.fillRect(px, py, 3.2, 2.8); c.fillStyle = "rgba(60,30,10,.5)"; c.fillRect(px + 0.6, py + 0.8, 2, 0.4); c.fillRect(px + 0.6, py + 1.7, 1.6, 0.4); break;
+      case "khipu": { // a main cord with knotted pendants hanging from the bench rail
+        const cols = ["#c83a2a", "#e0b040", "#3a6ab0", "#f0eadc", "#3a8a4a"];
+        c.strokeStyle = cols[i % cols.length]; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x + i * 1.3, y - 14); c.lineTo(x + i * 1.3, y - 6 - (i % 3)); c.stroke();
+        c.fillStyle = "#2a2018"; c.fillRect(x + i * 1.3 - 0.5, y - 10 - (i % 2) * 2, 1, 1);
+        if (i === 0) { c.strokeStyle = "#8a6a40"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 1, y - 14); c.lineTo(x + 16, y - 14); c.stroke(); }
+        break;
+      }
+      case "message sticks": c.fillStyle = "#a8743a"; c.fillRect(px, py - 2, 1.4, 5); c.fillStyle = "#4a2a14"; c.fillRect(px, py - 1, 1.4, 0.5); c.fillRect(px, py + 1, 1.4, 0.5); break;
+      case "bamboo slips": c.fillStyle = "#c8b060"; for (let k = 0; k < 3; k++) c.fillRect(px + k * 1.1, py - 1, 0.9, 4); c.fillStyle = "#6a4a20"; c.fillRect(px, py + 0.5, 3.2, 0.5); break;
+      case "painted hides": case "bark cloth": c.fillStyle = script === "painted hides" ? "#c8a070" : "#b89a70"; c.fillRect(px, py, 3.4, 2.6); c.fillStyle = "#7a2a1a"; c.fillRect(px + 1, py + 0.8, 1.2, 1); break;
+      case "birch bark": c.fillStyle = "#ece6d6"; c.fillRect(px, py, 3.4, 2.4); c.fillStyle = "#3a3430"; c.fillRect(px + 0.4, py + 0.6, 1, 0.4); c.fillRect(px + 1.8, py + 1.5, 1.2, 0.4); break;
+      case "wax tablets": c.fillStyle = "#7a5a34"; c.fillRect(px, py, 3.4, 2.8); c.fillStyle = "#3a2a1a"; c.fillRect(px + 0.5, py + 0.5, 2.4, 1.8); break;
+      default: // scrolls and books: papyrus, parchment, paper
+        c.fillStyle = script === "paper" ? "#f2ecdc" : script === "parchment" ? "#e2cfa4" : "#d8c48a";
+        c.beginPath(); c.ellipse(px + 1.6, py + 1.3, 1.8, 1.3, 0, 0, 7); c.fill(); c.fillStyle = "rgba(90,60,30,.6)"; c.beginPath(); c.arc(px + 1.6, py + 1.3, 0.5, 0, 7); c.fill();
+    }
+  }
+}
+
 function drawHerdBeast(c: C, kind: string, px: number, py: number, dir: number, i: number) {
   const legs = (col: string, x0: number, x1: number, y0: number, h: number) => { c.fillStyle = col; c.fillRect(px + x0, py + y0, 1.6, h); c.fillRect(px + x1, py + y0, 1.6, h); };
   if (kind === "sheep") {
@@ -441,7 +471,7 @@ function drawHerdBeast(c: C, kind: string, px: number, py: number, dir: number, 
 
 /** Ripe colours of each crop in the field. */
 const CROP_RIPE: Record<string, [number, number, number]> = {
-  emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95],
+  emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
 export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number } }) {
@@ -699,7 +729,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
             c.strokeStyle = col; c.lineWidth = 1.5 + 3 * g;
             c.beginPath(); c.moveTo(x + 6, ry); c.lineTo(x + w - 6, ry); c.stroke();
             // seed heads along the row once it heads out
-            if (g > 0.7 && (cr === "sorghum" || cr === "quinoa" || cr === "millet")) { c.fillStyle = col; for (let k = 0; k < 9; k++) c.fillRect(x + 8 + k * ((w - 16) / 8), ry - 3, 2.5, 3); }
+            if (g > 0.7 && (cr === "sorghum" || cr === "quinoa" || cr === "millet" || cr === "fingermillet")) { c.fillStyle = col; for (let k = 0; k < 9; k++) c.fillRect(x + 8 + k * ((w - 16) / 8), ry - 3, 2.5, 3); }
           }
         }
         if (f.weeds > 0.2) { c.fillStyle = "#4f7f2f"; for (let i = 0; i < f.weeds * 14; i++) c.fillRect(x + 6 + ((i * 37) % (w - 12)), y + 10 + ((i * 53) % (w - 16)), 3, 3); }
@@ -1065,6 +1095,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       for (let i = 0; i < 4; i++) pane(c, x + 13.5 + i * ((w - 24) / 4), by - 26, 4, 10, true);
       c.fillStyle = "#cfc9b8"; c.beginPath(); c.moveTo(cx, by - 50); c.lineTo(x + w - 2, by - 34); c.lineTo(cx, by - 34); c.closePath(); c.fill();
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4); c.fillStyle = "#d4cfc0"; c.fillRect(x + 2, by - 3, w - 4, 2);
+      drawTexts(c, x + w - 16, by - 2, Math.min(12, Math.ceil((extra.stock ?? 0) / 10)));
       return;
     case "clamp": {
       // a turf-covered mound of stacked wood, smouldering

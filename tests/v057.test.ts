@@ -275,3 +275,12 @@ describe("v0.79 written down", () => {
     expect(g.s.r.texts).toBeLessThan(t);
   });
 });
+
+describe("v0.80 the land you start on", () => {
+  it("every start lists its own crops, and East Africa grows its own millet, not wheat", async () => {
+    const { CROPS, CROP } = await import("../src/data/crops");
+    expect(CROP.fingermillet.native).toContain("rift");
+    expect(CROP.emmer.native).not.toContain("rift");
+    for (const loc of ["aegean", "nile", "thames", "rift", "amazon", "plains", "kyoto", "andes", "taiga"]) expect(CROPS.some((c) => c.native?.includes(loc))).toBe(true);
+  });
+});

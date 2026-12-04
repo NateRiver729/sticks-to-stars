@@ -1,5 +1,6 @@
 // Draws the world onto the main canvas each frame.
-import { setGrazer, setHerd, setHutStyle } from "./sprites";
+import { setGrazer, setHerd, setHutStyle, setScript } from "./sprites";
+import { mediumOf } from "../data/writing";
 import { CROP } from "../data/crops";
 import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
@@ -423,6 +424,7 @@ export class Renderer {
     // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
     setHutStyle(hutOf(this.world.game.s.loc).style);
+    setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
     setHerd(herdOf(this.world.game.s.loc, this.world.game.has("crop_exchange"))?.animal ?? "");
     setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc), treesOf(this.world.game.s.loc));
     setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);
@@ -528,7 +530,7 @@ export class Renderer {
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5 } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5 } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there

@@ -2,6 +2,10 @@
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
 import pkg from "../../package.json";
 import { LOCATIONS, type Location } from "../data/locations";
+import { CROPS } from "../data/crops";
+import { faunaOf, floraOf, herdOf, hutOf } from "../data/fauna";
+import { FIRE_PER_YEAR, QUAKE_PER_YEAR } from "../data/quakes";
+import { MEDIA } from "../data/writing";
 const pkgVersion = pkg.version.replace(/^0\.0\./, "0.0");
 import { ui as uiSound, musicPlayer } from "../audio/audio";
 import { TRACKS, SITUATION_NAME, ERA_STYLE } from "../audio/tracks";
@@ -187,6 +191,16 @@ export class Screens {
     return `<div class="scr-page ${wide ? "wide" : ""}" role="dialog" aria-label="${esc(title)}"><header class="scr-head"><button type="button" class="icon" data-go="back" data-tip="text:Back (Esc)">‹</button><h2>${esc(title)}</h2></header><div class="scr-body">${body}</div></div>`;
   }
 
+  /** v0.80: what lives and grows at a place, and what can go wrong there, so the choice of start means something. */
+  private landOf(id: string) {
+    const crops = CROPS.filter((c) => c.native?.includes(id)).map((c) => c.name.toLowerCase());
+    const herd = herdOf(id, false), fa = faunaOf(id), fl = floraOf(id), med = MEDIA[id];
+    const q = QUAKE_PER_YEAR[id] ?? 0, f = FIRE_PER_YEAR[id] ?? 0;
+    const level = (x: number, lo: number, hi: number) => (x >= hi ? "often" : x >= lo ? "sometimes" : "rarely");
+    const row = (k: string, v: string, bad = false) => `<div class="land-row${bad ? " bad" : ""}"><span>${k}</span><b>${esc(v)}</b></div>`;
+    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
+  }
+
   /** Real places with real weather. The climate strip shows each month's mean temperature. */
   private locationPicker() {
     const cell = (c: number) => { const k = Math.max(0, Math.min(1, (c + 30) / 60)); return `hsl(${Math.round(230 - k * 230)} 70% ${Math.round(38 + 12 * Math.sin(k * Math.PI))}%)`; };
@@ -199,7 +213,7 @@ export class Screens {
           <div class="loc-where">${esc(l.station)}, ${esc(l.country)} · ${hemi(l)} · ${l.elevation.toLocaleString("en-US")} m</div>
           <div class="loc-strip" aria-hidden="true">${l.tempC.map((c, i) => `<i style="background:${cell(c)}" title="${"JFMAMJJASOND"[i]} ${c.toFixed(0)} °C"></i>`).join("")}</div>
           <div class="loc-facts"><span>Coldest month ${lo.toFixed(0)} °C</span><span>Warmest ${hi.toFixed(0)} °C</span><span>${wet} wet days a year</span><span>Köppen ${l.koppen}</span></div>
-          <p>${esc(l.blurb)}</p></button>`;
+          <p>${esc(l.blurb)}</p>${this.landOf(l.id)}</button>`;
       }).join("")}</div><p class="hint">Climate: ${esc(LOCATIONS[0].source.replace(/"[^"]+"/, "each city's"))}.</p>`;
   }
 
