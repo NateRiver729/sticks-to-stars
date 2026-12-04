@@ -77,3 +77,34 @@ describe("v0.32 one clear next goal", () => {
     expect(last).toBeGreaterThan(10);
   });
 });
+
+describe("v0.32 the quest skill tree", async () => {
+  const { TRUNK, PARENT, KIDS, layoutQuestMap, NODE_W, NODE_H } = await import("../src/game/questmap");
+  it("the trunk is the main line, in climbing order, ending with the Mars ship", () => {
+    expect(TRUNK.at(-1)).toBe(`mission:${MAIN_MISSIONS.at(-1)}:1`);
+    const techs = TRUNK.filter((id) => id.startsWith("tech:")).map((id) => id.slice(5));
+    expect(techs).toEqual(MAIN_TECHS);
+    for (let i = 1; i < TRUNK.length; i++) for (const r of QUEST[TRUNK[i]].req) if (TRUNK.includes(r)) expect(TRUNK.indexOf(r)).toBeLessThan(i);
+  });
+  it("every quest hangs from one parent and every branch leads back to the trunk", () => {
+    for (const q of QUESTS) {
+      let id = q.id, n = 0;
+      while (!TRUNK.includes(id)) { id = PARENT[id]; expect(id, q.id).toBeTruthy(); expect(++n).toBeLessThan(500); }
+    }
+    const kids = Object.values(KIDS).reduce((s, k) => s + k.length, 0);
+    expect(kids + TRUNK.length).toBe(QUESTS.length);
+  });
+  it("a branch never starts before the trunk step its quest needs", () => {
+    // a quest's parent is at least as far along the trunk as any of its requirements
+    const along = (id: string): number => (TRUNK.includes(id) ? TRUNK.indexOf(id) : along(PARENT[id]));
+    for (const q of QUESTS) if (!TRUNK.includes(q.id)) for (const r of q.req) expect(along(PARENT[q.id]), `${q.id} needs ${r}`).toBeGreaterThanOrEqual(along(r));
+  });
+  it("lays out every card without overlaps", () => {
+    const { pos } = layoutQuestMap();
+    expect(Object.keys(pos).length).toBe(QUESTS.length);
+    const rows = new Map<number, number[]>();
+    for (const p of Object.values(pos)) (rows.get(p.y) ?? rows.set(p.y, []).get(p.y)!).push(p.x);
+    for (const [y, xs] of rows) { xs.sort((a, b) => a - b); for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1], `row ${y}`).toBeGreaterThanOrEqual(NODE_W); }
+    expect(NODE_H).toBeGreaterThan(0);
+  });
+});

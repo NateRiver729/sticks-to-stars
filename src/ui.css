@@ -740,7 +740,10 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .qt-ch small { color: var(--muted); font-family: var(--mono); font-size: 10px; }
 .qt-ch.on { border-color: var(--ember); color: var(--ember); }
 .qt-top input { width: 220px; flex: none; }
-.qt-scroll { min-height: 0; }
+.qt-stage { position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.qt-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.qt-zoom { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 4px; }
+.qt-zoom button { min-width: 30px; padding: 3px 8px; }
 .qt-detail { min-height: 0; overflow-y: auto; }
 .qt-detail .pbar { margin-top: 2px; }
 .qt-node { padding: 5px 30px 7px 10px; cursor: pointer; }

@@ -1,171 +1,218 @@
-// The quest book as a tree, like the tech tree: each quest is a card with lines from the quests it needs.
-// It grows as you play. You see what is done and what is ready now; a "+N" on a card opens the quests
-// behind it, so you can look as far ahead as you like without three thousand cards at once.
+// The quest book as one skill tree: a thick trunk, the main line from sticks to the Mars ship, and every
+// other quest on a branch growing off the step that opens it. Drawn on a canvas so all of it is there at
+// once: drag to move, wheel to zoom. Far out you see the shape and what's done; close in, the cards.
 import { ERAS } from "../data/resources";
-import { QUEST, QUESTS, QUEST_CHILDREN, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
+import { QUEST, QUESTS, isDone, isOpen, progress } from "../game/questbook";
+import { KIDS, NODE_H, NODE_W, PARENT, TRUNK, layoutQuestMap, onTrunk, type Placed } from "../game/questmap";
+import { nextGoal } from "../game/mainline";
 import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
-const NW = 196, NH = 54, CW = 238, RH = 64, PAD = 28;
-/** hubs fold their branch until opened */
-const FOLDED = (id: string) => id.startsWith("hub:");
+type State = "done" | "open" | "locked";
+const COL = {
+  bg: "#07080d",
+  trunk: "#e9a23b", trunkDone: "#5fbf7a",
+  done: "#5fbf7a", open: "#e9a23b", locked: "#4d5573",
+  cardDone: "#16261b", cardOpen: "#2a2213", cardLocked: "#151925",
+  text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff",
+};
 
 export class QuestTree {
-  chapter = 0;
   sel: string | null = null;
-  /** cards whose locked children are shown */
-  expanded = new Set<string>();
-  private layoutKey = "";
+  private cv: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private L = layoutQuestMap();
+  private nodes: Placed[] = Object.values(this.L.pos);
+  private cam = { x: 0, y: 0, z: 0.5 };
+  private state: Record<string, State> = {};
+  private prog: Record<string, number> = {};
   private last = 0;
-  private zoom = 1;
-  private pos: Record<string, { x: number; y: number }> = {};
+  private dirty = true;
   constructor(private root: HTMLElement, private c: () => Colony) {
     root.innerHTML = `<div class="qt-top">
-        <div class="qt-chapters" id="qtch" role="tablist" aria-label="Chapters"></div>
+        <div class="qt-chapters" id="qtch" role="tablist" aria-label="Jump to an era"></div>
+        <button type="button" id="qtnext" class="primary">Next goal</button>
         <input type="search" id="qtq" placeholder="Search quests" aria-label="Search quests">
       </div>
-      <div class="tt-scroll qt-scroll" id="qtscroll"><div class="tt-canvas" id="qtcanvas"></div></div>
+      <div class="qt-stage"><canvas id="qtcv" aria-label="Quest tree"></canvas>
+        <div class="qt-zoom"><button type="button" data-z="1.4" aria-label="Zoom in">+</button><button type="button" data-z="0.7" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="See the whole tree">⤢</button></div></div>
       <div class="tt-detail qt-detail" id="qtdetail"></div>
-      <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Ready now <span class="k locked"></span>Not yet open <span>· +N opens the quests behind a card</span>
-        <span class="tt-zoom"><button type="button" data-qtall="1">Open all</button><button type="button" data-qtall="0">Fold</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></span></div>`;
+      <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Ready now <span class="k locked"></span>Not yet open <span>· the thick line is the main line to Mars; every branch grows off the step that opens it · drag to move, wheel to zoom</span></div>`;
+    this.cv = root.querySelector("#qtcv") as HTMLCanvasElement;
+    this.ctx = this.cv.getContext("2d")!;
     root.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
       const ch = t.closest<HTMLElement>("[data-qch]");
-      if (ch) { this.chapter = Number(ch.dataset.qch); this.render(true); this.focus(); return; }
-      const ex = t.closest<HTMLElement>("[data-qex]");
-      if (ex) { const id = ex.dataset.qex!; if (this.expanded.has(id)) this.expanded.delete(id); else this.expanded.add(id); this.sel = id; this.render(); return; }
-      const node = t.closest<HTMLElement>("[data-qid]");
-      if (node) { this.sel = node.dataset.qid!; this.render(); return; }
+      if (ch) { const first = TRUNK.find((id) => QUEST[id].chapter >= Number(ch.dataset.qch)) ?? TRUNK[TRUNK.length - 1]; this.show(first, 0.55); return; }
       const go = t.closest<HTMLElement>("[data-qgo]");
       if (go) { this.show(go.dataset.qgo!); return; }
-      const all = t.closest<HTMLElement>("[data-qtall]");
-      if (all) { if (all.dataset.qtall === "1") for (const d of QUESTS) { if (d.chapter === this.chapter) this.expanded.add(d.id); } else this.expanded.clear(); this.render(); return; }
-      const z = t.closest<HTMLElement>("[data-zoom]");
-      if (z) { this.zoom = Math.max(0.35, Math.min(1.3, this.zoom + Number(z.dataset.zoom) * 0.15)); (root.querySelector("#qtcanvas") as HTMLElement).style.zoom = String(this.zoom); }
+      const z = t.closest<HTMLElement>("[data-z]");
+      if (z) { if (z.dataset.z === "fit") this.fit(); else this.zoomAt(Number(z.dataset.z), this.cv.clientWidth / 2, this.cv.clientHeight / 2); return; }
+      if (t.id === "qtnext") this.showNext();
     });
     root.querySelector<HTMLInputElement>("#qtq")!.addEventListener("input", () => this.detail());
-    // drag to pan, the wheel scrolls sideways, as in the tech tree
-    const sc = root.querySelector<HTMLElement>("#qtscroll")!;
-    let drag: { x: number; y: number; l: number; t: number; moved: boolean } | null = null;
-    sc.addEventListener("mousedown", (e) => { drag = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, moved: false }; });
-    addEventListener("mousemove", (e) => {
-      if (!drag) return;
+    // drag, wheel, click on the canvas
+    let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+    this.cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, moved: false }; this.cv.setPointerCapture(e.pointerId); });
+    this.cv.addEventListener("pointermove", (e) => {
+      if (!drag) { this.cv.style.cursor = this.hit(e.offsetX, e.offsetY) ? "pointer" : "grab"; return; }
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
-      sc.scrollLeft = drag.l - (e.clientX - drag.x); sc.scrollTop = drag.t - (e.clientY - drag.y);
+      this.cam.x = drag.cx - (e.clientX - drag.x) / this.cam.z; this.cam.y = drag.cy - (e.clientY - drag.y) / this.cam.z;
+      this.draw();
     });
-    addEventListener("mouseup", () => { drag = null; });
-    sc.addEventListener("click", (e) => { if (drag?.moved) e.stopPropagation(); }, true);
-    sc.addEventListener("wheel", (e) => { if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    this.cv.addEventListener("pointerup", (e) => {
+      if (drag && !drag.moved) { const id = this.hit(e.offsetX, e.offsetY); if (id) { this.sel = id; this.detail(); this.draw(); } }
+      drag = null;
+    });
+    this.cv.addEventListener("wheel", (e) => { e.preventDefault(); this.zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+    new ResizeObserver(() => this.draw()).observe(this.cv);
   }
 
-  /** which cards this chapter shows: what is done, what is ready, and what you opened */
-  private visible(): QuestDef[] {
-    const g = this.c().game, out = new Set<string>();
-    for (const d of QUESTS) {
-      if (d.chapter !== this.chapter) continue;
-      if (isDone(g, d.id)) { out.add(d.id); continue; }
-      if (isOpen(g, d) && !d.req.some((r) => FOLDED(r) && !this.expanded.has(r))) out.add(d.id);
+  private zoomAt(f: number, sx: number, sy: number) {
+    const w = this.toWorld(sx, sy);
+    this.cam.z = Math.max(0.02, Math.min(1.6, this.cam.z * f));
+    // keep the point under the mouse still
+    this.cam.x = w.x - (sx - this.cv.clientWidth / 2) / this.cam.z;
+    this.cam.y = w.y - (sy - this.cv.clientHeight / 2) / this.cam.z;
+    this.draw();
+  }
+  private toWorld(sx: number, sy: number) { return { x: this.cam.x + (sx - this.cv.clientWidth / 2) / this.cam.z, y: this.cam.y + (sy - this.cv.clientHeight / 2) / this.cam.z }; }
+  private hit(sx: number, sy: number) {
+    const p = this.toWorld(sx, sy), z = this.cam.z;
+    const hw = z < 0.3 ? 10 / z : NODE_W / 2, hh = z < 0.3 ? 10 / z : NODE_H / 2;
+    let best: string | null = null, bd = Infinity;
+    for (const n of this.nodes) {
+      const dx = Math.abs(n.x - p.x), dy = Math.abs(n.y - p.y);
+      if (dx <= hw && dy <= hh) { const d = dx + dy; if (d < bd) { bd = d; best = n.id; } }
     }
-    // opened cards show everything behind them in this chapter, a step at a time
-    for (const id of this.expanded) for (const k of QUEST_CHILDREN[id] ?? []) if (QUEST[k].chapter === this.chapter) out.add(k);
-    if (this.sel && QUEST[this.sel]?.chapter === this.chapter) out.add(this.sel);
-    return QUESTS.filter((d) => out.has(d.id));
+    return best;
   }
-
-  private layout(vis: QuestDef[]) {
-    const ids = new Set(vis.map((d) => d.id));
-    const depth: Record<string, number> = {};
-    const dep = (id: string): number => depth[id] ?? (depth[id] = Math.max(0, ...QUEST[id].req.filter((r) => ids.has(r)).map((r) => 1 + dep(r))));
-    vis.forEach((d) => dep(d.id));
-    const cols: string[][] = [];
-    for (const d of vis) (cols[depth[d.id]] ??= []).push(d.id);
-    const row: Record<string, number> = {};
-    cols.forEach((col, ci) => {
-      const parents = (id: string) => QUEST[id].req.filter((r) => ids.has(r));
-      // roots by heading, so each heading's ladder starts on its own row; the rest near their parents
-      if (ci === 0) col.sort((a, b) => QUEST[a].group.localeCompare(QUEST[b].group));
-      else col.sort((a, b) => { const pa = parents(a), pb = parents(b); return (pa.length ? pa.reduce((s, p) => s + row[p], 0) / pa.length : 1e9) - (pb.length ? pb.reduce((s, p) => s + row[p], 0) / pb.length : 1e9); });
-      let next = 0;
-      for (const id of col) {
-        const p = parents(id);
-        const want = p.length ? Math.round(p.reduce((s, x) => s + row[x], 0) / p.length) : next;
-        row[id] = Math.max(next, want); next = row[id] + 1;
-      }
-    });
-    this.pos = {};
-    for (const d of vis) this.pos[d.id] = { x: PAD + depth[d.id] * CW, y: PAD + row[d.id] * RH };
-    const w = PAD * 2 + Math.max(0, cols.length - 1) * CW + NW;
-    const h = PAD * 2 + (Math.max(0, ...Object.values(row)) + 1) * RH;
-    return { w, h };
+  fit() {
+    const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
+    this.cam.z = Math.max(0.02, Math.min(w / (this.L.maxX - this.L.minX), h / (this.L.maxY - this.L.minY)));
+    this.cam.x = (this.L.minX + this.L.maxX) / 2; this.cam.y = (this.L.minY + this.L.maxY) / 2;
+    this.draw();
   }
+  /** centre a quest and select it */
+  show(id: string, zoom = 0.85) {
+    const p = this.L.pos[id];
+    if (!p) return;
+    this.sel = id; this.cam.x = p.x; this.cam.y = p.y; this.cam.z = zoom;
+    this.detail(); this.draw();
+  }
+  showNext() {
+    const col = this.c(), n = nextGoal(col.game, (m) => col.blocker(m));
+    const id = n ? (n.kind === "tech" ? `tech:${n.id}` : `mission:${n.id}:1`) : TRUNK[TRUNK.length - 1];
+    // a side tech the main line needs is on a branch; show it where it is
+    this.show(QUEST[id] ? id : TRUNK[0], 0.5);
+  }
+  /** called when the view opens */
+  render(_force = false) { this.updateStates(); this.chapters(); this.detail(); this.draw(); }
+  focus() { this.showNext(); }
+  /** redraw states at most every two seconds while open */
+  refresh() { if (performance.now() - this.last > 2000) { this.updateStates(); if (this.dirty) { this.chapters(); this.detail(); this.draw(); } } }
 
-  /** redraw at most every two seconds while open */
-  refresh() { if (performance.now() - this.last > 2000) this.render(); }
-
-  render(force = false) {
+  private updateStates() {
     this.last = performance.now();
     const col = this.c(), g = col.game, ctx = col.questCtx();
-    // chapter tabs with counts
+    let changed = false;
+    for (const d of QUESTS) {
+      const s: State = isDone(g, d.id) ? "done" : isOpen(g, d) ? "open" : "locked";
+      const p = s === "done" ? 1 : s === "open" ? progress(ctx, d) : 0;
+      if (this.state[d.id] !== s || Math.abs((this.prog[d.id] ?? 0) - p) > 0.01) changed = true;
+      this.state[d.id] = s; this.prog[d.id] = p;
+    }
+    this.dirty = changed;
+  }
+  private chapters() {
+    const g = this.c().game;
     document.getElementById("qtch")!.innerHTML = ERAS.map((e, i) => {
       const all = QUESTS.filter((d) => d.chapter === i);
       if (!all.length) return "";
-      const done = all.filter((d) => isDone(g, d.id)).length;
-      return `<button type="button" class="qt-ch ${i === this.chapter ? "on" : ""}" data-qch="${i}" role="tab" aria-selected="${i === this.chapter}">${esc(e.name)} <small>${done}/${all.length}</small></button>`;
+      return `<button type="button" class="qt-ch" data-qch="${i}">${esc(e.name)} <small>${all.filter((d) => isDone(g, d.id)).length}/${all.length}</small></button>`;
     }).join("");
-    const vis = this.visible();
-    const key = this.chapter + "|" + vis.map((d) => d.id).join(",");
-    const canvas = document.getElementById("qtcanvas")!;
-    if (force || key !== this.layoutKey) {
-      this.layoutKey = key;
-      const { w, h } = this.layout(vis);
-      const edges = vis.flatMap((d) => d.req.filter((r) => this.pos[r]).map((r) => {
-        const a = this.pos[r], b = this.pos[d.id];
-        const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = (x1 + x2) / 2;
-        return `<path data-from="${r}" data-to="${d.id}" d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
-      })).join("");
-      canvas.style.width = w + "px"; canvas.style.height = h + "px";
-      canvas.innerHTML = `<svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>` + vis.map((d) => {
-        const p = this.pos[d.id];
-        return `<div class="tt-node qt-node" id="qt-${cssId(d.id)}" data-qid="${d.id}" role="button" tabindex="0" style="left:${p.x}px;top:${p.y}px;width:${NW}px;height:${NH}px"><span class="era">${esc(d.group)}</span><b>${esc(d.title)}</b><i class="qt-bar"><i></i></i><button type="button" class="qt-ex" data-qex="${d.id}" hidden></button></div>`;
-      }).join("");
-    }
-    // states, progress and the +N buttons
-    for (const d of vis) {
-      const el = document.getElementById("qt-" + cssId(d.id));
-      if (!el) continue;
-      const done = isDone(g, d.id), open = !done && isOpen(g, d), p = progress(ctx, d);
-      el.className = `tt-node qt-node ${done ? "known" : open ? "ready" : "locked"} ${this.sel === d.id ? "sel" : ""}`;
-      (el.querySelector(".qt-bar > i") as HTMLElement).style.width = `${(done ? 1 : p) * 100}%`;
-      const hidden = (QUEST_CHILDREN[d.id] ?? []).filter((k) => QUEST[k].chapter === this.chapter && !this.pos[k]).length;
-      const ex = el.querySelector<HTMLButtonElement>(".qt-ex")!;
-      const isEx = this.expanded.has(d.id);
-      ex.hidden = !hidden && !isEx;
-      ex.textContent = isEx && !hidden ? "−" : `+${hidden}`;
-      ex.setAttribute("aria-label", isEx && !hidden ? "Fold" : `Show ${hidden} more`);
-    }
-    this.root.querySelectorAll<SVGPathElement>("#qtcanvas path").forEach((p) => p.setAttribute("class", isDone(g, p.dataset.to!) ? "known" : isDone(g, p.dataset.from!) ? "open" : ""));
-    this.detail();
   }
 
-  /** jump to a quest: its chapter, with the cards before it opened */
-  show(id: string) {
-    const d = QUEST[id];
-    if (!d) return;
-    this.chapter = d.chapter; this.sel = id;
-    const up = (x: string) => { for (const r of QUEST[x].req) if (QUEST[r].chapter === d.chapter) { this.expanded.add(r); up(r); } };
-    up(id);
-    this.render(true);
-    this.focus(id);
-  }
-  /** scroll a card (or the first ready one) into view */
-  focus(id?: string) {
-    const g = this.c().game;
-    const target = id ?? this.visible().find((d) => !isDone(g, d.id))?.id;
-    const p = target && this.pos[target];
-    if (!p) return;
-    const sc = document.getElementById("qtscroll")!;
-    sc.scrollLeft = Math.max(0, p.x * this.zoom - sc.clientWidth / 3);
-    sc.scrollTop = Math.max(0, p.y * this.zoom - sc.clientHeight / 3);
+  draw() {
+    const cv = this.cv, dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const x = this.ctx, z = this.cam.z;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
+    x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
+    const vx0 = this.cam.x - W / 2 / z - NODE_W, vx1 = this.cam.x + W / 2 / z + NODE_W;
+    const vy0 = this.cam.y - H / 2 / z - NODE_H * 2, vy1 = this.cam.y + H / 2 / z + NODE_H * 2;
+    const vis = (n: Placed) => n.x >= vx0 && n.x <= vx1 && n.y >= vy0 && n.y <= vy1;
+    const pos = this.L.pos;
+    // branches: smooth curves from each parent to its children
+    const px = 1 / z;
+    for (const st of ["locked", "open", "done"] as State[]) {
+      x.beginPath();
+      for (const n of this.nodes) {
+        if (onTrunk(n.id) || this.state[n.id] !== st) continue;
+        const p = pos[PARENT[n.id]];
+        if (!p) continue;
+        if (Math.max(n.x, p.x) < vx0 || Math.min(n.x, p.x) > vx1 || Math.max(n.y, p.y) < vy0 || Math.min(n.y, p.y) > vy1) continue;
+        const dir = n.up ? -1 : 1, y1 = n.y - dir * NODE_H / 2;
+        // a branch off the trunk grows straight out of it; further out, smooth curves from parent to child
+        if (onTrunk(p.id)) { x.moveTo(n.x, dir * 5); x.lineTo(n.x, y1); continue; }
+        const y0 = p.y + dir * NODE_H / 2, my = (y0 + y1) / 2;
+        x.moveTo(p.x, y0); x.bezierCurveTo(p.x, my, n.x, my, n.x, y1);
+      }
+      x.strokeStyle = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
+      x.globalAlpha = st === "locked" ? 0.8 : 0.95;
+      x.lineWidth = Math.max(1.5, 1.2 * px);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    // the trunk: one thick line, green as far as you've climbed
+    const climbed = TRUNK.filter((id) => this.state[id] === "done").length;
+    const tx = TRUNK.map((id) => pos[id].x);
+    const seg = (a: number, b: number, col: string) => { if (b <= a) return; x.beginPath(); x.moveTo(tx[a], 0); x.lineTo(tx[b], 0); x.strokeStyle = col; x.lineWidth = Math.max(10, 5 * px); x.lineCap = "round"; x.stroke(); };
+    seg(Math.max(0, climbed - 1), TRUNK.length - 1, "#4a3a1e");
+    seg(0, climbed - 1, COL.trunkDone);
+    // far out, each era's name where its stretch of the main line begins
+    if (z < 0.12) {
+      x.textAlign = "left"; x.textBaseline = "alphabetic"; x.font = `600 ${15 * px}px system-ui, sans-serif`;
+      let era = -1;
+      for (const id of TRUNK) {
+        const ch = QUEST[id].chapter;
+        if (ch <= era) continue;
+        era = ch;
+        const p = pos[id];
+        x.fillStyle = COL.muted; x.fillRect(p.x, -46 * px, 1.5 * px, 40 * px);
+        x.fillStyle = COL.text; x.fillText(ERAS[ch]?.name ?? "", p.x + 5 * px, -36 * px);
+      }
+    }
+    // cards up close, dots far out
+    const cards = z >= 0.32, labels = z >= 0.12;
+    x.textBaseline = "middle";
+    for (const n of this.nodes) {
+      if (!vis(n)) continue;
+      const st = this.state[n.id] ?? "locked", d = QUEST[n.id], trunk = onTrunk(n.id), sel = this.sel === n.id;
+      const col = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
+      if (!cards) {
+        const r = (trunk ? 9 : 5) * Math.max(1, 0.5 / z) ** 0.5;
+        x.beginPath(); x.arc(n.x, n.y, Math.max(r, (trunk ? 7 : 3.2) * px), 0, Math.PI * 2);
+        x.fillStyle = col; x.fill();
+        if (sel) { x.lineWidth = 3 * px; x.strokeStyle = COL.sel; x.stroke(); }
+        if (labels && trunk) { x.fillStyle = COL.text; x.font = `${13 * px}px system-ui, sans-serif`; x.textAlign = "center"; x.fillText(d.title.replace(/^Learn /, ""), n.x, n.y - 16 * px); }
+        continue;
+      }
+      const w = trunk ? NODE_W + 16 : NODE_W, h = trunk ? NODE_H + 8 : NODE_H, l = n.x - w / 2, t = n.y - h / 2;
+      x.beginPath(); x.roundRect(l, t, w, h, 8);
+      x.fillStyle = st === "done" ? COL.cardDone : st === "open" ? COL.cardOpen : COL.cardLocked; x.fill();
+      x.lineWidth = sel ? 3 : trunk ? 2.5 : 1.5; x.strokeStyle = sel ? COL.sel : col; x.stroke();
+      x.textAlign = "left";
+      x.fillStyle = trunk ? COL.open : COL.muted; x.font = `600 9.5px system-ui, sans-serif`;
+      x.fillText((trunk ? `MAIN LINE · STEP ${TRUNK.indexOf(n.id) + 1}` : d.group.toUpperCase()).slice(0, 34), l + 10, t + 12);
+      x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `${trunk ? 700 : 600} 12.5px system-ui, sans-serif`;
+      x.fillText(clip(x, d.title, w - 20), l + 10, t + h / 2 + 3);
+      if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(l + 10, t + h - 7, w - 20, 3); x.fillStyle = COL.open; x.fillRect(l + 10, t + h - 7, (w - 20) * (this.prog[n.id] ?? 0), 3); }
+      const hidden = (KIDS[n.id] ?? []).length;
+      if (hidden && z < 0.5 && !trunk) { x.fillStyle = COL.muted; x.font = `10px system-ui`; x.textAlign = "right"; x.fillText(`${hidden}`, l + w - 6, t + 12); }
+    }
   }
 
   private detail() {
@@ -173,25 +220,32 @@ export class QuestTree {
     const col = this.c(), g = col.game, ctx = col.questCtx();
     const q = (this.root.querySelector<HTMLInputElement>("#qtq")!.value || "").toLowerCase().trim();
     const total = QUESTS.length, done = QUESTS.filter((d) => isDone(g, d.id)).length;
-    let html = `<div class="qt-sum"><b>${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} quests done</b><div class="pbar"><i style="width:${(done / total) * 100}%"></i></div></div>`;
+    const climbed = TRUNK.filter((id) => isDone(g, id)).length;
+    let html = `<div class="qt-sum"><b>${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} quests done</b><div class="pbar"><i style="width:${(done / total) * 100}%"></i></div><span class="hint">${climbed} of ${TRUNK.length} main-line steps done</span></div>`;
     if (q) {
       const hits = QUESTS.filter((d) => d.title.toLowerCase().includes(q) || d.group.toLowerCase().includes(q)).slice(0, 40);
       html += `<div class="qt-hits">${hits.map((d) => `<button type="button" class="qt-hit" data-qgo="${d.id}"><span>${isDone(g, d.id) ? "✓" : isOpen(g, d) ? "○" : "🔒"}</span> ${esc(d.title)} <small>${esc(ERAS[d.chapter]?.name ?? "")}</small></button>`).join("") || `<p class="hint">No quest matches.</p>`}</div>`;
     }
     const d = this.sel ? QUEST[this.sel] : undefined;
-    if (!d) html += `<p class="hint">Click a quest to see what it asks. A green card is done, an orange one is ready now.</p>`;
+    if (!d) html += `<p class="hint">Click a quest to see what it asks. Green is done, orange is ready now.</p>`;
     else {
       const isD = isDone(g, d.id), open = !isD && isOpen(g, d), p = progress(ctx, d);
       const need = d.req.filter((r) => !isDone(g, r));
-      const opens = (QUEST_CHILDREN[d.id] ?? []).map((k) => QUEST[k]);
+      const kids = (KIDS[d.id] ?? []).map((k) => QUEST[k]);
+      const ti = TRUNK.indexOf(d.id);
       html += `<div class="row-between"><h3>${esc(d.title)}</h3><span class="era">${esc(ERAS[d.chapter]?.name ?? "")} · ${esc(d.group)}</span></div>
+        ${ti >= 0 ? `<div class="hint">Main line, step ${ti + 1} of ${TRUNK.length}${TRUNK[ti + 1] ? ` · next: <button type="button" class="linkish" data-qgo="${TRUNK[ti + 1]}">${esc(QUEST[TRUNK[ti + 1]].title)}</button>` : ""}</div>` : ""}
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
         ${isD ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Ready now" : "Not yet open"} · ${Math.round(p * 100)}%</div>`}
         ${need.length ? `<div class="hint">First: ${need.map((r) => `<button type="button" class="linkish" data-qgo="${r}">${esc(QUEST[r].title)}</button>`).join(", ")}</div>` : ""}
-        ${opens.length ? `<div class="hint">Opens: ${opens.slice(0, 12).map((k) => `<button type="button" class="linkish" data-qgo="${k.id}">${esc(k.title)}</button>`).join(", ")}${opens.length > 12 ? ` and ${opens.length - 12} more` : ""}</div>` : ""}`;
+        ${kids.length ? `<div class="hint">Branches into: ${kids.slice(0, 12).map((k) => `<button type="button" class="linkish" data-qgo="${k.id}">${esc(k.title)}</button>`).join(", ")}${kids.length > 12 ? ` and ${kids.length - 12} more` : ""}</div>` : ""}`;
     }
     if (det.dataset.k !== html) { det.dataset.k = html; det.innerHTML = html; }
   }
 }
 
-const cssId = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "_");
+function clip(x: CanvasRenderingContext2D, s: string, w: number) {
+  if (x.measureText(s).width <= w) return s;
+  while (s.length > 1 && x.measureText(s + "…").width > w) s = s.slice(0, -1);
+  return s + "…";
+}
