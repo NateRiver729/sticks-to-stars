@@ -85,6 +85,8 @@ export interface GameState {
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */
   station?: import("../science/station").Station;
+  /** v0.115: each person's career radiation dose in space, mSv */
+  dose?: Record<string, number>;
   /** v0.114: severe solar storms felt */
   storms?: number;
   /** v0.113: geothermal reservoir pressure against untapped, 0..1 */

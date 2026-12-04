@@ -23,7 +23,7 @@ export const MAX_MODULES = 16;
 /** knowledge a crew member earns a day aboard, before extra labs */
 export const SCIENCE_DAY = 6;
 
-export interface Station { modules: number; crew: { name: string; t: number }[]; kg: number; life: number; since: number; days?: number; /** v0.114: the crew is in the storm shelter until this game minute */ shelterUntil?: number }
+export interface Station { modules: number; crew: { name: string; t: number; /** v0.115: % of hip bone mineral lost aboard */ bone?: number }[]; kg: number; life: number; since: number; days?: number; /** v0.114: the crew is in the storm shelter until this game minute */ shelterUntil?: number }
 
 /** kg of supplies one person uses a day, with what the colony knows about recycling */
 export function useKg(has: (t: string) => boolean) {

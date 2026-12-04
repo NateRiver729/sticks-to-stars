@@ -384,9 +384,9 @@ function stationHTML(g: Game) {
   if (!st) return g.s.stationsLost ? `<div class="hint">The last station came down. Fly a new core module to start again.</div>` : "";
   const use = st.crew.length * useKg(g.has), left = use ? st.kg / use : Infinity;
   const months = st.life * 12, alt = altOf(Math.max(0.01, st.life));
-  const crew = st.crew.length ? st.crew.map((c) => `${c.name} (day ${Math.floor((g.s.t - c.t) / DAY)} of ${TOUR_DAYS})`).join(", ") : "nobody aboard";
+  const crew = st.crew.length ? st.crew.map((c) => `<div class="row-between"><span>${c.name}</span><span class="tag">day ${Math.floor((g.s.t - c.t) / DAY)} of ${TOUR_DAYS} · ${Math.round(g.s.dose?.[c.name] ?? 0)} mSv · bone −${(c.bone ?? 0).toFixed(1)}%</span></div>`).join("") : `<div class="hint">Nobody aboard.</div>`;
   return `<h3>Space station</h3><div class="mcard"><div class="row-between"><b>${st.modules} module${st.modules > 1 ? "s" : ""} at about ${alt} km</b><span class="tag">${st.crew.length} of ${berths(st.modules)} berths</span></div>
-    <div class="hint">Crew: ${crew}.</div>
+    ${crew}
     <div class="hint">Supplies: ${Math.round(st.kg).toLocaleString("en-US")} kg of water, food and air${use ? `, ${use.toFixed(1)} kg a day: <span class="${left < 30 ? "short" : ""}">${left < 1e4 ? `${Math.floor(left)} days left` : ""}</span>` : ""}. Science ${scienceDay(st).toFixed(0)} knowledge a day.</div>
     <div class="hint">Orbit: <span class="${months < 2 ? "short" : ""}">about ${months < 24 ? `${Math.max(0, months).toFixed(1)} months` : `${(months / 12).toFixed(1)} years`}</span> before the air drags it down; each cargo ship boosts it back up.</div></div>`;
 }

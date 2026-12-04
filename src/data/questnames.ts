@@ -181,6 +181,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:wind_turbines": "Harvesting the Gale",
   "tech:geothermal_power": "Steam from the Deep",
   "tech:space_weather_forecasting": "An Hour's Warning",
+  "tech:exercise_countermeasures": "Running in Orbit",
   "tech:binary_cycle": "A Second Fluid",
   "tech:reinjection": "Give the Water Back",
   "build:geothermal": "Wells into Hot Rock",

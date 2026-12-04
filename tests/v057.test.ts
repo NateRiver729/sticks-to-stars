@@ -1004,3 +1004,25 @@ describe("v0.114 solar storms", () => {
     expect(g.s.r.knowledge).toBe(k0);
   });
 });
+
+describe("v0.115 the body in space", () => {
+  it("crews take a dose and lose bone aboard, come home needing rehabilitation, and stop flying at the career limit", async () => {
+    const { dailyDose, CAREER_MSV, BONE_MONTH } = await import("../src/science/spacehealth");
+    expect(dailyDose("moon", () => false)).toBeGreaterThan(dailyDose("station", () => false) * 2);
+    const g = new Game(freshState(), rng(13));
+    const c = new Colony(g, 13), w = c.earth;
+    // a full six-month tour: about 90 mSv and 7% of the hip's bone mineral
+    g.s.station = { modules: 1, crew: [{ name: "Ana", t: g.s.t - 180 * DAY + 0.5, bone: BONE_MONTH * 180 / 30.4 }], kg: 5000, life: 1, since: g.s.t };
+    g.s.dose = { Ana: 89 };
+    c.tick(1);
+    const ana = w.units.find((u) => u.name === "Ana")!;
+    expect(ana).toBeTruthy();
+    expect(ana.injured! / DAY).toBeGreaterThan(30);
+    expect(ana.injured! / DAY).toBeLessThan(40);
+    expect(g.s.dose!.Ana).toBeGreaterThan(89);
+    // over the limit: nobody picks them for a crew
+    g.s.dose!.Ana = CAREER_MSV + 1;
+    expect(c.canFly("Ana")).toBe(false);
+    expect(w.takeCrew(1, (n) => c.canFly(n))?.includes("Ana") ?? false).toBe(false);
+  });
+});

@@ -473,8 +473,8 @@ export class World {
   }
 
   /** Crew boarding a rocket: idle workers leave this surface. */
-  takeCrew(n: number): string[] | null {
-    const idle = this.workers.filter((u) => !u.job);
+  takeCrew(n: number, ok: (name: string) => boolean = () => true): string[] | null {
+    const idle = this.workers.filter((u) => !u.job && ok(u.name));
     if (idle.length < n) return null;
     const crew = idle.slice(0, n);
     this.units = this.units.filter((u) => !crew.includes(u));
@@ -482,10 +482,11 @@ export class World {
   }
 
   /** Crew arriving: they walk out of the lander / camp. */
-  addCrew(names: string[]) {
+  addCrew(names: string[], rehab: Record<string, number> = {}) {
     const c = this.storages()[0] ?? { x: this.camp.x, y: this.camp.y };
     names.forEach((name, i) => {
       const u = this.newUnit(name, c.x + 1 + (i - 1) * 0.6, c.y + 2.3);
+      if (rehab[name] > 0) { u.injured = rehab[name]; u.hurtBy = "months in weightlessness"; }
       this.units.push(u);
       this.popup(u.x, u.y - 0.8, `${name} is here`, "#e9a23b");
     });

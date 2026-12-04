@@ -10,6 +10,7 @@ import { History } from "../game/planner";
 import { CARGO_KG, CORE_STORE, MAX_MODULES, TOUR_DAYS, berths, boostLife, scienceDay, useKg } from "../science/station";
 import { DAY, YEAR_DAYS } from "../core/calendar";
 import { solarDrag } from "../science/orbit";
+import { CAREER_MSV, REHAB_DAYS_PER_PCT, SPE_MOON, SPE_MOON_SHELTERED, SPE_STATION, boneRate, dailyDose } from "../science/spacehealth";
 
 export interface ColonySave { earth: WorldSave; moon?: WorldSave; peopleEver: number }
 
@@ -74,6 +75,23 @@ export class Colony {
     this.earth.fireLit = need === 0 || left < need * 0.05;
   }
 
+  /** v0.115: under the career dose limit */
+  canFly(name: string) { return (this.game.s.dose?.[name] ?? 0) < CAREER_MSV; }
+  private addDose(name: string, msv: number) {
+    const d = (this.game.s.dose ??= {}), before = d[name] ?? 0;
+    d[name] = before + msv;
+    if (before < CAREER_MSV && d[name] >= CAREER_MSV) this.game.log(`${name} has reached the ${CAREER_MSV} mSv career limit for radiation and will not fly again.`, "bad");
+  }
+  private stormsSeen = -1;
+  /** v0.115: doses on the Moon, and the dose a solar particle event gives the Moon base and the station */
+  private tickDoses(dt: number) {
+    const g = this.game, days = dt / DAY, storms = g.s.storms ?? 0;
+    if (this.stormsSeen < 0) this.stormsSeen = storms;
+    const spe = storms > this.stormsSeen;
+    this.stormsSeen = storms;
+    if (this.moon) for (const u of this.moon.workers) this.addDose(u.name, dailyDose("moon", g.has) * days + (spe ? (g.has("radiation_storm_shelters") ? SPE_MOON_SHELTERED : SPE_MOON) : 0));
+    if (spe && g.s.station) for (const c of g.s.station.crew) this.addDose(c.name, SPE_STATION);
+  }
   /** v0.107: the station uses its supplies, earns science, sinks, and sends tours home */
   private tickStation(dt: number) {
     const g = this.game, st = g.s.station;
@@ -81,11 +99,21 @@ export class Colony {
     const days = dt / DAY;
     st.life -= solarDrag(g.s.year) * dt / (DAY * YEAR_DAYS);
     if (st.crew.length) {
+      const bone = boneRate(g.has) * days / 30.4, dose = dailyDose("station", g.has) * days;
+      for (const c of st.crew) { c.bone = (c.bone ?? 0) + bone; this.addDose(c.name, dose); }
       st.kg = Math.max(0, st.kg - st.crew.length * useKg(g.has) * days);
       if (g.s.t >= (st.shelterUntil ?? 0)) g.add("knowledge", scienceDay(st) * days);
       st.days = (st.days ?? 0) + st.crew.length * days;
     }
-    const home = (names: string[], why: string, kind: "good" | "bad") => { if (!names.length) return; this.earth.addCrew(names); g.log(`${names.join(", ")} ${why}`, kind); };
+    // back on the ground, bone lost in weightlessness takes weeks of rehabilitation before full duty
+    const home = (names: string[], why: string, kind: "good" | "bad") => {
+      if (!names.length) return;
+      const rehab: Record<string, number> = {};
+      let worst = 0;
+      for (const c of st.crew) if (names.includes(c.name)) { const d = (c.bone ?? 0) * REHAB_DAYS_PER_PCT; rehab[c.name] = d * DAY; worst = Math.max(worst, d); }
+      this.earth.addCrew(names, rehab);
+      g.log(`${names.join(", ")} ${why}${worst >= 3 ? ` Weak from weightlessness, they need about ${Math.round(worst)} days of rehabilitation before they can work.` : ""}`, kind);
+    };
     if (st.life <= 0) {
       home(st.crew.map((c) => c.name), "left in the return capsule as the station sank into the air.", "bad");
       delete g.s.station;
@@ -100,7 +128,7 @@ export class Colony {
       return;
     }
     const done = st.crew.filter((c) => g.s.t - c.t >= TOUR_DAYS * DAY);
-    if (done.length) { st.crew = st.crew.filter((c) => !done.includes(c)); home(done.map((c) => c.name), "landed after six months aboard the station.", "good"); }
+    if (done.length) { home(done.map((c) => c.name), "landed after six months aboard the station.", "good"); st.crew = st.crew.filter((c) => !done.includes(c)); }
   }
 
   serialize(): ColonySave {
@@ -138,6 +166,7 @@ export class Colony {
     this.moon?.tick(dt);
     this.game.tick(dt, this.earth.pollution, this.moonPeople, this.env);
     this.tickStation(dt);
+    this.tickDoses(dt);
     this.history.sample(this.game, this.earth);
     for (const [k, v] of Object.entries(this.game.lastAte)) this.earth.track(k as "food", -v!);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
@@ -177,6 +206,7 @@ export class Colony {
     if (bad.length) return bad[0];
     if (!g.canAfford(this.totalCost(id, d))) return "Not enough materials";
     if (def.crew && this.earth.idleWorkers < def.crew) return `Needs ${def.crew} idle workers on Earth`;
+    if (def.crew && this.earth.workers.filter((u) => !u.job && this.canFly(u.name)).length < def.crew) return `Needs ${def.crew} idle workers under the ${CAREER_MSV} mSv career limit`;
     return null;
   }
 
@@ -195,7 +225,7 @@ export class Colony {
   launch(id: string, design?: string[]) {
     if (this.blocker(id, design)) return false;
     const def = MISSION[id], g = this.game, d = design ?? this.design(id);
-    const crew = def.crew ? this.earth.takeCrew(def.crew) : [];
+    const crew = def.crew ? this.earth.takeCrew(def.crew, (n) => this.canFly(n)) : [];
     if (!crew) return false;
     g.pay(this.totalCost(id, d));
     // v0.60: rockets fail. The risk falls with every flight you learn from, with tests on the stand and with good instruments
