@@ -2,13 +2,13 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.53**, finding your way in the tech tree. With over 600 technologies the tree needed navigation: type a name to find any tech and jump to it, filter by era to dim the rest, and select any tech to light up in blue every technology still to learn on the way to it, with a count in the detail panel.
+This is **v0.53**, finding your way in the tech tree. With over 300 technologies the tree needed navigation: type a name to find any tech and jump to it, filter by era to dim the rest, and select any tech to light up in blue every technology still to learn on the way to it, with a count in the detail panel.
 
 v0.52 was, dressed for the age. People now wear what their time had: hide wraps tied with a cord in the job's colour and bare legs in the Stone Age, undyed linen tunics once there are looms (or in the Metal age), and shirts and trousers from the Industrial age on. In winter, once you know sewn clothing, they put on fur cloaks and fur-trimmed hoods. Hunters carry flint-tipped spears and fishers carry rods.
 
 v0.51 was, techs that change how things work. A second pass that gives techs real effects on the simulation, not just faster workers: earth ovens mean people need 8% less food; baskets carry a quarter more home per trip for gatherers and foragers; a banked hearth (keeping the fire) burns a quarter less fuel and mudbrick walls 10% less; rafts let scouts see further; sewn furs keep outdoor work going in frost; gas and electric light keep people working an hour and a half later each evening.
 
-v0.50 was, the Electric age in depth. Fourteen new techs: the dynamo, the incandescent lamp, transformers, hydroelectric power, electrolytic refining, the electric arc furnace, arc welding, the telephone, X-rays, electrochemistry, synthetic dyes, dynamite, rock drills and electric railways. With this every era from the Stone Age to the Moon has been gone through once for depth: about 150 techs added since v0.38.
+v0.50 was, the Electric age in depth. Fourteen new techs: the dynamo, the incandescent lamp, transformers, hydroelectric power, electrolytic refining, the electric arc furnace, arc welding, the telephone, X-rays, electrochemistry, synthetic dyes, dynamite, rock drills and electric railways. With this every era from the Stone Age to the Moon has been gone through once for depth: about 120 techs added since v0.41.
 
 v0.49 was, the Moon and beyond in depth. Fourteen new Interplanetary techs: sintered regolith, molten regolith electrolysis, ilmenite reduction, cold-trap mining, lunar rovers, dust mitigation, closed-loop water, bioregenerative life support, aerobraking, gravity assists, helium-3 extraction, storm shelters, propellant from the Moon and laser communications. Each improves the Moon jobs it belongs to, with real numbers (98% of the ISS's water recovered, 10 ppb helium-3 in mare soil, 5.6% water at LCROSS's crater).
 
