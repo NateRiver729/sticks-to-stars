@@ -356,6 +356,17 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, (se === 0 ? 1.4 : 1.8) * s, se === 0 ? "#f4efe6" : se === 3 ? "#7a2a34" : flora.fruit);
       return;
     }
+    case "hive": { // v0.135: an old hollow tree with wild bees coming and going from a split in the trunk
+      shadow(c, x, y - 3, 13 * s);
+      c.fillStyle = "#5a4634"; c.beginPath(); c.moveTo(x - 4.5 * s, y - 2); c.lineTo(x - 3.5 * s, y - 20 * s); c.lineTo(x + 3.5 * s, y - 20 * s); c.lineTo(x + 4.5 * s, y - 2); c.closePath(); c.fill();
+      c.strokeStyle = "#5a4634"; c.lineWidth = 2 * s; c.lineCap = "round"; c.beginPath(); c.moveTo(x - 2 * s, y - 19 * s); c.lineTo(x - 8 * s, y - 25 * s); c.moveTo(x + 2 * s, y - 19 * s); c.lineTo(x + 7 * s, y - 27 * s); c.stroke();
+      const se = scene.season;
+      if (se !== 3) { const leaf = se === 2 ? ["#a8742c", "#bf8c34"] : ["#3f7436", "#4b843e"]; circle(c, x - 8 * s, y - 27 * s, 6 * s, leaf[0]); circle(c, x + 7 * s, y - 29 * s, 6.5 * s, leaf[1]); circle(c, x, y - 31 * s, 5.5 * s, leaf[0]); }
+      c.fillStyle = "#1f160f"; c.beginPath(); c.ellipse(x + 0.5 * s, y - 11 * s, 1.4 * s, 3.2 * s, 0, 0, 7); c.fill();
+      if (frac > 0.2) { c.fillStyle = "#d9a531"; c.beginPath(); c.ellipse(x + 0.5 * s, y - 10 * s, 0.9 * s, 1.8 * s, 0, 0, 7); c.fill(); }
+      if (se === 1 || se === 2) { c.fillStyle = "#2a2014"; for (let i = 0; i < 5; i++) { const a = t * (1.8 + i * 0.37) + i * 1.9, r = (3 + (i % 3) * 2) * s; c.fillRect(x + 0.5 * s + Math.cos(a) * r, y - 11 * s + Math.sin(a * 1.3) * r * 0.6, 0.9 * s, 0.9 * s); } }
+      return;
+    }
     case "nut": { // v0.122: a spreading nut tree; catkins in spring, nuts on the ground in autumn, bare in winter
       shadow(c, x, y - 3, 15 * s);
       const se = scene.season, sway = Math.sin(t * 0.7 * scene.wind + x * 0.3) * 0.6 * s;

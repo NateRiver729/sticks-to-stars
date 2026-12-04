@@ -2,6 +2,7 @@
 // the game's own contents so it grows with every update. Each resource, building, technology, job,
 // mineral, element, mission and milestone gets a ladder of quests, and each rung needs the one below.
 // A quest, once done, stays done.
+import { NODE_KIND } from "../data/nodes";
 import { BUILDINGS } from "../data/buildings";
 import { DESIGNS } from "../data/machines";
 import { JOBS } from "../data/jobs";
@@ -92,8 +93,10 @@ function build(): QuestDef[] {
   // ---- making things ----
   for (const r of RESOURCES) {
     const makers = JOBS.filter((j) => j.outputs[r.id] || j.recipes?.some((x) => x.outputs[r.id]));
-    const first = makers.map((j) => j.requires).filter(Boolean).sort((a, b) => eraOf(a) - eraOf(b))[0];
-    const ch = makers.length ? Math.min(...makers.map((j) => eraOf(j.requires))) : 0;
+    // v0.135: a job that gathers from the land needs whatever the node it gathers from needs (honey from wild nests needs honey hunting)
+    const need = (j: (typeof JOBS)[number]) => j.requires ?? (j.nodes ?? []).map((k) => NODE_KIND[k]).find((nk) => nk?.gives === r.id && nk.requires)?.requires;
+    const first = makers.map(need).filter(Boolean).sort((a, b) => eraOf(a) - eraOf(b))[0];
+    const ch = makers.length ? Math.min(...makers.map((j) => eraOf(need(j)))) : 0;
     const name = RESOURCE_NAME[r.id].toLowerCase(), facts = MATERIAL[r.id as ResourceId]?.facts ?? "";
     MAKE_STEPS.forEach((n, i) => {
       const prev = i ? `make:${r.id}:${MAKE_STEPS[i - 1]}` : first ? `tech:${first}` : undefined;

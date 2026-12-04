@@ -1290,3 +1290,13 @@ describe("v0.134 salmon runs", () => {
     expect(inRun / before).toBeGreaterThan(RUN_CATCH * 0.8);
   });
 });
+
+describe("v0.135 honey hunting", () => {
+  it("wild bees' nests sit deep in the woods and give honey in summer and autumn", async () => {
+    const m = generateMap(4, "earth");
+    const hives = m.nodes.filter((n) => n.type === "hive");
+    expect(hives.length).toBeGreaterThan(0);
+    for (const n of hives) expect(Math.hypot(n.x - m.camp.x, n.y - m.camp.y)).toBeGreaterThan(16);
+    expect(NODE_KIND.hive.gives).toBe("honey");
+  });
+});

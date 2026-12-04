@@ -266,6 +266,9 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
     // v0.122: nut trees in the woods, placed last with their own dice so the rest of the map comes out as before
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (tiles[y * w + x] === Tile.Forest && nutRand() < 0.015 && Math.hypot(x - camp.x, y - camp.y) > 16) place("nut", x, y, nutRand);
     ensure("nut", 2, 4, 12, nutRand);
+    // v0.135: wild bees' nests in hollow trees, deep in the woods, with their own dice
+    const hiveRand = rng(seed * 17 + 3);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (tiles[y * w + x] === Tile.Forest && hiveRand() < 0.004 && Math.hypot(x - camp.x, y - camp.y) > 16) place("hive", x, y, hiveRand);
   } else {
     ensure("regolith", 6, 3, 10);
     ensure("ilmenite", 4, 5, 14);
