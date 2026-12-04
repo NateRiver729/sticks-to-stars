@@ -20,3 +20,13 @@ describe("v0.42 linen and mudbrick", () => {
     expect(TECHS.find((t) => t.id === "sails")!.cost.cloth).toBeGreaterThan(0);
   });
 });
+
+describe("v0.44 clothes against the cold", () => {
+  it("sewn clothing and woven layers shut out cold", () => {
+    const g = new Game(freshState(), rng(4));
+    const w = new Colony(g, 4).earth;
+    expect(w.clothesWarmth).toBe(0);
+    g.s.techs.sewn_clothing = 1; expect(w.clothesWarmth).toBe(7);
+    g.s.techs.looms = 1; expect(w.clothesWarmth).toBe(9);
+  });
+});

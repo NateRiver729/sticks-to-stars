@@ -621,7 +621,9 @@ export class Renderer {
     if (w.seenCount < w.seen.length) {
       const fog = this.fogFor(w);
       c.imageSmoothingEnabled = true;
-      c.drawImage(fog, 0, 0, w.w * T, w.h * T);
+      // only the part on screen: scaling the whole world's veil every frame was the slowest thing on a big map
+      const fx0 = Math.max(0, x0 - 1), fy0 = Math.max(0, y0 - 1), fx1 = Math.min(w.w, x1 + 1), fy1 = Math.min(w.h, y1 + 1);
+      if (fx1 > fx0 && fy1 > fy0) c.drawImage(fog, fx0, fy0, fx1 - fx0, fy1 - fy0, fx0 * T, fy0 * T, (fx1 - fx0) * T, (fy1 - fy0) * T);
     }
 
     // floating numbers

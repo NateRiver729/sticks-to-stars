@@ -796,7 +796,7 @@ export class World {
     let hurt = 0, cause = "";
     u.ailing = undefined;
     if (this.surface === "earth") {
-      let felt = air + N.clothes;
+      let felt = air + N.clothes + this.clothesWarmth; // v0.44: sewn furs and woven cloth keep people warm
       const c = this.camp;
       if (this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9)) felt += N.fire;
       if (asleep && hasBed) felt = this.fireLit ? Math.max(felt + N.roof, 14) : felt + N.roof; // a heated shelter stays livable even at -40 °C
@@ -906,6 +906,8 @@ export class World {
     return b.field;
   }
   private get loc() { return locationOf(this.game.s.loc); }
+  /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
+  get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") ? 7 : 0) + (g.has("looms") ? 2 : 0); }
   /** how much a wild food node gives this season, against its yearly mean */
   seasonYield(type: string) {
     const y = SEASON_YIELD[type], e = this.env;

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.43**, dusk and the unknown. Two new kinds of music: dusk pieces (cello and strings around sunset) and wandering "into the unknown" pieces that play when most of the screen is land nobody has seen yet, with extra variations for the early eras. The Stone Age now sounds like itself: flint being knapped, grass being cut, spears thrown, fish splashing, and the clack of the loom.
+This is **v0.44**, against the cold. Clothes now matter: sewn clothing keeps out 7 °C more cold and woven layers 2 °C more, so people can work through winters that would have hurt them. While the colony still lives off the wild, the What now panel warns in late autumn that winter is coming, with how much the bushes give now and what would make food keep. Hide tents have a hide drying on a frame beside them. The veil over unexplored land is drawn only where it's on screen.
+
+v0.43 was, dusk and the unknown. Two new kinds of music: dusk pieces (cello and strings around sunset) and wandering "into the unknown" pieces that play when most of the screen is land nobody has seen yet, with extra variations for the early eras. The Stone Age now sounds like itself: flint being knapped, grass being cut, spears thrown, fish splashing, and the clack of the loom.
 
 v0.42 was, linen and mudbrick. Flax fibre becomes linen: build a loom house once you know looms and weavers spin and weave at its warp-weighted loom. Linen pays for sails (scouts +20%, fishers +10%). Mudbrick houses (sleep 3, flat roofs entered by a ladder, as at Çatalhöyük) can be built from clay once you know mudbrick. New sprites for both.
 

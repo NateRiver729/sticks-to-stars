@@ -591,6 +591,10 @@ export class Hud {
     const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];
     const idle = w.workers.filter((u) => !u.job).length;
     if (g.foodDays < 5 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer" || u.job === "herder")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
+    // v0.44: the lean season coming, while people still live off the wild
+    const e = w.env;
+    if (e && w.surface === "earth" && !g.has("farming") && e.season === 2 && (e.seasonProgress ?? 0) > 0.5 && g.foodDays < 20 && w.seasonYield("berry") !== 1)
+      goals.push({ icon: "❄️", text: "Winter is coming: lay in food", sub: `Berry bushes give ${Math.round(w.seasonYield("berry") * 100)}% now and far less in winter. ${g.has("preserving") ? "Smoked and dried food keeps." : "Smoking and drying would make food keep."}`, act: g.has("preserving") ? "node:berry" : "tech:preserving" });
     for (const q of (s.inquiries ?? []).slice(0, 2)) {
       const cost = g.inquiryCost(q.cause);
       goals.push({ icon: "🔎", text: `Hold an inquiry: ${LESSON[q.cause]?.name.toLowerCase() ?? q.cause}`, sub: `${q.what}${q.count > 1 ? ` (and ${q.count - 1} more)` : ""}. Costs ${num(cost)} knowledge; each finding makes these accidents a quarter rarer.`, act: `inq:${q.id}`, pct: Math.min(1, s.r.knowledge / cost) });

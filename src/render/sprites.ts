@@ -391,6 +391,10 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#c9a070"; c.beginPath(); c.arc(cx - 4, by - 18, 1.6, 0, 7); c.fill(); c.fillStyle = "#7a3a24"; c.beginPath(); c.arc(cx + 5, by - 13, 1.3, 0, 7); c.fill(); // painted marks
       c.fillStyle = "#3a2216"; c.beginPath(); c.moveTo(cx - 3, by - 3); c.lineTo(cx, by - 14); c.lineTo(cx + 3, by - 3); c.closePath(); c.fill();
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,180,90,${scene.dark * 0.6})`; c.beginPath(); c.moveTo(cx - 2, by - 3.5); c.lineTo(cx, by - 11); c.lineTo(cx + 2, by - 3.5); c.closePath(); c.fill(); }
+      // v0.44: a hide stretched to dry on a pole frame beside it
+      c.strokeStyle = "#6a4a2a"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x + w - 2, by - 2); c.lineTo(x + w - 2, by - 14); c.moveTo(x + w + 7, by - 2); c.lineTo(x + w + 7, by - 14); c.moveTo(x + w - 3, by - 13); c.lineTo(x + w + 8, by - 13); c.stroke();
+      c.fillStyle = "#c49a6a"; c.beginPath(); c.moveTo(x + w - 1, by - 12); c.quadraticCurveTo(x + w + 2.5, by - 13.5, x + w + 6, by - 12); c.lineTo(x + w + 5.5, by - 5); c.quadraticCurveTo(x + w + 2.5, by - 3.5, x + w - 0.5, by - 5); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(90,60,30,.6)"; c.lineWidth = 0.4; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(x + w - 2, by - 12 + k * 2.2); c.lineTo(x + w - 0.8, by - 11.6 + k * 2.2); c.stroke(); }
       return;
     }
     case "hut":
