@@ -878,7 +878,7 @@ export class Hud {
       const n = w.nodeSeenAt(h.x, h.y);
       const b = w.buildingAt(h.x, h.y);
       const u = w.unitAt(h.x + 0.5, h.y + 0.5);
-      if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}${(u.smog ?? 0) > SMOG.whoSmoke ? ` · breathing ${num(u.smog!)} µg/m³ of smoke` : ""}`;
+      if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}${(u.wet ?? 0) > 0.6 ? " · soaked through" : (u.wet ?? 0) > 0.2 ? " · damp" : ""}${(u.smog ?? 0) > SMOG.whoSmoke ? ` · breathing ${num(u.smog!)} µg/m³ of smoke` : ""}`;
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";

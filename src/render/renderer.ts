@@ -1325,6 +1325,12 @@ export class Renderer {
       sitting: (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
       garb, furs,
     });
+    // v0.123: someone soaked through drips as they go
+    if ((u.wet ?? 0) > 0.5 && this.world.surface === "earth") {
+      const c = this.ctx, x = this.ux(u) * T, y = this.uy(u) * T, t = performance.now() / 700 + u.id * 0.17;
+      c.fillStyle = `rgba(150,190,235,${0.5 + 0.4 * ((u.wet ?? 0) - 0.5)})`;
+      for (let i = 0; i < 3; i++) { const k = (t + i / 3) % 1; c.fillRect(x - 4 + i * 4, y - 10 + k * 9, 0.9, 1.6); }
+    }
   }
 }
 

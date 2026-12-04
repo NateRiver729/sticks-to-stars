@@ -44,6 +44,7 @@ import { checkForUpdate, canAutoUpdate, type UpdateInfo } from "./core/updates";
 import { savesFolder } from "./core/filesaves";
 import pkg from "../package.json";
 import { bestClock, readClock } from "./science/clocks";
+import { windChill } from "./science/exposure";
 import { clockText, dateText, snowCover, locationOf, WEATHER_NAME, MONTHS, type Moment } from "./core/calendar";
 import { MINERAL } from "./science/minerals";
 import { moonlight } from "./science/sky";
@@ -1350,6 +1351,10 @@ addEventListener("focus", () => applyVolumes());
 /** v0.119: the HUD clock reads only as well as the colony's best timekeeper */
 function hudClock(env: Moment) { return readClock(bestClock(game.has).shows, env.timeOfDay, env.light > 0.3 && env.weather === "clear"); }
 function clockTip(env: Moment) {
+  const air = env.kelvin - 273.15, felt = windChill(air, env.wind ?? 0);
+  return `${clockTip0(env)}${felt < air - 0.5 ? ` · Wind ${Math.round((env.wind ?? 0) * 3.6)} km/h: out in it, it feels like ${Math.round(felt)} °C` : ""}`;
+}
+function clockTip0(env: Moment) {
   const k = bestClock(game.has);
   if (!k.tech) return "Time told by the Sun's height: research sundials for the hour";
   return `Time told by ${k.name}${k.drift > 60 ? `, wandering about ${Math.round(k.drift / 60)} minutes a day` : k.drift >= 1 ? `, true to ${k.drift} seconds a day` : `, true to a fraction of a second a day`}${k.shows === 1 && !(env.light > 0.3 && env.weather === "clear") ? "; no shadow to read now" : ""}`;

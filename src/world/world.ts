@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
 import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
@@ -171,6 +172,8 @@ export interface Unit {
   warm: number;
   /** game minutes until an injury heals enough to work */
   injured?: number;
+  /** v0.123: how soaked their clothes are, 0 dry … 1 wet through */
+  wet?: number;
   /** the building a builder is mending */
   fix?: number;
   /** v0.88: smoke and SO2 where they are, µg/m³ (not saved) */
@@ -1027,9 +1030,13 @@ export class World {
     let hurt = 0, cause = "";
     u.ailing = undefined;
     if (this.surface === "earth") {
-      let felt = air + N.clothes + this.clothesWarmth; // v0.44: sewn furs and woven cloth keep people warm
-      const c = this.camp;
-      if (this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9)) felt += N.fire;
+      const c = this.camp, e = this.env;
+      const byFire = this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9), roofed = asleep && hasBed;
+      // v0.123: soaked by rain and snow, dried by the fire; wind chills anyone out in it
+      u.wet = wetten(u.wet ?? 0, dt, e?.weather ?? "clear", true, byFire, roofed, g.has("rain_capes"));
+      const outAir = roofed || byFire ? air : windChill(air, e?.wind ?? 0);
+      let felt = outAir + (N.clothes + this.clothesWarmth) * (1 - WET_LOSS * u.wet); // v0.44: sewn furs and woven cloth keep people warm
+      if (byFire) felt += N.fire;
       if (asleep && hasBed) felt = this.fireLit ? Math.max(felt + N.roof, 14) : felt + N.roof; // a heated shelter stays livable even at -40 °C
       if (felt < N.comfort) u.warm = Math.max(0, u.warm - ((N.comfort - felt) * dt) / (30 * 60));
       else u.warm = Math.min(1, u.warm + dt / 60);

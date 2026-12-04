@@ -1157,3 +1157,22 @@ describe("v0.122 nuts", () => {
     expect(g.spoilRate(undefined, "nuts")).toBeLessThan(g.spoilRate(undefined, "food") / 50);
   });
 });
+
+describe("v0.123 wind and rain", () => {
+  it("wind chills, rain soaks, the fire dries, and a rain cape slows the soaking", async () => {
+    const { windChill, wetten } = await import("../src/science/exposure");
+    // the published table: 0 °C at 50 km/h feels like about −8
+    expect(windChill(0, 50 / 3.6)).toBeCloseTo(-8.1, 0);
+    expect(windChill(20, 15)).toBe(20);
+    expect(windChill(5, 1)).toBe(5);
+    let w = 0;
+    for (let i = 0; i < 60; i++) w = wetten(w, 1, "rain", true, false, false, false);
+    expect(w).toBeCloseTo(1, 5);
+    let cape = 0;
+    for (let i = 0; i < 60; i++) cape = wetten(cape, 1, "rain", true, false, false, true);
+    expect(cape).toBeLessThan(0.4);
+    for (let i = 0; i < 30; i++) w = wetten(w, 1, "clear", true, true, false, false);
+    expect(w).toBeCloseTo(0.5, 5);
+    expect(wetten(0.5, 60, "rain", true, false, true, false)).toBeLessThan(0.5); // under a roof the rain doesn't reach
+  });
+});
