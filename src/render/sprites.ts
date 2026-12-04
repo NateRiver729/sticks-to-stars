@@ -1251,6 +1251,38 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if ((extra.spin ?? 0) > 0) { c.fillStyle = "rgba(200,230,255,0.6)"; c.fillRect(wx - r - 1, by - 5 + Math.sin(t * 4), 2 * r + 2, 2); }
       return;
     }
+    case "windturbine": {
+      // v0.112: a slim white tapering tower, a nacelle and three long blades turning slowly with the power; a red
+      // light on the nacelle for aircraft
+      shadow(c, cx, by - 3, 6);
+      const hy = by - 70;
+      c.fillStyle = "#e8eaee"; c.beginPath(); c.moveTo(cx - 3, by - 3); c.lineTo(cx - 1.4, hy); c.lineTo(cx + 1.4, hy); c.lineTo(cx + 3, by - 3); c.closePath(); c.fill();
+      c.fillStyle = "rgba(0,0,0,.1)"; c.beginPath(); c.moveTo(cx + 0.6, by - 3); c.lineTo(cx + 0.3, hy); c.lineTo(cx + 1.4, hy); c.lineTo(cx + 3, by - 3); c.closePath(); c.fill();
+      c.fillStyle = "#dfe2e8"; c.beginPath(); c.roundRect(cx - 3, hy - 3, 9, 4.5, 1.5); c.fill();
+      const a = t * 1.1 * Math.min(1, (extra.spin ?? 0) / 300) + 0.4;
+      c.fillStyle = "#f4f5f8";
+      for (let i = 0; i < 3; i++) {
+        const q = a + (i * 2 * Math.PI) / 3, ex = Math.cos(q), ey = Math.sin(q), nx = -ey, ny = ex;
+        c.beginPath(); c.moveTo(cx - 3 + nx * 1.6, hy - 1 + ny * 1.6); c.lineTo(cx - 3 + ex * 30, hy - 1 + ey * 30); c.lineTo(cx - 3 - nx * 0.8, hy - 1 - ny * 0.8); c.closePath(); c.fill();
+      }
+      c.fillStyle = "#c8ccd4"; c.beginPath(); c.arc(cx - 3, hy - 1, 1.8, 0, 7); c.fill();
+      if (Math.sin(t * 2.2) > 0.6) { c.fillStyle = "rgba(255,40,30,.95)"; c.beginPath(); c.arc(cx + 4, hy - 3.5, 1, 0, 7); c.fill(); }
+      break;
+    }
+    case "solarpark": {
+      // v0.112: rows of dark blue panels on low racks, tilted to the sky, a glint off the glass when the Sun is up
+      c.fillStyle = "rgba(90,80,60,.25)"; c.fillRect(x + 3, y + 6, w - 6, w - 9);
+      for (let r = 0; r < 5; r++) {
+        const ry = y + 12 + r * 11;
+        c.fillStyle = "#5a5e66"; c.fillRect(x + 7, ry + 5, 1.2, 3); c.fillRect(x + w - 9, ry + 5, 1.2, 3);
+        c.fillStyle = "#1f3264"; c.beginPath(); c.moveTo(x + 5, ry + 6); c.lineTo(x + 8, ry); c.lineTo(x + w - 6, ry); c.lineTo(x + w - 9, ry + 6); c.closePath(); c.fill();
+        c.strokeStyle = "rgba(160,190,230,.35)"; c.lineWidth = 0.5; c.beginPath();
+        for (let k = 1; k < 8; k++) { const xx = x + 8 + k * (w - 14) / 8; c.moveTo(xx, ry); c.lineTo(xx - 3, ry + 6); }
+        c.moveTo(x + 6.5, ry + 3); c.lineTo(x + w - 7.5, ry + 3); c.stroke();
+        if ((extra.spin ?? 0) > 50) { const gx = x + 10 + ((t * 9 + r * 13) % (w - 20)); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(gx, ry + 1, 3, 1.2); }
+      }
+      break;
+    }
     case "windmill": {
       shadow(c, cx, by - 4, 10);
       c.fillStyle = "#b8a68a"; c.beginPath(); c.moveTo(cx - 9, by - 4); c.lineTo(cx - 5, by - 34); c.lineTo(cx + 5, by - 34); c.lineTo(cx + 9, by - 4); c.closePath(); c.fill();

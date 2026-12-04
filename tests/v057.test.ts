@@ -920,3 +920,31 @@ describe("v0.110 sugar", () => {
     expect(CROP.sugarbeet.res).toBe("cane");
   });
 });
+
+describe("v0.112 wind turbines and solar farms", () => {
+  it("turbines follow a real power curve and solar farms the Sun; both send power only by wire and vary with the weather", async () => {
+    const { turbineKW, solarKW, SOLAR_PEAK, TURBINE_WIND } = await import("../src/science/renewables");
+    expect(turbineKW(3)).toBe(0);
+    expect(turbineKW(26)).toBe(0);
+    expect(turbineKW(15)).toBe(600);
+    expect(turbineKW(8)).toBeGreaterThan(100); expect(turbineKW(8)).toBeLessThan(300);
+    expect(TURBINE_WIND.shear).toBeCloseTo(1.258, 2);
+    expect(SOLAR_PEAK).toBe(600);
+    expect(solarKW(0, "clear")).toBe(0);
+    expect(solarKW(1, "clear")).toBeGreaterThan(430);
+    expect(solarKW(1, "rain")).toBeLessThan(solarKW(1, "clear") / 4);
+    // a year at the Thames: capacity factors like the real ones
+    const g = new Game(Object.assign(freshState(), { loc: "thames" }), rng(10));
+    const c = new Colony(g, 10), w = c.earth;
+    for (const t of ["electricity", "wind_turbines", "solar_farms"]) g.s.techs[t] = 1;
+    g.techVersion++;
+    const wt = { uid: 95000, kind: "windturbine", x: w.camp.x + 4, y: w.camp.y + 3 } as never, sp = { uid: 95001, kind: "solarpark", x: w.camp.x + 6, y: w.camp.y + 3 } as never;
+    w.buildings.push(wt, sp);
+    let wind = 0, sun = 0, n = 0;
+    const t0 = g.s.t;
+    for (let h = 0; h < 365 * 24; h += 7) { g.s.t = t0 + h * 60; c.refreshEnv(); wind += w.primePower(wt); sun += w.primePower(sp); n++; }
+    const cfWind = wind / n / 600, cfSun = sun / n / 600;
+    expect(cfWind).toBeGreaterThan(0.08); expect(cfWind).toBeLessThan(0.5);
+    expect(cfSun).toBeGreaterThan(0.04); expect(cfSun).toBeLessThan(0.25);
+  });
+});

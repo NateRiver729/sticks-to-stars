@@ -28,6 +28,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf, growthAt } from "../core/calendar";
 import { COAL_PER_K_DAY, HEATED_C, insideC } from "../science/glasshouse";
+import { TURBINE_WIND, solarKW, sunSine, turbineKW } from "../science/renewables";
 import { CUT_KG, ICEHOUSE_KG, POOL_KG, iceLoss, nightFreeze } from "../science/ice";
 import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
@@ -40,7 +41,9 @@ import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind,
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
 import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
-const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant"]);
+const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant", "windturbine", "solarpark"]);
+/** generators that only send power by wire */
+const WIRED = new Set(["powerstation", "windturbine", "solarpark"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
@@ -1630,6 +1633,8 @@ export class World {
   get riverStage() { const e = this.env; return e ? regimeAt(this.game.s.loc, e.month, (e.dayOfMonth - 1) / 30.4) : 1; }
   /** wind at the sails, m/s */
   windAt(b: PlacedBuilding) { return (this.env?.wind ?? 4) * WIND.hub * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
+  /** v0.112: wind at a turbine's hub, 50 m up */
+  turbineWind(b: PlacedBuilding) { return (this.env?.wind ?? 4) * TURBINE_WIND.shear * (this.tileAt(b.x, b.y) === 4 ? WIND.hill : 1); }
   /** ½ρAv³Cp, with the air thinner up high; the sails don't turn in a calm and are furled in a gale */
   windPower(v: number, furl: number = WIND.furl) {
     if (v < WIND.cutIn || v > furl) return 0;
@@ -1651,6 +1656,8 @@ export class World {
     if (b.kind === "waterwheel") { const k = this.wheelKind(b); return (RHO_WATER * G * k.flow * k.head * k.eff * this.riverFlow()) / 1000; }
     if (b.kind === "windmill") return this.windPower(this.windAt(b), this.furlAt(b));
     if (b.kind === "steamengine") return this.engineCrewed(b) && this.engineFuel() ? this.engineKind().kW : 0;
+    if (b.kind === "windturbine") return this.game.has("electricity") ? turbineKW(this.turbineWind(b), RHO_AIR * Math.exp(-locationOf(this.game.s.loc).elevation / 8500)) : 0;
+    if (b.kind === "solarpark") return this.game.has("electricity") && this.env ? solarKW(sunSine(this.env.lat, this.env.dayOfYear, this.env.timeOfDay), this.env.weather) * (this.env.weather === "snow" && this.env.intensity > 0.3 ? 0.2 : 1) : 0;
     if (b.kind === "fissionplant") return this.game.s.r.fuelrods > 0.001 ? PLANT_KW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;
     if (b.kind === "powerstation") return this.game.has("electricity") && this.engineFuel() ? TURBINE.kW * Math.min(1, this.units.filter((u) => u.building === b.uid && u.state === "station" && !u.sick && !u.injured).length / 2) : 0;
     return 0;
@@ -1710,10 +1717,10 @@ export class World {
       if (need <= 0) continue;
       const mech = this.mechReach(c);
       // shafts and belts from anything close by; with electricity, wires from anywhere (nearest first)
-      const near = sources.filter((s) => s.kind !== "powerstation" && this.gap(s, c) <= mech || elec).sort((a, b) => this.gap(a, c) - this.gap(b, c));
+      const near = sources.filter((s) => !WIRED.has(s.kind) && this.gap(s, c) <= mech || elec).sort((a, b) => this.gap(a, c) - this.gap(b, c));
       let got = 0, wired = 0;
       for (const s of near) {
-        const byWire = s.kind === "powerstation" || this.gap(s, c) > mech;
+        const byWire = WIRED.has(s.kind) || this.gap(s, c) > mech;
         if (byWire && out) continue;
         const left = (this.powerAvail.get(s.uid) ?? 0) - (this.powerUsed.get(s.uid) ?? 0);
         if (left <= 0) continue;

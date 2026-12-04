@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.111**, Tools of the trade: every worker now carries what their job needs: hoes, spades, hammers with sparks, furnace pokers, glass-blowing pipes, books, crooks, ice saws, spanners and baskets, and tool heads change from knapped stone to bronze, iron and steel as the colony learns its metals.
+This is **v0.112**, Wind turbines and solar farms: 600 kW turbines on a real power curve with wind growing with height, and hectare solar farms that follow the true height of the Sun, air mass and cloud. Capacity factors land near real ones (Thames wind about 18%, outback sun about 23%). Both feed the grid by wire only.
+
+v0.111 was, Tools of the trade: every worker now carries what their job needs: hoes, spades, hammers with sparks, furnace pokers, glass-blowing pipes, books, crooks, ice saws, spanners and baskets, and tool heads change from knapped stone to bronze, iron and steel as the colony learns its metals.
 
 v0.110 was, Sugar: cane (from far away, in warm places) and beets (after Achard, in cold ones) as field crops, a sugar mill with ox-turned rollers and copper kettles that turns 100 kg of cane into 9 kg of sugar, cane that loses its sugar within days of cutting, and sugar as a food that keeps for ever.
 
