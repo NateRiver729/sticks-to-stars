@@ -32,6 +32,22 @@ export const FLORA: Record<string, Flora> = {
 };
 export const floraOf = (loc?: string) => FLORA[loc ?? ""] ?? FLORA.thames;
 
+/** v0.122: the nut trees of each place, gathered in autumn and stored for the winter */
+export interface NutTree { name: string; nut: string; shell: string; note: string }
+export const NUTS: Record<string, NutTree> = {
+  thames: { name: "Hazel", nut: "hazelnuts", shell: "#a0703a", note: "hazelnuts in September and October, roasted by the thousand by Mesolithic foragers" },
+  aegean: { name: "Wild almond", nut: "almonds", shell: "#c09a6a", note: "wild almonds and pistachios (Franchthi Cave, 11,000 years ago); the bitter ones need leaching" },
+  nile: { name: "Doum palm", nut: "doum nuts", shell: "#8a5a2a", note: "doum palm fruit and nuts, found in Predynastic graves" },
+  rift: { name: "Marula", nut: "marula kernels", shell: "#c8b070", note: "marula fruit and kernels, eaten in East Africa for at least 10,000 years" },
+  amazon: { name: "Brazil nut", nut: "Brazil nuts", shell: "#6a4a2a", note: "Brazil nuts fall in their hard pods in the wet season" },
+  plains: { name: "Black walnut", nut: "walnuts", shell: "#5a4028", note: "black walnuts and hickory nuts in the river woods" },
+  kyoto: { name: "Chestnut", nut: "chestnuts", shell: "#8a4a2a", note: "chestnuts and horse chestnuts, stored in Jōmon pits for the winter" },
+  andes: { name: "Andean walnut", nut: "walnuts", shell: "#6a4a2e", note: "the Andean walnut (nogal) of the valley forests" },
+  outback: { name: "Wattle", nut: "wattle seed", shell: "#a08040", note: "wattle seed, roasted and ground into flour, eaten across Australia" },
+  taiga: { name: "Siberian pine", nut: "pine nuts", shell: "#7a5a3a", note: "Siberian pine nuts in August and September, cached against the winter" },
+};
+export const nutsOf = (loc?: string) => NUTS[loc ?? ""] ?? NUTS.thames;
+
 /** v0.71: which trees grow at each place, as cumulative shares (the rest is the last kind) */
 export const TREES: Record<string, [string, number][]> = {
   thames: [["pine", 0.3], ["birch", 0.42], ["oak", 1]],

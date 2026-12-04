@@ -1131,3 +1131,29 @@ describe("v0.121 predators", () => {
     expect(w.wild.size).toBe(0);
   });
 });
+
+describe("v0.122 nuts", () => {
+  it("nut trees can be gathered only in autumn, and the nuts keep and feed people through the winter", async () => {
+    const { EAT_ORDER, FOOD_UNITS } = await import("../src/game/game");
+    const { nutsOf } = await import("../src/data/fauna");
+    expect(EAT_ORDER.indexOf("nuts")).toBeGreaterThan(EAT_ORDER.indexOf("grain"));
+    expect(EAT_ORDER.slice(-2)).toEqual(["honey", "sugar"]);
+    expect(FOOD_UNITS.nuts).toBeGreaterThan(FOOD_UNITS.grain);
+    expect(nutsOf("kyoto").name).toBe("Chestnut");
+    const g = new Game(freshState(), rng(4));
+    const c = new Colony(g, 4);
+    const w = c.earth;
+    const n = w.nodes.find((x) => x.type === "nut" && Math.hypot(x.x - w.camp.x, x.y - w.camp.y) <= 12);
+    expect(n).toBeTruthy();
+    w.reveal(n!.x, n!.y, 2);
+    w.env = { ...w.env!, season: 0 };
+    expect(w.canHarvest(n!)).toBe(false);
+    w.env = { ...w.env!, season: 2 };
+    expect(w.canHarvest(n!)).toBe(true);
+    // a store of nuts is eaten after the fresh food, and rots far slower
+    g.s.r.food = 0; g.s.r.nuts = 10;
+    g.eat(1, 1);
+    expect(g.s.r.nuts).toBeLessThan(10);
+    expect(g.spoilRate(undefined, "nuts")).toBeLessThan(g.spoilRate(undefined, "food") / 50);
+  });
+});

@@ -3,7 +3,7 @@ import { predatorOf } from "../science/predators";
 import { clayOf, kilnC, ware } from "../science/ceramics";
 import { rankOf } from "../science/coal";
 const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
-import { setSundial, setFireSetting, setGrazer, setHerd, setHutStyle, setScript, type Tool } from "./sprites";
+import { setNutShell, setSundial, setFireSetting, setGrazer, setHerd, setHutStyle, setScript, type Tool } from "./sprites";
 /** v0.111: what each trade carries (gatherers, hunters, woodcutters and miners get theirs from what they work) */
 const JOB_TOOL: Record<string, Tool> = Object.fromEntries([
   ...["farmer", "gardener"].map((j) => [j, "hoe"]),
@@ -31,7 +31,7 @@ export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a",
 import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawDog, drawCat, drawBalloon, drawBiplane, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { lampFor } from "../data/lighting";
 import { ROADS } from "../data/roads";
-import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
+import { faunaOf, floraOf, herdOf, hutOf, nutsOf, treesOf } from "../data/fauna";
 import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
 import { STRUCTURE } from "../data/construction";
@@ -515,6 +515,7 @@ export class Renderer {
     setFireSetting(this.world.game.has("fire_setting") && !this.world.game.has("blasting"));
     { const e = this.world.env; setSundial(this.world.game.has("sundials"), e?.timeOfDay ?? 0.5, e && e.weather === "clear" ? Math.max(0, Math.min(1, (e.light - 0.25) * 2)) : 0); }
     setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
+    setNutShell(nutsOf(this.world.game.s.loc).shell);
     setHerd(herdOf(this.world.game.s.loc, this.world.game.has("crop_exchange"))?.animal ?? "");
     setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc), treesOf(this.world.game.s.loc));
     setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);

@@ -5,6 +5,7 @@ export const NODE_KINDS: NodeKind[] = [
   { id: "rock", name: "Loose rocks", surface: "earth", gives: "stones", amount: 60 },
   { id: "grass", name: "Tall grass", surface: "earth", gives: "fiber", amount: 24, regrow: 0.04 },
   { id: "berry", name: "Berry bush", surface: "earth", gives: "food", amount: 40, regrow: 0.08 },
+  { id: "nut", name: "Nut trees", surface: "earth", gives: "nuts", amount: 30, regrow: 0.02 },
   { id: "tree", name: "Tree", surface: "earth", gives: "wood", requires: "stone_tools", amount: 60, regrow: 0.06 },
   { id: "clay", name: "Clay bank", surface: "earth", gives: "clay", requires: "pottery", amount: 300, regrow: 0.01 },
   { id: "ore", name: "Iron ore outcrop", surface: "earth", gives: "ore", requires: "mining", amount: 3000 },

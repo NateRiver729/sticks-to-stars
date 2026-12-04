@@ -202,6 +202,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "build:sugarmill": "Rollers and Kettles",
   "staff:sugarboiler": "Boiling House",
   "make:sugar": "White Crystals",
+  "make:nuts": "The Winter's Store",
   "make:cane": "Tall Sweet Stems",
   "tech:yakhchal": "Ice from the Desert Sky",
   "build:icehouse": "The Cold Pit",

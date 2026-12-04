@@ -16,7 +16,7 @@ export type ResourceId =
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
   | "silicon" | "polysilicon"
-  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "wax" | "cane" | "sugar" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel";
+  | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "nuts" | "wax" | "cane" | "sugar" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -32,7 +32,7 @@ export interface Era {
 }
 
 export type NodeType =
-  | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
+  | "deadwood" | "rock" | "grass" | "berry" | "nut" | "tree" | "clay" | "ore" | "coal" | "oil"
   | "regolith" | "ice" | "ilmenite" | "helium3"
   | "coppervein" | "galena" | "tinlode" | "placer"
   | "game" | "fish" | "flint"

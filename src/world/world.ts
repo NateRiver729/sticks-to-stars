@@ -499,7 +499,9 @@ export class World {
   isRevealed(n: ResourceNode) { return this.game.has(NODE_KIND[n.type].revealedBy) && (!n.hidden || this.found.has(n.id)); }
   /** the rock under a tile */
   rockAt(x: number, y: number): Rock { return ROCKS[this.rock[Math.floor(y) * this.w + Math.floor(x)]] ?? ROCKS[0]; }
-  canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires) && (n.type !== "oil" || this.oilFlow(n) > 0); }
+  canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires) && (n.type !== "oil" || this.oilFlow(n) > 0) && (n.type !== "nut" || this.nutsRipe); }
+  /** v0.122: nuts drop in autumn, and lie for the gathering until the snow */
+  get nutsRipe() { return !this.env || this.env.season === 2; }
   /** v0.95: share of a seep's oil already out */
   oilRecovered(n: ResourceNode) { return 1 - n.amount / Math.max(1, n.max); }
   /** the well's flow now against a fresh one (0 when what this colony can lift is all out) */

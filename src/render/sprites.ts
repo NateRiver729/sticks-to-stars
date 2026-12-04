@@ -41,6 +41,9 @@ function drawSundial(c: C, sx: number, sy: number) {
   c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
 }
 
+let nutShell = "#a0703a";
+/** v0.122: the colour of this place's nuts */
+export function setNutShell(c: string) { nutShell = c; }
 let fireSetting = false;
 /** v0.82: fires burning against the rock at the bottom of working shafts */
 export function setFireSetting(on: boolean) { fireSetting = on; }
@@ -333,6 +336,19 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       const dots = [[-6, -11], [3, -14], [6, -7], [-2, -6], [-1, -16], [8, -11], [-7, -6]];
       const n = Math.round(frac * dots.length * (se === 0 ? 0.7 : se === 3 ? 0.3 : 1));
       for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, (se === 0 ? 1.4 : 1.8) * s, se === 0 ? "#f4efe6" : se === 3 ? "#7a2a34" : flora.fruit);
+      return;
+    }
+    case "nut": { // v0.122: a spreading nut tree; catkins in spring, nuts on the ground in autumn, bare in winter
+      shadow(c, x, y - 3, 15 * s);
+      const se = scene.season, sway = Math.sin(t * 0.7 * scene.wind + x * 0.3) * 0.6 * s;
+      c.strokeStyle = "#5a4230"; c.lineWidth = 2.4 * s; c.lineCap = "round";
+      c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y - 12 * s); c.moveTo(x, y - 9 * s); c.lineTo(x - 6 * s, y - 16 * s); c.moveTo(x, y - 10 * s); c.lineTo(x + 6 * s, y - 17 * s); c.stroke();
+      if (se !== 3) {
+        const leaf = se === 2 ? ["#b08a34", "#9a6a2a", "#c09a3a"] : ["#3c7a3a", "#356e34", "#48863f"];
+        circle(c, x - 6 * s + sway, y - 17 * s, 6.5 * s, leaf[0]); circle(c, x + 6 * s + sway, y - 18 * s, 6.5 * s, leaf[1]); circle(c, x + sway, y - 22 * s, 7.5 * s, leaf[2]);
+        if (se === 0) { c.strokeStyle = "#d8c870"; c.lineWidth = 1 * s; for (const [dx, dy] of [[-8, -15], [5, -14], [0, -18], [8, -19]]) { c.beginPath(); c.moveTo(x + dx * s + sway, y + dy * s); c.lineTo(x + dx * s + sway, y + (dy + 3) * s); c.stroke(); } }
+      } else { c.strokeStyle = "#5a4230"; c.lineWidth = 1 * s; for (const [dx, dy] of [[-9, -19], [9, -21], [0, -24], [-3, -21]]) { c.beginPath(); c.moveTo(x, y - 12 * s); c.lineTo(x + dx * s, y + dy * s); c.stroke(); } }
+      if (se === 2) { const n = Math.round(frac * 8); for (let i = 0; i < n; i++) { const a = i * 2.4, r = 5 + (i % 3) * 3; circle(c, x + Math.cos(a) * r * s, y - 2 + Math.sin(a) * r * 0.35 * s, 1.5 * s, nutShell); } }
       return;
     }
     case "clay": {
@@ -1807,7 +1823,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
-  honey: "#e0a020", wax: "#efd27a", cane: "#9ab84a", sugar: "#f4f0e6", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
+  honey: "#e0a020", nuts: "#9a6a3a", wax: "#efd27a", cane: "#9ab84a", sugar: "#f4f0e6", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",

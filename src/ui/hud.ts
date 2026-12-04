@@ -7,7 +7,7 @@ import { KWH_PER_KG, PLANT_KW, SWU_KWH, feedPerKg, swuPerKg } from "../science/f
 import { absorption, clayOf, kilnC, potLife, ware } from "../science/ceramics";
 import { cokeQuality, rankOf } from "../science/coal";
 import { cutRate, FIRE_WOOD_PER_M } from "../science/rocks";
-import { floraOf, herdOf, hutOf } from "../data/fauna";
+import { nutsOf, floraOf, herdOf, hutOf } from "../data/fauna";
 import { mediumOf } from "../data/writing";
 import { forecastSkill, forecastWeather } from "../game/forecast";
 import { lunarDaysToTurn } from "../world/world";
@@ -891,7 +891,8 @@ export class Hud {
         const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}${kn ? ` · ${kn.stone}, ${knapName(kn.q)} for tools` : ""}` : "";
         const sy = w.seasonYield(n.type), SEASON_NOTE: Record<string, string> = { berry: "best late in summer, bare in winter", game: "fattest in autumn", fish: "fish run in spring and autumn" };
         const season = sy !== 1 ? ` · <span style="color:${sy >= 1 ? "#9fd47a" : "#e2a05c"}">${Math.round(sy * 100)}% this season</span> (${SEASON_NOTE[n.type]})` : "";
-        const fl = n.type === "berry" && w.surface === "earth" ? floraOf(w.game.s.loc) : undefined;
+        const nt = n.type === "nut" ? nutsOf(w.game.s.loc) : undefined;
+        const fl = n.type === "berry" && w.surface === "earth" ? floraOf(w.game.s.loc) : nt ? { name: nt.name, note: `${nt.note} · ${w.nutsRipe ? `<span style="color:#9fd47a">ripe: gather them in before winter</span>` : `<span style="color:#e2a05c">nothing to gather until autumn</span>`}` } : undefined;
         html = `<b>${fl ? fl.name : k.name}</b>${fl ? ` · ${fl.note}` : ""}${ore}${coal}${wood}${oil}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];

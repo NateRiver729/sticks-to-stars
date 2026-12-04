@@ -129,6 +129,7 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
   for (let y = camp.y - 2; y <= camp.y + 3; y++) for (let x = camp.x - 2; x <= camp.x + 3; x++) taken.add(y * w + x);
   const blocks = surface === "earth" ? (t: number) => t === Tile.Water : () => false;
 
+  const nutRand = rng(seed * 13 + 5);
   const place = (type: NodeType, x: number, y: number, rand = r) => {
     const k = y * w + x;
     if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || taken.has(k) || blocks(tiles[k])) return false;
@@ -260,6 +261,9 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
       if (place("pitchblende", x, y, ru)) { nodes[nodes.length - 1].hidden = true; k++; veins++; }
     }
     void veins;
+    // v0.122: nut trees in the woods, placed last with their own dice so the rest of the map comes out as before
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (tiles[y * w + x] === Tile.Forest && nutRand() < 0.015 && Math.hypot(x - camp.x, y - camp.y) > 16) place("nut", x, y, nutRand);
+    ensure("nut", 2, 4, 12, nutRand);
   } else {
     ensure("regolith", 6, 3, 10);
     ensure("ilmenite", 4, 5, 14);
