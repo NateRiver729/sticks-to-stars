@@ -15,7 +15,8 @@ const scene = { wind: 1, season: 1, dark: 0 };
 /** v0.68: the big game of this place, drawn on hunting grounds */
 let grazer = "deer";
 let flora: { form: string; fruit: string } = { form: "bush", fruit: "#d8394f" };
-export function setGrazer(k: string, f?: { form: string; fruit: string }) { grazer = k; if (f) flora = f; }
+let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
+export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
 /** a window: dark glass by day, warm lamplight at night */
 const pane = (c: C, x: number, y: number, w: number, h: number, lit = true) => {
@@ -40,12 +41,61 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
   const s = scale;
   switch (type) {
     case "tree": {
-      const k = s * (0.65 + 0.35 * frac), r = h01(x, y), kind = r < 0.3 ? "pine" : r < 0.42 ? "birch" : "oak";
+      const k = s * (0.65 + 0.35 * frac), r = h01(x, y), kind = (trees.find(([, p]) => r < p) ?? trees[trees.length - 1])[0];
       // the wind bends the crown more than the trunk; a tree being felled shudders
       const gust = 0.6 + 0.4 * Math.sin(t * 0.35 + x * 0.013);
       let sway = Math.sin(t * (1.1 + r * 0.6) + x * 0.05) * (0.6 + scene.wind * 1.4) * gust;
       if (busy) sway += Math.sin(t * 40) * 1.4;
       shadow(c, x + 3, y - 2, 13 * k, 4.5 * k);
+      // v0.71: the trees of each place
+      if (kind === "palm") {
+        c.strokeStyle = "#8a7050"; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(x, y - 1); c.quadraticCurveTo(x + 4 * k, y - 16 * k, x + 2 * k + sway * 0.3, y - 30 * k); c.stroke();
+        c.strokeStyle = "rgba(60,40,20,.35)"; c.lineWidth = 0.8 * k; for (let i = 1; i < 6; i++) { const yy = y - i * 5 * k; c.beginPath(); c.moveTo(x - 1.5 * k + i * 0.5 * k, yy); c.lineTo(x + 1.5 * k + i * 0.5 * k, yy - 1 * k); c.stroke(); }
+        const tx = x + 2 * k + sway * 0.3, ty = y - 30 * k;
+        c.strokeStyle = "#3e7a3a"; c.lineWidth = 2.2 * k;
+        for (let i = 0; i < 8; i++) { const a = -Math.PI + (i / 7) * Math.PI + sway * 0.03; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * 8 * k, ty + Math.sin(a) * 8 * k - 3 * k, tx + Math.cos(a) * 14 * k, ty + Math.sin(a) * 5 * k + 5 * k); c.stroke(); }
+        return;
+      }
+      if (kind === "acacia") { // a flat-topped umbrella thorn
+        c.strokeStyle = "#5a4430"; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(x, y - 1); c.lineTo(x, y - 12 * k); c.lineTo(x - 7 * k, y - 20 * k); c.moveTo(x, y - 12 * k); c.lineTo(x + 8 * k, y - 21 * k); c.stroke();
+        const dry = scene.season === 1 || scene.season === 2;
+        c.fillStyle = dry ? "#7a7a3a" : "#4a7a34"; c.beginPath(); c.ellipse(x + sway * 0.6, y - 22 * k, 15 * k, 4 * k, 0, 0, 7); c.fill();
+        c.fillStyle = dry ? "#8e8e48" : "#5a8e40"; c.beginPath(); c.ellipse(x - 2 * k + sway * 0.6, y - 23.5 * k, 11 * k, 2.6 * k, 0, 0, 7); c.fill();
+        return;
+      }
+      if (kind === "eucalyptus") { // a tall pale gum with a thin, drooping grey-green crown
+        c.fillStyle = "#e4dccc"; c.fillRect(x - 2 * k, y - 26 * k, 4 * k, 26 * k);
+        c.fillStyle = "#b8a890"; c.fillRect(x - 2 * k, y - 10 * k, 4 * k, 2 * k); c.fillRect(x + 0.5 * k, y - 18 * k, 1.5 * k, 3 * k);
+        for (const [dx, dy, rr] of [[-6, -27, 5], [5, -29, 5.5], [0, -33, 5], [-2, -24, 3.5], [7, -24, 3]]) circle(c, x + dx * k + sway * 0.7, y + dy * k, rr * k, "rgba(110,140,110,.9)");
+        return;
+      }
+      if (kind === "jungle") { // a rainforest giant: buttress roots, tall trunk, layered dark crown and a liana
+        c.fillStyle = "#6a5840"; c.beginPath(); c.moveTo(x - 7 * k, y - 1); c.lineTo(x - 2 * k, y - 8 * k); c.lineTo(x + 2 * k, y - 8 * k); c.lineTo(x + 7 * k, y - 1); c.closePath(); c.fill();
+        c.fillRect(x - 2 * k, y - 26 * k, 4 * k, 20 * k);
+        for (const [dx, dy, rr, col] of [[-8, -26, 8, "#1e4a24"], [8, -27, 8, "#1e4a24"], [0, -31, 9, "#25592a"], [-4, -34, 6, "#2e6a32"], [5, -35, 5, "#3a7a3a"]] as const) circle(c, x + dx * k + sway * 0.5, y + dy * k, rr * k, col);
+        c.strokeStyle = "#3a5a2a"; c.lineWidth = 0.8 * k; c.beginPath(); c.moveTo(x + 6 * k + sway * 0.5, y - 22 * k); c.quadraticCurveTo(x + 9 * k, y - 12 * k, x + 5 * k, y - 4 * k); c.stroke();
+        return;
+      }
+      if (kind === "olive") { // a gnarled olive, silver-green
+        c.strokeStyle = "#6a5a48"; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(x - 2 * k, y - 1); c.quadraticCurveTo(x + 3 * k, y - 7 * k, x - 1 * k, y - 13 * k); c.stroke();
+        for (const [dx, dy, rr, col] of [[-6, -14, 6, "#6a7a5a"], [6, -15, 6, "#6a7a5a"], [0, -18, 6.5, "#7e8e6a"], [-3, -20, 3.5, "#9aa684"]] as const) circle(c, x + dx * k + sway * 0.6, y + dy * k, rr * k, col);
+        return;
+      }
+      if (kind === "cypress") { // a tall dark flame of a cypress (or hinoki)
+        c.fillStyle = "#5a3c22"; c.fillRect(x - 1.5 * k, y - 6 * k, 3 * k, 6 * k);
+        c.fillStyle = "#1e3e26"; c.beginPath(); c.moveTo(x, y - 4 * k); c.quadraticCurveTo(x - 7 * k, y - 16 * k, x + sway * 0.6, y - 36 * k); c.quadraticCurveTo(x + 7 * k, y - 16 * k, x, y - 4 * k); c.fill();
+        c.fillStyle = "#2a5232"; c.beginPath(); c.moveTo(x - 1 * k, y - 6 * k); c.quadraticCurveTo(x - 5 * k, y - 16 * k, x + sway * 0.6, y - 34 * k); c.quadraticCurveTo(x - 1 * k, y - 16 * k, x - 1 * k, y - 6 * k); c.fill();
+        if (scene.season === 3) { c.fillStyle = "rgba(245,248,255,.7)"; c.beginPath(); c.ellipse(x - 2 * k + sway * 0.3, y - 22 * k, 2 * k, 5 * k, 0.2, 0, 7); c.fill(); }
+        return;
+      }
+      if (kind === "larch") { // the Siberian larch: a conifer that goes gold in autumn and drops its needles for winter
+        c.fillStyle = "#5a3c22"; c.fillRect(x - 1.6 * k, y - 30 * k, 3.2 * k, 30 * k);
+        const se = scene.season;
+        if (se === 3) { c.strokeStyle = "#4e3a26"; c.lineWidth = 0.9 * k; for (let i = 0; i < 6; i++) { const yy = y - (8 + i * 4) * k, l = (10 - i * 1.3) * k; c.beginPath(); c.moveTo(x - l, yy + 2 * k); c.lineTo(x, yy); c.lineTo(x + l, yy + 2 * k); c.stroke(); } c.fillStyle = "rgba(245,248,255,.8)"; c.fillRect(x - 6 * k, y - 13 * k, 12 * k, 1.2 * k); return; }
+        const col = se === 2 ? ["#c89a2a", "#e0b840"] : se === 0 ? ["#5a9a4a", "#7ab85a"] : ["#3e7a3a", "#5a9a4a"];
+        for (let i = 0; i < 4; i++) { const b = y - (6 + i * 6) * k, half = (10 - i * 2) * k, sw = sway * (0.3 + i / 8); c.fillStyle = col[0]; c.beginPath(); c.moveTo(x - half + sw * 0.5, b); c.lineTo(x + sw, b - 10 * k); c.lineTo(x + half + sw * 0.5, b); c.closePath(); c.fill(); c.fillStyle = col[1]; c.beginPath(); c.moveTo(x - half + sw * 0.5, b); c.lineTo(x + sw, b - 10 * k); c.lineTo(x - half * 0.2 + sw * 0.6, b); c.closePath(); c.fill(); }
+        return;
+      }
       if (kind === "pine") {
         c.fillStyle = "#5a3c22"; c.fillRect(x - 2 * k, y - 10 * k, 4 * k, 10 * k);
         const tiers = [[0, 13, 11], [9, 10.5, 10], [17, 8, 9], [24, 5, 8]];

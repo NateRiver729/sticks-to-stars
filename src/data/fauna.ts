@@ -31,3 +31,18 @@ export const FLORA: Record<string, Flora> = {
   taiga: { name: "Lingonberry", form: "low", fruit: "#c8202a", note: "berries keep through the winter under snow" },
 };
 export const floraOf = (loc?: string) => FLORA[loc ?? ""] ?? FLORA.thames;
+
+/** v0.71: which trees grow at each place, as cumulative shares (the rest is the last kind) */
+export const TREES: Record<string, [string, number][]> = {
+  thames: [["pine", 0.3], ["birch", 0.42], ["oak", 1]],
+  aegean: [["olive", 0.4], ["cypress", 0.6], ["pine", 0.8], ["oak", 1]],
+  nile: [["palm", 0.7], ["acacia", 1]],
+  rift: [["acacia", 0.6], ["oak", 1]],
+  amazon: [["jungle", 0.75], ["palm", 1]],
+  plains: [["pine", 0.2], ["birch", 0.3], ["oak", 1]],
+  kyoto: [["pine", 0.35], ["cypress", 0.65], ["oak", 1]],
+  andes: [["cypress", 0.4], ["oak", 1]],
+  outback: [["eucalyptus", 0.6], ["acacia", 1]],
+  taiga: [["larch", 0.6], ["pine", 0.85], ["birch", 1]],
+};
+export const treesOf = (loc?: string) => TREES[loc ?? ""] ?? TREES.thames;

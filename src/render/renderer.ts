@@ -7,7 +7,7 @@ import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_C
 import { Tile } from "../world/map";
 import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { ROADS } from "../data/roads";
-import { faunaOf, floraOf } from "../data/fauna";
+import { faunaOf, floraOf, treesOf } from "../data/fauna";
 import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
 
@@ -420,7 +420,7 @@ export class Renderer {
 
     // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
-    setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc));
+    setGrazer(faunaOf(this.world.game.s.loc).grazer, floraOf(this.world.game.s.loc), treesOf(this.world.game.s.loc));
     setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);
     if (!moon) {
       const frozen = (this.env?.season === 3) && this.snowCover() > 0.6;
