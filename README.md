@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.53**, finding your way in the tech tree. With over 300 technologies the tree needed navigation: type a name to find any tech and jump to it, filter by era to dim the rest, and select any tech to light up in blue every technology still to learn on the way to it, with a count in the detail panel.
+This is **v0.54**, the sound of the works. The ambience now follows industry too: when furnaces, engines, mills, refineries or chip fabs are on screen there is a low machine hum, the clank of hammers and valves, and now and then steam let off; water wheels and windmills groan as they turn; and an engine shed in view brings a distant locomotive whistle. Like the wild sounds, all of it is louder the closer you zoom in.
+
+v0.53 was, finding your way in the tech tree. With over 300 technologies the tree needed navigation: type a name to find any tech and jump to it, filter by era to dim the rest, and select any tech to light up in blue every technology still to learn on the way to it, with a count in the detail panel.
 
 v0.52 was, dressed for the age. People now wear what their time had: hide wraps tied with a cord in the job's colour and bare legs in the Stone Age, undyed linen tunics once there are looms (or in the Metal age), and shirts and trousers from the Industrial age on. In winter, once you know sewn clothing, they put on fur cloaks and fur-trimmed hoods. Hunters carry flint-tipped spears and fishers carry rods.
 

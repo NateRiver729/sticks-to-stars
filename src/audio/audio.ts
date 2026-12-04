@@ -178,13 +178,14 @@ export const musicPlayer = {
 
 // ---------- ambience ----------
 export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
-export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0,
+  machine: null as GainNode | null,
   lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
     const s = ctx!.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
@@ -199,6 +200,7 @@ const ambience = {
     this.hum = this.loop(90, "lowpass", 4).g;
     const l = this.loop(420, "lowpass", 1.2); this.lap = l.g; this.lapF = l.f;
     this.fireBed = this.loop(1400, "bandpass", 0.6).g;
+    this.machine = this.loop(120, "bandpass", 3).g;
   },
   tick() {
     if (!ctx || !this.wind) return;
@@ -216,6 +218,8 @@ const ambience = {
     this.lapF!.frequency.setTargetAtTime(380 + 160 * Math.sin(t * 0.9), t, 0.3);
     // a fire's soft roar under its crackle
     this.fireBed!.gain.setTargetAtTime(earth && nr ? nr.fire * 0.018 * close * (s.light < 0.4 ? 1.4 : 1) : 0, t, 0.6);
+    // the low hum of a works: engines, blowers and line shafts
+    this.machine!.gain.setTargetAtTime(earth && nr?.industry ? Math.min(1, nr.industry) * 0.05 * close : 0, t, 0.8);
     if (!earth) return;
     if (nr) this.places(t, s, nr, close);
     const quiet = wet > 0.05 || s.season === 3;
@@ -282,10 +286,48 @@ const ambience = {
       this.nextBuzz = t + 2 + Math.random() * 5;
       if ((s.season === 1 || s.season === 0) && s.light > 0.6 && !wet && nr.forest < 0.6) this.buzz(t, close);
     }
+    if (t > this.nextClank) {
+      this.nextClank = t + 0.6 + Math.random() * 1.2;
+      if (nr.industry) this.clank(t, Math.min(1, nr.industry) * close);
+    }
+    if (t > this.nextHiss) {
+      this.nextHiss = t + 5 + Math.random() * 10;
+      if (nr.industry && nr.industry > 0.3) this.hiss(t, close);
+    }
+    if (t > this.nextCreak) {
+      this.nextCreak = t + 3 + Math.random() * 5;
+      if (nr.mills) this.creak(t, Math.min(1, nr.mills) * close);
+    }
+    if (t > this.nextWhistle) {
+      this.nextWhistle = t + 30 + Math.random() * 60;
+      if (nr.rail) this.whistle(t);
+    }
     if (t > this.nextVoice) {
       this.nextVoice = t + 6 + Math.random() * 14;
       if (nr.people > 0 && s.light > 0.25 && close > 0.9) this.voice(t, nr.people);
     }
+  },
+  /** a hammer or a valve somewhere in the works */
+  clank(t: number, k: number) {
+    tone(180 + Math.random() * 120, t, 0.05, { type: "square", vol: 0.012 * k, bus: ambBus, filter: 1200, wet: true });
+    if (Math.random() < 0.3) tone(900 + Math.random() * 300, t + 0.04, 0.03, { type: "triangle", vol: 0.008 * k, bus: ambBus, wet: true });
+  },
+  /** steam let off from an engine */
+  hiss(t: number, k: number) {
+    if (!ctx || !noiseBuf) return;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 3000;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03 * k, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    s.connect(f); f.connect(g); g.connect(ambBus); s.start(t, Math.random() * 0.5); s.stop(t + 1.7);
+  },
+  /** the wooden groan of a water wheel or windmill turning */
+  creak(t: number, k: number) {
+    tone(110 + Math.random() * 40, t, 0.5, { type: "sawtooth", vol: 0.006 * k, bus: ambBus, slide: 1.15, attack: 0.15, filter: 600 });
+  },
+  /** a locomotive's whistle in the distance */
+  whistle(t: number) {
+    for (const [f, d] of [[740, 0], [880, 0]] as const) tone(f, t + d, 1.4, { type: "sine", vol: 0.012, bus: ambBus, attack: 0.08, wet: true });
+    tone(660, t + 1.6, 0.6, { type: "sine", vol: 0.01, bus: ambBus, attack: 0.05, wet: true });
   },
   /** a pop and a hiss from the fire */
   crackle(t: number, k: number) {

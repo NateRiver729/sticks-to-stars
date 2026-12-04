@@ -1107,6 +1107,7 @@ addEventListener("pointerdown", unlockAudio);
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0, scapeT = 9;
 let scape: Soundscape | undefined;
+const INDUSTRY = new Set(["furnace", "steelmill", "blastfurnace", "cokeoven", "steamengine", "workshop", "powerstation", "refinery", "chipfab", "cellhouse", "ammoniaplant", "potline", "arcfurnace", "aluminaworks", "valveworks", "pharmacy"]);
 /** v0.39: what the screen shows, for the ambience: water, woods, fire, game, the unknown, people */
 function soundscape(w: World): Soundscape {
   const [x0, y0, x1, y1] = renderer.viewTiles();
@@ -1123,8 +1124,15 @@ function soundscape(w: World): Soundscape {
   const fires = w.buildings.filter((b) => (b.kind === "campfire" || b.kind === "kiln" || b.kind === "clamp" || b.kind === "furnace" || b.kind === "limekiln") && inView(b.x, b.y)).length;
   const game = w.nodes.filter((nd) => (nd.type === "game") && nd.amount > 0 && inView(nd.x, nd.y) && w.isSeen(nd.x, nd.y)).length;
   const people = w.units.filter((u) => inView(u.x, u.y)).length;
+  let industry = 0, mills = 0, rail = 0;
+  for (const b of w.buildings) {
+    if (!inView(b.x, b.y)) continue;
+    if (INDUSTRY.has(b.kind)) industry++;
+    else if (b.kind === "waterwheel" || b.kind === "windmill") mills++;
+    else if (b.kind === "engineshed") rail++;
+  }
   const k = Math.max(1, n);
-  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1, fires * 0.6), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4) };
+  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1, fires * 0.6), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0 };
 }
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
 let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;
