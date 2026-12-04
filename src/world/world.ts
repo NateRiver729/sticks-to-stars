@@ -26,7 +26,8 @@ import { findPath } from "./path";
 import { cutRate, FIRE_WOOD_PER_M, ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
-import { locationOf } from "../core/calendar";
+import { locationOf, growthAt } from "../core/calendar";
+import { COAL_PER_K_DAY, HEATED_C, insideC } from "../science/glasshouse";
 import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
@@ -855,6 +856,30 @@ export class World {
     if (g.has("incandescent_lamp") || (g.has("gas_lighting") && g.s.r.gas > 0.5)) return 1.5 / 24;
     return this.candles ? CANDLE.hours / 24 : 0;
   }
+  /** v0.108: whether the glasshouse pipes are hot (coal on hand to hold them at temperature) */
+  glassHeated = false;
+  /** coal the glasshouses burned a game minute, for the UI */
+  glassCoal = 0;
+  /** the daily mean inside the glasshouses, °C */
+  get glassC() {
+    const e = this.env;
+    if (!e) return 15;
+    return insideC(e.meanC, Math.min(1, e.daylight * 2), e.weather !== "clear", this.glassHeated);
+  }
+  /** v0.108: hot-water pipes burn coal to keep the glasshouses at 14 °C when it is cold outside */
+  private heatGlass(dt: number) {
+    const g = this.game, e = this.env;
+    this.glassCoal = 0;
+    const n = this.buildings.filter((b) => b.kind === "glasshouse").length;
+    if (!n || !e || !g.has("hot_water_heating")) { this.glassHeated = false; return; }
+    const passive = insideC(e.meanC, Math.min(1, e.daylight * 2), e.weather !== "clear", false);
+    const need = n * COAL_PER_K_DAY * Math.max(0, HEATED_C - passive) * dt / DAY;
+    if (need <= 0) { this.glassHeated = true; return; }
+    const take = Math.min(need, g.s.r.coal);
+    if (take > 0) { g.s.r.coal -= take; this.track("coal", -take); }
+    this.glassCoal = take / dt;
+    this.glassHeated = take >= need * 0.95;
+  }
   /** v0.97: how freely the bees fly and the nectar flows, 0..1: warm (above about 10 °C), dry, and something in flower */
   get nectarFlow() {
     const e = this.env;
@@ -887,7 +912,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.heatGlass(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
     // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
@@ -2749,6 +2774,7 @@ export class World {
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
+        if (job.id === "gardener") { const gr = growthAt(this.glassC); if (gr <= 0.02) { u.timer = 0; u.waiting = "season"; return; } f *= gr; }
         if (job.id === "beekeeper") { const flow = this.nectarFlow; if (flow <= 0) { u.timer = 0; u.waiting = "season"; return; } f *= flow; }
         if (job.id === "scholar" && g.s.r.texts > 0) f *= 1 + TEXT_BONUS * Math.min(1, g.s.r.texts / (TEXTS_PER_SCHOLAR * Math.max(1, this.jobCount("scholar"))));
         if (job.id === "scribe") {

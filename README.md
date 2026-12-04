@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.107**, Space stations: a core module at 400 km, six-month crew tours, cargo ships that bring 2.4 tonnes of supplies and boost the orbit, added modules for more berths and science, recycling that stretches supplies, and a visible station pass in the night sky.
+This is **v0.108**, Glasshouses: glass runs 2 to 8 °C warmer than the air with the sun, gardeners grow fresh food under it, and hot-water pipes burn coal (about 90 kg a day per 10 °C of frost) to hold 14 °C all winter.
+
+v0.107 was, Space stations: a core module at 400 km, six-month crew tours, cargo ships that bring 2.4 tonnes of supplies and boost the orbit, added modules for more berths and science, recycling that stretches supplies, and a visible station pass in the night sky.
 
 v0.106 was, reprocessing and new sounds: Reprocessing (PUREX) dissolves spent fuel in a Reprocessing plant and sends its uranium back as feed and its plutonium out as MOX fuel rods; bee gardens now hum when the bees are flying, reactors and enrichment cascades give off a mains hum, and the balloon ground's fire crackles.
 

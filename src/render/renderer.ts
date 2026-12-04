@@ -666,7 +666,7 @@ export class Renderer {
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, pot: b.kind === "potteryard" ? potColor(g.s.loc, g.has) : undefined, wood: b.kind === "camp" && w.surface === "earth" ? { kg: g.s.r.wood, m: g.s.grade.woodM ?? 0.45, shed: g.has("woodsheds") } : undefined, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); if (rods && STRUCTURE[b.kind]) drawRod(c, (b.x + size / 2) * T, roofTop(b.y, size) * T + 2, w.bolt?.uid === b.uid && time - this.boltAt < 600); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, pot: b.kind === "potteryard" ? potColor(g.s.loc, g.has) : undefined, glow: b.kind === "glasshouse" && w.glassCoal > 0, wood: b.kind === "camp" && w.surface === "earth" ? { kg: g.s.r.wood, m: g.s.grade.woodM ?? 0.45, shed: g.has("woodsheds") } : undefined, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); if (rods && STRUCTURE[b.kind]) drawRod(c, (b.x + size / 2) * T, roofTop(b.y, size) * T + 2, w.bolt?.uid === b.uid && time - this.boltAt < 600); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there
@@ -961,7 +961,7 @@ export class Renderer {
         const p = toScreen((b.x + size / 2) * T, (b.y + size / 2) * T);
         const r = (b.kind === "campfire" ? 110 : 40 + size * 22) * z * (b.kind === "campfire" ? 1 + Math.sin(time / 90) * 0.04 : 1);
         const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-        g.addColorStop(0, `rgba(255,170,80,${0.28 * dark})`); g.addColorStop(1, "rgba(255,170,80,0)");
+        g.addColorStop(0, `rgba(255,170,80,${(b.kind === "glasshouse" ? (w.glassCoal > 0 ? 0.5 : 0) : 0.28) * dark})`); g.addColorStop(1, "rgba(255,170,80,0)");
         c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
       }
       // v0.94: pools of light under the street lamps, in each lamp's colour

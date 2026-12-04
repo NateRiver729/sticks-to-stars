@@ -827,3 +827,35 @@ describe("v0.107 space stations", () => {
     expect(g.s.stationsLost).toBe(1);
   });
 });
+
+describe("v0.108 glasshouses", () => {
+  it("glass runs warmer than the air, hot-water pipes hold 14 °C on coal, and gardeners grow fresh food in winter", async () => {
+    const { insideC, COAL_PER_K_DAY, HEATED_C } = await import("../src/science/glasshouse");
+    const { growthAt } = await import("../src/core/calendar");
+    expect(insideC(0, 1, false, false)).toBeCloseTo(8, 5);
+    expect(insideC(0, 0, true, false)).toBeCloseTo(2, 5);
+    expect(insideC(-10, 0.5, true, true)).toBe(HEATED_C);
+    // about 90 kg of coal a day to keep 10 °C of frost out of a 200 m² house
+    expect(COAL_PER_K_DAY * 10).toBeGreaterThan(70);
+    expect(COAL_PER_K_DAY * 10).toBeLessThan(110);
+    expect(growthAt(HEATED_C)).toBeGreaterThan(0.6);
+    const g = new Game(Object.assign(freshState(), { loc: "taiga" }), rng(6));
+    const c = new Colony(g, 6), w = c.earth;
+    for (const t of ["glassmaking", "carpentry", "glasshouses", "hot_water_heating", "steam_power"]) g.s.techs[t] = 1;
+    g.techVersion++;
+    // midwinter on the Lena
+    const day = Math.floor(g.s.t / DAY) * DAY;
+    let t0 = day; for (let d = 0; d < 400; d++) { g.s.t = day + d * DAY; c.refreshEnv(); if (c.env.meanC < -25) { t0 = g.s.t; break; } }
+    g.s.t = t0; c.refreshEnv();
+    w.buildings.push({ uid: 93000, kind: "glasshouse", x: w.camp.x + 4, y: w.camp.y + 3 } as never);
+    g.s.r.coal = 0;
+    c.tick(1);
+    expect(w.glassHeated).toBe(false);
+    expect(growthAt(w.glassC)).toBe(0);
+    g.s.r.coal = 5000;
+    c.tick(60);
+    expect(w.glassHeated).toBe(true);
+    expect(w.glassC).toBe(HEATED_C);
+    expect(g.s.r.coal).toBeLessThan(5000);
+  });
+});

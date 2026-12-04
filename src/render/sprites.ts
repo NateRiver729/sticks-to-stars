@@ -538,7 +538,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -928,6 +928,25 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.strokeStyle = "rgba(60,40,25,.6)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + 9, by - 52); c.lineTo(x + 2, by - 6); c.moveTo(x + 9, by - 52); c.lineTo(x + 18, by - 6); c.stroke();
       c.fillStyle = "#6e5232"; c.beginPath(); c.arc(x + 9, by - 9, 3, 0, 7); c.fill();
       if (!busy) { c.fillStyle = "#c9a64a"; c.beginPath(); c.ellipse(cx + 12, by - 10, 13, 4, 0.1, 0, 7); c.fill(); c.fillStyle = "#3a5a9a"; c.fillRect(cx + 2, by - 11, 20, 1.6); }
+      break;
+    }
+    case "glasshouse": {
+      // v0.108: a lean of small panes on a low brick wall, ridge and glazing bars in white, green beds inside;
+      // the glass catches the sky, and at night a warm glow when the pipes are hot
+      shadow(c, cx, by - 4, w * 0.46, 5);
+      const gx = x + 6, gw = w - 12, top = by - 34;
+      c.fillStyle = "#9a4a34"; c.fillRect(gx, by - 9, gw, 6); // dwarf wall
+      c.fillStyle = "rgba(60,110,50,.9)"; c.fillRect(gx + 2, by - 14, gw - 4, 5);
+      for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? "#4f9a3a" : "#7cbf4a"; c.beginPath(); c.arc(gx + 6 + i * (gw - 12) / 6, by - 15, 2.6, 0, 7); c.fill(); }
+      const glass = c.createLinearGradient(0, top, 0, by - 9); glass.addColorStop(0, "rgba(200,230,240,.55)"); glass.addColorStop(1, "rgba(150,200,215,.3)");
+      c.fillStyle = glass; c.beginPath(); c.moveTo(gx, by - 9); c.lineTo(gx, top + 10); c.lineTo(gx + gw / 2, top); c.lineTo(gx + gw, top + 10); c.lineTo(gx + gw, by - 9); c.closePath(); c.fill();
+      if (extra.glow) { c.fillStyle = `rgba(255,190,110,${0.18 + 0.05 * Math.sin(t * 2)})`; c.fill(); }
+      c.strokeStyle = "#f2f2ee"; c.lineWidth = 1; c.stroke();
+      c.lineWidth = 0.6; c.beginPath();
+      for (let i = 1; i < 8; i++) { const xx = gx + (i * gw) / 8, yy = top + Math.abs(xx - (gx + gw / 2)) / (gw / 2) * 10; c.moveTo(xx, by - 9); c.lineTo(xx, yy); }
+      c.moveTo(gx, by - 20); c.lineTo(gx + gw, by - 20); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(gx + 4, top + 12); c.lineTo(gx + 10, top + 8); c.lineTo(gx + 10, by - 22); c.lineTo(gx + 4, by - 22); c.closePath(); c.fill();
+      if (extra.glow) { c.fillStyle = "#7a3a2a"; c.fillRect(gx + gw - 6, top - 6, 3, 12); for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(215,215,220,${0.6 * (1 - k)})`; c.beginPath(); c.arc(gx + gw - 4.5, top - 8 - k * 12, 2 + k * 3, 0, 7); c.fill(); } }
       break;
     }
     case "apiary": {

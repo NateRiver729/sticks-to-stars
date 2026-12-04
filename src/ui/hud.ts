@@ -53,7 +53,7 @@ import { nextGoal } from "../game/mainline";
 import { QUEST, isDone, isOpen, progress } from "../game/questbook";
 import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
-import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
+import { DAY, growthAt, locationOf, moment, MONTHS } from "../core/calendar";
 import { ICE, iceBears } from "../science/ice";
 import { lampFor } from "../data/lighting";
 import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
@@ -747,6 +747,10 @@ export class Hud {
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
+    if (b.kind === "glasshouse" && w.surface === "earth") {
+      const out = w.airC, inC = w.glassC, gr = growthAt(inC), coalDay = w.glassCoal * DAY;
+      body = `<div class="soil"><span data-tip="text:Glass lets sunlight in and holds the warm air still: 2 °C warmer on a dark day, up to 8 °C in full sun">inside ${num(inC)} °C (outside now ${num(out)} °C)</span><span class="${gr < 0.3 ? "short" : ""}" data-tip="text:Plants grow little below about 5 °C and best from 16 °C">growth ${Math.round(gr * 100)}%</span>${this.g.has("hot_water_heating") ? `<span class="${w.glassHeated ? "" : "short"}" data-tip="text:Hot-water pipes hold it at 14 °C; single glass leaks about 6 W per m² per °C">${coalDay > 0 ? `pipes burning ${num(coalDay)} kg coal a day` : w.glassHeated ? "pipes cold: warm enough" : "pipes cold: no coal"}</span>` : ""}</div>` + body;
+    }
     if ((b.kind === "potteryard" || b.kind === "kiln") && w.surface === "earth") {
       const clay = clayOf(this.g.s.loc), k = kilnC(this.g.has), fired = Math.min(k, clay.maxC - 20);
       body = `<div class="soil"><span data-tip="text:${esc(clay.note)}">${clay.name} (${clay.mineral}, ${clay.fe}% iron)</span><span data-tip="text:Open fire about 750 °C, a closed kiln 950, a climbing kiln 1,250, porcelain 1,300. A clay can only be fired a little below where it starts to slump (${clay.maxC} °C here).">fired at ${num(fired)} °C${fired < k ? " (the clay can't take more)" : ""}</span><span data-tip="text:Water a fired body soaks up (ASTM C373): earthenware over 6%, stoneware 0.5–3%, porcelain under 0.5%. The less it soaks up, the longer a jar lasts.">${ware(clay, k)} · soaks up ${absorption(clay, k).toFixed(1)}% · jars last ×${potLife(clay, k).toFixed(1)}</span></div>` + body;
