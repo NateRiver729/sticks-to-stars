@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in sixteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seventeen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The sixteen parts
+### The seventeen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -919,7 +919,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 13. **Salvage, surveying, navigation and sample return (v7.01 to v7.12).** See below.
 14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
 15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
-16. **Forever (v7.40 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
+17. **Forever (v7.47 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1056,6 +1057,16 @@ Phase 37 completes seven more systems and ends in the v7.0 milestone:
 The solar system map, the star map and the galaxy and universe maps are never loading screens. They are navigable maps where you choose wherever you want to go: any star, planet, moon, asteroid or comet, real or generated, near or billions of light years away. You pick the destination, plan the trip with real physics, and go.
 
 Every system in this roadmap is generated across the whole universe, not only in the solar system. Meteorites, caves, rings, Trojans, seasons, magnetic fields, lightning, tidal heat, finite reserves, interstellar visitors, oceans, disasters, signature resources and every other world feature appear on generated worlds wherever the physics produces them.
+
+### Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors
+
+- **Radon:** builds up in mines, caves and sealed habitats, from uranium- and thorium-rich rock.
+- **Moving dunes:** migrate on Earth, Mars and Titan and can bury what you build.
+- **Wildfires:** started by lightning, spread by drought, wind, slope and fuel.
+- **Water worlds:** oceans hundreds of kilometers deep over high-pressure ice, settled on floating platforms or by drilling.
+- **Heavy planets:** super-Earth gravity makes leaving brutally hard under the rocket equation, and strains bodies and structures.
+- **Tiny worlds:** on small asteroids a jump can exceed escape velocity, so everything is anchored.
+- **Giant planet interiors:** metallic hydrogen, helium rain and possible diamond rain, studied with deep probes.
 
 ### Rules that hold after 1.0
 

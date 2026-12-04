@@ -187,7 +187,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | N. Salvage, surveying, navigation and sample return | v7.01 to v7.12 | none | Wrecks that stay where they fall, maps built by surveying, navigation by stars and chronometers, rocks brought home and analyzed |
 | O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
 | P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
-| Q. Forever | v7.40 onward | none | Updates that never stop |
+| Q. Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors | v7.40 to v7.46 | none | Hidden radiation, moving sand, natural fire, ocean planets, super-Earth gravity wells, asteroid microgravity, what lies inside gas giants |
+| R. Forever | v7.47 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -798,15 +799,29 @@ These go deeper than the earlier versions (suits in v0.40 and v2.11, debris in v
 | v7.38 | A universe map you can go anywhere in | The solar system, star and galaxy maps are real navigable maps, not loading screens. Pick any star, planet, moon or asteroid, real or generated, and plan a trip there |
 | v7.39 | Everything everywhere | Every system on this list (meteorites, caves, rings, Trojans, seasons, magnetic fields, lightning, tidal heat, finite reserves, interstellar visitors and the rest) is generated on worlds across the whole universe, not just in the solar system |
 
-## Phase 41: Forever
+## Phase 41: Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors
+
+Like everything else, each of these appears on worlds across the whole universe wherever the physics produces it.
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.40 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.41 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.42 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.43 | Very long research | Experiments that take decades or centuries of game time |
-| v7.44 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.40 | Radon and natural radioactivity | Radon building up in mines, caves and sealed habitats, uranium- and thorium-rich rock as a hidden hazard, and ventilation and monitoring to deal with it |
+| v7.41 | Moving dunes | Sand and dust dunes that migrate at real rates on Earth, Mars and Titan, burying roads, pipes and bases |
+| v7.42 | Wildfires | Natural fires started by lightning and spread by drought, wind, slope and fuel, sweeping forests and farms by season |
+| v7.43 | Water worlds | Planets with oceans hundreds of kilometers deep over floors of high-pressure ice (ice VII and beyond), settled on floating platforms or by drilling to the ice |
+| v7.44 | Heavy planets | On a super-Earth with 2 to 3 times Earth's gravity, the rocket equation makes leaving brutally hard, so it takes different rockets, launch loops or elevators. Heavy gravity also strains bodies and structures |
+| v7.45 | Tiny-world gravity | On small asteroids you can throw a rock, or jump, faster than escape velocity. Everything must be anchored, dust floats for hours, and mining works differently |
+| v7.46 | Inside giant planets | Metallic hydrogen, helium rain in Saturn and possible diamond rain in Uranus and Neptune, studied with deep probes, with unproven parts labeled |
+
+## Phase 42: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.47 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.48 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.49 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.50 | Very long research | Experiments that take decades or centuries of game time |
+| v7.51 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
