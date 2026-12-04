@@ -561,7 +561,7 @@ export class Renderer {
     for (const n of w.nodes) {
       if (n.x < x0 || n.x >= x1 || n.y < y0 || n.y >= y1 || n.amount < 1 || !w.isRevealed(n)) continue;
       const px = (n.x + 0.5 + n.ox) * T, py = (n.y + 0.9 + n.oy) * T;
-      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : n.type === "coal" && w.surface === "earth" ? COAL_TINT[rankOf(w.coalMJ(n)).id] : undefined) });
+      items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : n.type === "coal" && w.surface === "earth" ? COAL_TINT[rankOf(w.coalMJ(n)).id] : n.type === "tree" && w.surface === "earth" ? w.woodOf(n).id : undefined) });
     }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
     const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);

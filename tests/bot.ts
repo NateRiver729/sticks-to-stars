@@ -102,6 +102,8 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.farm ?? 0) > 0 && left > 4) { want.farmer = 2; left -= 2; }
   // wood runs out first in a big colony: put a couple more people on the axes when it does
   if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
+  // and iron ore for the furnaces, once there are furnaces waiting on it
+  if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)
   if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));

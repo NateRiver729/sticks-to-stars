@@ -52,7 +52,7 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
   const s = scale;
   switch (type) {
     case "tree": {
-      const k = s * (0.65 + 0.35 * frac), r = h01(x, y), kind = (trees.find(([, p]) => r < p) ?? trees[trees.length - 1])[0];
+      const k = s * (0.65 + 0.35 * frac), r = h01(x, y), kind = tint ?? (trees.find(([, p]) => r < p) ?? trees[trees.length - 1])[0]; // v0.89: the world says which tree
       // the wind bends the crown more than the trunk; a tree being felled shudders
       const gust = 0.6 + 0.4 * Math.sin(t * 0.35 + x * 0.013);
       let sway = Math.sin(t * (1.1 + r * 0.6) + x * 0.05) * (0.6 + scene.wind * 1.4) * gust;

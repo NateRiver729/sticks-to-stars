@@ -1,6 +1,7 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { WOODS, chopRate } from "../data/woods";
 import { cokeQuality, gasYield, rankOf } from "../science/coal";
 import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
 import { CHIP_HISTORY, DEFECTS, DIE_CM2, chipYield, doublingYears } from "../science/semiconductors";
@@ -313,6 +314,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${list(j.nodes ? "Works at" : "Works in", where)}
         <h4>Unlocked by</h4><p>${techName(j.requires)}</p>
         ${j.pollution ? `<p class="bad">Pollutes Earth while working.</p>` : ""}
+        ${id === "woodcutter" ? `<h4>The woods</h4><table class="cx-table"><tr><th></th><th>kg/m³</th><th>Hardness, N</th><th>kg felled/h</th><th>Durability</th><th>MJ/kg dry</th></tr>${Object.values(WOODS).map((w) => `<tr><td data-tip="text:${esc(w.latin)}. ${esc(w.note)}">${esc(w.name)}</td><td>${w.density}</td><td>${w.janka.toLocaleString()}</td><td>${Math.round(chopRate(w) * 100)}%</td><td>class ${w.durability}</td><td>${w.mj}</td></tr>`).join("")}</table><p class="hint">Janka side hardness: the force to press a steel ball 11.3 mm across halfway into the wood. Durability: EN 350 classes for heartwood in the ground, 1 very durable to 5 not durable; timber buildings of rot-prone wood need rebuilding sooner. Which trees grow depends on where you start.</p>` : ""}
         ${list("The real chemistry", PROCESSES.filter((p) => p.jobs.includes(id)).map((p) => link("proc", p.id)))}`;
     }
     case "tech": {

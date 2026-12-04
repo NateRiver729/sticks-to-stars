@@ -1,5 +1,6 @@
 // Full-screen pages: main menu, pause menu, settings, saves, statistics, shortcuts and credits,
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
+import { woodsOf } from "../data/woods";
 import pkg from "../../package.json";
 import { LOCATIONS, type Location } from "../data/locations";
 import { CROPS } from "../data/crops";
@@ -198,7 +199,7 @@ export class Screens {
     const q = QUAKE_PER_YEAR[id] ?? 0, f = FIRE_PER_YEAR[id] ?? 0;
     const level = (x: number, lo: number, hi: number) => (x >= hi ? "often" : x >= lo ? "sometimes" : "rarely");
     const row = (k: string, v: string, bad = false) => `<div class="land-row${bad ? " bad" : ""}"><span>${k}</span><b>${esc(v)}</b></div>`;
-    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
+    return `<div class="land">${row("Crops", crops.length ? crops.join(", ") : "none were ever tamed here: seed must come from afar", !crops.length)}${row("Herds", herd ? herd.name + (herd.wool ? " (wool, no milk)" : "") : "none were ever tamed here", !herd)}${row("Game", `${fa.grazerName}, and ${fl.name.toLowerCase()} to forage`)}${row("Timber", woodsOf(id).sort((a, b) => b[1] - a[1]).map(([w]) => `${w.name.toLowerCase().replace("scots", "Scots")}${w.durability <= 2 ? " (lasts)" : w.durability >= 4 ? " (rots)" : ""}`).join(", "))}${row("Homes", hutOf(id).name)}${med ? row("Writing", med.name) : ""}${row("Earthquakes", level(q, 0.008, 0.02), q >= 0.02)}${row("Wildfires", level(f, 0.3, 0.9), f >= 0.9)}</div>`;
   }
 
   /** Real places with real weather. The climate strip shows each month's mean temperature. */

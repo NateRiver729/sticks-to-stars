@@ -825,12 +825,14 @@ export class Hud {
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
         const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}` : "";
         const coal = n.type === "coal" ? ((mj) => ` · ${rankOf(mj).name.toLowerCase()}, ${mj.toFixed(0)} MJ/kg${cokeQuality(mj) >= 0.9 ? ", cokes well" : cokeQuality(mj) < 0.3 ? ", will not coke" : ", weak coke"} · in ${w.rockAt(n.x, n.y).name.toLowerCase()}`)(w.coalMJ(n)) : "";
+        const wd = n.type === "tree" && w.surface === "earth" ? w.woodOf(n) : undefined;
+        const wood = wd ? ` · <span data-tip="text:${esc(wd.latin)}. ${esc(wd.note)}">${esc(wd.name.toLowerCase().replace("scots", "Scots"))}</span>, ${wd.density} kg/m³, ${wd.janka >= 6000 ? "very hard" : wd.janka >= 4000 ? "hard" : "soft"} (${Math.round(w.chopOf(n) * 100)}% of the kilos an hour of the forest around), ${["", "very durable", "durable", "fairly durable", "rots soon", "rots fast"][wd.durability]}` : "";
         const kn = n.type === "rock" && w.surface === "earth" ? KNAP[w.rockAt(n.x, n.y).id] : undefined;
         const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}${kn ? ` · ${kn.stone}, ${knapName(kn.q)} for tools` : ""}` : "";
         const sy = w.seasonYield(n.type), SEASON_NOTE: Record<string, string> = { berry: "best late in summer, bare in winter", game: "fattest in autumn", fish: "fish run in spring and autumn" };
         const season = sy !== 1 ? ` · <span style="color:${sy >= 1 ? "#9fd47a" : "#e2a05c"}">${Math.round(sy * 100)}% this season</span> (${SEASON_NOTE[n.type]})` : "";
         const fl = n.type === "berry" && w.surface === "earth" ? floraOf(w.game.s.loc) : undefined;
-        html = `<b>${fl ? fl.name : k.name}</b>${fl ? ` · ${fl.note}` : ""}${ore}${coal}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
+        html = `<b>${fl ? fl.name : k.name}</b>${fl ? ` · ${fl.note}` : ""}${ore}${coal}${wood}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;

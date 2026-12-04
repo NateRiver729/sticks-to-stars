@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.88**, coal smoke and smog: every kilo of coal burnt gives off soot and sulfur dioxide by its rank and sulfur; each chimney's plume drifts downwind with the day's wind (westerlies, trades), widening as it goes, and a calm cold night traps the town's smoke under an inversion in a brown pall. People downwind catch bronchitis. Tall chimneys, smoke abatement, smokeless zones and flue gas scrubbing clean the air.
+This is **v0.89**, woods of the place: every tree is a real species with its own wood (Scots pine, oak, olive, cypress, larch, river red gum and more): density, Janka hardness, EN 350 durability and heat. Hard heavy woods are slow to cut but weigh more per stroke, resinous softwoods burn a little hotter, and timber buildings of rot-prone wood fall down sooner. The location cards list each place's timber; the woodcutter's codex page has the table.
+
+v0.88 was, coal smoke and smog: every kilo of coal burnt gives off soot and sulfur dioxide by its rank and sulfur; each chimney's plume drifts downwind with the day's wind (westerlies, trades), widening as it goes, and a calm cold night traps the town's smoke under an inversion in a brown pall. People downwind catch bronchitis. Tall chimneys, smoke abatement, smokeless zones and flue gas scrubbing clean the air.
 
 v0.87 was, stooks and seams: after reaping, the sheaves stand in stooks on pale stubble for about ten days before they are carted, in each crop's colour; coal seams now look like their rank, brown and woody lignite, black bituminous, glassy anthracite.
 

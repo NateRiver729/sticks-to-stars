@@ -37,6 +37,7 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
+import { WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
@@ -502,7 +503,11 @@ export class World {
   /** v0.86: a coal seam's heating value, MJ/kg, from the rock around it; the seam rises in rank as it is worked deeper (Hilt's law) */
   coalMJ(n: ResourceNode) { return seamMJ(this.rockAt(n.x, n.y).id, n.x, n.y) + 1.5 * (1 - n.amount / Math.max(1, n.max)); }
   /** heat in a kilo of fuel: coal by the rank of what is in store */
-  fuelMJ(fuel: string) { return fuel === "coal" ? this.game.s.grade.coal ?? REF_COAL_MJ : FUEL_MJ[fuel]; }
+  fuelMJ(fuel: string) { return fuel === "coal" ? this.game.s.grade.coal ?? REF_COAL_MJ : fuel === "wood" ? FUEL_MJ.wood * (this.game.s.grade.wood ?? WOOD_REF_MJ) / WOOD_REF_MJ : FUEL_MJ[fuel]; }
+  /** v0.89: the wood of a tree */
+  woodOf(n: { x: number; y: number }) { return WOODS[treeKindAt(n.x, n.y, this.game.s.loc)] ?? WOODS.oak; }
+  /** kilos felled an hour at this tree against the local forest's average */
+  chopOf(n: { x: number; y: number }) { return chopRate(this.woodOf(n)) / localChop(this.game.s.loc); }
   gradeNow(n: ResourceNode) { return n.grade == null ? 0 : gradeAt(n.grade, n.amount / Math.max(1, n.max)); }
   mineralNow(n: ResourceNode) { return n.mineral ? mineralAt(n.mineral, n.amount / Math.max(1, n.max)) : undefined; }
   /** someone dug through into the primary ore */
@@ -1760,7 +1765,7 @@ export class World {
     let r = 1 / (st.life * 365);
     if (b.mortar) r /= 3;
     // damp rots timber: wetter places wear wooden buildings faster
-    if (st.kind === "timber") { const wet = locationOf(this.game.s.loc).wetDays.reduce((a, d) => a + d, 0); r *= 0.5 + wet / 120; }
+    if (st.kind === "timber") { const wet = locationOf(this.game.s.loc).wetDays.reduce((a, d) => a + d, 0); r *= (0.5 + wet / 120) * localRot(this.game.s.loc); } // v0.89: and some woods resist rot
     const over = this.loadRatio(b);
     if (over > 1) r += 0.01 * (over - 1); // settlement cracks
     const e = this.env;
@@ -2449,7 +2454,7 @@ export class World {
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
-        u.timer += dt * eff * outdoors * tired;
+        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : 1);
         if (u.timer >= WORK_TIME) {
           this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
           this.maybeSample(u, n);
@@ -2466,7 +2471,7 @@ export class World {
           if (n.type === "meteorite" && !this.game.s.seen["meteorite"]) { this.game.s.seen["meteorite"] = 1; this.game.log(`${u.name} found a fallen star: a lump of iron and nickel that came from the sky. People hammered meteoric iron into beads and blades thousands of years before anyone smelted ore (a dagger in Tutankhamun's tomb is made of it).`, "good"); }
           if (n.type === "saltlick" && !this.game.s.seen["saltlick"]) { this.game.s.seen["saltlick"] = 1; this.game.log(`${u.name} found a salt lick where animals come to the ground. Salt keeps meat and fish.`, "good"); }
           if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
-          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined };
+          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);

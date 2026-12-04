@@ -434,8 +434,36 @@ describe("v0.88 coal smoke", () => {
     expect(down.smog).toBeGreaterThan(100);
     expect(down.smog).toBeGreaterThan(up.smog * 5);
     const before = down.smog;
-    g.s.techs.tall_chimneys = true;
+    g.s.techs.tall_chimneys = 1;
     run();
     expect(down.smog).toBeLessThan(before / 3);
+  });
+});
+
+describe("v0.89 woods", () => {
+  it("each tree has its wood: soft pine fells fast, olive slow; birch rots, cypress lasts", async () => {
+    const { WOODS, chopRate, localRot, treeKindAt, woodsOf } = await import("../src/data/woods");
+    const { TREES } = await import("../src/data/fauna");
+    for (const mix of Object.values(TREES)) for (const [k] of mix) expect(WOODS[k]).toBeDefined();
+    // per kilo: soft light pine and hard heavy olive both come in at about the pace of oak; birch is hard for its weight
+    expect(chopRate(WOODS.birch)).toBeLessThan(chopRate(WOODS.oak));
+    for (const w of Object.values(WOODS)) { expect(chopRate(w)).toBeGreaterThan(0.6); expect(chopRate(w)).toBeLessThan(1.3); }
+    expect(WOODS.birch.durability).toBeGreaterThan(WOODS.cypress.durability);
+    expect(localRot("thames")).toBeGreaterThan(0.9); expect(localRot("thames")).toBeLessThan(1.1);
+    expect(localRot("aegean")).toBeLessThan(localRot("taiga"));
+    // the forest mix comes out in its shares
+    let pine = 0;
+    for (let i = 0; i < 4000; i++) if (treeKindAt(i % 63, Math.floor(i / 63), "thames") === "pine") pine++;
+    expect(pine / 4000).toBeGreaterThan(0.25); expect(pine / 4000).toBeLessThan(0.35);
+    expect(woodsOf("nile").reduce((a, [, s]) => a + s, 0)).toBeCloseTo(1, 5);
+    const g = new Game(freshState(), rng(2));
+    const c = new Colony(g, 2);
+    const w = c.earth;
+    const t = w.nodes.find((n) => n.type === "tree")!;
+    expect((TREES[g.s.loc] ?? TREES.thames).map(([k]) => k)).toContain(w.woodOf(t).id);
+    g.s.grade.wood = 17.5;
+    const low = w.fuelMJ("wood");
+    g.s.grade.wood = 20.2;
+    expect(w.fuelMJ("wood")).toBeGreaterThan(low);
   });
 });
