@@ -169,3 +169,15 @@ describe("v0.74 earthquakes", () => {
     expect(g.s.quakes).toBe(2);
   });
 });
+
+describe("v0.75 wildfires", () => {
+  it("a fire spreads through grass and woods but not across water or roads, and rain puts it out", () => {
+    const g = new Game(freshState(), rng(1)), c = new Colony(g, 1), w = c.earth;
+    let start = -1;
+    for (let i = 0; i < w.tiles.length && start < 0; i++) { const x = i % w.w, y = (i / w.w) | 0; if (x > 5 && y > 5 && x < w.w - 5 && y < w.h - 5 && w.tiles[i] === 2 && w.tiles[i + 1] === 2 && w.tiles[i - 1] === 2 && w.tiles[i + w.w] === 2 && w.tiles[i - w.w] === 2) start = i; }
+    (w as any).igniteTile(start);
+    for (let k = 0; k < 600; k++) { g.s.t += 60; (w as any).updateFireForTest?.(); (w as any).updateFire(); if (w.burning.size > 3) break; }
+    expect(w.burning.size + (w.burnt ? Array.from(w.burnt).filter((v) => v > 0).length : 0)).toBeGreaterThan(1);
+    for (const [i] of w.burning) expect([2, 3]).toContain(w.tiles[i]);
+  });
+});

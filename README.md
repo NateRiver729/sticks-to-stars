@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.74**, earthquakes. The ground now shakes as often as it really does where you start: every few decades in Kyoto, the Sacred Valley and the Aegean, rarely in the Rift, almost never in London, Kansas City or Manaus (from the GEM global hazard map). A quake cracks stone and brick walls far more than timber or steel frames, can bring weakened buildings down, shakes the screen and rumbles. Seismic design (Petroleum era) cuts the damage to a third.
+This is **v0.75**, wildfires. In the dry season, fires now break out in the grass and woods, about as often as they really burn where you start (often in the Outback, on the Plains, the Aegean and the Rift; rarely in rainforest, the Nile strip or wet Atlantic woods, from MODIS burned-area data). A fire front creeps across the land with flames and smoke, burning trees, bushes and timber buildings; rivers and roads act as firebreaks and rain puts it out. The ground stays scorched for months before it greens again.
+
+v0.74 was, earthquakes. The ground now shakes as often as it really does where you start: every few decades in Kyoto, the Sacred Valley and the Aegean, rarely in the Rift, almost never in London, Kansas City or Manaus (from the GEM global hazard map). A quake cracks stone and brick walls far more than timber or steel frames, can bring weakened buildings down, shakes the screen and rumbles. Seismic design (Petroleum era) cuts the damage to a third.
 
 v0.73 was, instruments of the place. Until the Industry era the music now plays the instruments of where you start: pan flutes in the Andes and the Amazon, shakuhachi and koto by the Kamo, a didgeridoo drone in the Outback, mbira and marimba in the Rift, the breathy ney and harp on the Nile, a jaw harp in the taiga and a lyre on the Aegean. Six new synthesised instruments, each with its own breath, bend or drone.
 

@@ -1128,6 +1128,7 @@ function soundscape(w: World): Soundscape {
   }
   const inView = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
   const fires = w.buildings.filter((b) => (b.kind === "campfire" || b.kind === "kiln" || b.kind === "clamp" || b.kind === "furnace" || b.kind === "limekiln") && inView(b.x, b.y)).length;
+  let wild_fire = 0; for (const [i] of w.burning) if (inView(i % w.w, (i / w.w) | 0)) wild_fire++;
   const game = w.nodes.filter((nd) => (nd.type === "game") && nd.amount > 0 && inView(nd.x, nd.y) && w.isSeen(nd.x, nd.y)).length;
   const people = w.units.filter((u) => inView(u.x, u.y)).length;
   let industry = 0, mills = 0, rail = 0;
@@ -1138,7 +1139,7 @@ function soundscape(w: World): Soundscape {
     else if (b.kind === "engineshed") rail++;
   }
   const k = Math.max(1, n);
-  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1, fires * 0.6), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0 };
+  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1.4, fires * 0.6 + wild_fire * 0.08), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0 };
 }
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
 let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;

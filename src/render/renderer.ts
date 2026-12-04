@@ -472,6 +472,14 @@ export class Renderer {
       for (const i of w.flooded) { const fx = i % w.w, fy = (i / w.w) | 0; if (fx >= x0 && fx < x1 && fy >= y0 && fy < y1) c.fillRect(fx * T, fy * T, T, T); }
     }
     if (!moon) this.drawRoads(c, w, x0, y0, x1, y1);
+    // v0.75: scorched ground after a wildfire, greening again over three months
+    if (!moon && w.burnt) {
+      const B = w.burnt;
+      for (let y = Math.max(0, y0); y < Math.min(w.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(w.w, x1); x++) {
+        const v = B[y * w.w + x]; if (v <= 0.01) continue;
+        c.fillStyle = `rgba(34,28,22,${0.55 * v})`; c.fillRect(x * T, y * T, T, T);
+      }
+    }
 
     // geology view: what rock lies under the soil
     if (this.geology && !moon) {
@@ -638,6 +646,28 @@ export class Renderer {
       if (node) { c.strokeStyle = w.canHarvest(node) ? "rgba(255,255,255,.7)" : "rgba(226,103,92,.8)"; c.lineWidth = 1.5; c.beginPath(); c.ellipse((node.x + 0.5) * T, (node.y + 0.85) * T, 13, 5, 0, 0, 7); c.stroke(); }
     }
 
+    // v0.75: the fire front: flames licking up, a glow and a drifting plume
+    if (!moon && w.burning.size) {
+      c.globalCompositeOperation = "lighter";
+      for (const [i] of w.burning) {
+        const x = i % w.w, y = (i / w.w) | 0; if (x < x0 - 2 || x > x1 + 2 || y < y0 - 2 || y > y1 + 2) continue;
+        const gx = (x + 0.5) * T, gy = (y + 0.7) * T, gr = c.createRadialGradient(gx, gy, 0, gx, gy, T * 1.1);
+        gr.addColorStop(0, "rgba(255,120,30,.14)"); gr.addColorStop(1, "rgba(255,140,40,0)"); c.fillStyle = gr; c.fillRect(gx - T * 1.3, gy - T * 1.3, T * 2.6, T * 2.6);
+      }
+      c.globalCompositeOperation = "source-over";
+      for (const [i] of w.burning) {
+        const x = i % w.w, y = (i / w.w) | 0; if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue;
+        c.fillStyle = "rgba(30,20,14,.55)"; c.fillRect(x * T, y * T, T, T); // charring under the flames
+        for (let k = 0; k < 4; k++) {
+          const hx = ((i * 7 + k * 13) % 10) / 10, hy = ((i * 3 + k * 7) % 10) / 10;
+          const fx = (x + 0.1 + hx * 0.8) * T, fy = (y + 0.35 + hy * 0.6) * T, h = 6 + 9 * Math.abs(Math.sin(t * (5 + k) + i * 0.7 + k * 2)), wd = 2.5 + (k % 2) * 1.5;
+          c.fillStyle = "#c8341a"; c.beginPath(); c.moveTo(fx - wd, fy); c.quadraticCurveTo(fx + Math.sin(t * 9 + k + i) * 3, fy - h * 1.1, fx + wd, fy); c.fill();
+          c.fillStyle = "#ff9a2a"; c.beginPath(); c.moveTo(fx - wd * 0.6, fy); c.quadraticCurveTo(fx + Math.sin(t * 9 + k + i) * 2, fy - h * 0.75, fx + wd * 0.6, fy); c.fill();
+          c.fillStyle = "#ffe08a"; c.beginPath(); c.moveTo(fx - wd * 0.25, fy); c.quadraticCurveTo(fx, fy - h * 0.35, fx + wd * 0.25, fy); c.fill();
+        }
+        if (i % 2 === 0) { const a = (t * 0.25 + i * 0.137) % 1; c.fillStyle = `rgba(80,74,70,${0.3 * (1 - a)})`; c.beginPath(); c.arc((x + 0.5) * T + a * 26, (y + 0.2) * T - a * 80, 7 + a * 22, 0, 7); c.fill(); }
+      }
+    }
     // rockets
     for (const l of w.launches) {
       const k = Math.max(0, l.t - 0.6);

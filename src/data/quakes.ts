@@ -7,3 +7,10 @@ export const QUAKE_PER_YEAR: Record<string, number> = {
 };
 /** how badly each kind of structure suffers in strong shaking: unreinforced masonry worst, timber and steel frames flex */
 export const QUAKE_FRAGILITY: Record<string, number> = { stone: 0.6, brick: 0.45, timber: 0.12, steel: 0.05 };
+
+/** v0.75: wildfires big enough to see from camp, per year, in the dry season. Fire-adapted grass and
+ *  scrub (Outback, Plains, Mediterranean, savanna, summer taiga) burn often; rainforest, the desert
+ *  river strip and wet Atlantic and Japanese woods rarely (Giglio et al., MODIS burned area, 2018). */
+export const FIRE_PER_YEAR: Record<string, number> = {
+  outback: 2, plains: 1.2, aegean: 1, rift: 1, taiga: 0.8, andes: 0.3, kyoto: 0.1, thames: 0.1, amazon: 0.05, nile: 0.05,
+};

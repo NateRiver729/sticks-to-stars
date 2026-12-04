@@ -1,6 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
-import { QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
+import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
 import { faunaOf } from "../data/fauna";
 import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
@@ -778,7 +778,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     // only what has been picked at grows back (a few dozen nodes, not the whole forest)
@@ -1650,6 +1650,68 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
+    }
+  }
+  /** v0.75: tiles on fire now, and game minutes each has left to burn */
+  burning = new Map<number, number>();
+  /** how scorched each tile is, 0..1, fading as it greens again */
+  burnt?: Float32Array;
+  private fireDay = -1;
+  private fireMinute = -1;
+  /** v0.75: wildfires in the dry season, spreading through grass and woods; roads, water and rain stop them */
+  private updateFire() {
+    const g = this.game, e = this.env;
+    if (!e) return;
+    const loc = g.s.loc ?? "", L = locationOf(loc);
+    const wet = e.weather === "rain" || e.weather === "storm" || e.weather === "snow";
+    const dry = !wet && e.meanC > 14 && (L.wetDays[e.month] <= 4 || e.season === 1 || e.season === 2);
+    const day = Math.floor(g.s.t / DAY);
+    if (day !== this.fireDay) {
+      this.fireDay = day;
+      if (this.burnt) for (let i = 0; i < this.burnt.length; i++) if (this.burnt[i] > 0) this.burnt[i] = Math.max(0, this.burnt[i] - 1 / 90);
+      if (dry && quakeHash(this.seed + 7, day) < (FIRE_PER_YEAR[loc] ?? 0.1) / 150) this.igniteFar(day);
+    }
+    if (!this.burning.size) return;
+    if (wet) { this.burning.clear(); g.log("The rain has put the wildfire out.", "good"); return; }
+    const minute = Math.floor(g.s.t / 60);
+    if (minute === this.fireMinute) return;
+    const steps = Math.min(30, this.fireMinute < 0 ? 1 : minute - this.fireMinute);
+    this.fireMinute = minute;
+    this.burnt ??= new Float32Array(this.w * this.h);
+    const add: number[] = [];
+    for (const [i, left] of this.burning) {
+      const rest = left - steps;
+      if (rest <= 0) { this.burning.delete(i); this.burnt[i] = 1; continue; }
+      this.burning.set(i, rest);
+      const x = i % this.w, y = (i / this.w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= this.w || ny >= this.h) continue;
+        const j = ny * this.w + nx;
+        if (this.burning.has(j) || this.burnt[j] > 0.3 || this.roads[j]) continue;
+        const t = this.tiles[j]; if (t !== Tile.Grass && t !== Tile.Forest) continue;
+        if (quakeHash(j + this.seed, minute) < (t === Tile.Forest ? 0.05 : 0.035) * steps) add.push(j);
+      }
+    }
+    for (const j of add) if (this.burning.size < 500) this.igniteTile(j);
+    if (!this.burning.size) g.log("The wildfire has burnt itself out.");
+  }
+  private igniteTile(i: number) {
+    this.burning.set(i, 25 + (quakeHash(i, 3) * 20 | 0));
+    const x = i % this.w, y = (i / this.w) | 0;
+    for (const n of this.nodes) if (n.x === x && n.y === y && (n.type === "tree" || n.type === "deadwood" || n.type === "grass" || n.type === "berry")) { n.amount *= 0.2; if (NODE_KIND[n.type].regrow) this.regrowing?.add(n); }
+    const b = this.buildingAt(x, y);
+    if (b && STRUCTURE[b.kind]?.kind === "timber") { b.wear = (b.wear ?? 0) + 0.5; if (b.wear >= 1) this.collapse(b); }
+  }
+  private igniteFar(day: number) {
+    for (let k = 0; k < 40; k++) {
+      const x = 2 + Math.floor(quakeHash(this.seed + 11, day * 41 + k) * (this.w - 4)), y = 2 + Math.floor(quakeHash(this.seed + 13, day * 43 + k) * (this.h - 4));
+      const d = Math.hypot(x - this.camp.x, y - this.camp.y), t = this.tiles[y * this.w + x];
+      if (d < 22 || d > 70 || (t !== Tile.Grass && t !== Tile.Forest)) continue;
+      this.igniteTile(y * this.w + x);
+      const dir = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][Math.round(((Math.atan2(y - this.camp.y, x - this.camp.x) / Math.PI) * 4 + 8)) % 8];
+      this.game.log(`A wildfire has started ${Math.round(d)} tiles to the ${dir}, in the dry ${this.tiles[y * this.w + x] === Tile.Forest ? "woods" : "grass"}. It spreads until rain, water or a road stops it, and it burns timber buildings in its way.`, "bad");
+      this.game.s.fires = (this.game.s.fires ?? 0) + 1;
+      return;
     }
   }
   /** seconds of screen shake left */
