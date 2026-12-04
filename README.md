@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.85**, the main line, written properly: the 45 core technologies every game passes through (fire, stone tools, language, coal, steel, rocketry, the Moon and the rest) used to say things like 'Steelworkers.' or 'Clay diggers.'; each now explains what was actually discovered, when and where, with real figures, keeping every game effect.
+This is **v0.86**, coal rank: every seam is lignite, sub-bituminous, bituminous or anthracite according to the rock around it (soft young sediment, Carboniferous shale and sandstone, or folded slate country), with real heating values and volatiles, rising in rank as it is worked deeper; engines burn more of a poor coal, only bituminous coal makes good coke, and gasworks want high-volatile gas coal. Hover a seam to see its rank before you dig.
+
+v0.85 was, the main line, written properly: the 45 core technologies every game passes through (fire, stone tools, language, coal, steel, rocketry, the Moon and the rest) used to say things like 'Steelworkers.' or 'Clay diggers.'; each now explains what was actually discovered, when and where, with real figures, keeping every game effect.
 
 v0.84 was, music of work and harvest: two new kinds of music, the works (hammer-on-anvil and steam-chuff percussion under a cello bass, whenever the screen is full of industry from the Metal age on) and a harvest dance with a new folk fiddle for summer and autumn when fields stand ripe; 32 new pieces.
 

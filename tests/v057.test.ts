@@ -363,3 +363,26 @@ describe("v0.84 music of work and harvest", () => {
     expect(new Set(TRACKS.map((t) => t.name)).size).toBe(TRACKS.length);
   });
 });
+
+describe("v0.86 coal rank", () => {
+  it("seams take their rank from the rock; only bituminous coal cokes; low rank burns more", async () => {
+    const { seamMJ, rankOf, cokeQuality, gasYield } = await import("../src/science/coal");
+    expect(rankOf(seamMJ("alluvium", 3, 4)).id).toBe("lignite");
+    expect(rankOf(seamMJ("shale", 3, 4)).id).toBe("bituminous");
+    expect(rankOf(seamMJ("slate", 3, 4)).id).toBe("anthracite");
+    expect(cokeQuality(28)).toBe(1);
+    expect(cokeQuality(14)).toBeLessThan(0.1);
+    expect(cokeQuality(32)).toBeLessThan(0.3);
+    expect(gasYield(14)).toBeGreaterThan(gasYield(31.5));
+    const g = new Game(freshState(), rng(3));
+    const c = new Colony(g, 3);
+    const w = c.earth;
+    const coal = w.nodes.find((n) => n.type === "coal")!;
+    const mj = w.coalMJ(coal);
+    expect(mj).toBeGreaterThan(10);
+    g.s.grade.coal = 14;
+    const lig = w.engineBurn("coal");
+    g.s.grade.coal = 28;
+    expect(w.engineBurn("coal")).toBeCloseTo(lig / 2, 5);
+  });
+});
