@@ -323,7 +323,7 @@ export class World {
   /** share of the map seen, 0..1 */
   get explored() { return this.seenCount / this.seen.length; }
   /** how far a person can see: further from high ground, and for scouts */
-  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout"))) : 3) + (this.game.has("pathfinding") ? 1 : 0); }
+  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout"))) : 3) + (this.game.has("pathfinding") ? 1 : 0) + (u.job === "scout" && this.game.has("rafts") ? 1 : 0); }
   private sight(u: Unit) {
     const t = Math.floor(u.y) * this.w + Math.floor(u.x);
     if (this.lastTile.get(u.id) === t) return;
@@ -721,7 +721,9 @@ export class World {
     const e = this.env;
     if (!e) return false;
     const wake = Math.min(7.5 / 24, Math.max(5 / 24, e.sunrise - 0.5 / 24));
-    const bed = Math.max(20.5 / 24, Math.min(23 / 24, e.sunset + 2.5 / 24));
+    // v0.51: gas and electric light keep people at work later into the evening
+    const lit = this.surface === "earth" && (this.game.has("gas_lighting") || this.game.has("incandescent_lamp")) ? 1.5 / 24 : 0;
+    const bed = Math.max(20.5 / 24, Math.min(23 / 24 + lit * 0.66, e.sunset + 2.5 / 24 + lit));
     return e.timeOfDay < wake || e.timeOfDay >= bed;
   }
   /** air temperature, °C (the Moon's people live in suits and domes) */
@@ -735,7 +737,8 @@ export class World {
     else if (e.weather === "storm") f *= 1 - 0.5 * e.intensity;
     else if (e.weather === "snow") f *= 1 - 0.25 * e.intensity;
     const c = this.airC;
-    if (c < 0) f *= c < -15 ? 0.65 : 0.85;
+    const furs = this.game.has("sewn_clothing"); // v0.51: tailored furs keep hands working in the cold
+    if (c < 0) f *= c < -15 ? (furs ? 0.8 : 0.65) : (furs ? 0.93 : 0.85);
     else if (c > 35) f *= 0.75;
     return f;
   }
@@ -906,6 +909,8 @@ export class World {
     return b.field;
   }
   private get loc() { return locationOf(this.game.s.loc); }
+  /** v0.51: baskets carry more home per trip for those who gather by hand, so fewer walks back */
+  basketLoad(job: string) { return this.surface === "earth" && this.game.has("baskets") && (job === "gatherer" || job === "forager") ? 1.25 : 1; }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") ? 7 : 0) + (g.has("looms") ? 2 : 0); }
   /** how much a wild food node gives this season, against its yearly mean */
@@ -2186,7 +2191,7 @@ export class World {
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
           const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type);
-          const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
+          const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2 * this.basketLoad(job.id));
           n.amount -= take;
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);
           if (res === "stones" && this.surface === "earth") this.noteToolstone(u, n);

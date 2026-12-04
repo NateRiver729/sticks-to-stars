@@ -41,3 +41,16 @@ describe("v0.47 data hygiene", () => {
     }
   });
 });
+
+describe("v0.51 Stone Age systems", () => {
+  it("earth ovens, baskets, banked hearths and rafts do real work", () => {
+    const g = new Game(freshState(), rng(4));
+    const w = new Colony(g, 4).earth;
+    expect(g.appetite).toBe(1);
+    g.s.techs.earth_ovens = 1; expect(g.appetite).toBeLessThan(1);
+    expect(w.basketLoad("gatherer")).toBe(1);
+    g.s.techs.baskets = 1; expect(w.basketLoad("gatherer")).toBeGreaterThan(1); expect(w.basketLoad("miner")).toBe(1);
+    const u = { job: "scout" } as Parameters<typeof w.sightOf>[0];
+    const before = w.sightOf(u); g.s.techs.rafts = 1; expect(w.sightOf(u)).toBe(before + 1);
+  });
+});

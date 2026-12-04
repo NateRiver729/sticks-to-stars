@@ -55,7 +55,9 @@ export class Colony {
   private burnFuel(dt: number) {
     const g = this.game, air = this.earth.airC;
     const people = this.earth.workers.length;
-    const need = air < 12 ? NEEDS.fuelPerDegree * (12 - air) * people * dt : 0;
+    // v0.51: a hearth banked with ash overnight, and houses that hold heat, burn less
+    const thrift = (g.has("fire_keeping") ? 0.75 : 1) * (g.has("mudbrick") ? 0.9 : 1);
+    const need = air < 12 ? NEEDS.fuelPerDegree * (12 - air) * people * thrift * dt : 0;
     let left = need;
     for (const r of ["sticks", "wood"] as const) {
       const take = Math.min(left, g.s.r[r]);

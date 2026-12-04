@@ -347,6 +347,8 @@ export class Game {
     for (const k of EAT_ORDER) n += (rates[k] ?? 0) * FOOD_UNITS[k];
     return n - this.spoiling;
   }
+  /** v0.51: how much of a full ration people need: food slow-cooked in earth ovens gives more of itself up */
+  get appetite() { return this.has("earth_ovens") ? 0.92 : 1; }
   /** all food in store, in food units */
   get foodUnits() { let u = 0; for (const k of EAT_ORDER) u += Math.max(0, this.s.r[k]) * FOOD_UNITS[k]; return u; }
   /** food lost to rot in the last tick, per second, for the UI */
@@ -356,7 +358,7 @@ export class Game {
   tick(dt: number, pollution: number, moonPeople = 0, env?: Moment) {
     const s = this.s;
     if (s.won || s.over) return;
-    this.eat(this.population * FOOD_PER_PERSON * dt, dt);
+    this.eat(this.population * FOOD_PER_PERSON * this.appetite * dt, dt);
     let rot = 0;
     for (const k of EAT_ORDER) {
       const lost = s.r[k] * this.spoilRate(env, k) * dt;
