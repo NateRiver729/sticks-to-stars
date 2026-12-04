@@ -405,7 +405,7 @@ export class Hud {
     if (sinking) warn.push(`${sinking} ${sinking === 1 ? "building is" : "buildings are"} sinking into soft ground and cracking.${g.has("foundations") ? "" : " Learn Foundations."}`);
     if (g.scurvy) warn.push("Scurvy: months without fresh food. Forage berries or keep milk coming in.");
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
-    if (w.surface === "earth" && !w.fireLit) warn.push("The fire is out: no sticks or wood to burn. People get cold at night.");
+    if (w.surface === "earth" && !w.fireLit) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
     const cold = w.workers.filter((u) => u.ailing === "cold").length;
     if (cold) warn.push(`${cold} ${cold === 1 ? "person is" : "people are"} freezing. Keep firewood in stock and build shelter.`);
     const hurt = w.workers.filter((u) => (u.injured ?? 0) > 0).length;

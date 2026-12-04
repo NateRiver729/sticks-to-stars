@@ -317,27 +317,45 @@ export class Renderer {
     return 0;
   }
 
+  /** v0.55: the part of the world the minimap shows: what has been seen, with a margin, grown as people explore */
+  private mmBox?: { v: number; w: World; x: number; y: number; bw: number; bh: number };
+  private minimapBox(aspect: number) {
+    const w = this.world;
+    if (this.mmBox && this.mmBox.v === w.seenVersion && this.mmBox.w === w) return this.mmBox;
+    let x0 = w.w, y0 = w.h, x1 = 0, y1 = 0;
+    if (w.seenCount >= w.seen.length) { x0 = 0; y0 = 0; x1 = w.w; y1 = w.h; }
+    else for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) if (w.seen[y * w.w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < x0) { x0 = 0; y0 = 0; x1 = w.w; y1 = w.h; }
+    // a margin of the unknown around it, at least 40 tiles across, and the canvas's shape
+    let bw = Math.max(40, x1 - x0 + 16), bh = Math.max(40 / aspect, y1 - y0 + 16);
+    if (bw / bh > aspect) bh = bw / aspect; else bw = bh * aspect;
+    bw = Math.min(bw, w.w); bh = Math.min(bh, w.h);
+    const x = Math.max(0, Math.min(w.w - bw, (x0 + x1) / 2 - bw / 2)), y = Math.max(0, Math.min(w.h - bh, (y0 + y1) / 2 - bh / 2));
+    this.mmBox = { v: w.seenVersion, w, x, y, bw, bh };
+    return this.mmBox;
+  }
   /** The small overview map. Returns nothing; clicks are mapped with minimapToWorld. */
   drawMinimap(cv: HTMLCanvasElement) {
     const w = this.world, soft = this.softs.get(w);
     const c = cv.getContext("2d")!, W = cv.width, H = cv.height;
+    const box = this.minimapBox(W / H), sx = W / box.bw, sy = H / box.bh, ox = box.x, oy = box.y;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = "#0b0d14"; c.fillRect(0, 0, W, H);
-    if (soft) { c.imageSmoothingEnabled = true; c.drawImage(soft, 0, 0, W, H); }
-    const sx = W / w.w, sy = H / w.h;
+    // the terrain picture is a fixed number of pixels per tile, so crop it by the same fraction
+    if (soft) { c.imageSmoothingEnabled = true; const kx = soft.width / w.w, ky = soft.height / w.h; c.drawImage(soft, ox * kx, oy * ky, box.bw * kx, box.bh * ky, 0, 0, W, H); }
     const snow = this.snowCover();
     if (snow > 0) { c.globalAlpha = snow * 0.6; c.fillStyle = "#eef2f8"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; c.drawImage(this.fogFor(w), 0, 0, W, H); }
-    for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect(b.x * sx, b.y * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
-    for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect(u.x * sx - 1, u.y * sy - 1, 2.5, 2.5); }
+    if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; c.drawImage(this.fogFor(w), ox, oy, box.bw, box.bh, 0, 0, W, H); }
+    for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect((b.x - ox) * sx, (b.y - oy) * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
+    for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect((u.x - ox) * sx - 1, (u.y - oy) * sy - 1, 2.5, 2.5); }
     const r = this.canvas.getBoundingClientRect(), z = this.cam.zoom;
     const vw = r.width / z / T, vh = r.height / z / T;
     c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1;
-    c.strokeRect((this.cam.x / T - vw / 2) * sx, (this.cam.y / T - vh / 2) * sy, vw * sx, vh * sy);
+    c.strokeRect((this.cam.x / T - vw / 2 - ox) * sx, (this.cam.y / T - vh / 2 - oy) * sy, vw * sx, vh * sy);
   }
   minimapToWorld(cv: HTMLCanvasElement, mx: number, my: number) {
-    const r = cv.getBoundingClientRect();
-    return { x: ((mx - r.left) / r.width) * this.world.w, y: ((my - r.top) / r.height) * this.world.h };
+    const r = cv.getBoundingClientRect(), box = this.minimapBox(cv.width / cv.height);
+    return { x: box.x + ((mx - r.left) / r.width) * box.bw, y: box.y + ((my - r.top) / r.height) * box.bh };
   }
 
   /** A small picture of the current view for the saves page. */

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.54**, the sound of the works. The ambience now follows industry too: when furnaces, engines, mills, refineries or chip fabs are on screen there is a low machine hum, the clank of hammers and valves, and now and then steam let off; water wheels and windmills groan as they turn; and an engine shed in view brings a distant locomotive whistle. Like the wild sounds, all of it is louder the closer you zoom in.
+This is **v0.55**, a map that grows with you. The minimap now frames what your people have seen, with a margin of the unknown around it, and widens as they explore, instead of showing a tiny dot in a black world. Clicking and dragging on it still moves the view. Before there is a campfire, the stock panel no longer says the fire is out; it says there is nothing to keep warm by and to gather sticks.
+
+v0.54 was, the sound of the works. The ambience now follows industry too: when furnaces, engines, mills, refineries or chip fabs are on screen there is a low machine hum, the clank of hammers and valves, and now and then steam let off; water wheels and windmills groan as they turn; and an engine shed in view brings a distant locomotive whistle. Like the wild sounds, all of it is louder the closer you zoom in.
 
 v0.53 was, finding your way in the tech tree. With over 300 technologies the tree needed navigation: type a name to find any tech and jump to it, filter by era to dim the rest, and select any tech to light up in blue every technology still to learn on the way to it, with a count in the detail panel.
 
