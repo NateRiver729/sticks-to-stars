@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.113**, Geothermal power: wells into hot rock under the Rift, the Aegean, Japan and the Andes flash steam for a turbine (about 1 MW at 250 °C, by Carnot); binary-cycle plants use cooler water; every plant draws the reservoir's pressure down unless the brine is reinjected. Start cards show the heat below each place.
+This is **v0.114**, Solar storms: about 100 severe storm days a solar cycle, mostly near maximum. The aurora reaches down to 45° (33° in extreme storms, red as well as green), storms can trip a power grid for nine hours as in Québec 1989, kill satellites, and send a station crew to the shelter. Space weather forecasting from L1 gives an hour's warning.
+
+v0.113 was, Geothermal power: wells into hot rock under the Rift, the Aegean, Japan and the Andes flash steam for a turbine (about 1 MW at 250 °C, by Carnot); binary-cycle plants use cooler water; every plant draws the reservoir's pressure down unless the brine is reinjected. Start cards show the heat below each place.
 
 v0.112 was, Wind turbines and solar farms: 600 kW turbines on a real power curve with wind growing with height, and hectare solar farms that follow the true height of the Sun, air mass and cloud. Capacity factors land near real ones (Thames wind about 18%, outback sun about 23%). Both feed the grid by wire only.
 

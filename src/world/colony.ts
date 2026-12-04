@@ -82,7 +82,7 @@ export class Colony {
     st.life -= solarDrag(g.s.year) * dt / (DAY * YEAR_DAYS);
     if (st.crew.length) {
       st.kg = Math.max(0, st.kg - st.crew.length * useKg(g.has) * days);
-      g.add("knowledge", scienceDay(st) * days);
+      if (g.s.t >= (st.shelterUntil ?? 0)) g.add("knowledge", scienceDay(st) * days);
       st.days = (st.days ?? 0) + st.crew.length * days;
     }
     const home = (names: string[], why: string, kind: "good" | "bad") => { if (!names.length) return; this.earth.addCrew(names); g.log(`${names.join(", ")} ${why}`, kind); };

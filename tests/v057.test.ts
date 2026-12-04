@@ -976,3 +976,31 @@ describe("v0.113 geothermal power", () => {
     expect(p1 - g.s.geoP!).toBeLessThan(0.02);
   });
 });
+
+describe("v0.114 solar storms", () => {
+  it("storms come with the solar cycle, light the aurora far south only when extreme, trip grids and kill satellites", async () => {
+    const { stormLevel, activity, auroraLat, gridTrip, satLoss, STORM_RATE } = await import("../src/science/spaceweather");
+    // about 100 severe storm days a cycle, most of them near maximum
+    let n = 0, max = 0;
+    for (let d = 0; d < 11 * 365; d++) { const y = d / 365, l = stormLevel(((d * 7919) % 10007) / 10007, ((d * 104729) % 1009) / 1009, y); if (l) { n++; if (activity(y) > 1) max++; } }
+    expect(n).toBeGreaterThan(60); expect(n).toBeLessThan(140);
+    expect(max / n).toBeGreaterThan(0.6);
+    expect(STORM_RATE * 11 * 365).toBeCloseTo(100, 0);
+    expect(auroraLat(5)).toBeLessThan(auroraLat(4));
+    expect(gridTrip(5, 46, false)).toBe(0.5);
+    expect(gridTrip(5, 46, true)).toBeCloseTo(0.1, 5);
+    expect(gridTrip(4, 30, false)).toBe(0);
+    expect(satLoss(5, true)).toBeLessThan(satLoss(5, false));
+    // a station crew shelters through the storm and does no science
+    const g = new Game(Object.assign(freshState(), { loc: "thames" }), rng(12));
+    const c = new Colony(g, 12), w = c.earth;
+    g.s.station = { modules: 1, crew: [{ name: "Ana", t: g.s.t }], kg: 1000, life: 1, since: g.s.t };
+    let day = Math.floor(g.s.t / DAY), hit = -1;
+    for (let d = day; d < day + 4000 && hit < 0; d++) { (w as unknown as { spaceWeather(d: number): void }).spaceWeather(d); if (g.s.storms) hit = d; }
+    expect(hit).toBeGreaterThan(-1);
+    expect(g.s.station!.shelterUntil!).toBeGreaterThan(g.s.t);
+    const k0 = g.s.r.knowledge;
+    c.tick(1);
+    expect(g.s.r.knowledge).toBe(k0);
+  });
+});

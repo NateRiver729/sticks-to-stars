@@ -1028,6 +1028,31 @@ export class Renderer {
         c.fillStyle = glow; c.beginPath(); c.arc(hx, hy, k ? 5 : 9, 0, 7); c.fill();
       }
     }
+    // v0.114: the aurora after a solar storm: folded curtains of green (oxygen at 557.7 nm), red above them (oxygen at
+    // 630 nm, the colour seen far south in the great storms), rippling slowly along the top of the sky
+    const au = w.aurora;
+    if (au && w.surface === "earth" && dark > 0.35 && w.game.s.t < au.until) {
+      const a = Math.min(1, (dark - 0.35) * 2.5) * (au.g >= 5 ? 1 : 0.75), sec = time / 1000;
+      c.globalCompositeOperation = "lighter";
+      // one gradient in unit space, stretched to each column's height
+      const gr = c.createLinearGradient(0, 0, 0, 1);
+      gr.addColorStop(0, au.g >= 5 ? "rgba(220,50,90,0.35)" : "rgba(120,60,160,0)");
+      gr.addColorStop(0.45, "rgba(60,230,140,0.32)");
+      gr.addColorStop(0.92, "rgba(120,255,170,0.5)");
+      gr.addColorStop(1, "rgba(80,255,160,0)");
+      c.fillStyle = gr;
+      const cols = Math.ceil(W / 6);
+      for (let i = 0; i < cols; i++) {
+        const xx = i * 6, ph = xx / W;
+        const fold = Math.sin(ph * 9 + sec * 0.25) * 0.5 + Math.sin(ph * 23 - sec * 0.6) * 0.3 + Math.sin(ph * 3.1 + sec * 0.1) * 0.6;
+        // fine vertical rays along the curtain, shimmering
+        const k = Math.max(0, 0.35 + 0.5 * fold) * a * (0.65 + 0.35 * Math.sin(i * 1.93 + sec * 1.3) * Math.sin(i * 0.71 - sec * 0.4));
+        if (k <= 0.01) continue;
+        const base = H * (0.3 + 0.08 * Math.sin(ph * 5 + sec * 0.2)), top = base - H * (0.26 + 0.1 * Math.max(0, fold));
+        c.save(); c.globalAlpha = Math.min(1, k); c.translate(xx, top); c.scale(1, base - top); c.fillRect(0, 0, 6, 1); c.restore();
+      }
+      c.globalCompositeOperation = "source-over";
+    }
     // v0.107: the space station passing over: a bright steady point crossing the sky in a few minutes, once an orbit,
     // seen after dusk and before dawn while it is still in sunlight high above
     const stn = w.game.s.station;

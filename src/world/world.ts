@@ -28,6 +28,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf, growthAt } from "../core/calendar";
 import { COAL_PER_K_DAY, HEATED_C, insideC } from "../science/glasshouse";
+import { SHELTER_H, STORM_BLACKOUT, auroraLat, gridTrip, satLoss, stormLevel } from "../science/spaceweather";
 import { DRAW, DRAW_REINJECTED, RECHARGE, geoKW, reservoirOf } from "../science/geothermal";
 import { TURBINE_WIND, solarKW, sunSine, turbineKW } from "../science/renewables";
 import { CUT_KG, ICEHOUSE_KG, POOL_KG, iceLoss, nightFreeze } from "../science/ice";
@@ -2004,7 +2005,30 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
+      if (this.surface === "earth") this.spaceWeather(day);
     }
+  }
+  /** v0.114: an aurora in tonight's sky: the storm's strength and the game minute it fades */
+  aurora?: { g: number; until: number };
+  /** v0.114: a severe solar storm, rolled once a game day from its own hash: aurora, tripped grids, lost satellites */
+  private spaceWeather(day: number) {
+    const g = this.game, s = g.s;
+    const lvl = stormLevel(quakeHash(this.seed + 7, day), quakeHash(this.seed + 8, day), s.year);
+    if (!lvl) return;
+    s.storms = (s.storms ?? 0) + 1;
+    const lat = this.env?.lat ?? locationOf(s.loc).lat, fc = g.has("space_weather_forecasting");
+    const seen = Math.abs(lat) >= auroraLat(lvl);
+    if (seen) this.aurora = { g: lvl, until: s.t + DAY };
+    const hit: string[] = [];
+    if (g.has("power_grid") && quakeHash(this.seed + 9, day) < gridTrip(lvl, lat, fc)) { this.blackoutUntil = s.t + STORM_BLACKOUT; hit.push("currents induced in the long transmission lines overloaded the transformers and tripped the grid: nine hours to bring it back"); }
+    else if (g.has("telegraph") && !g.has("power_grid") && lvl >= 5) hit.push("the telegraph lines sparked and ran on the storm's own current with the batteries disconnected, as in 1859");
+    let lost = 0;
+    (s.sats ?? []).forEach((sat, i) => { if (quakeHash(this.seed + 10 + i, day) < satLoss(lvl, fc)) { sat.life = 0; lost++; } });
+    if (lost) { s.sats = s.sats!.filter((x) => x.life > 0); s.builds.satellite = Math.max(0, (s.builds.satellite ?? 0) - lost); hit.push(`${lost === 1 ? "a satellite was" : `${lost} satellites were`} killed by charged particles in its electronics`); }
+    if (s.station?.crew.length) { s.station.shelterUntil = s.t + SHELTER_H * 60; hit.push(`the station crew spent ${SHELTER_H} hours in the shielded shelter, with no science`); }
+    if (!seen && !hit.length) return;
+    const name = lvl >= 5 ? "An extreme solar storm" : "A severe solar storm";
+    g.log(`${name}: ${seen ? `${lvl >= 5 ? "red and green aurora" : "the aurora"} will fill the night sky here${hit.length ? ", and " : "."}` : ""}${hit.join("; ")}${hit.length ? "." : ""}${hit.length && !fc && g.has("space_probes") ? " Space weather forecasting would have given an hour's warning." : ""}`, hit.length ? "bad" : "good");
   }
   /** v0.75: tiles on fire now, and game minutes each has left to burn */
   burning = new Map<number, number>();
