@@ -189,6 +189,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:hide_curing": "Stretched and Smoked",
   "tech:bedding": "A Bed of Rushes",
   "tech:honey_hunting": "Smoke and a Rope Ladder",
+  "tech:arrow_poison": "A Day Behind the Herd",
+  "tech:game_drives": "Over the Cliff",
   "tech:water_clocks": "Time in a Pot",
   "tech:mechanical_clocks": "The Hours Rung",
   "tech:pendulum_clocks": "Huygens's Swing",

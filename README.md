@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.136**, Smoother chronicle. New lines in the Chronicle slide in at the top with a brief glow instead of the whole list being redrawn, so what you were reading stays put.
+This is **v0.137**, Better hunting. Two Stone Age hunting techniques: arrow poison (Border Cave, 24,000 years ago), so a wounded animal drops instead of escaping, hunters +20%; and game drives, lines of cairns that funnel a herd over a cliff or into a pound (Head-Smashed-In buffalo jump), hunters +15%.
+
+v0.136 was, Smoother chronicle. New lines in the Chronicle slide in at the top with a brief glow instead of the whole list being redrawn, so what you were reading stays put.
 
 v0.135 was, Honey hunting. Old hollow trees with wild bees' nests grow deep in the woods. Learn honey hunting (smoke the bees, climb, cut the comb) and foragers bring honey home in summer and autumn, long before beekeeping. The quest book now knows honey can come from the wild.
 
