@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.135**, Honey hunting. Old hollow trees with wild bees' nests grow deep in the woods. Learn honey hunting (smoke the bees, climb, cut the comb) and foragers bring honey home in summer and autumn, long before beekeeping. The quest book now knows honey can come from the wild.
+This is **v0.136**, Smoother chronicle. New lines in the Chronicle slide in at the top with a brief glow instead of the whole list being redrawn, so what you were reading stays put.
+
+v0.135 was, Honey hunting. Old hollow trees with wild bees' nests grow deep in the woods. Learn honey hunting (smoke the bees, climb, cut the comb) and foragers bring honey home in summer and autumn, long before beekeeping. The quest book now knows honey can come from the wild.
 
 v0.134 was, Salmon runs. Each autumn the salmon come up the rivers to spawn: Atlantic salmon on the Thames, chum salmon around Kyoto, salmon in the northern forest. For three or four weeks fish leap all over the water and fishing gives two and a half times the usual catch.
 

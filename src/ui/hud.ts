@@ -326,9 +326,18 @@ export class Hud {
     box.addEventListener("dragend", () => { from = -1; this.keys.queue = ""; this.renderQueue(); });
   }
 
+  /** v0.136: new lines slide in at the top instead of the whole chronicle being redrawn */
+  private logTop?: object;
   renderLog() {
     const el = document.getElementById("log");
-    if (el) el.innerHTML = this.g.s.log.slice(0, 40).map((e) => `<div class="${e.c}">${e.m}</div>`).join("");
+    if (!el) return;
+    const log = this.g.s.log, at = this.logTop ? log.indexOf(this.logTop as (typeof log)[number]) : -1;
+    if (at < 0 || at > 20 || el.children.length === 0) el.innerHTML = log.slice(0, 40).map((e) => `<div class="${e.c}">${e.m}</div>`).join("");
+    else if (at > 0) {
+      el.insertAdjacentHTML("afterbegin", log.slice(0, at).map((e) => `<div class="${e.c} chron-in">${e.m}</div>`).join(""));
+      while (el.children.length > 40) el.lastElementChild!.remove();
+    }
+    this.logTop = log[0];
   }
 
   rebuild() {

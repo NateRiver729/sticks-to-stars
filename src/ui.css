@@ -223,6 +223,9 @@ body.paused .speeds button.on { background: transparent; color: var(--ember); bo
 .qrow.dragging { opacity: .5; }
 .chron { display: grid; gap: 3px; font-family: var(--mono); font-size: .84em; line-height: 1.4; }
 .chron div { color: var(--muted); padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.chron .chron-in { animation: chronIn .35s ease-out; }
+@keyframes chronIn { from { opacity: 0; transform: translateY(-4px); background: color-mix(in srgb, var(--ember) 12%, transparent); } to { opacity: 1; transform: none; background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .chron .chron-in { animation: none; } }
 .chron .hi { color: var(--ember); } .chron .good { color: var(--good); } .chron .bad { color: var(--bad); }
 
 /* notification center */
