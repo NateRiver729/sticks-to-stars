@@ -39,7 +39,7 @@ import type { Notifier } from "./notify";
 import { Codex } from "./codex";
 import { Almanac } from "./almanac";
 import { Planner, type PlannerTab } from "./planner";
-import { QuestBook } from "./quests";
+import { nextGoal } from "../game/mainline";
 import { PeriodicTable } from "./ptable";
 import { locationOf, moment, MONTHS } from "../core/calendar";
 
@@ -113,8 +113,6 @@ export class Hud {
   codex: Codex;
   almanac: Almanac;
   planner: Planner;
-  questsP!: Panel;
-  quests!: QuestBook;
   table: PeriodicTable;
   /** why fast time stopped (filled by main) */
   warpLog: { when: string; why: string }[] = [];
@@ -162,8 +160,6 @@ export class Hud {
     this.alertsP.onOpen = () => { this.notes.render(this.alertsP.body.querySelector(".ncenter")!); };
     this.codex = new Codex(this.codexP.body, () => this.c.game);
     this.plannerP = P.add({ id: "planner", title: "Planner", tabs: [{ id: "plan", label: "Plan" }, { id: "flows", label: "Flows" }, { id: "bottle", label: "Bottlenecks" }, { id: "stats", label: "Statistics" }, { id: "atlas", label: "Atlas" }], initial: { dock: "float", x: 260, y: 80, w: 620, h: 520, open: false }, minW: 380, minH: 300 });
-    this.questsP = P.add({ id: "quests", title: "Quest book", initial: { dock: "float", x: 300, y: 70, w: 620, h: 620, open: false }, minW: 420, minH: 320 });
-    this.quests = new QuestBook(this.questsP.body, () => this.c);
     this.planner = new Planner(this.plannerP.body, () => this.c, (k) => this.act.codex(k));
     this.plannerP.onTab = (t) => this.planner.show(t as PlannerTab);
     this.almanac = new Almanac(this.almanacP.body, () => this.c, () => this.warpLog);
@@ -175,6 +171,10 @@ export class Hud {
     this.trackP.body.innerHTML = `<div class="tracker" id="tracker"></div>`;
     this.selP.body.innerHTML = `<div class="selected" id="selected"></div>`;
     this.goalsP.body.innerHTML = `<div class="goals" id="goals"></div>`;
+    document.getElementById("nextgoal")?.addEventListener("click", (e) => {
+      const [k, id] = ((e.currentTarget as HTMLElement).dataset.go ?? "").split(":");
+      if (k === "tech") this.act.tech(id); else if (k === "mission") document.getElementById("vt-missions")?.click();
+    });
     this.goalsP.body.addEventListener("click", (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>("[data-goal]"); if (!el) return;
       const [k, id] = el.dataset.goal!.split(":");
@@ -365,6 +365,7 @@ export class Hud {
     hb.style.width = s.health + "%";
     hb.style.background = s.health > 50 ? "var(--good)" : s.health > 20 ? "var(--warn)" : "var(--bad)";
     this.renderGoals();
+    this.renderNext();
     const affordable = TECHS.filter((t) => g.techAvailable(t.id) && g.canAfford(t.cost)).length;
     $("techbadge").textContent = affordable ? String(affordable) : "";
     $("missionbadge").textContent = s.missions.length ? String(s.missions.length) : "";
@@ -419,7 +420,6 @@ export class Hud {
     if (this.codexP.visible) this.codex.refresh();
     if (this.almanacP.visible) this.almanac.refresh();
     if (this.plannerP.visible) this.planner.refresh();
-    if (this.questsP.visible) this.quests.refresh();
     if (this.tableP.visible) this.table.refresh();
     if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
     this.renderHotbarState();
@@ -572,6 +572,14 @@ export class Hud {
 
   /** A building's panel: who works here, buttons to add or remove people, copy/paste and demolish. */
   /** A few useful next steps worked out from the colony as it is. No story: just what would help now. */
+  /** the one next step on the main line, pinned under the top bar */
+  private renderNext() {
+    const el = document.getElementById("nextgoal");
+    if (!el) return;
+    const n = nextGoal(this.g, (m) => this.c.blocker(m), lower);
+    const html = n ? `<span class="ng-k">Next ${n.step}/${n.of}</span><b>${esc(n.title)}</b><small>${esc(n.sub)}</small><i class="gbar"><i style="width:${(n.pct * 100).toFixed(0)}%"></i></i>` : `<b>The Mars colony ship has flown.</b>`;
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; el.dataset.go = n ? `${n.kind}:${n.id}` : ""; }
+  }
   private renderGoals() {
     if (!this.goalsP.st.open || this.goalsP.st.collapsed) return;
     const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];

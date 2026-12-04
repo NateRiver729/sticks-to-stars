@@ -75,7 +75,7 @@ function build(): QuestDef[] {
   for (const [kind, slots] of Object.entries(DESIGNS)) {
     const b = BUILDINGS.find((x) => x.id === kind);
     if (!b) continue;
-    for (const sl of slots) sl.options.forEach((o, i) => { if (!i) return; q.push({ id: `part:${kind}:${sl.id}:${o.id}`, chapter: Math.min(lastEra, eraOf(o.requires ?? b.requires)), group: "Machine parts", title: `Fit ${o.name.toLowerCase()} to a ${b.name.toLowerCase()}`, desc: o.note, req: [`build:${kind}:1`, ...(o.requires ? [`tech:${o.requires}`] : [])], goal: 1, measure: (c) => (c.parts.has(`${kind}:${sl.id}:${o.id}`) ? 1 : 0) }); });
+    for (const sl of slots) sl.options.forEach((o, i) => { if (!i) return; q.push({ id: `part:${kind}:${sl.id}:${o.id}`, chapter: Math.min(lastEra, Math.max(eraOf(o.requires), eraOf(b.requires))), group: "Machine parts", title: `Fit ${o.name.toLowerCase()} to a ${b.name.toLowerCase()}`, desc: o.note, req: [`build:${kind}:1`, ...(o.requires ? [`tech:${o.requires}`] : [])], goal: 1, measure: (c) => (c.parts.has(`${kind}:${sl.id}:${o.id}`) ? 1 : 0) }); });
   }
   // ---- buildings ----
   for (const b of BUILDINGS) {
@@ -87,10 +87,15 @@ function build(): QuestDef[] {
   // ---- people at work ----
   for (const j of JOBS) STAFF_STEPS.forEach((n, i) => q.push({ id: `staff:${j.id}:${n}`, chapter: Math.min(lastEra, eraOf(j.requires) + (n >= 10 ? 1 : 0)), group: "People at work", title: `${n} ${j.name.toLowerCase()}${n === 1 ? "" : "s"} at work${j.surface === "moon" ? " on the Moon" : ""}`, desc: `${j.verb}.`, req: [i ? `staff:${j.id}:${STAFF_STEPS[i - 1]}` : j.requires ? `tech:${j.requires}` : ""].filter(Boolean), goal: n, measure: (c) => c.jobs[j.id] ?? 0 }));
   // ---- discovery: minerals and elements ----
-  for (const m of MINERALS) q.push({ id: `mineral:${m.id}`, chapter: m.oreOf ? 1 : 0, group: "Minerals", title: `Identify ${m.name}`, desc: `${m.formula}. ${m.facts}`, req: [], goal: 1, measure: (c) => (c.g.s.known[`min:${m.id}`] != null ? 1 : 0) });
+  // a hub each, so the tree folds a hundred minerals and elements under one branch until you open it
+  const minerals = (c: QuestCtx) => Object.keys(c.g.s.known).filter((k) => k.startsWith("min:")).length;
+  const elements = (c: QuestCtx) => Object.keys(c.g.s.known).filter((k) => k.startsWith("el:")).length;
+  q.push({ id: "hub:minerals", chapter: 0, group: "Minerals", title: "Identify your first mineral", desc: `Naturalists study the rock samples workers bring back. There are ${MINERALS.length} to find.`, req: ["tech:natural_history"], goal: 1, measure: minerals });
+  q.push({ id: "hub:elements", chapter: 2, group: "Elements", title: "Know your first element", desc: `Copper, tin, gold, lead and the rest: ${ELEMENTS.length} in all, each known once your era reaches the year it was found.`, req: ["tech:mining"], goal: 1, measure: elements });
+  for (const m of MINERALS) q.push({ id: `mineral:${m.id}`, chapter: m.oreOf ? 1 : 0, group: "Minerals", title: `Identify ${m.name}`, desc: `${m.formula}. ${m.facts}`, req: ["hub:minerals"], goal: 1, measure: (c) => (c.g.s.known[`min:${m.id}`] != null ? 1 : 0) });
   for (const e of ELEMENTS) {
-    const ch = e.discovered <= 0 ? 1 : e.discovered < 1700 ? 2 : e.discovered < 1800 ? 3 : e.discovered < 1880 ? 4 : e.discovered < 1940 ? 5 : 6;
-    q.push({ id: `element:${e.symbol}`, chapter: ch, group: "Elements", title: `Know ${e.name} (${e.symbol})`, desc: `Element ${e.z}, ${e.mass.toFixed(2)} g/mol. ${e.discovered > 0 ? `First isolated in ${e.discovered}.` : "Known since ancient times."}`, req: [], goal: 1, measure: (c) => (c.g.s.known[`el:${e.symbol}`] != null ? 1 : 0) });
+    const ch = e.discovered <= 0 ? 2 : e.discovered < 1700 ? 2 : e.discovered < 1800 ? 3 : e.discovered < 1880 ? 4 : e.discovered < 1940 ? 5 : 6;
+    q.push({ id: `element:${e.symbol}`, chapter: ch, group: "Elements", title: `Know ${e.name} (${e.symbol})`, desc: `Element ${e.z}, ${e.mass.toFixed(2)} g/mol. ${e.discovered > 0 ? `First isolated in ${e.discovered}.` : "Known since ancient times."}`, req: ["hub:elements"], goal: 1, measure: (c) => (c.g.s.known[`el:${e.symbol}`] != null ? 1 : 0) });
   }
   // ---- missions ----
   for (const m of MISSIONS) [1, 3, 10].forEach((n, i) => { if (m.once && n > 1) return; q.push({ id: `mission:${m.id}:${n}`, chapter: Math.max(7, eraOf(m.requires)), group: "Space", title: n === 1 ? `Fly ${m.name}` : `Fly ${m.name} ${n} times`, desc: m.description, req: [i ? `mission:${m.id}:${[1, 3, 10][i - 1]}` : m.requires ? `tech:${m.requires}` : ""].filter(Boolean), goal: n, measure: (c) => c.g.s.flown[m.id] ?? 0 }); });
@@ -107,6 +112,9 @@ function build(): QuestDef[] {
 export const QUESTS: QuestDef[] = build();
 export const QUEST = Object.fromEntries(QUESTS.map((x) => [x.id, x])) as Record<string, QuestDef>;
 export const QUEST_GROUPS = [...new Set(QUESTS.map((x) => x.group))];
+/** the quests each quest opens */
+export const QUEST_CHILDREN: Record<string, string[]> = {};
+for (const d of QUESTS) for (const r of d.req) (QUEST_CHILDREN[r] ??= []).push(d.id);
 
 export function isDone(g: Game, id: string) { return g.s.quests?.[id] != null; }
 /** all its quests before it are done */

@@ -15,6 +15,7 @@ import { Hud, type QueueItem } from "./ui/hud";
 import { MissionsView } from "./ui/missions";
 import { SolarView } from "./ui/solar";
 import { TechTree } from "./ui/techtree";
+import { QuestTree } from "./ui/questtree";
 import { Notifier, type Category } from "./ui/notify";
 import { Palette, type PaletteItem } from "./ui/palette";
 import { Tooltips } from "./ui/tooltip";
@@ -45,7 +46,7 @@ import { duration, esc, num } from "./core/format";
 
 const canvas = document.getElementById("world") as HTMLCanvasElement;
 const $ = (id: string) => document.getElementById(id)!;
-type View = "earth" | "moon" | "space" | "missions" | "tech";
+type View = "earth" | "moon" | "space" | "missions" | "tech" | "quests";
 type Bookmark = { x: number; y: number; zoom: number } | null;
 
 interface Payload { schema?: number; game: GameState; colony: ColonySave; cal?: number; queue?: QueueItem[]; bookmarks?: Record<string, Bookmark[]>; playtime?: number; cams?: Record<string, { x: number; y: number; zoom: number }>; view?: string }
@@ -61,7 +62,7 @@ const history = new History(200);
 const notes = new Notifier($("toasts"));
 const tips = new Tooltips(document.body);
 
-let game!: Game, colony!: Colony, renderer!: Renderer, hud!: Hud, solar!: SolarView, missions!: MissionsView, tree!: TechTree;
+let game!: Game, colony!: Colony, renderer!: Renderer, hud!: Hud, solar!: SolarView, missions!: MissionsView, tree!: TechTree, qtree!: QuestTree;
 let view: View = "earth";
 let speed = 1, lastSpeed = 1;
 let playtime = 0;
@@ -103,6 +104,8 @@ function start(saved: Payload | null, loc?: string) {
   missions = new MissionsView($("flightcam") as HTMLCanvasElement, colony);
   $("view-tech").innerHTML = "";
   tree = new TechTree($("view-tech"), game);
+  $("view-quests").innerHTML = "";
+  qtree = new QuestTree($("view-quests"), () => colony);
   game.onStructureChange = () => hud.rebuild();
   game.onLog = onLog;
   colony.onWin = () => hud.showWin();
@@ -196,10 +199,12 @@ function setView(v: View) {
   $("view-space").hidden = v !== "space";
   $("view-missions").hidden = v !== "missions";
   $("view-tech").hidden = v !== "tech";
+  $("view-quests").hidden = v !== "quests";
   if (surface) { renderer.setWorld(v === "moon" ? colony.moon! : colony.earth); renderer.resize(); }
   if (v === "space") { solar.resize(); solar.refreshPanel(true); }
   if (v === "missions") { missions.resize(); missions.refresh(); }
   if (v === "tech") tree.focus();
+  if (v === "quests") { qtree.render(true); qtree.focus(); }
   if (was !== v) { uiSound("click"); fadeView(); }
   hud.rebuild();
   fitTop();
@@ -587,7 +592,7 @@ const palette = new Palette($("palette-root"), () => {
   scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
   scr("Almanac: calendar, forecast and sky", () => hud.almanacP.open(), k("almanac"));
   scr("Periodic table", () => hud.tableP.open(), k("ptable"));
-  scr("Quest book", () => { hud.questsP.open(); hud.quests.render(); }, k("quests"));
+  scr("Quest book", () => setView("quests"), k("quests"));
   scr("Planner: production plan", () => hud.plannerP.open("plan"), k("planner"));
   scr("Planner: flow chart", () => hud.plannerP.open("flows"));
   scr("Planner: bottleneck finder", () => hud.plannerP.open("bottle"));
@@ -857,7 +862,7 @@ $("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
 $("codexbtn").onclick = () => hud.codexP.toggle();
 $("almanacbtn").onclick = () => hud.almanacP.toggle();
 $("plannerbtn").onclick = () => hud.plannerP.toggle();
-$("questbtn").onclick = () => { hud.questsP.toggle(); if (hud.questsP.visible) hud.quests.render(); };
+$("questbtn").onclick = () => setView(view === "quests" ? "earth" : "quests");
 $("clock").onclick = () => hud.almanacP.toggle();
 $("ptablebtn").onclick = () => hud.tableP.toggle();
 $("geobtn").onclick = () => toggleGeology();
@@ -904,7 +909,7 @@ function run(action: string): boolean {
     case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
     case "almanac": hud.almanacP.toggle(); return true;
     case "planner": hud.plannerP.toggle(); return true;
-    case "quests": hud.questsP.toggle(); if (hud.questsP.visible) hud.quests.render(); return true;
+    case "quests": setView(view === "quests" ? "earth" : "quests"); return true;
     case "ptable": hud.tableP.toggle(); return true;
     case "geology": toggleGeology(); return true;
     case "stats": openMenu("stats"); return true;
@@ -1056,7 +1061,7 @@ function situation(): Situation {
   if (view === "moon") return "moon";
   if (game.s.health < 30 || (game.s.log[0]?.c === "bad" && game.s.t - lastBad < 60)) return "danger";
   if (world().launches.length) return "launch";
-  if (view === "tech") return "research";
+  if (view === "tech" || view === "quests") return "research";
   if (env.light < 0.25) return "night";
   if (renderer.placing || hud.queue.length) return "building";
   if (Math.abs(env.timeOfDay - env.sunrise) < 0.04) return "dawn";
@@ -1174,6 +1179,7 @@ function frame(now: number) {
     if (view === "space") solar.refreshPanel();
     if (view === "missions") missions.refresh();
     if (view === "tech") tree.refresh();
+    if (view === "quests") qtree.refresh();
     $("clock").innerHTML = `<span class="ck-y">Y${env.year + 1} · </span><b>${dateText(env)}</b> · ${clockText(env)}<span class="ck-w"> · ${WEATHER_ICON[env.weather]} ${esc(tempText(game, env.kelvin))}</span>`;
     $("clock").dataset.tip = `text:Year ${env.year + 1}, ${env.dayOfMonth} ${MONTHS[env.month]} · ${env.seasonName} · ${WEATHER_NAME[env.weather]} · ${locationOf(game.s.loc).name}. Click for the almanac (C)`;
     $("undobtn").toggleAttribute("disabled", !history.canUndo); $("undobtn").dataset.tip = `text:${history.canUndo ? `Undo: ${history.peekUndo()}` : "Nothing to undo"} (${pretty(keyFor("undo"))})`;

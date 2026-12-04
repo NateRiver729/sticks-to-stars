@@ -723,3 +723,39 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .hot { padding-top: 13px; }
 .work small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 .work b { overflow-wrap: anywhere; }
+
+/* v0.32 the main line's next step, pinned under the top bar */
+.nextgoal { position: fixed; left: calc(var(--dock-left, 0px) + (100vw - var(--dock-left, 0px) - var(--dock-right, 0px)) / 2); transform: translateX(-50%); top: var(--top, 60px); z-index: 7; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; align-items: baseline; max-width: min(560px, calc(100vw - 32px)); padding: 7px 14px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.3); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.nextgoal:hover { border-color: var(--accent); }
+.nextgoal .ng-k { grid-row: 1 / span 2; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.nextgoal b { font-size: 14px; }
+.nextgoal small { grid-column: 2; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nextgoal .gbar { grid-column: 1 / span 2; margin-top: 6px; }
+.nextgoal:empty { display: none; }
+/* v0.32 the quest book as a tree */
+#view-quests { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr auto; gap: 8px 10px; padding: var(--top, 74px) 10px 10px; }
+.qt-top { grid-column: 1 / span 2; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.qt-chapters { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: thin; }
+.qt-ch { white-space: nowrap; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.qt-ch small { color: var(--muted); font-family: var(--mono); font-size: 10px; }
+.qt-ch.on { border-color: var(--ember); color: var(--ember); }
+.qt-top input { width: 220px; flex: none; }
+.qt-scroll { min-height: 0; }
+.qt-detail { min-height: 0; overflow-y: auto; }
+.qt-detail .pbar { margin-top: 2px; }
+.qt-node { padding: 5px 30px 7px 10px; cursor: pointer; }
+.qt-node b { font-size: 12.5px; }
+.qt-node .era { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qt-bar { position: absolute; left: 10px; right: 30px; bottom: 5px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+.qt-bar > i { display: block; height: 100%; background: var(--ember); }
+.qt-node.known .qt-bar > i { background: var(--good); }
+.qt-ex { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 22px; padding: 1px 4px; font-size: 10.5px; font-family: var(--mono); border-radius: 5px; border: 1px solid var(--line); background: var(--panel-3, #262b3a); color: var(--fg); }
+.qt-ex:hover { border-color: var(--sky); }
+.qt-sum { display: grid; gap: 4px; }
+.qt-hits { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
+.qt-hit { text-align: left; padding: 4px 6px; border-radius: 5px; border: 1px solid transparent; background: none; color: var(--fg); }
+.qt-hit:hover { border-color: var(--line); }
+.qt-hit small { color: var(--muted); }
+.linkish { background: none; border: 0; padding: 0; color: var(--sky); text-decoration: underline; cursor: pointer; font: inherit; }
+@media (max-width: 760px) { #view-quests { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto; } .qt-detail { max-height: 34vh; } .qt-top input { width: 140px; } }
+body:not(.surface) .nextgoal { display: none; }

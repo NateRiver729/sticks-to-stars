@@ -187,4 +187,8 @@ export const TECHS: Tech[] = [
 
 // v0.04 pacing: research takes longer than the numbers above suggest.
 export const KNOWLEDGE_SCALE = 2;
-for (const t of TECHS) if (t.cost.knowledge) t.cost.knowledge = Math.round((t.cost.knowledge * KNOWLEDGE_SCALE) / 5) * 5;
+/** v0.32: a per-era multiplier on research, kept level for now. Raising the middle and late eras makes
+ *  knowledge the real limit on research, but the longer game then runs into Earth's metal running out
+ *  before Mars; that waits for the update that deepens and grades Earth's deposits. Must never fall. */
+export const ERA_SCALE = [1, 1, 1, 1, 1, 1, 1, 1, 1];
+for (const t of TECHS) if (t.cost.knowledge) t.cost.knowledge = Math.round((t.cost.knowledge * KNOWLEDGE_SCALE * (ERA_SCALE[t.era] ?? 1)) / 5) * 5;

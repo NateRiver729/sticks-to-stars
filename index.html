@@ -10,14 +10,16 @@
 <body>
 <canvas id="world"></canvas>
 
+<button type="button" class="nextgoal ui" id="nextgoal" data-tip="text:The next step on the main line from sticks to space. Click to see it."></button>
 <header class="topbar ui">
-  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.31</span></div>
+  <div class="brand"><h1>STICKS TO STARS</h1><span>v0.32</span></div>
   <nav class="views" role="tablist" aria-label="Views">
     <button type="button" class="view on" data-view="earth" id="vt-earth" data-tip="text:Earth (G)">Earth <span class="badge" id="earthbadge"></span></button>
     <button type="button" class="view" data-view="moon" id="vt-moon" hidden data-tip="text:The Moon base (M)">Moon <span class="badge" id="moonbadge"></span></button>
     <button type="button" class="view" data-view="space" id="vt-space" data-tip="text:Solar system (O)">Solar system</button>
     <button type="button" class="view" data-view="missions" id="vt-missions" hidden data-tip="text:Mission control (L)">Missions <span class="badge" id="missionbadge"></span></button>
     <button type="button" class="view" data-view="tech" id="vt-tech" data-tip="text:Tech tree (T)">Tech tree <span class="badge" id="techbadge"></span></button>
+    <button type="button" class="view" data-view="quests" id="vt-quests" data-tip="text:Quest book: every step from sticks to space (K)">Quests</button>
   </nav>
   <div class="timebar" role="group" aria-label="Time">
     <button type="button" class="icon tbtn" id="pausebtn" data-tip="text:Pause or resume (Space). You can still give orders while paused.">❚❚</button>
@@ -105,6 +107,7 @@
 </section>
 
 <section class="view-pane" id="view-tech" hidden></section>
+<section class="view-pane" id="view-quests" hidden></section>
 
 <div class="overlay ui" id="overlay" hidden><div class="box" id="overlaybox"></div></div>
 <div class="screen ui" id="screen" hidden></div>

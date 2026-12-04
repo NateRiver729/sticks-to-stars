@@ -698,7 +698,8 @@ export class World {
   private accident(u: Unit, job: Job, minutes: number) {
     const cause = JOB_CAUSE[job.id] ?? "work";
     const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.game.safetyMult(cause) * (at ? this.designMult(at, "risk") : 1);
+    // risk comes with the work done, so a slower pace (less done an hour) means fewer accidents an hour
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;

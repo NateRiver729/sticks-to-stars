@@ -3,7 +3,8 @@
 // files of their own so the three runs go side by side.
 import { describe, expect, it } from "vitest";
 import { TECHS } from "../src/data/techs";
-import { play, reachesMars } from "./bot";
+import { play } from "./bot";
+import { reachesMars } from "./mars";
 import { BODIES, BODY } from "../src/data/bodies";
 import { BUILDINGS } from "../src/data/buildings";
 import { JOBS } from "../src/data/jobs";
@@ -57,7 +58,7 @@ describe("world", () => {
 
 describe("saving", () => {
   it("a colony with a Moon base survives a save and load", () => {
-    const { g, c } = play(3, 21 * 3600, undefined, 1);
+    const { g, c } = play(3, 30 * 3600, undefined, 1);
     expect(c.moon).toBeTruthy();
     const json = JSON.parse(JSON.stringify({ game: g.s, colony: c.serialize() }));
     const g2 = new Game(json.game);

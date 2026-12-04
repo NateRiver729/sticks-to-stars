@@ -1,5 +1,4 @@
 // The playthrough bot: plays the whole game with a simple strategy.
-import { expect } from "vitest";
 import { JOBS } from "../src/data/jobs";
 import { MISSIONS } from "../src/data/missions";
 import { TECHS } from "../src/data/techs";
@@ -19,10 +18,10 @@ const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_pro
 export const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys", "alumina_ceramics", "kroll_process", "dsa_anodes", "silicon_smelting", "siemens_process", "crystal_growth", "planar_process", "clean_rooms"]);
 
 /** dt: the sim step in seconds. 0.1 matches the game; bigger steps play the same game far faster */
-export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void, dt = 0.1) {
+export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void, dt = 0.1, pace = 1) {
   const stride = Math.max(1, dt), sub = Math.round(stride / dt);
   const random = rng(seed);
-  const g = new Game(freshState(), random);
+  const g = new Game(Object.assign(freshState(), { pace }), random);
   const c = new Colony(g, seed);
   const w = c.earth;
   let sec = 0;
@@ -112,13 +111,3 @@ function rebalanceMoon(g: Game, m: World) {
 }
 
 
-/** The ending can be reached. One-minute steps play the same game as the real 0.1 s step about ten
- *  times faster (checked: every seed still wins with a similar tech count and time). */
-export function reachesMars(seed: number, dt = 1) {
-  const { g, minutes } = play(seed, 26 * 3600, undefined, dt);
-  expect(g.s.won).toBe(true);
-  // the bot reaches Mars before the last few expensive techs (fusion, ion drive, nuclear power, side chemistry, early computers; light metals and some early science are left alone)
-  expect(Object.keys(g.s.techs).length).toBeGreaterThan(TECHS.length - SIDE.size - 25);
-  expect(minutes).toBeGreaterThan(150); // the game should take a while
-  expect(minutes).toBeLessThan(1600); // v0.10: metals from charcoal made the game longer; v0.22: the bot researches every cheap tech on the way
-}
