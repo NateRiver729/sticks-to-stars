@@ -6,6 +6,7 @@ import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_C
 import { Tile } from "../world/map";
 import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { ROADS } from "../data/roads";
+import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
@@ -133,6 +134,27 @@ export class Renderer {
     if (!c) { c = { x: (w.camp.x + 1) * T, y: (w.camp.y + 1) * T, zoom: 1.6 }; this.cams.set(w, c); }
     return c;
   }
+  private chunks = new Map<World, TerrainChunks>();
+  /** the detailed ground, painted a chunk at a time as it comes into view (within a time budget per frame) */
+  private drawChunks(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number) {
+    let tc = this.chunks.get(w);
+    if (!tc) { tc = new TerrainChunks(w); this.chunks.set(w, tc); }
+    const start = performance.now(), budget = this.firstChunks ? 400 : 10;
+    const cx0 = Math.floor(x0 / CHUNK), cx1 = Math.min(tc.cols - 1, Math.floor((x1 - 1) / CHUNK)), cy0 = Math.floor(y0 / CHUNK), cy1 = Math.min(tc.rows - 1, Math.floor((y1 - 1) / CHUNK));
+    // nearest the middle first
+    const mx = (cx0 + cx1) / 2, my = (cy0 + cy1) / 2, list: [number, number][] = [];
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) list.push([cx, cy]);
+    list.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
+    let missing = 0;
+    for (const [cx, cy] of list) {
+      let cv = tc.get(cx, cy);
+      if (!cv && (tc.threaded || performance.now() - start < budget)) cv = tc.request(cx, cy);
+      if (!cv) { missing++; continue; }
+      c.drawImage(cv, 0, 0, cv.width, cv.height, cx * CHUNK * T, cy * CHUNK * T, (cv.width / CPX) * T, (cv.height / CPX) * T);
+    }
+    if (!missing) this.firstChunks = false;
+  }
+  private firstChunks = true;
   private terrainFor(w: World) {
     let t = this.terrains.get(w);
     if (!t) { t = this.paintTerrain(w); this.terrains.set(w, t); }
@@ -359,6 +381,7 @@ export class Renderer {
     const x0 = Math.max(0, Math.floor((cam.x - W / 2 / z) / T) - 2), x1 = Math.min(w.w, Math.ceil((cam.x + W / 2 / z) / T) + 2);
     const y0 = Math.max(0, Math.floor((cam.y - H / 2 / z) / T) - 2), y1 = Math.min(w.h, Math.ceil((cam.y + H / 2 / z) / T) + 3);
     c.drawImage(this.terrain, x0 * TP, y0 * TP, (x1 - x0) * TP, (y1 - y0) * TP, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+    if (settings.detailedGround !== false) this.drawChunks(c, w, x0, y0, x1, y1);
 
     // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;

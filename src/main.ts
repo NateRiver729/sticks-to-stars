@@ -327,6 +327,7 @@ const actions = {
     if (!added) notes.push("warning", "Nobody is free to paste in.", when());
   },
   lookAt(x: number, y: number) { renderer.lookAt(x, y); },
+  quest(id: string) { setView("quests"); qtree.show(id); },
   nextIdle() {
     const w = world(), idle = w.workers.filter((u) => !u.job);
     if (!idle.length) { notes.push("people", "Everyone has a job.", when(), undefined, true); return; }
@@ -1104,6 +1105,41 @@ function renderPerf() {
   const w = started ? world() : null;
   el.innerHTML = `<b>${Math.round(perf.fps)}</b> fps · frame ${perf.frameMs.toFixed(1)} ms<br>sim ${perf.simMs.toFixed(2)} ms · ${perf.steps} steps · draw ${perf.drawMs.toFixed(1)} ms<br>${w ? `${w.units.length} people · ${w.buildings.length} buildings · ${w.nodes.length} resources` : ""}${perf.behind > 30 ? `<br><span class="bad">Simulation can't keep up at this speed</span>` : ""}`;
 }
+// the job card: click a person and pick their job right there, beside them
+let jobKey = "";
+function jobPick() {
+  let el = document.getElementById("jobpick");
+  if (!el) {
+    el = document.createElement("div"); el.id = "jobpick"; el.className = "jobpick"; el.hidden = true;
+    document.body.appendChild(el);
+    el.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>("[data-pick]");
+      const u = renderer.selected;
+      if (!b || !u) return;
+      if (b.dataset.pick === "x") { actions.select(null); return; }
+      actions.setJob(u, b.dataset.pick || null);
+      jobKey = "";
+    });
+  }
+  const w = world(), u = renderer.selected;
+  if (!u || !w.units.includes(u) || renderer.multi.size > 1 || view !== (w.surface === "moon" ? "moon" : "earth")) { el.hidden = true; jobKey = ""; return; }
+  const jobs = w.jobsHere().filter((j) => !j.stations || j.stations.some((st) => game.s.builds[st]));
+  const key = `${u.id}:${u.job}:${jobs.map((j) => j.id).join()}`;
+  if (key !== jobKey) {
+    jobKey = key;
+    const cur = u.job ? JOB[u.job] : undefined;
+    el.innerHTML = `<div class="jp-head"><b>${esc(u.name)}</b><span>${cur ? esc(cur.name) : "No job yet: pick one"}</span><button type="button" class="icon" data-pick="x" aria-label="Close">✕</button></div>
+      <div class="jp-jobs">${jobs.map((j) => `<button type="button" class="jp-job ${u.job === j.id ? "on" : ""}" data-pick="${j.id}" data-tip="job:${j.id}"><span class="dot" style="background:${j.color}"></span>${esc(j.name)}</button>`).join("")}${u.job ? `<button type="button" class="jp-job stop" data-pick="">Stop work</button>` : ""}</div>`;
+  }
+  el.hidden = false;
+  // beside the person, kept on screen
+  const r = canvas.getBoundingClientRect(), cam = renderer.cam, z = cam.zoom;
+  const sx = r.left + r.width / 2 + (renderer.ux(u) * T - cam.x) * z, sy = r.top + r.height / 2 + (renderer.uy(u) * T - cam.y) * z;
+  const ew = el.offsetWidth, eh = el.offsetHeight;
+  const left = Math.max(8, Math.min(innerWidth - ew - 8, sx + 22)), top = Math.max(70, Math.min(innerHeight - eh - 90, sy - eh / 2));
+  el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+
 function frame(now: number) {
   requestAnimationFrame(frame);
   const fStart = performance.now();
@@ -1186,6 +1222,7 @@ function frame(now: number) {
     $("redobtn").toggleAttribute("disabled", !history.canRedo); $("redobtn").dataset.tip = `text:${history.canRedo ? `Redo: ${history.peekRedo()}` : "Nothing to redo"} (${pretty(keyFor("redo"))})`;
     if (surface) renderBookmarks();
   }
+  if (surface && started) jobPick();
   if (sampleT > 5 && running) { sampleT = 0; hud.sample(); }
   if (started) { listen(); nextHint(dt); }
   setMusicContext({ situation: situation(), era: game.era, season: env.season });

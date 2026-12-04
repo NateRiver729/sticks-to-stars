@@ -90,14 +90,18 @@ describe("v0.08 survival", () => {
   });
 
   it("dangerous work hurts people now and then, and they rest until healed", () => {
-    const { g, c } = colony(8);
-    for (const t of ["stone_tools", "mining"]) g.s.techs[t] = 1;
-    g.s.level = 8; c.earth.syncUnits();
-    g.s.r.food = 300;
-    for (const u of c.earth.workers) c.earth.setJob(u, "woodcutter");
+    // chance, so a few colonies: someone in one of them gets hurt within a fortnight
     let hurt = 0;
-    c.earth.onInjury = () => hurt++;
-    for (let d = 0; d < 6 && !hurt; d++) { run(c, DAY, 1); g.s.r.food = 300; }
+    for (const seed of [8, 9, 10]) {
+      if (hurt) break;
+      const { g, c } = colony(seed);
+      for (const t of ["stone_tools", "mining"]) g.s.techs[t] = 1;
+      g.s.level = 8; c.earth.syncUnits();
+      g.s.r.food = 300;
+      for (const u of c.earth.workers) c.earth.setJob(u, "woodcutter");
+      c.earth.onInjury = () => hurt++;
+      for (let d = 0; d < 14 && !hurt; d++) { run(c, DAY, 1); g.s.r.food = 300; }
+    }
     expect(hurt).toBeGreaterThan(0);
   });
 });

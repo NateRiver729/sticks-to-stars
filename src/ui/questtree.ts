@@ -1,57 +1,112 @@
-// The quest book as one skill tree: a thick trunk, the main line from sticks to the Mars ship, and every
-// other quest on a branch growing off the step that opens it. Drawn on a canvas so all of it is there at
-// once: drag to move, wheel to zoom. Far out you see the shape and what's done; close in, the cards.
-import { ERAS } from "../data/resources";
-import { QUEST, QUESTS, isDone, isOpen, progress } from "../game/questbook";
-import { KIDS, NODE_H, NODE_W, PARENT, TRUNK, layoutQuestMap, onTrunk, type Placed } from "../game/questmap";
-import { nextGoal } from "../game/mainline";
+// The quest book. Chapters down the left; each chapter is one page of quests drawn as icons and joined
+// by lines, so you can see at a glance what's done, what's open now and what it leads to. Click a quest
+// for what it asks, why it matters, what it gives and where it goes next.
+import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
+import { PAGES, PAGE, PAGE_OF, currentPage, whyOf, type QuestPage } from "../game/questpages";
+import { MAIN_TECHS } from "../game/mainline";
+import { ERAS, RESOURCE_NAME } from "../data/resources";
+import { BUILDINGS } from "../data/buildings";
+import { JOBS } from "../data/jobs";
+import { NODE_KINDS } from "../data/nodes";
+import { MINERALS } from "../science/minerals";
+import { ELEMENTS } from "../science/elements";
+import type { ResourceId } from "../data/types";
+import { drawBuilding, drawGuy, drawNode, RESOURCE_COLOR } from "../render/sprites";
 import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
-const COL = {
-  bg: "#07080d",
-  trunk: "#e9a23b", trunkDone: "#5fbf7a",
-  done: "#5fbf7a", open: "#e9a23b", locked: "#4d5573",
-  cardDone: "#16261b", cardOpen: "#2a2213", cardLocked: "#151925",
-  text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff",
-};
+const CW = 112, CH = 96, ICON = 58;
+const COL = { bg: "#0a0c12", grid: "#121622", done: "#5fbf7a", open: "#e9a23b", locked: "#3a4058", text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff", main: "#f4d27a" };
+const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
+const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j]));
+const NODE_FOR = Object.fromEntries(NODE_KINDS.filter((n) => n.surface === "earth").map((n) => [n.gives, n.id]));
+const MINERAL = Object.fromEntries(MINERALS.map((m) => [m.id, m]));
+const ELEMENT = Object.fromEntries(ELEMENTS.map((e) => [e.symbol, e]));
+const CAT_COL: Record<string, string> = { alkali: "#6b2f2f", alkaline: "#6b4a2a", transition: "#2f4560", post: "#2f5550", metalloid: "#4a5a2a", nonmetal: "#2f5a35", halogen: "#5a5a22", noble: "#4a2f60", lanthanide: "#5a2f4f", actinide: "#5a3a2f" };
+const MAIN = new Set(MAIN_TECHS.map((t) => `tech:${t}`));
+
+// ---- icons, drawn once each with the game's own sprites ----
+const icons = new Map<string, HTMLCanvasElement>();
+export function iconFor(id: string): HTMLCanvasElement {
+  const [kind, a] = id.split(":");
+  const key = kind === "make" || kind === "hold" || kind === "day" ? `res:${a}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") ? id : kind;
+  let cv = icons.get(key);
+  if (cv) return cv;
+  cv = document.createElement("canvas");
+  cv.width = cv.height = 128;
+  const c = cv.getContext("2d")!;
+  c.scale(2, 2);
+  const emoji = (e: string, size = 30) => { c.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(e, 32, 34); };
+  try {
+    if (key.startsWith("res:")) {
+      const node = NODE_FOR[a];
+      if (node) drawNode(c, node, 32, 46, 1.25, 1, 0, false);
+      else {
+        // a stack of the stuff, in its colour
+        const col = RESOURCE_COLOR[a] ?? "#9aa3b5";
+        for (let i = 0; i < 3; i++) { const y = 42 - i * 9; c.fillStyle = col; c.beginPath(); c.roundRect(14 + i * 3, y, 36 - i * 6, 10, 3); c.fill(); c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(16 + i * 3, y + 1, 32 - i * 6, 2); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(14 + i * 3, y + 8, 36 - i * 6, 2); }
+        c.fillStyle = "#fff"; c.font = "700 11px system-ui"; c.textAlign = "center"; c.fillText((RESOURCE_NAME[a as ResourceId] ?? a).slice(0, 2), 32, 60);
+      }
+    } else if (kind === "build" || kind === "part") {
+      const b = BUILDING[a];
+      const size = b?.size ?? 1, k = 46 / (size * 32);
+      c.save(); c.translate(32 - 23, 8); c.scale(k, k); drawBuilding(c, a, 0, 0, size, 0, false, { stock: 50 }); c.restore();
+      if (kind === "part") emoji("⚙️", 18);
+    } else if (kind === "staff") {
+      const j = JOB[a];
+      c.save(); c.translate(32, 50); c.scale(2.2, 2.2); drawGuy(c, 0, 0, { shirt: j?.color ?? "#888", skin: "#c58c5c", hair: "#3b2a1e", walking: false, working: true, anim: 0.3, facing: 1, tool: j?.nodes?.includes("tree") ? "axe" : j?.nodes?.includes("rock") ? "pick" : "none" }); c.restore();
+    } else if (id.startsWith("element:")) {
+      const cat = ELEMENT[a]?.category ?? "";
+      c.fillStyle = CAT_COL[cat] ?? "#1d2433"; c.beginPath(); c.roundRect(8, 8, 48, 48, 6); c.fill();
+      c.fillStyle = COL.text; c.font = "700 22px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(a, 32, 34);
+    } else if (id.startsWith("mineral:")) {
+      const m = MINERAL[a], col = m?.color ?? "#9ab";
+      c.fillStyle = col; c.beginPath(); c.moveTo(32, 10); c.lineTo(50, 26); c.lineTo(44, 52); c.lineTo(20, 52); c.lineTo(14, 26); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.moveTo(32, 10); c.lineTo(50, 26); c.lineTo(32, 30); c.closePath(); c.fill();
+      c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.moveTo(32, 30); c.lineTo(44, 52); c.lineTo(20, 52); c.closePath(); c.fill();
+    } else emoji(({ tech: "💡", mission: "🚀", level: "🧑", days: "☀️", power: "⚡", known: "📖", recipe: "⚗️", era: "⭐", hub: "🔎", fs: "✋" } as Record<string, string>)[kind] ?? "❔");
+  } catch { emoji("❔"); }
+  icons.set(key, cv);
+  return cv;
+}
+const badge = (id: string) => (id.startsWith("hold:") ? "📦" : id.startsWith("day:") ? "📅" : "");
 
 export class QuestTree {
   sel: string | null = null;
+  page: QuestPage = PAGES[0];
   private cv: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  private L = layoutQuestMap();
-  private nodes: Placed[] = Object.values(this.L.pos);
-  private cam = { x: 0, y: 0, z: 0.5 };
+  private cam = { x: 0, y: 0, z: 1 };
   private state: Record<string, State> = {};
   private prog: Record<string, number> = {};
   private last = 0;
-  private dirty = true;
+  private picked = false;
   constructor(private root: HTMLElement, private c: () => Colony) {
-    root.innerHTML = `<div class="qt-top">
-        <div class="qt-chapters" id="qtch" role="tablist" aria-label="Jump to an era"></div>
-        <button type="button" id="qtnext" class="primary">Next goal</button>
-        <input type="search" id="qtq" placeholder="Search quests" aria-label="Search quests">
+    root.innerHTML = `<aside class="qb-side">
+        <input type="search" id="qtq" placeholder="Search every quest" aria-label="Search quests">
+        <div class="qb-hits" id="qthits"></div>
+        <div class="qb-chapters" id="qtch" role="tablist" aria-label="Chapters"></div>
+      </aside>
+      <div class="qb-main">
+        <div class="qb-head" id="qthead"></div>
+        <div class="qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas>
+          <div class="qt-zoom"><button type="button" data-z="1.25" aria-label="Zoom in">+</button><button type="button" data-z="0.8" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit the page">⤢</button></div></div>
+        <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Open now <span class="k locked"></span>Not yet <span class="k main"></span>Main line to Mars <span>· lines show what leads to what · drag to move, wheel to zoom</span></div>
       </div>
-      <div class="qt-stage"><canvas id="qtcv" aria-label="Quest tree"></canvas>
-        <div class="qt-zoom"><button type="button" data-z="1.4" aria-label="Zoom in">+</button><button type="button" data-z="0.7" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="See the whole tree">⤢</button></div></div>
-      <div class="tt-detail qt-detail" id="qtdetail"></div>
-      <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Ready now <span class="k locked"></span>Not yet open <span>· the thick line is the main line to Mars; every branch grows off the step that opens it · drag to move, wheel to zoom</span></div>`;
+      <div class="tt-detail qt-detail" id="qtdetail"></div>`;
     this.cv = root.querySelector("#qtcv") as HTMLCanvasElement;
     this.ctx = this.cv.getContext("2d")!;
     root.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
-      const ch = t.closest<HTMLElement>("[data-qch]");
-      if (ch) { const first = TRUNK.find((id) => QUEST[id].chapter >= Number(ch.dataset.qch)) ?? TRUNK[TRUNK.length - 1]; this.show(first, 0.55); return; }
+      const ch = t.closest<HTMLElement>("[data-qpage]");
+      if (ch) { this.openPage(PAGE[ch.dataset.qpage!]); return; }
       const go = t.closest<HTMLElement>("[data-qgo]");
       if (go) { this.show(go.dataset.qgo!); return; }
       const z = t.closest<HTMLElement>("[data-z]");
-      if (z) { if (z.dataset.z === "fit") this.fit(); else this.zoomAt(Number(z.dataset.z), this.cv.clientWidth / 2, this.cv.clientHeight / 2); return; }
-      if (t.id === "qtnext") this.showNext();
+      if (z) { if (z.dataset.z === "fit") this.fit(); else this.zoomAt(Number(z.dataset.z), this.cv.clientWidth / 2, this.cv.clientHeight / 2); }
     });
-    root.querySelector<HTMLInputElement>("#qtq")!.addEventListener("input", () => this.detail());
-    // drag, wheel, click on the canvas
+    root.querySelector<HTMLInputElement>("#qtq")!.addEventListener("input", () => this.hits());
     let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
     this.cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, moved: false }; this.cv.setPointerCapture(e.pointerId); });
     this.cv.addEventListener("pointermove", (e) => {
@@ -68,49 +123,45 @@ export class QuestTree {
     new ResizeObserver(() => this.draw()).observe(this.cv);
   }
 
+  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 10 }; }
   private zoomAt(f: number, sx: number, sy: number) {
     const w = this.toWorld(sx, sy);
-    this.cam.z = Math.max(0.02, Math.min(1.6, this.cam.z * f));
-    // keep the point under the mouse still
+    this.cam.z = Math.max(0.15, Math.min(2, this.cam.z * f));
     this.cam.x = w.x - (sx - this.cv.clientWidth / 2) / this.cam.z;
     this.cam.y = w.y - (sy - this.cv.clientHeight / 2) / this.cam.z;
     this.draw();
   }
   private toWorld(sx: number, sy: number) { return { x: this.cam.x + (sx - this.cv.clientWidth / 2) / this.cam.z, y: this.cam.y + (sy - this.cv.clientHeight / 2) / this.cam.z }; }
   private hit(sx: number, sy: number) {
-    const p = this.toWorld(sx, sy), z = this.cam.z;
-    const hw = z < 0.3 ? 10 / z : NODE_W / 2, hh = z < 0.3 ? 10 / z : NODE_H / 2;
-    let best: string | null = null, bd = Infinity;
-    for (const n of this.nodes) {
-      const dx = Math.abs(n.x - p.x), dy = Math.abs(n.y - p.y);
-      if (dx <= hw && dy <= hh) { const d = dx + dy; if (d < bd) { bd = d; best = n.id; } }
-    }
-    return best;
+    const p = this.toWorld(sx, sy);
+    for (const id of this.page.quests) { const c = this.cell(id); if (Math.abs(c.x - p.x) <= ICON / 2 + 4 && Math.abs(c.y - p.y) <= ICON / 2 + 4) return id; }
+    return null;
   }
   fit() {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
-    this.cam.z = Math.max(0.02, Math.min(w / (this.L.maxX - this.L.minX), h / (this.L.maxY - this.L.minY)));
-    this.cam.x = (this.L.minX + this.L.maxX) / 2; this.cam.y = (this.L.minY + this.L.maxY) / 2;
+    const pw = this.page.cols * CW, ph = this.page.rows * CH;
+    this.cam.z = Math.max(0.15, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
+    this.cam.x = pw / 2; this.cam.y = ph / 2;
     this.draw();
   }
-  /** centre a quest and select it */
-  show(id: string, zoom = 0.85) {
-    const p = this.L.pos[id];
+  openPage(p: QuestPage, sel?: string) {
     if (!p) return;
-    this.sel = id; this.cam.x = p.x; this.cam.y = p.y; this.cam.z = zoom;
-    this.detail(); this.draw();
+    this.page = p; this.sel = sel ?? null;
+    this.fit();
+    if (sel && this.cam.z < 0.6) { const c = this.cell(sel); this.cam.z = 0.8; this.cam.x = c.x; this.cam.y = c.y; this.draw(); }
+    this.chapters(); this.head(); this.detail(); this.draw();
   }
+  /** open the book at a quest, on its page */
+  show(id: string) { if (QUEST[id]) this.openPage(PAGE[PAGE_OF[id]], id); }
   showNext() {
-    const col = this.c(), n = nextGoal(col.game, (m) => col.blocker(m));
-    const id = n ? (n.kind === "tech" ? `tech:${n.id}` : `mission:${n.id}:1`) : TRUNK[TRUNK.length - 1];
-    // a side tech the main line needs is on a branch; show it where it is
-    this.show(QUEST[id] ? id : TRUNK[0], 0.5);
+    const g = this.c().game;
+    const p = currentPage((id) => isDone(g, id), (q) => isOpen(g, q));
+    const first = p.quests.find((id) => !isDone(g, id) && isOpen(g, QUEST[id]));
+    this.openPage(p, first);
   }
-  /** called when the view opens */
-  render(_force = false) { this.updateStates(); this.chapters(); this.detail(); this.draw(); }
+  render(_force = false) { this.updateStates(); if (!this.picked) { this.picked = true; this.showNext(); } else { this.chapters(); this.head(); this.detail(); this.draw(); } }
   focus() { this.showNext(); }
-  /** redraw states at most every two seconds while open */
-  refresh() { if (performance.now() - this.last > 2000) { this.updateStates(); if (this.dirty) { this.chapters(); this.detail(); this.draw(); } } }
+  refresh() { if (performance.now() - this.last > 1500) { if (this.updateStates()) { this.chapters(); this.head(); this.detail(); } this.draw(); } }
 
   private updateStates() {
     this.last = performance.now();
@@ -122,130 +173,131 @@ export class QuestTree {
       if (this.state[d.id] !== s || Math.abs((this.prog[d.id] ?? 0) - p) > 0.01) changed = true;
       this.state[d.id] = s; this.prog[d.id] = p;
     }
-    this.dirty = changed;
+    return changed;
   }
   private chapters() {
-    const g = this.c().game;
-    document.getElementById("qtch")!.innerHTML = ERAS.map((e, i) => {
-      const all = QUESTS.filter((d) => d.chapter === i);
-      if (!all.length) return "";
-      return `<button type="button" class="qt-ch" data-qch="${i}">${esc(e.name)} <small>${all.filter((d) => isDone(g, d.id)).length}/${all.length}</small></button>`;
+    let era = -1;
+    const html = PAGES.map((p) => {
+      const done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
+      const st = done === p.quests.length ? "done" : open ? "open" : "locked";
+      const head = p.id !== "first" && p.era !== era ? `<div class="qb-era">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
+      if (p.id !== "first") era = p.era;
+      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t">${esc(p.title)}</span><small>${done}/${p.quests.length}</small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
     }).join("");
+    const el = document.getElementById("qtch")!;
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+  }
+  private head() {
+    const p = this.page, done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
+    const html = `<div><h3>${esc(p.title)}</h3><span class="hint">${esc(p.sub)}</span></div><div class="qb-count"><b>${done}/${p.quests.length}</b><span class="hint">${open ? `${open} open now` : done === p.quests.length ? "chapter complete" : "not open yet"}</span></div>`;
+    const el = document.getElementById("qthead")!;
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+  }
+  private hits() {
+    const q = (this.root.querySelector<HTMLInputElement>("#qtq")!.value || "").toLowerCase().trim();
+    const el = document.getElementById("qthits")!;
+    if (!q) { el.innerHTML = ""; return; }
+    const hits = QUESTS.filter((d) => d.title.toLowerCase().includes(q)).slice(0, 30);
+    el.innerHTML = hits.map((d) => `<button type="button" class="qt-hit" data-qgo="${d.id}"><span>${this.state[d.id] === "done" ? "✓" : this.state[d.id] === "open" ? "○" : "·"}</span> ${esc(d.title)} <small>${esc(PAGE[PAGE_OF[d.id]].title)}</small></button>`).join("") || `<p class="hint">No quest matches.</p>`;
   }
 
   draw() {
     const cv = this.cv, dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const x = this.ctx, z = this.cam.z;
+    const x = this.ctx, z = this.cam.z, p = this.page;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
     x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
-    const vx0 = this.cam.x - W / 2 / z - NODE_W, vx1 = this.cam.x + W / 2 / z + NODE_W;
-    const vy0 = this.cam.y - H / 2 / z - NODE_H * 2, vy1 = this.cam.y + H / 2 / z + NODE_H * 2;
-    const vis = (n: Placed) => n.x >= vx0 && n.x <= vx1 && n.y >= vy0 && n.y <= vy1;
-    const pos = this.L.pos;
-    // branches: smooth curves from each parent to its children
-    const px = 1 / z;
+    // a faint grid, like squared paper
+    x.strokeStyle = COL.grid; x.lineWidth = 1 / z;
+    x.beginPath();
+    for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
+    for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
+    x.stroke();
+    // lines: from what's needed to what it opens, coloured by the quest they lead to
     for (const st of ["locked", "open", "done"] as State[]) {
       x.beginPath();
-      for (const n of this.nodes) {
-        if (onTrunk(n.id) || this.state[n.id] !== st) continue;
-        const p = pos[PARENT[n.id]];
-        if (!p) continue;
-        if (Math.max(n.x, p.x) < vx0 || Math.min(n.x, p.x) > vx1 || Math.max(n.y, p.y) < vy0 || Math.min(n.y, p.y) > vy1) continue;
-        const dir = n.up ? -1 : 1, y1 = n.y - dir * NODE_H / 2;
-        // a branch off the trunk grows straight out of it; further out, smooth curves from parent to child
-        if (onTrunk(p.id)) { x.moveTo(n.x, dir * 5); x.lineTo(n.x, y1); continue; }
-        const y0 = p.y + dir * NODE_H / 2, my = (y0 + y1) / 2;
-        x.moveTo(p.x, y0); x.bezierCurveTo(p.x, my, n.x, my, n.x, y1);
+      for (const [a, b] of p.edges) {
+        if ((this.state[b] ?? "locked") !== st) continue;
+        const A = this.cell(a), B = this.cell(b), side = B.x > A.x;
+        // two quests in one column (a technology needing one above it): a curve out to the left and back
+        if (B.x === A.x) { const lx = A.x - ICON / 2; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, lx, B.y); continue; }
+        const sx = A.x + (side ? ICON / 2 : 0), sy = A.y + (side ? 0 : B.y > A.y ? ICON / 2 : -ICON / 2), ex = B.x - (side ? ICON / 2 : 0), ey = B.y - (side ? 0 : B.y > A.y ? ICON / 2 : -ICON / 2);
+        x.moveTo(sx, sy);
+        if (side) { const mx = (sx + ex) / 2; x.bezierCurveTo(mx, sy, mx, ey, ex, ey); } else x.lineTo(ex, ey);
       }
       x.strokeStyle = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
-      x.globalAlpha = st === "locked" ? 0.8 : 0.95;
-      x.lineWidth = Math.max(1.5, 1.2 * px);
+      x.lineWidth = st === "locked" ? 2 : 3; x.globalAlpha = st === "locked" ? 0.7 : 0.9;
       x.stroke();
     }
     x.globalAlpha = 1;
-    // the trunk: one thick line, green as far as you've climbed
-    const climbed = TRUNK.filter((id) => this.state[id] === "done").length;
-    const tx = TRUNK.map((id) => pos[id].x);
-    const seg = (a: number, b: number, col: string) => { if (b <= a) return; x.beginPath(); x.moveTo(tx[a], 0); x.lineTo(tx[b], 0); x.strokeStyle = col; x.lineWidth = Math.max(10, 5 * px); x.lineCap = "round"; x.stroke(); };
-    seg(Math.max(0, climbed - 1), TRUNK.length - 1, "#4a3a1e");
-    seg(0, climbed - 1, COL.trunkDone);
-    // far out, each era's name where its stretch of the main line begins
-    if (z < 0.12) {
-      x.textAlign = "left"; x.textBaseline = "alphabetic"; x.font = `600 ${15 * px}px system-ui, sans-serif`;
-      let era = -1;
-      for (const id of TRUNK) {
-        const ch = QUEST[id].chapter;
-        if (ch <= era) continue;
-        era = ch;
-        const p = pos[id];
-        x.fillStyle = COL.muted; x.fillRect(p.x, -46 * px, 1.5 * px, 40 * px);
-        x.fillStyle = COL.text; x.fillText(ERAS[ch]?.name ?? "", p.x + 5 * px, -36 * px);
+    const labels = z >= 0.55;
+    for (const id of p.quests) {
+      const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
+      const l = cx - ICON / 2, top = cy - ICON / 2;
+      x.beginPath(); x.roundRect(l, top, ICON, ICON, 10);
+      x.fillStyle = st === "done" ? "#17281d" : st === "open" ? "#2c2414" : "#141824"; x.fill();
+      if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 12; }
+      x.lineWidth = sel ? 4 : 2.5; x.strokeStyle = sel ? COL.sel : st === "done" ? COL.done : st === "open" ? COL.open : COL.locked; x.stroke();
+      x.shadowBlur = 0;
+      if (MAIN.has(id) || id === "fs:camp") { x.lineWidth = 1.5; x.strokeStyle = COL.main; x.beginPath(); x.roundRect(l - 5, top - 5, ICON + 10, ICON + 10, 13); x.stroke(); }
+      x.globalAlpha = st === "locked" ? 0.45 : 1;
+      x.drawImage(iconFor(id), l + 3, top + 3, ICON - 6, ICON - 6);
+      x.globalAlpha = 1;
+      const b = badge(id);
+      if (b) { x.font = `15px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, l + ICON - 6, top + 8); }
+      if (st === "done") { x.fillStyle = COL.done; x.beginPath(); x.arc(l + ICON - 4, top + ICON - 4, 9, 0, 7); x.fill(); x.strokeStyle = "#0a0c12"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(l + ICON - 8.5, top + ICON - 4); x.lineTo(l + ICON - 5, top + ICON - 1); x.lineTo(l + ICON + 0.5, top + ICON - 8); x.stroke(); }
+      else if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(0,0,0,.5)"; x.fillRect(l + 6, top + ICON - 8, ICON - 12, 4); x.fillStyle = COL.open; x.fillRect(l + 6, top + ICON - 8, (ICON - 12) * (this.prog[id] ?? 0), 4); }
+      if (d.reward && st !== "done") { x.font = `14px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", l + 6, top + 6); }
+      if (labels) {
+        x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top";
+        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + ICON + 5 + i * 13));
       }
-    }
-    // cards up close, dots far out
-    const cards = z >= 0.32, labels = z >= 0.12;
-    x.textBaseline = "middle";
-    for (const n of this.nodes) {
-      if (!vis(n)) continue;
-      const st = this.state[n.id] ?? "locked", d = QUEST[n.id], trunk = onTrunk(n.id), sel = this.sel === n.id;
-      const col = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
-      if (!cards) {
-        const r = (trunk ? 9 : 5) * Math.max(1, 0.5 / z) ** 0.5;
-        x.beginPath(); x.arc(n.x, n.y, Math.max(r, (trunk ? 7 : 3.2) * px), 0, Math.PI * 2);
-        x.fillStyle = col; x.fill();
-        if (sel) { x.lineWidth = 3 * px; x.strokeStyle = COL.sel; x.stroke(); }
-        if (labels && trunk) { x.fillStyle = COL.text; x.font = `${13 * px}px system-ui, sans-serif`; x.textAlign = "center"; x.fillText(d.title.replace(/^Learn /, ""), n.x, n.y - 16 * px); }
-        continue;
-      }
-      const w = trunk ? NODE_W + 16 : NODE_W, h = trunk ? NODE_H + 8 : NODE_H, l = n.x - w / 2, t = n.y - h / 2;
-      x.beginPath(); x.roundRect(l, t, w, h, 8);
-      x.fillStyle = st === "done" ? COL.cardDone : st === "open" ? COL.cardOpen : COL.cardLocked; x.fill();
-      x.lineWidth = sel ? 3 : trunk ? 2.5 : 1.5; x.strokeStyle = sel ? COL.sel : col; x.stroke();
-      x.textAlign = "left";
-      x.fillStyle = trunk ? COL.open : COL.muted; x.font = `600 9.5px system-ui, sans-serif`;
-      x.fillText((trunk ? `MAIN LINE · STEP ${TRUNK.indexOf(n.id) + 1}` : d.group.toUpperCase()).slice(0, 34), l + 10, t + 12);
-      x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `${trunk ? 700 : 600} 12.5px system-ui, sans-serif`;
-      x.fillText(clip(x, d.title, w - 20), l + 10, t + h / 2 + 3);
-      if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(l + 10, t + h - 7, w - 20, 3); x.fillStyle = COL.open; x.fillRect(l + 10, t + h - 7, (w - 20) * (this.prog[n.id] ?? 0), 3); }
-      const hidden = (KIDS[n.id] ?? []).length;
-      if (hidden && z < 0.5 && !trunk) { x.fillStyle = COL.muted; x.font = `10px system-ui`; x.textAlign = "right"; x.fillText(`${hidden}`, l + w - 6, t + 12); }
     }
   }
 
   private detail() {
     const det = document.getElementById("qtdetail")!;
     const col = this.c(), g = col.game, ctx = col.questCtx();
-    const q = (this.root.querySelector<HTMLInputElement>("#qtq")!.value || "").toLowerCase().trim();
-    const total = QUESTS.length, done = QUESTS.filter((d) => isDone(g, d.id)).length;
-    const climbed = TRUNK.filter((id) => isDone(g, id)).length;
-    let html = `<div class="qt-sum"><b>${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} quests done</b><div class="pbar"><i style="width:${(done / total) * 100}%"></i></div><span class="hint">${climbed} of ${TRUNK.length} main-line steps done</span></div>`;
-    if (q) {
-      const hits = QUESTS.filter((d) => d.title.toLowerCase().includes(q) || d.group.toLowerCase().includes(q)).slice(0, 40);
-      html += `<div class="qt-hits">${hits.map((d) => `<button type="button" class="qt-hit" data-qgo="${d.id}"><span>${isDone(g, d.id) ? "✓" : isOpen(g, d) ? "○" : "🔒"}</span> ${esc(d.title)} <small>${esc(ERAS[d.chapter]?.name ?? "")}</small></button>`).join("") || `<p class="hint">No quest matches.</p>`}</div>`;
-    }
-    const d = this.sel ? QUEST[this.sel] : undefined;
-    if (!d) html += `<p class="hint">Click a quest to see what it asks. Green is done, orange is ready now.</p>`;
-    else {
-      const isD = isDone(g, d.id), open = !isD && isOpen(g, d), p = progress(ctx, d);
-      const need = d.req.filter((r) => !isDone(g, r));
-      const kids = (KIDS[d.id] ?? []).map((k) => QUEST[k]);
-      const ti = TRUNK.indexOf(d.id);
-      html += `<div class="row-between"><h3>${esc(d.title)}</h3><span class="era">${esc(ERAS[d.chapter]?.name ?? "")} · ${esc(d.group)}</span></div>
-        ${ti >= 0 ? `<div class="hint">Main line, step ${ti + 1} of ${TRUNK.length}${TRUNK[ti + 1] ? ` · next: <button type="button" class="linkish" data-qgo="${TRUNK[ti + 1]}">${esc(QUEST[TRUNK[ti + 1]].title)}</button>` : ""}</div>` : ""}
+    const d: QuestDef | undefined = this.sel ? QUEST[this.sel] : undefined;
+    let html: string;
+    if (!d) {
+      const open = this.page.quests.filter((id) => this.state[id] === "open");
+      html = `<h3>${esc(this.page.title)}</h3><p class="hint">${esc(this.page.sub)}.</p>${open.length ? `<div class="hint">Open now:</div><div class="qb-openlist">${open.slice(0, 12).map((id) => `<button type="button" class="qt-hit" data-qgo="${id}"><span>○</span> ${esc(QUEST[id].title)}</button>`).join("")}</div>` : ""}<p class="hint">Click a quest to see what it asks.</p>`;
+    } else {
+      const done = isDone(g, d.id), open = !done && isOpen(g, d), p = progress(ctx, d);
+      const link = (r: string) => `<button type="button" class="linkish" data-qgo="${r}">${esc(QUEST[r].title)}</button>${PAGE_OF[r] !== this.page.id ? ` <small class="hint">(${esc(PAGE[PAGE_OF[r]].title)})</small>` : ""}`;
+      const need = d.req.filter((r) => QUEST[r]);
+      const leads = QUESTS.filter((q) => q.req.includes(d.id) || q.links?.includes(d.id));
+      const why = whyOf(d.id);
+      const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
+      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3><span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span></div></div>
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
-        ${isD ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Ready now" : "Not yet open"} · ${Math.round(p * 100)}%</div>`}
-        ${need.length ? `<div class="hint">First: ${need.map((r) => `<button type="button" class="linkish" data-qgo="${r}">${esc(QUEST[r].title)}</button>`).join(", ")}</div>` : ""}
-        ${kids.length ? `<div class="hint">Branches into: ${kids.slice(0, 12).map((k) => `<button type="button" class="linkish" data-qgo="${k.id}">${esc(k.title)}</button>`).join(", ")}${kids.length > 12 ? ` and ${kids.length - 12} more` : ""}</div>` : ""}`;
+        ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}
+        ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Open now" : "Not open yet"} · ${d.goal > 1 ? `${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</div>`}
+        ${d.reward ? `<div class="qb-reward">🎁 Reward: ${esc(amt(d.reward))}</div>` : ""}
+        ${need.length ? `<div class="hint">Needs: ${need.map(link).join(", ")}</div>` : ""}
+        ${leads.length ? `<div class="hint">Leads to: ${leads.slice(0, 10).map((q) => link(q.id)).join(", ")}${leads.length > 10 ? ` and ${leads.length - 10} more` : ""}</div>` : ""}`;
     }
-    if (det.dataset.k !== html) { det.dataset.k = html; det.innerHTML = html; }
+    if (det.dataset.k !== html) {
+      det.dataset.k = html; det.innerHTML = html;
+      const ic = det.querySelector<HTMLCanvasElement>(".qb-dicon");
+      if (ic && d) ic.getContext("2d")!.drawImage(iconFor(d.id), 0, 0);
+    }
   }
 }
 
-function clip(x: CanvasRenderingContext2D, s: string, w: number) {
-  if (x.measureText(s).width <= w) return s;
-  while (s.length > 1 && x.measureText(s + "…").width > w) s = s.slice(0, -1);
-  return s + "…";
+/** word-wrap a title into at most two lines that fit */
+function lines(x: CanvasRenderingContext2D, s: string, w: number) {
+  const out: string[] = [];
+  let cur = "";
+  for (const word of s.split(" ")) {
+    const t = cur ? `${cur} ${word}` : word;
+    if (x.measureText(t).width <= w) cur = t;
+    else { if (cur) out.push(cur); cur = word; }
+  }
+  if (cur) out.push(cur);
+  if (out.length > 2) { out[1] = out.slice(1).join(" "); while (out[1].length > 1 && x.measureText(out[1] + "…").width > w) out[1] = out[1].slice(0, -1); out[1] += "…"; }
+  return out;
 }

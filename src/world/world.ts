@@ -10,7 +10,7 @@ import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, Recipe, ResourceId, Surface } from "../data/types";
 import { FOOD_UNITS, gradeFactor, type Game } from "../game/game";
-import { generateMap, type ResourceNode } from "./map";
+import { generateMap, Tile, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
 import { DAY } from "../core/calendar";
@@ -289,9 +289,24 @@ export class World {
     // newcomers only find a camp that still has someone in it
     if (this.workers.length + this.elsewhere() === 0 && this.game.s.dead > 0) return;
     while (this.workers.length + this.elsewhere() < this.game.workers) {
-      const u = this.newUnit(this.nameFor(this.peopleEver++), this.camp.x + 1 + (this.game.random() - 0.5) * 2, this.camp.y + 2.2);
+      // they walk in out of the wild, from somewhere you can see, rather than appearing in camp
+      const hx = this.camp.x + 1 + (this.game.random() - 0.5) * 2, hy = this.camp.y + 2.2;
+      let sx = hx, sy = hy;
+      for (let k = 0; k < 12; k++) {
+        // their own dice, so a newcomer's road in doesn't change anything else that happens
+        const h = Math.sin((this.peopleEver * 13 + k) * 12.9898 + this.seed) * 43758.5453, r1 = h - Math.floor(h), h2 = Math.sin((this.peopleEver * 7 + k) * 78.233 + this.seed) * 12543.13, r2 = h2 - Math.floor(h2);
+        const a = r1 * Math.PI * 2, d = 9 + r2 * 3;
+        const x = Math.floor(hx + Math.cos(a) * d), y = Math.floor(hy + Math.sin(a) * d);
+        if (x > 0 && y > 0 && x < this.w - 1 && y < this.h - 1 && this.tiles[y * this.w + x] !== Tile.Water && !this.blocks(y * this.w + x)) { sx = x + 0.5; sy = y + 0.5; break; }
+      }
+      const u = this.newUnit(this.nameFor(this.peopleEver++), sx, sy);
       this.units.push(u);
-      this.popup(u.x, u.y - 0.6, `${u.name} arrives`, "#e9a23b");
+      if (sx !== hx && false) {
+        this.walk(u, hx, hy, "idle");
+        // no way home from there (across water, say): they turn up at camp after all
+        if (!u.path.length) { u.x = hx; u.y = hy; u.state = "idle"; u.then = "idle"; }
+      }
+      this.popup(u.x, u.y - 0.6, `${u.name} joins you`, "#e9a23b");
     }
   }
 

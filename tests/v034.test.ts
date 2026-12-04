@@ -1,0 +1,68 @@
+// v0.34: the quest book in chapters (a page of linked quests each), hand-written first steps, a reason
+// for every quest; and the detailed ground.
+import { describe, it, expect } from "vitest";
+import { Game, freshState } from "../src/game/game";
+import { QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
+import { PAGES, PAGE_OF, tableCell, whyOf } from "../src/game/questpages";
+import { MAIN_TECHS } from "../src/game/mainline";
+import { ELEMENTS } from "../src/science/elements";
+import { rng } from "../src/world/map";
+
+describe("v0.34 quest book chapters", () => {
+  it("every quest is on exactly one page, and every page is laid out without two quests in one cell", () => {
+    const seen = new Set<string>();
+    for (const p of PAGES) {
+      const cells = new Set<string>();
+      for (const id of p.quests) {
+        expect(seen.has(id), id).toBe(false); seen.add(id);
+        const a = p.at[id]; expect(a, id).toBeTruthy();
+        const k = `${a.x},${a.y}`; expect(cells.has(k), `${p.id} ${id} at ${k}`).toBe(false); cells.add(k);
+      }
+    }
+    expect(seen.size).toBe(QUESTS.length);
+  });
+  it("pages stay a sensible shape (no endless strips)", () => {
+    for (const p of PAGES) { expect(p.cols * 112 / (p.rows * 96), p.id).toBeLessThan(6); expect(p.rows * 96 / (p.cols * 112), p.id).toBeLessThan(3); }
+  });
+  it("on a page, lines run from what's needed to what it opens, left to right (folded pages may bend a few back)", () => {
+    for (const p of PAGES) {
+      const back = p.edges.filter(([a, b]) => p.at[b].x <= p.at[a].x && !(p.at[b].x === p.at[a].x && p.at[b].y !== p.at[a].y));
+      expect(back.length, p.id).toBeLessThanOrEqual(Math.max(0, Math.ceil(p.edges.length * 0.05)));
+      if (p.id === "first") expect(back).toEqual([]);
+    }
+  });
+  it("first steps: every quest exists, is hand-placed, and the page opens with something to do", () => {
+    expect(PAGES[0].id).toBe("first");
+    for (const f of FIRST_STEPS) { expect(QUEST[f.id], f.id).toBeTruthy(); expect(PAGE_OF[f.id]).toBe("first"); expect(f.desc.length).toBeGreaterThan(40); }
+    const g = new Game(freshState(), rng(1));
+    const ctx: QuestCtx = { g, jobs: {}, kW: 0, parts: new Set() };
+    const open = PAGES[0].quests.filter((id) => QUEST[id].req.every((r) => g.s.quests?.[r] != null));
+    expect(open).toContain("make:sticks:1");
+    checkQuests(ctx);
+    expect(g.s.quests?.["make:sticks:1"]).toBeUndefined();
+  });
+  it("a quest's reward is paid once, when it's done", () => {
+    const g = new Game(freshState(), rng(1));
+    g.s.made = { sticks: 10 };
+    const before = g.s.r.food;
+    checkQuests({ g, jobs: {}, kW: 0, parts: new Set() });
+    expect(g.s.quests?.["fs:sticks"]).toBeDefined();
+    expect(g.s.r.food).toBe(before + 5);
+    checkQuests({ g, jobs: {}, kW: 0, parts: new Set() });
+    expect(g.s.r.food).toBe(before + 5);
+  });
+  it("every technology says why it matters, and main-line ones say so", () => {
+    for (const t of MAIN_TECHS) expect(whyOf(`tech:${t}`)).toMatch(/main line/);
+    for (const q of QUESTS.filter((x) => x.id.startsWith("make:"))) expect(whyOf(q.id).length, q.id).toBeGreaterThan(10);
+  });
+  it("elements sit in their real places in the periodic table", () => {
+    expect(tableCell(1)).toEqual({ x: 0, y: 0 });
+    expect(tableCell(2)).toEqual({ x: 17, y: 0 });
+    expect(tableCell(6)).toEqual({ x: 13, y: 1 }); // carbon, group 14
+    expect(tableCell(26)).toEqual({ x: 7, y: 3 }); // iron, group 8
+    expect(tableCell(79)).toEqual({ x: 10, y: 5 }); // gold, group 11
+    expect(tableCell(118)).toEqual({ x: 17, y: 6 });
+    const cells = new Set(ELEMENTS.map((e) => JSON.stringify(tableCell(e.z))));
+    expect(cells.size).toBe(ELEMENTS.length);
+  });
+});

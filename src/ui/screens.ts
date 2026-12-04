@@ -43,6 +43,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "animations", label: "Animations", type: "toggle" },
     { key: "weather", label: "Weather effects", type: "toggle", help: "Rain, snow, fog, leaves and lightning" },
     { key: "dayNight", label: "Day and night", type: "toggle" },
+    { key: "detailedGround", label: "Detailed ground", type: "toggle" },
   ] },
   { id: "interface", label: "Interface", fields: [
     { key: "uiScale", label: "Interface scale", type: "range", min: 0.75, max: 1.75, step: 0.05, fmt: pct },

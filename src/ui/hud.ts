@@ -40,6 +40,8 @@ import { Codex } from "./codex";
 import { Almanac } from "./almanac";
 import { Planner, type PlannerTab } from "./planner";
 import { nextGoal } from "../game/mainline";
+import { QUEST, isDone, isOpen, progress } from "../game/questbook";
+import { currentPage } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { locationOf, moment, MONTHS } from "../core/calendar";
 
@@ -93,6 +95,8 @@ export interface HudActions {
   fillAll(kind: string): void;
   lookAt(x: number, y: number): void;
   nextIdle(): void;
+  /** open the quest book at a quest */
+  quest(id: string): void;
   selectIdle(): void;
   codex(key: string): void;
   queueMove(from: number, to: number): void;
@@ -132,10 +136,10 @@ export class Hud {
     const P = this.panels;
     this.colonyP = P.add({ id: "colony", title: "Colony", tabs: [{ id: "stock", label: "Stock" }, { id: "people", label: "People" }, { id: "build", label: "Build" }], initial: { dock: "right", order: 0, weight: 1.6 }, closable: false });
     this.selP = P.add({ id: "sel", title: "Selected", initial: { dock: "right", order: 1, weight: 1 } });
-    this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 0.55 } });
+    this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 1, weight: 0.5 } });
     this.queueP = P.add({ id: "queue", title: "Build queue", initial: { dock: "left", order: 1, weight: 0.8, open: false } });
-    this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "left", order: 2, weight: 0.9 } });
-    this.goalsP = P.add({ id: "goals", title: "Goals", initial: { dock: "right", order: 2, weight: 0.8 } });
+    this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "right", order: 2, weight: 0.6 } });
+    this.goalsP = P.add({ id: "goals", title: "What now", initial: { dock: "left", order: 0, weight: 1.2 } });
     this.mapP = P.add({ id: "minimap", title: "Map", initial: { dock: "left", order: 3, weight: 0.85 }, minW: 180, minH: 180 });
     this.alertsP = P.add({ id: "alerts", title: "Notifications", initial: { dock: "float", x: 380, y: 70, w: 380, h: 480, open: false } });
     this.codexP = P.add({ id: "codex", title: "Encyclopedia", initial: { dock: "float", x: 300, y: 80, w: 720, h: 560, open: false }, minW: 480, minH: 320 });
@@ -178,7 +182,8 @@ export class Hud {
     this.goalsP.body.addEventListener("click", (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>("[data-goal]"); if (!el) return;
       const [k, id] = el.dataset.goal!.split(":");
-      if (k === "tech") this.act.tech(id);
+      if (k === "quest") this.act.quest(el.dataset.goal!.slice(6));
+      else if (k === "tech") this.act.tech(id);
       else if (k === "build") this.act.place(id);
       else if (k === "idle") this.act.nextIdle();
       else if (k === "job") this.act.codex(`job:${id}`);
@@ -589,19 +594,23 @@ export class Hud {
       const cost = g.inquiryCost(q.cause);
       goals.push({ icon: "🔎", text: `Hold an inquiry: ${LESSON[q.cause]?.name.toLowerCase() ?? q.cause}`, sub: `${q.what}${q.count > 1 ? ` (and ${q.count - 1} more)` : ""}. Costs ${num(cost)} knowledge; each finding makes these accidents a quarter rarer.`, act: `inq:${q.id}`, pct: Math.min(1, s.r.knowledge / cost) });
     }
-    if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them", act: "idle:" });
+    if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them, then pick a job on the card beside them", act: "idle:" });
     if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
     const tight = (Object.keys(s.r) as ResourceId[]).filter((k) => Number.isFinite(g.cap(k)) && s.r[k] >= g.cap(k) * 0.9);
     if (tight.length) { const st = BUILDINGS.filter((b) => b.store && b.surface === w.surface && b.max !== 0 && g.has(b.requires)).sort((a, b) => (b.store ?? 0) - (a.store ?? 0))[0]; if (st) goals.push({ icon: "📦", text: `Storage is nearly full (${tight.map((k) => lower(k)).slice(0, 3).join(", ")})`, sub: `A ${st.name.toLowerCase()} holds ${st.store} more of each`, act: `build:${st.id}` }); }
     const piled = w.buildings.filter((b) => w.pileAt(b.uid) >= BUFFER).length;
     const hauler = w.surface === "moon" ? "moonhauler" : "hauler";
     if (piled && !w.jobCount(hauler) && g.has(JOB[hauler]?.requires)) goals.push({ icon: "🛒", text: `${piled} ${piled === 1 ? "building is" : "buildings are"} full of finished goods`, sub: "Give someone the Hauler job to keep them working", act: `job:${hauler}` });
-    const next = TECHS.filter((t) => g.techAvailable(t.id)).map((t) => {
-      const parts = Object.entries(t.cost).map(([k, v]) => Math.min(1, s.r[k as ResourceId] / v!));
-      return { t, pct: parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 1 };
-    }).sort((a, b) => b.pct - a.pct).slice(0, 2);
-    for (const { t, pct } of next) goals.push({ icon: pct >= 1 ? "✨" : "🔬", text: pct >= 1 ? `Research ${t.name}: you can afford it now` : `Work towards ${t.name}`, sub: Object.entries(t.cost).map(([k, v]) => `${lower(k)} ${num(Math.min(s.r[k as ResourceId], v!))}/${num(v!)}`).join(" · "), act: `tech:${t.id}`, pct });
-    const html = goals.slice(0, 6).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
+    // the quest book: what's open now on the chapter you're in, nearest to done first
+    const ctx = this.c.questCtx();
+    const page = currentPage((id) => isDone(g, id), (q) => isOpen(g, q));
+    const open = page.quests.filter((id) => !isDone(g, id) && isOpen(g, QUEST[id])).map((id) => ({ id, pct: progress(ctx, QUEST[id]) })).sort((a, b) => b.pct - a.pct || page.quests.indexOf(a.id) - page.quests.indexOf(b.id));
+    for (const { id, pct } of open.slice(0, Math.max(2, 6 - goals.length))) {
+      const d = QUEST[id];
+      const n = d.goal > 1 ? `${num(Math.min(d.goal, d.measure(ctx)))}/${num(d.goal)} · ` : "";
+      goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
+    }
+    const html = goals.slice(0, 7).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
     const el = document.getElementById("goals");
     if (el && el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }

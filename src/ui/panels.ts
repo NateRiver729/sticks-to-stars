@@ -9,7 +9,8 @@ export interface Layout { panels: Record<string, PanelState>; dockW: { left: num
 
 export interface PanelDef { id: string; title: string; tabs?: { id: string; label: string }[]; initial: Partial<PanelState>; minW?: number; minH?: number; closable?: boolean }
 
-const KEY = "sts-layout", NAMED = "sts-layouts";
+// v0.34 moved "What now" to the top left: a new key so everyone gets the new arrangement once
+const KEY = "sts-layout-2", NAMED = "sts-layouts";
 const scale = () => settings.uiScale;
 /** when a dock is too short for all its panels, these fold first */
 const FOLD_FIRST = ["log", "goals", "queue", "tracker", "sel", "minimap", "colony"];

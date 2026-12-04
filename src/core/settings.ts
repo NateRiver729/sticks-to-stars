@@ -17,6 +17,8 @@ export interface Settings {
   animations: boolean;
   weather: boolean;
   dayNight: boolean;
+  /** v0.34: the hand-painted, high-detail ground (off on slow machines) */
+  detailedGround: boolean;
   // interface
   uiScale: number;
   textSize: number;
@@ -77,6 +79,7 @@ export const DEFAULTS: Settings = {
   animations: true,
   weather: true,
   dayNight: true,
+  detailedGround: true,
   uiScale: 1,
   textSize: 13,
   theme: "dark",

@@ -29,6 +29,10 @@ export interface QuestDef {
   req: string[];
   goal: number;
   measure: (c: QuestCtx) => number;
+  /** given when the quest is done */
+  reward?: Partial<Record<ResourceId, number>>;
+  /** drawn as lines in the book but not required (hand-made pages show the way through) */
+  links?: string[];
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -109,7 +113,44 @@ function build(): QuestDef[] {
   return q;
 }
 
-export const QUESTS: QuestDef[] = build();
+const QUESTS_RAW: QuestDef[] = build();
+
+// ---- first steps: written by hand. The opening minutes, one person to a working camp. Some are new,
+// some are the book's own quests given words; every one says why it matters and where it leads. ----
+const people = (c: QuestCtx) => c.g.population;
+const working = (c: QuestCtx) => Object.values(c.jobs).reduce((a, b) => a + b, 0);
+const made = (r: string) => (c: QuestCtx) => c.g.s.made?.[r] ?? 0;
+export interface FirstStep { id: string; title: string; desc: string; at: [number, number]; reward?: Partial<Record<ResourceId, number>>; links?: string[]; def?: Omit<QuestDef, "id" | "title" | "desc" | "chapter" | "group"> }
+export const FIRST_STEPS: FirstStep[] = [
+  { id: "make:sticks:1", at: [0, 2], title: "Pick up a stick", desc: "Click a pile of fallen sticks. Your one person walks over, gathers an armful and carries it home. Every tool, fire and house starts here." },
+  { id: "fs:sticks", at: [1, 1], title: "An armful of sticks", desc: "Gather 10 sticks. Every load brought home is experience: watch the level bar at the top fill.", reward: { food: 5 }, def: { req: ["make:sticks:1"], goal: 10, measure: made("sticks") } },
+  { id: "make:stones:1", at: [1, 2], title: "Stones", desc: "Click a rock. Sticks and stones together make your first tools and your first fire." },
+  { id: "make:fiber:1", at: [1, 3], title: "Grass for string", desc: "Click a tuft of tall grass. Fibre ties a blade to a handle and makes beds and baskets." },
+  { id: "make:food:1", at: [1, 4], title: "Something to eat", desc: "Food only ever goes down on its own. Click a berry bush and keep it coming in before the store runs dry." },
+  { id: "level:2", at: [2, 0], title: "A second pair of hands", desc: "At level 2 a stranger walks out of the wild and joins your camp. One more person every level, for as long as the colony lasts.", links: ["fs:sticks"] },
+  { id: "fs:job", at: [3, 0], title: "Put them to work", desc: "Click the newcomer and pick a job from the card that pops up. A gatherer brings back sticks, stones and fibre by themselves; a forager keeps the food coming.", reward: { sticks: 10 }, def: { req: ["level:2"], goal: 2, measure: working } },
+  { id: "build:leanto:1", at: [4, 0], title: "Somewhere to sleep", desc: "Everyone needs a bed or they sleep cold. Choose Lean-to on the bar at the bottom of the screen, then click the ground near camp.", links: ["fs:job"] },
+  { id: "tech:fire", at: [2, 2], title: "Learn Fire", desc: "Open the tech tree (T). Fire costs sticks and stones, and keeps people warm at night. Later it fires the kiln, the forge and the steam engine.", links: ["make:stones:1", "fs:sticks"] },
+  { id: "tech:stone_tools", at: [2, 3], title: "Learn Stone tools", desc: "A sharp stone lashed to a stick. Woodcutting, digging and every tool after it begin with this.", links: ["make:stones:1", "make:fiber:1"] },
+  { id: "tech:language", at: [2, 4], title: "Learn Language", desc: "Words let people teach each other, and teaching is knowledge. Knowledge pays for almost every technology after the first few.", links: ["make:food:1"] },
+  { id: "build:campfire:1", at: [3, 2], title: "Light the campfire", desc: "People near a fire stay warm through the night, and a fire is where thinkers sit and think." },
+  { id: "make:wood:1", at: [3, 3], title: "Fell a tree", desc: "With stone tools, click a tree: a woodcutter turns it into timber, the stuff of huts, carts and charcoal.", links: ["tech:stone_tools"] },
+  { id: "staff:thinker:1", at: [4, 3], title: "The first thinker", desc: "Give one person the Thinker job by the fire. Knowledge starts to trickle in, and the tech tree opens up.", links: ["tech:language", "build:campfire:1"] },
+  { id: "build:stockpile:1", at: [5, 0], title: "A place for everything", desc: "Camp holds very little. A stockpile holds more of everything, and gives people somewhere close to drop what they carry.", links: ["build:leanto:1"] },
+  { id: "level:3", at: [3, 1], title: "Three around the fire", desc: "Each level takes a little more experience than the last, and each one brings another person to camp." },
+  { id: "level:4", at: [4, 1], title: "A band of four", desc: "Four people: enough to gather, forage, chop and think all at once." },
+  { id: "fs:busy", at: [5, 1], title: "Nobody idle", desc: "At least four people and every one of them with a job. An idle pair of hands is the most expensive thing in camp.", reward: { food: 15 }, def: { req: ["level:4"], goal: 1, measure: (c) => (people(c) >= 4 && working(c) >= people(c) ? 1 : 0) } },
+  { id: "tech:shelter", at: [4, 2], title: "Learn Shelter", desc: "Walls and a roof. Huts sleep two and keep the weather out.", links: ["make:wood:1"] },
+  { id: "build:hut:1", at: [5, 2], title: "Build a hut", desc: "Timber, stones and fibre. More beds mean more people can join as you level up." },
+  { id: "fs:camp", at: [6, 2], title: "The camp stands", desc: "Six people, a fire, tools, words and a roof. From here the road runs on through Settlement, Metal and Industry, all the way to Mars.", reward: { knowledge: 20 }, def: { req: ["build:hut:1", "staff:thinker:1", "fs:busy"], goal: 6, measure: people } },
+];
+for (const f of FIRST_STEPS) {
+  const d = QUESTS_RAW.find((x) => x.id === f.id);
+  if (d) { d.title = f.title; d.desc = f.desc; d.reward = f.reward; d.links = f.links; d.group = "First steps"; d.chapter = 0; }
+  else QUESTS_RAW.push({ id: f.id, title: f.title, desc: f.desc, chapter: 0, group: "First steps", reward: f.reward, links: f.links, ...f.def! });
+}
+
+export const QUESTS: QuestDef[] = QUESTS_RAW;
 export const QUEST = Object.fromEntries(QUESTS.map((x) => [x.id, x])) as Record<string, QuestDef>;
 export const QUEST_GROUPS = [...new Set(QUESTS.map((x) => x.group))];
 /** the quests each quest opens */
@@ -130,7 +171,10 @@ export function checkQuests(c: QuestCtx): QuestDef[] {
     let more = false;
     for (const d of QUESTS) {
       if (s.quests[d.id] != null || !isOpen(c.g, d)) continue;
-      if (d.measure(c) >= d.goal) { s.quests[d.id] = s.t; done.push(d); more = true; }
+      if (d.measure(c) >= d.goal) {
+        s.quests[d.id] = s.t; done.push(d); more = true;
+        for (const [k, v] of Object.entries(d.reward ?? {})) s.r[k as ResourceId] = (s.r[k as ResourceId] ?? 0) + v!;
+      }
     }
     if (!more) break;
   }
