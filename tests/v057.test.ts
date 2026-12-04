@@ -1310,3 +1310,17 @@ describe("v0.140 season banner", () => {
     expect(seasonNote({ season: 3, seasonName: "Winter", dayOfYear: 355 }, "nile", no)).toMatch(/stored/);
   });
 });
+
+import { grindShare, grindHours, quernOf } from "../src/science/milling";
+import { TECHS } from "../src/data/techs";
+describe("v0.141 grinding grain", () => {
+  it("saddle quern takes about 45 minutes a day on an all-grain diet; rotary a third; mill almost none", () => {
+    expect(grindHours(1, "saddle")).toBeCloseTo(0.75, 2);
+    expect(grindHours(1, "rotary")).toBeCloseTo(0.25, 2);
+    expect(grindHours(1, "mill")).toBeLessThan(0.1);
+    expect(grindShare(0, "saddle", 16)).toBe(0);
+    expect(quernOf((t) => t === "rotary_quern")).toBe("rotary");
+    expect(quernOf((t) => t === "water_wheel")).toBe("mill");
+    expect(TECHS.find((t) => t.id === "rotary_quern")?.era).toBe(1);
+  });
+});

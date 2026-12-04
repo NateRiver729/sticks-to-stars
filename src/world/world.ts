@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
 import { knapShare, stonePerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
@@ -521,7 +522,7 @@ export class World {
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
   jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
   private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
-  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency * (1 - this.waterTime) * (1 - this.knapTime)) * this.game.workMultiplier; }
+  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency * (1 - this.waterTime) * (1 - this.knapTime) * (1 - this.grindTime)) * this.game.workMultiplier; }
   /** v0.124: what people carry water home in */
   get waterCarry() { const g = this.game; return g.has("pottery") ? "jar" : g.has("water_skins") ? "skin" : "none"; }
   /** v0.124: share of the working day spent walking to water and back (none once wells serve everyone) */
@@ -530,6 +531,8 @@ export class World {
     if (this.game.has("wells") || (this.workers.length && this.wellCapacity >= this.workers.length)) return 0; // a well dug in camp
     return waterWalk(this.distToWater(this.camp.x + 1, this.camp.y + 1), WALK_SPEED, drinkL(this.env.meanC ?? 15), CARRY[this.waterCarry]);
   }
+  /** v0.141: share of the working day spent grinding grain at the quern */
+  get grindTime() { return this.surface === "earth" ? grindShare(this.game.s.diet?.grain ?? 0, quernOf((t) => this.game.has(t)), AWAKE_H) : 0; }
   /** v0.125: true when there was no stone left to knap fresh edges today */
   bluntEdges = false;
   /** v0.125: share of the working day spent knapping fresh edges */

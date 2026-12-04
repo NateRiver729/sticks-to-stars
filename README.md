@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.140**, Each new season gets a banner that says what it brings, plus any salmon run or herd migration coming up within three months.
+This is **v0.141**, Grain has to be ground at the quern before it is eaten: on a saddle quern that takes about 45 minutes a day per person on an all-grain diet, a third of that with the new Rotary querns tech, and almost nothing once water wheels turn a mill.
+
+v0.140 was, Each new season gets a banner that says what it brings, plus any salmon run or herd migration coming up within three months.
 
 v0.139 was, A torchlit camp. Once people learn torches, two torches on posts light the camp after dark, each throwing a warm, flickering pool of light. A bow and a quiver of arrows lean by the spears once people have bows.
 

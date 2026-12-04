@@ -439,6 +439,7 @@ export class Hud {
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && !w.fireLit) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
     if (w.surface === "earth" && !g.has("hide_curing") && s.r.hides >= 3 && g.has("stone_tools")) warn.push("Green hides rot in a day or two in the warmth: learn hide curing to scrape, dry and smoke them.");
+    if (w.surface === "earth" && w.grindTime >= 0.03) warn.push(`${Math.round(w.grindTime * 100)}% of the day goes on grinding grain at the quern. ${g.has("rotary_quern") ? "A water wheel would grind it for you" : "Rotary querns grind three times as fast"}.`);
     if (w.surface === "earth" && w.bluntEdges) warn.push("No stone left to knap fresh edges: the tools are blunt and every job is slower. Gather stones.");
     if (w.surface === "earth" && w.waterTime >= 0.01 && g.s.t > 1440) { const carry = w.waterCarry; warn.push(`The water is ${w.distToWater(w.camp.x + 1, w.camp.y + 1)} tiles from camp: ${Math.round(w.waterTime * 100)}% of the day goes on fetching water${carry === "none" ? (g.has("water_skins") ? "" : ". Water skins carry 4 litres a trip") : carry === "skin" ? ". Jars from the potter carry 15 litres" : ". Learn to dig wells and the water is in camp"}.`); }
     const cold = w.workers.filter((u) => u.ailing === "cold").length;

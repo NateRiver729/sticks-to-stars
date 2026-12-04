@@ -74,6 +74,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:high_yield_varieties": "Short Straw, Full Ears",
   "tech:porcelain": "Light Through Clay",
   "tech:cats": "Guardians of the Grain",
+  "tech:rotary_quern": "The Turning Stone",
   "build:apiary": "The Humming Bench",
   "staff:beekeeper": "Keeper of Bees",
   "make:honey": "Sweetness That Keeps",
