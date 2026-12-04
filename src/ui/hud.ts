@@ -615,6 +615,8 @@ export class Hud {
         if (wx === "storm" && e.weather !== "storm") goals.push({ icon: "⛈️", text: "A storm is coming tomorrow", sub: `${sk.name} says so. Outdoor work slows in a storm and rivers can flood; bring in what you need today.` });
       }
     }
+    // v0.69: the gas lamps go out
+    if (w.surface === "earth" && g.has("gas_lighting") && !g.has("incandescent_lamp") && s.r.gas <= 0.5) goals.push({ icon: "🔥", text: "The gas lamps are out", sub: "No town gas in store, so people stop work at dusk again. Gas stokers at a gasworks bake it from coal.", act: w.buildings.some((b) => b.kind === "gasworks") ? "job:gasman" : "build:gasworks" });
     // v0.63: woven clothes wear out
     if (w.surface === "earth" && g.has("looms") && s.r.cloth <= 0.5 && g.population >= 4) goals.push({ icon: "🧵", text: "Out of linen: clothes are wearing thin", sub: `People lose 2 °C of warmth until weavers make more cloth (about ${Math.max(1, Math.round(g.population * 3))} kg a year for ${g.population} people).`, act: w.buildings.some((b) => b.kind === "loomhouse" || b.kind === "textilemill") ? "job:weaver" : "build:loomhouse" });
     for (const q of (s.inquiries ?? []).slice(0, 2)) {

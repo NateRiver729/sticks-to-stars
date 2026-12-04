@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.68**, the local hunt. Hunting grounds now show the big game of your place (bison on the Plains, kangaroos in the Outback, reindeer in the taiga and so on), and what a hunter brings home follows the animal: a bison hunt feeds 30% more than a red deer, a gazelle 20% less. The first kill is named in the chronicle.
+This is **v0.69**, the gasworks. Gas lighting now needs gas: the tech unlocks a gasworks where stokers bake coal in closed retorts into town gas, coke and coal tar, and its gasholder rises and falls in its frame with your stock. The later evenings only happen while there is gas in store, and the lamps burn about 0.4 a person a day until electric light replaces them. What now warns you when the lamps go out.
+
+v0.68 was, the local hunt. Hunting grounds now show the big game of your place (bison on the Plains, kangaroos in the Outback, reindeer in the taiga and so on), and what a hunter brings home follows the animal: a bison hunt feeds 30% more than a red deer, a gazelle 20% less. The first kill is named in the chronicle.
 
 v0.67 was, the animals that live there. The wildlife now follows the real place you start: bison and prairie dogs on the Great Plains, red kangaroos bounding across Central Australia, zebras in the East African highlands, reindeer and snowshoe hares in the Siberian taiga, capybaras and agoutis in the Amazon, vicuñas and viscachas in the Sacred Valley, spotted sika deer by the Kamo river, gazelles on the Nile, wild goats on the Aegean coast and red deer in the Thames valley. Each has its own sprite and way of moving.
 

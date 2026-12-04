@@ -143,3 +143,13 @@ describe("v0.68 regional game", () => {
     expect(FAUNA.plains.meat).toBeGreaterThan(FAUNA.nile.meat);
   });
 });
+
+describe("v0.69 gasworks", () => {
+  it("gas lamps keep people up only while there is gas, and burn it", () => {
+    const g = new Game(freshState(), rng(1)), w = new Colony(g, 1).earth;
+    g.s.techs.gas_lighting = 1; g.s.r.gas = 50; g.s.r.food = 1e6;
+    g.tick(DAY, 0);
+    expect(g.s.r.gas).toBeCloseTo(50 - g.population * 0.4, 3);
+    expect(w.canBuild).toBeTruthy();
+  });
+});

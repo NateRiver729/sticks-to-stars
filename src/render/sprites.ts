@@ -392,6 +392,21 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "gasworks": { // v0.69: a retort house with its chimney, and a gasholder that rises and falls in its guide frame
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#8a4a34"; c.fillRect(x + 4, by - 26, 24, 23);
+      c.fillStyle = "#5a5050"; c.beginPath(); c.moveTo(x + 2, by - 26); c.lineTo(x + 16, by - 34); c.lineTo(x + 30, by - 26); c.closePath(); c.fill();
+      for (let k = 0; k < 3; k++) { c.fillStyle = busy ? `rgba(255,${140 + Math.sin(t * 6 + k) * 30},60,.9)` : "#2a2020"; c.fillRect(x + 7 + k * 7, by - 12, 4, 4); }
+      c.fillStyle = "#6a3424"; c.fillRect(x + 24, by - 50, 4, 24);
+      if (busy) for (let i = 0; i < 3; i++) { const a = (t * 0.3 + i / 3) % 1; c.fillStyle = `rgba(80,78,80,${0.35 * (1 - a)})`; c.beginPath(); c.arc(x + 26 + a * 8, by - 52 - a * 16, 2.5 + a * 5, 0, 7); c.fill(); }
+      // the gasholder: its bell rides higher the more gas is stored
+      const gx = x + w - 18, fill = 0.4 + 0.5 * Math.min(1, (extra.stock ?? 0) / 400), top = by - 10 - fill * 30;
+      c.strokeStyle = "#5a606c"; c.lineWidth = 1.2; for (const px of [gx - 13, gx - 4, gx + 4, gx + 13]) { c.beginPath(); c.moveTo(px, by - 4); c.lineTo(px, by - 46); c.stroke(); }
+      c.beginPath(); c.moveTo(gx - 13, by - 46); c.lineTo(gx + 13, by - 46); c.moveTo(gx - 13, by - 28); c.lineTo(gx + 13, by - 28); c.stroke();
+      c.fillStyle = "#7a8a7a"; c.fillRect(gx - 11, top, 22, by - 4 - top);
+      c.fillStyle = "#8e9e8e"; c.beginPath(); c.ellipse(gx, top, 11, 3, 0, 0, 7); c.fill();
+      return;
+    }
     case "textilemill": { // v0.63: a four-storey brick mill, rows of tall windows, a chimney and a stair tower
       shadow(c, cx, by - 3, w / 2);
       c.fillStyle = "#9a4a34"; c.fillRect(x + 6, by - 54, w - 18, 51);

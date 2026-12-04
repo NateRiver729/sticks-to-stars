@@ -66,6 +66,7 @@ export const JOBS: Job[] = [
     ] },
   // beehive ovens give about 60% of the coal as coke; by-product ovens about 70%, plus 3-4% tar
   { id: "waterman", name: "Waterman", verb: "Run the pumping station", surface: "earth", color: "#5a9de0", requires: "water_mains", stations: ["waterworks"], outputs: { knowledge: 0.002 } },
+  { id: "gasman", name: "Gas stoker", verb: "Charge the retorts with coal and draw the coke", surface: "earth", color: "#6a7080", requires: "gas_lighting", stations: ["gasworks"], inputs: { coal: 0.4 }, outputs: { gas: 0.08, coke: 0.24, tar: 0.03 }, pollution: 0.012 },
   { id: "coker", name: "Coker", verb: "Bake coal into coke", surface: "earth", color: "#5a5a60", requires: "coke_making", stations: ["cokeoven"], outputs: { coke: 0.3, tar: 0.018 },
     recipes: [
       { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018, ammonia: 0.0014 }, process: ["coking"], pollution: 0.005 },

@@ -748,7 +748,7 @@ export class World {
     if (!e) return false;
     const wake = Math.min(7.5 / 24, Math.max(5 / 24, e.sunrise - 0.5 / 24));
     // v0.51: gas and electric light keep people at work later into the evening
-    const lit = this.surface === "earth" && (this.game.has("gas_lighting") || this.game.has("incandescent_lamp")) ? 1.5 / 24 : 0;
+    const lit = this.surface === "earth" && (this.game.has("incandescent_lamp") || (this.game.has("gas_lighting") && this.game.s.r.gas > 0.5)) ? 1.5 / 24 : 0;
     const bed = Math.max(20.5 / 24, Math.min(23 / 24 + lit * 0.66, e.sunset + 2.5 / 24 + lit));
     return e.timeOfDay < wake || e.timeOfDay >= bed;
   }

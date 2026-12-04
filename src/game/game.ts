@@ -19,6 +19,8 @@ import { EDIBLE } from "../data/crops";
 export const POT_HOLDS = 20;
 /** v0.63: kg of cloth each person wears out in a year */
 export const CLOTH_PER_PERSON_YEAR = 3;
+/** v0.69: town gas the lamps burn, per person per day */
+export const GAS_PER_PERSON_DAY = 0.4;
 const POT_LIFE_DAYS = 300;
 export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
@@ -378,6 +380,8 @@ export class Game {
     this.spoiling = dt > 0 ? rot / dt : 0;
     // v0.63: clothes wear out. Once people dress in woven cloth, about 3 kg a person a year goes to mending and replacing it
     if (this.has("looms") && s.r.cloth > 0) s.r.cloth = Math.max(0, s.r.cloth - (this.population * CLOTH_PER_PERSON_YEAR * dt) / (365 * DAY));
+    // v0.69: gas lamps burn town gas until electric light replaces them
+    if (this.has("gas_lighting") && !this.has("incandescent_lamp") && s.r.gas > 0) s.r.gas = Math.max(0, s.r.gas - (this.population * GAS_PER_PERSON_DAY * dt) / DAY);
     // jars crack and get dropped: about one in 300 a day, half that once glazed
     if (s.r.pots > 0) s.r.pots -= s.r.pots * (this.has("glazes") ? 0.5 : 1) * dt / (DAY * POT_LIFE_DAYS);
     if (moonPeople) {
