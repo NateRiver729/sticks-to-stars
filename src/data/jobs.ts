@@ -17,11 +17,15 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
+      // v0.155: a Levallois core is shaped so each strike takes off a flake of planned size: more blanks, less shatter
+      { id: "levallois", name: "Strike Levallois flakes", requires: "prepared_cores", inputs: { cores: 0.06 }, outputs: { blanks: 0.04, debitage: 0.02 } },
       { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
       { id: "axes_glue", name: "Haft axes with glue", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, hideglue: 0.003 }, outputs: { axes: 0.045, debitage: 0.003 } },
+      // v0.155: microliths: a few grams of bladelet each, set in a row with glue, so a blank tips three times the darts
+      { id: "microliths", name: "Set microlith barbs", requires: "microliths", inputs: { blanks: 0.008, sticks: 0.014, hideglue: 0.003 }, outputs: { points: 0.025 } },
       { id: "points", name: "Make points", requires: "spear_thrower", inputs: { blanks: 0.02, sticks: 0.01 }, outputs: { points: 0.025, debitage: 0.005 } },
     ] },
   // v0.148: threshing and winnowing. A man with a flail threshed about 200 kg of grain in a ten-hour day; sheaves are

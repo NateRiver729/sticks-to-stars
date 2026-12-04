@@ -22,18 +22,30 @@ export function stonePerDay(has: (t: string) => boolean, q?: number) {
   if (!has("stone_tools") || has("metal_tools")) return 0;
   return (EDGE_M_DAY / edgePerKg(has)) * stoneWear(q);
 }
-/** v0.146: metres of working edge in a kilogram of finished, retouched tools from the knapping floor */
+/** v0.146: metres of working edge in a kilogram of finished, retouched tools from the knapping floor (Levallois flakes) */
 export const TOOL_EDGE_M_KG = 2;
+/** v0.155: the method sets the edge in a finished kilogram too: a chopper is mostly mass behind a short edge, a blade
+ *  knife is nearly all edge. Same measured, modest steps as edgePerKg, since retouch evens them out a little. */
+export function toolEdge(has: (t: string) => boolean) {
+  return has("blades") ? 2.5 : has("prepared_cores") ? TOOL_EDGE_M_KG : has("hand_axes") ? 1.4 : 0.8;
+}
+/** v0.155: how good the edges coming off the floor are, 0 (choppers) to 3 (blades): sharper, lighter tools cut fibre,
+ *  sticks and wood faster, but only for people who are supplied with them rather than making do */
+export const methodLevel = (has: (t: string) => boolean) => (has("blades") ? 3 : has("prepared_cores") ? 2 : has("hand_axes") ? 1 : 0);
+/** v0.155: each step of method, a tenth more work from a supplied gatherer or a woodcutter with a hafted axe */
+export const EDGE_STEP = 0.1;
 /** kg of finished stone tools each person wears out in a day (0 once iron tools take over) */
 export function toolWearPerDay(has: (t: string) => boolean, q?: number) {
   if (!has("stone_tools") || has("metal_tools")) return 0;
-  return (EDGE_M_DAY / TOOL_EDGE_M_KG) * stoneWear(q);
+  return (EDGE_M_DAY / toolEdge(has)) * stoneWear(q);
 }
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
 /** v0.147: kg of points a hunter loses or breaks in a day (about four a day at 5 g) */
 export const POINT_KG_DAY = 0.02;
-/** v0.147: a woodcutter with only a hand-held edge where hafted axes are known: no leverage */
+/** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
+export const TAR_KEEP = 0.7;
+/** v0.147: a woodcutter with only a hand-held edge (before hafting, or out of axes): no leverage */
 export const NO_AXE = 0.8;
 /** v0.147: a hunter with darts or arrows but nothing to tip them with: fire-hardened wood only */
 export const NO_POINTS = 0.65;

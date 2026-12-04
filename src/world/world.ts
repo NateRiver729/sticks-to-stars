@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { AXE_KG_DAY, NO_AXE, NO_POINTS, POINT_KG_DAY, blankYield, knapShare, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, POINT_KG_DAY, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -583,7 +583,17 @@ export class World {
     return k === "pots" ? (1 - loss) / (1 - REF_FIRING_LOSS) : k === "wasters" ? loss / REF_FIRING_LOSS : 1;
   }
   /** v0.147: a trade's own tools: what a job loses without them */
-  toolFactor(jobId: string) { return jobId === "woodcutter" && this.noAxes ? NO_AXE : jobId === "hunter" && this.noPoints ? NO_POINTS : 1; }
+  /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
+   *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
+  toolFactor(jobId: string) {
+    if (this.surface !== "earth") return 1;
+    const g = this.game, has = (t: string) => g.has(t);
+    if (has("metal_tools")) return 1;
+    if (jobId === "woodcutter") return !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
+    if (jobId === "gatherer") return has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
+    if (jobId === "hunter" && this.noPoints) return NO_POINTS;
+    return 1;
+  }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
   selfKnap = true;
   /** v0.125: once a day, each worker knaps away a little stone. v0.146: unless the knapping floor's tools cover them */
@@ -592,10 +602,11 @@ export class World {
     const wear = toolWearPerDay(has, this.game.s.toolstone) * this.workers.length;
     // v0.147: woodcutters wear out axes and hunters lose points, once there are axes and points to be had
     const cutters = has("hafting") ? this.workers.filter((u) => u.job === "woodcutter").length : 0, hunters = has("spear_thrower") ? this.workers.filter((u) => u.job === "hunter").length : 0;
-    this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * AXE_KG_DAY;
-    if (cutters && !this.noAxes) { r.axes -= cutters * AXE_KG_DAY; this.track("axes", -cutters * AXE_KG_DAY); }
-    this.noPoints = hunters > 0 && (r.points ?? 0) < hunters * POINT_KG_DAY;
-    if (hunters && !this.noPoints) { r.points -= hunters * POINT_KG_DAY; this.track("points", -hunters * POINT_KG_DAY); }
+    const tar = has("birch_tar") ? TAR_KEEP : 1, axeDay = AXE_KG_DAY * tar, pointDay = POINT_KG_DAY * tar;
+    this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * axeDay;
+    if (cutters && !this.noAxes) { r.axes -= cutters * axeDay; this.track("axes", -cutters * axeDay); }
+    this.noPoints = hunters > 0 && (r.points ?? 0) < hunters * pointDay;
+    if (hunters && !this.noPoints) { r.points -= hunters * pointDay; this.track("points", -hunters * pointDay); }
     // v0.149: sewn clothes wear through in about a year of outdoor work
     if (has("sewn_clothing") && !this.game.s.firstClothes) { this.game.s.firstClothes = true; r.clothing = (r.clothing ?? 0) + 3 * Math.max(1, this.workers.length); } // the hides spent learning to sew made everyone a first set
     if (has("sewn_clothing")) { const need = this.workers.length * CLOTHES_KG_DAY; this.clothed = (r.clothing ?? 0) >= need; if (this.clothed) { r.clothing -= need; this.track("clothing", -need); } } else this.clothed = true;

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.154**, Flax is a crop now. A Flax dresser breaks the straw into long line, short tow and woody shives; a Spinner turns line, tow or wild fibre into yarn; weavers weave yarn into linen. Shives fuel the smoke racks. Stations use what already sits in their own building's pile, and output crates stack along the front edge.
+This is **v0.155**, Hand axes, prepared cores, blades, hafting, birch tar and microliths no longer give flat job bonuses. The method now sets how much edge a finished kilogram of tools carries (so less is worn away), Levallois flakes give a third more blanks per core, microlith barbs tip nearly three times the darts per blank, birch tar keeps hafts and points from working loose, and woodcutters need a hafted axe for leverage. Gatherers work faster only when supplied with tools from the knapping floor.
+
+v0.154 was, Flax is a crop now. A Flax dresser breaks the straw into long line, short tow and woody shives; a Spinner turns line, tow or wild fibre into yarn; weavers weave yarn into linen. Shives fuel the smoke racks. Stations use what already sits in their own building's pile, and output crates stack along the front edge.
 
 v0.153 was, The herd is now a living stock. Each pasture is stocked with 8 head and carries 10; the herd grows by its young (cattle about one calf in 1.5 years, sheep and goats more) only while well fed, and what the grass can't carry is culled for meat and hides. Through the winter the herd eats hay, which herders cut and stack in the growing season, then straw from the threshing floor; without fodder it gives no milk and the weakest die. Milk follows the head on the pastures. Cheese is now made by a Cheesemaker at a dairy: about 10 litres of milk to a kilogram that keeps half a year (salted, once there is salt). The pasture panel shows the herd.
 

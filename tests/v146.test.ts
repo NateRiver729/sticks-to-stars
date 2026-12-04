@@ -58,7 +58,7 @@ describe("v0.147 axes and points", () => {
     (w as any).knap();
     expect(w.noAxes).toBe(false);
     expect(g.s.r.axes).toBeLessThan(5);
-    expect(w.toolFactor("woodcutter")).toBe(1);
+    expect(w.toolFactor("woodcutter")).toBeCloseTo(1.1); // v0.155: hand-axe edges
     w.workers[0].job = "hunter";
     (w as any).knap();
     expect(w.toolFactor("hunter")).toBeLessThan(0.7);
@@ -198,5 +198,31 @@ describe("v0.154 flax and linen", () => {
     w.assignTo(w.workers[0], b, "spinner");
     for (let t = 0; t < 600; t++) { g.s.r.food = 3000; c.tick(1); }
     expect(got("yarn")).toBeGreaterThan(0.5);
+  });
+});
+
+describe("v0.155 stone methods inside the chain", () => {
+  it("better methods give more edge per kilogram, more blanks per core and keener tools; tar keeps hafts; no flat bonuses", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const { JOBS } = await import("../src/data/jobs");
+    for (const id of ["hand_axes", "prepared_cores", "hafting", "birch_tar", "blades", "microliths"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const has = (...ts: string[]) => (t: string) => ["stone_tools", ...ts].includes(t);
+    expect(toolWearPerDay(has("hand_axes"))).toBeLessThan(toolWearPerDay(has()));
+    expect(toolWearPerDay(has("hand_axes", "prepared_cores", "blades"))).toBeLessThan(toolWearPerDay(has("hand_axes", "prepared_cores")));
+    const k = JOBS.find((j) => j.id === "knapper")!.recipes!, rec = (id: string) => k.find((r) => r.id === id)!;
+    expect(rec("levallois").outputs.blanks! / rec("levallois").inputs.cores!).toBeGreaterThan(rec("flakes").outputs.blanks! / rec("flakes").inputs.cores!);
+    expect(rec("microliths").inputs.blanks! / rec("microliths").outputs.points!).toBeLessThan(rec("points").inputs.blanks! / rec("points").outputs.points! / 2);
+    const { g, w } = setup();
+    expect(w.toolFactor("woodcutter")).toBeLessThan(1); // a hand-held edge
+    for (const t of ["hand_axes", "cordage", "hafting", "prepared_cores", "blades"]) g.s.techs[t] = 1;
+    w.workers[0].job = "woodcutter"; g.s.r.axes = 5; g.s.r.stonetools = 5;
+    (w as any).knap();
+    expect(w.toolFactor("woodcutter")).toBeCloseTo(1.3);
+    expect(w.toolFactor("gatherer")).toBeCloseTo(1.3); // supplied from the floor
+    const used = 5 - g.s.r.axes;
+    g.s.techs.birch_tar = 1; g.s.r.axes = 5; (w as any).knap();
+    expect(5 - g.s.r.axes).toBeCloseTo(used * 0.7);
+    g.s.r.stonetools = 0; (w as any).knap();
+    expect(w.toolFactor("gatherer")).toBe(1); // making do: knapping their own
   });
 });

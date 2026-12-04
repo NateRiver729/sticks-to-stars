@@ -380,6 +380,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "recipe:spinner:wild": "Nettle and Wool",
   "recipe:smoker:shives": "A Quick Hot Smoke",
   "recipe:knapper:axes_glue": "Set in Glue",
+  "recipe:knapper:levallois": "The Tortoise Core",
+  "recipe:knapper:microliths": "Barbs in a Row",
   "recipe:glassmaker:forest": "Green Glass",
   "part:kiln:prep:pugmill": "Mixing by Horse",
   "build:rootcellar": "The Cool Store",
