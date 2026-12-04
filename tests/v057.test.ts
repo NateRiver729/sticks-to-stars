@@ -1255,3 +1255,24 @@ describe("v0.132 charcoal from seasoned wood", () => {
     expect(charcoalDry(0.6)).toBe(1);
   });
 });
+
+describe("v0.133 herds on the move", () => {
+  it("a herd passes at its season, leaves game trails far out, and moves on", async () => {
+    const { herdWindow } = await import("../src/science/migration");
+    expect(herdWindow("taiga", 112)).toBeTruthy();
+    expect(herdWindow("thames", 112)).toBeUndefined();
+    const s = freshState(); s.loc = "taiga";
+    const g = new Game(s, rng(3)), c = new Colony(g, 3), w = c.earth as any;
+    const DAYM = 1440, base = Math.floor(g.s.t / DAYM) * DAYM;
+    let found = -1;
+    for (let d = 0; d < 400; d++) { g.s.t = base + d * DAYM + 600; c.refreshEnv(); if (c.env.dayOfYear === 111) { found = d; break; } }
+    expect(found).toBeGreaterThanOrEqual(0);
+    const n0 = w.nodes.length;
+    w.migrate(Math.floor(g.s.t / DAYM));
+    const herd = w.nodes.filter((n: any) => n.migrant != null);
+    expect(herd.length).toBeGreaterThan(3);
+    for (const n of herd) expect(Math.hypot(n.x - w.camp.x - 1, n.y - w.camp.y - 1)).toBeGreaterThan(16);
+    g.s.t += 10 * DAYM; c.refreshEnv(); w.migrate(Math.floor(g.s.t / DAYM));
+    expect(w.nodes.length).toBe(n0);
+  });
+});

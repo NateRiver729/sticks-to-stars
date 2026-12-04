@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.132**, Charcoal from seasoned wood. The charcoal comes only from the dry part of a log, so dry, seasoned wood gives up to half as much charcoal again per kilo as green wood fresh from the axe. Wood seasons in store over time, faster in a woodshed.
+This is **v0.133**, Herds on the move. In the taiga, on the Great Plains and in the Rift Valley, the great herds migrate past at their real seasons: reindeer to and from the calving grounds, bison between summer and winter ranges, wildebeest and zebra following the rains. For a few days a band of game trails appears out from camp and the hunting is the best of the year, then they move on.
+
+v0.132 was, Charcoal from seasoned wood. The charcoal comes only from the dry part of a log, so dry, seasoned wood gives up to half as much charcoal again per kilo as green wood fresh from the axe. Wood seasons in store over time, faster in a woodshed.
 
 v0.131 was, Steadier frames. The map now measures its own size once a frame instead of up to seven times, which forced the page to lay itself out again each time the panels had just changed.
 

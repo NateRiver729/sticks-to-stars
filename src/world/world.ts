@@ -2,6 +2,7 @@
 // No DOM here, so tests can run whole games.
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
 import { knapShare, stonePerDay } from "../science/knapping";
+import { HERD_R, HERD_TRAILS, herdWindow, migrationOf } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
@@ -2054,7 +2055,7 @@ export class World {
       this.quakeDay = day;
       const h = quakeHash(this.seed, day);
       if (h < rate / 365) this.quake(0.5 + quakeHash(this.seed + 1, day) * 0.5);
-      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); }
+      if (this.surface === "earth") { this.spaceWeather(day); this.prowl(day); this.knap(); this.migrate(day); }
     }
   }
   /** v0.121: hours each person spent working out beyond the camp today, weighted for the dark */
@@ -2077,6 +2078,35 @@ export class World {
       g.s.seen.predator = 1;
     }
     this.wild.clear();
+  }
+  /** v0.133: once a day, a migrating herd may arrive within reach of camp, or move on */
+  private migrate(day: number) {
+    const g = this.game, e = this.env;
+    if (!e) return;
+    const t = g.s.t;
+    if (this.nodes.some((n) => n.migrant != null && n.migrant <= t)) {
+      const gone = new Set(this.nodes.filter((n) => n.migrant != null && n.migrant <= t).map((n) => n.id));
+      this.nodes = this.nodes.filter((n) => !gone.has(n.id));
+      for (const id of gone) this.nodeById.delete(id);
+      for (const u of this.units) if (u.node != null && gone.has(u.node)) u.node = undefined;
+    }
+    const win = herdWindow(g.s.loc, e.dayOfYear), m = migrationOf(g.s.loc);
+    if (!win || !m || this.nodes.some((n) => n.migrant != null)) return;
+    const a0 = quakeHash(this.seed + 21, day) * Math.PI * 2, r = HERD_R[0] + quakeHash(this.seed + 22, day) * (HERD_R[1] - HERD_R[0]);
+    const until = t + (win.start + win.days - e.dayOfYear) * DAY;
+    let id = this.nodes.reduce((mx, n) => Math.max(mx, n.id), 0) + 1, made = 0;
+    for (let i = 0; i < HERD_TRAILS * 2 && made < HERD_TRAILS; i++) {
+      const a = a0 + (i - HERD_TRAILS) * 0.11;
+      const x = Math.round(this.camp.x + 1 + Math.cos(a) * r), y = Math.round(this.camp.y + 1 + Math.sin(a) * r);
+      if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1 || this.tiles[y * this.w + x] === Tile.Water || this.nodes.some((n) => n.x === x && n.y === y) || this.buildingAt(x, y)) continue;
+      const n: ResourceNode = { id: id++, type: "game", x, y, amount: 60, max: 60, ox: (quakeHash(this.seed + 23 + i, day) - 0.5) * 0.4, oy: (quakeHash(this.seed + 24 + i, day) - 0.5) * 0.4, scale: 1, migrant: until };
+      this.nodes.push(n); this.nodeById.set(n.id, n); this.reveal(x + 0.5, y + 0.5, 3); made++;
+    }
+    if (!made) return;
+    const dirs = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+    const side = dirs[Math.round(((a0 % (Math.PI * 2)) / (Math.PI / 4))) % 8];
+    g.log(`${m.plural[0].toUpperCase()}${m.plural.slice(1)} are passing ${Math.round(r)} tiles to the ${side}, heading ${win.dir}. ${g.has("spears") ? "Hunters will find plenty for a few days." : "With spears, hunters could take some as they pass."}`, "good");
+    this.popup(this.camp.x + 1, this.camp.y - 1, `The ${m.name} are passing`, "#e9c46a");
   }
   /** where the last attack happened, for the renderer */
   predatorAt?: { x: number; y: number; t: number };

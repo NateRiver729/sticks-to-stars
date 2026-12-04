@@ -32,6 +32,8 @@ export interface ResourceNode {
   grade?: number;
   /** buried: only a prospector can find it */
   hidden?: boolean;
+  /** v0.133: a trail of a passing herd, gone at this game minute */
+  migrant?: number;
 }
 
 export function rng(seed: number) {
