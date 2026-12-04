@@ -968,7 +968,9 @@ export function drawRocket(c: C, x: number, y: number, scale: number, thrust: nu
 }
 
 // ---------- people ----------
-export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: "axe" | "pick" | "none"; isPlayer?: boolean; selected?: boolean; sitting?: boolean; suit?: boolean }
+export interface GuyLook { shirt: string; skin: string; hair: string; walking: boolean; working: boolean; anim: number; facing: number; carry?: string; tool?: "axe" | "pick" | "spear" | "rod" | "none"; isPlayer?: boolean; selected?: boolean; sitting?: boolean; suit?: boolean;
+  /** v0.52: what they wear: a hide wrap, a linen tunic, or shirt and trousers; furs over it in winter */
+  garb?: "hide" | "linen" | "modern"; furs?: boolean }
 
 export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   if (g.selected) { c.strokeStyle = "#e9a23b"; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, 9, 3.6, 0, 0, 7); c.stroke(); }
@@ -983,20 +985,45 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   if (g.sitting) { c.strokeStyle = "#3b3530"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x - 2, top - 5); c.lineTo(x + 3 * g.facing, top - 3); c.moveTo(x + 1, top - 5); c.lineTo(x + 5 * g.facing, top - 3); c.stroke(); }
   else {
     const l = x - 1.5 + step * 2.5, r = x + 1.5 - step * 2.5;
-    c.strokeStyle = "#3b3530"; c.lineWidth = 2.3; c.beginPath(); c.moveTo(x - 1.5, top - 7); c.lineTo(l, top - 1.2); c.moveTo(x + 1.5, top - 7); c.lineTo(r, top - 1.2); c.stroke();
-    c.fillStyle = "#231d18"; c.fillRect(l - 1.2 + g.facing * 0.4, top - 1.6, 2.6, 1.4); c.fillRect(r - 1.2 + g.facing * 0.4, top - 1.6, 2.6, 1.4);
+    const old = g.garb === "hide" || g.garb === "linen";
+    c.strokeStyle = old ? g.skin : "#3b3530"; c.lineWidth = old ? 1.9 : 2.3; c.beginPath(); c.moveTo(x - 1.5, top - 7); c.lineTo(l, top - 1.2); c.moveTo(x + 1.5, top - 7); c.lineTo(r, top - 1.2); c.stroke();
+    c.fillStyle = old ? "#6e5236" : "#231d18"; c.fillRect(l - 1.2 + g.facing * 0.4, top - 1.6, 2.6, 1.4); c.fillRect(r - 1.2 + g.facing * 0.4, top - 1.6, 2.6, 1.4); // shoes, or hide wraps
   }
   const body = g.sitting ? top - 3 : top;
   // shirt, lit from the upper left, with a belt
   const lean = g.walking ? g.facing * 0.6 : 0;
-  c.fillStyle = g.shirt; c.beginPath(); c.roundRect(x - 4 + lean, body - 15, 8, 9, 2.5); c.fill();
-  c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.roundRect(x - 3.4 + lean, body - 14.4, 3, 6, 1.5); c.fill();
-  c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x + 1.5 + lean, body - 14, 2, 7.5);
-  c.fillStyle = "#4a3a2a"; c.fillRect(x - 4 + lean, body - 7.6, 8, 1.3);
+  if (g.garb === "hide") { // a hide wrap over one shoulder, ragged at the hem; the job shows as a cord at the waist
+    c.fillStyle = "#9a7048"; c.beginPath(); c.moveTo(x - 4 + lean, body - 14); c.lineTo(x + 3 + lean, body - 15.5); c.lineTo(x + 4 + lean, body - 5);
+    for (let k = 0; k < 4; k++) c.lineTo(x + 4 - (k + 1) * 2 + lean, body - (k % 2 ? 4 : 5.5));
+    c.closePath(); c.fill();
+    c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x + 1.5 + lean, body - 14, 2, 8);
+    c.fillStyle = "rgba(255,240,210,.2)"; c.fillRect(x - 3 + lean, body - 13, 1, 1); c.fillRect(x - 1 + lean, body - 10, 1, 1); // the hair side of the skin
+    c.fillStyle = g.shirt; c.fillRect(x - 4 + lean, body - 8, 8, 1.2);
+  } else if (g.garb === "linen") { // an undyed linen tunic to the knee, belted in the job's colour
+    c.fillStyle = "#e4d9bf"; c.beginPath(); c.roundRect(x - 4 + lean, body - 15, 8, 11, 2.5); c.fill();
+    c.fillStyle = "rgba(0,0,0,.14)"; c.fillRect(x + 1.5 + lean, body - 14, 2, 9.5);
+    c.fillStyle = g.shirt; c.fillRect(x - 4 + lean, body - 8.6, 8, 1.6);
+  } else {
+    c.fillStyle = g.shirt; c.beginPath(); c.roundRect(x - 4 + lean, body - 15, 8, 9, 2.5); c.fill();
+    c.fillStyle = "rgba(255,255,255,.18)"; c.beginPath(); c.roundRect(x - 3.4 + lean, body - 14.4, 3, 6, 1.5); c.fill();
+    c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(x + 1.5 + lean, body - 14, 2, 7.5);
+    c.fillStyle = "#4a3a2a"; c.fillRect(x - 4 + lean, body - 7.6, 8, 1.3);
+  }
+  if (g.furs && !g.suit) { // a fur cloak over the shoulders in winter
+    c.fillStyle = "#7a5a3a"; c.beginPath(); c.moveTo(x - 5 + lean, body - 15); c.quadraticCurveTo(x + lean, body - 17.5, x + 5 + lean, body - 15); c.lineTo(x + 5.5 + lean, body - 8); c.lineTo(x - 5.5 + lean, body - 8); c.closePath(); c.fill();
+    c.fillStyle = "#c8b49a"; c.beginPath(); c.ellipse(x + lean, body - 15.5, 4.6, 1.6, 0, 0, 7); c.fill(); // pale fur at the collar
+  }
   // arms + tool
   const swing = g.working ? (g.tool === "axe" || g.tool === "pick" ? chop : Math.sin(g.anim * 9)) : g.walking ? -step * 0.5 : 0;
   c.save(); c.translate(x + 2.5 * g.facing, body - 13); c.rotate(g.facing * (0.4 + swing * 0.9));
   c.strokeStyle = g.skin; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 6); c.stroke();
+  if (g.tool === "spear") { // a long spear with a flint point
+    c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -13); c.stroke();
+    c.fillStyle = "#3a3a40"; c.beginPath(); c.moveTo(-1.2, -13); c.lineTo(0, -17); c.lineTo(1.2, -13); c.closePath(); c.fill();
+  } else if (g.tool === "rod") { // a rod with a line hanging from its tip
+    c.strokeStyle = "#7a5a34"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 6); c.lineTo(6 * g.facing, -10); c.stroke();
+    c.strokeStyle = "rgba(230,230,230,.6)"; c.lineWidth = 0.5; c.beginPath(); c.moveTo(6 * g.facing, -10); c.lineTo(8 * g.facing, 2); c.stroke();
+  }
   if (g.tool === "axe" || g.tool === "pick") {
     c.strokeStyle = "#6b4a2b"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, -4); c.stroke();
     c.strokeStyle = "#b8bcc6"; c.lineWidth = 2; c.beginPath();
@@ -1013,7 +1040,8 @@ export function drawGuy(c: C, x: number, y: number, g: GuyLook) {
   } else {
     circle(c, x + lean, body - 19, 3.6, g.skin);
     c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.arc(x + lean, body - 19, 3.6, -0.6, 1.6); c.fill();
-    c.fillStyle = g.hair; c.beginPath(); c.arc(x + lean, body - 20, 3.7, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    c.fillStyle = g.furs ? "#7a5a3a" : g.hair; c.beginPath(); c.arc(x + lean, body - 20, g.furs ? 4.3 : 3.7, Math.PI * (g.furs ? 0.9 : 1.05), Math.PI * (g.furs ? 2.1 : 1.95)); c.fill();
+    if (g.furs) { c.strokeStyle = "#c8b49a"; c.lineWidth = 1; c.beginPath(); c.arc(x + lean, body - 19.5, 4, Math.PI * 1.0, Math.PI * 2.0); c.stroke(); }
     c.fillRect(x + lean - 3.5 * g.facing - (g.facing > 0 ? 0 : 1.2), body - 21, 1.2, 3); // hair at the back of the head
     c.fillStyle = "#1a1612"; c.fillRect(x + lean + 1.6 * g.facing - 0.5, body - 19.6, 1, 1); // an eye
   }

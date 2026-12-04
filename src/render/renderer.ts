@@ -371,6 +371,7 @@ export class Renderer {
   }
 
   draw(time: number) {
+    this.look = undefined;
     const c = this.ctx, w = this.world, g = w.game, cam = this.cam;
     const t = time / 1000;
     const dpr = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width) || 1;
@@ -882,9 +883,15 @@ export class Renderer {
   private lerpOk(u: Unit) { return u.px !== undefined && Math.abs(u.x - u.px) + Math.abs(u.y - u.py!) < 1.5; }
   ux(u: Unit) { return this.lerpOk(u) ? u.px! + (u.x - u.px!) * this.alpha : u.x; }
   uy(u: Unit) { return this.lerpOk(u) ? u.py! + (u.y - u.py!) * this.alpha : u.y; }
+  private look?: { garb: "hide" | "linen" | "modern"; furs: boolean };
   private drawUnit(u: Unit) {
     const job = u.job ? JOB[u.job] : undefined;
-    const tool = job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
+    const tool = u.job === "hunter" ? "spear" : u.job === "fisher" ? "rod" : job?.nodes?.includes("tree") ? "axe" : job?.nodes?.some((n) => ["ore", "coal", "rock", "ilmenite", "ice", "coppervein", "galena", "tinlode"].includes(n)) ? "pick" : "none";
+    if (!this.look) { // once a frame: what people wear follows the age and the season
+      const g = this.world.game, era = g.era;
+      this.look = { garb: era >= 3 || g.has("spinning_jenny") ? "modern" : g.has("looms") || era >= 2 ? "linen" : "hide", furs: this.env?.season === 3 && g.has("sewn_clothing") && era < 4 };
+    }
+    const { garb, furs } = this.look;
     const working = u.state === "work" || (u.state === "station" && u.timer > 0);
     const cart = this.world.cartOf(u);
     if (cart !== "none") drawCart(this.ctx, this.ux(u) * T, this.uy(u) * T, u.facing, cart, u.carry ? RESOURCE_COLOR[u.carry.res] ?? "#ccc" : undefined, u.anim, u.state === "walk");
@@ -901,6 +908,7 @@ export class Renderer {
       selected: this.selected === u || this.multi.has(u),
       suit: this.world.surface === "moon",
       sitting: (u.job === "thinker" && u.state === "station") || (u.job === "scholar" && u.state === "station"),
+      garb, furs,
     });
   }
 }

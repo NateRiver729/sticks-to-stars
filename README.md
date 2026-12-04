@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.51**, techs that change how things work. A second pass that gives techs real effects on the simulation, not just faster workers: earth ovens mean people need 8% less food; baskets carry a quarter more home per trip for gatherers and foragers; a banked hearth (keeping the fire) burns a quarter less fuel and mudbrick walls 10% less; rafts let scouts see further; sewn furs keep outdoor work going in frost; gas and electric light keep people working an hour and a half later each evening.
+This is **v0.52**, dressed for the age. People now wear what their time had: hide wraps tied with a cord in the job's colour and bare legs in the Stone Age, undyed linen tunics once there are looms (or in the Metal age), and shirts and trousers from the Industrial age on. In winter, once you know sewn clothing, they put on fur cloaks and fur-trimmed hoods. Hunters carry flint-tipped spears and fishers carry rods.
+
+v0.51 was, techs that change how things work. A second pass that gives techs real effects on the simulation, not just faster workers: earth ovens mean people need 8% less food; baskets carry a quarter more home per trip for gatherers and foragers; a banked hearth (keeping the fire) burns a quarter less fuel and mudbrick walls 10% less; rafts let scouts see further; sewn furs keep outdoor work going in frost; gas and electric light keep people working an hour and a half later each evening.
 
 v0.50 was, the Electric age in depth. Fourteen new techs: the dynamo, the incandescent lamp, transformers, hydroelectric power, electrolytic refining, the electric arc furnace, arc welding, the telephone, X-rays, electrochemistry, synthetic dyes, dynamite, rock drills and electric railways. With this every era from the Stone Age to the Moon has been gone through once for depth: about 150 techs added since v0.38.
 
