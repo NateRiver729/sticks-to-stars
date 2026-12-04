@@ -739,3 +739,23 @@ describe("v0.103 the river's year", () => {
     expect(w.riverFlow()).toBeLessThan(0.5); // the race is drowned at the height of the flood
   });
 });
+
+describe("v0.104 balloons and aerial survey", () => {
+  it("hot air lifts a quarter kilo a cubic metre and hydrogen four times that; an ascent maps the land around", async () => {
+    const { liftKg, BALLOON } = await import("../src/science/flight");
+    expect(liftKg(1, 15, "hot")).toBeCloseTo(0.28, 1);
+    expect(liftKg(1, 15, "hydrogen")).toBeGreaterThan(1.05);
+    expect(liftKg(BALLOON.hot.V, 15, "hot") - BALLOON.hot.kg).toBeGreaterThan(150); // room for two people
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    g.s.techs.balloons = 1; g.s.r.wood = 100;
+    w.buildings.push({ uid: 555, kind: "balloonfield", x: w.camp.x + 3, y: w.camp.y + 3 });
+    const b = w.buildings[w.buildings.length - 1];
+    const u = w.units[0];
+    w.env = { ...w.env!, weather: "clear", wind: 3 };
+    const seen = w.seenCount;
+    (w as unknown as { flyWork(u: unknown, b: unknown, f: number): void }).flyWork(u, b, 250);
+    expect(w.seenCount).toBeGreaterThan(seen + 2000);
+  });
+});

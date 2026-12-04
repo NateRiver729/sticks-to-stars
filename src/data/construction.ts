@@ -39,6 +39,7 @@ export const STRUCTURE: Record<string, Structure> = {
   naturalist: { kind: "timber", load: 3, life: 20 },
   rootcellar: { kind: "stone", load: 25, life: 150 },
   apiary: { kind: "timber", load: 2, life: 8 },
+  balloonfield: { kind: "timber", load: 3, life: 25 },
   well: { kind: "stone", load: 20, life: 200 },
   aqueduct: { kind: "stone", load: 40, life: 300 },
   mineshaft: { kind: "timber", load: 10, life: 25 },

@@ -867,6 +867,18 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 12) * 40},60,1)` : "#2a1a14"; c.fillRect(cx + 3, by - 13, 6, 5); // the forge
       c.fillStyle = "#4a4a4a"; c.fillRect(cx + 6, by - 34, 4, 12);
       return;
+    case "balloonfield": {
+      // v0.104: a levelled field, a fire pit in a ring of stones, a tall mast and a winch for the tether; the
+      // envelope lies folded on the grass when nobody is up
+      c.fillStyle = "rgba(120,100,60,.25)"; c.beginPath(); c.ellipse(cx, by - w * 0.35, w * 0.45, w * 0.28, 0, 0, 7); c.fill();
+      c.fillStyle = "#7d7f84"; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; c.beginPath(); c.arc(cx + Math.cos(a) * 6, by - 18 + Math.sin(a) * 3, 1.4, 0, 7); c.fill(); }
+      c.fillStyle = busy ? `rgba(255,${140 + Math.sin(t * 11) * 40},50,.95)` : "#2a1a14"; c.beginPath(); c.ellipse(cx, by - 18, 4, 1.8, 0, 0, 7); c.fill();
+      c.fillStyle = "#5b4128"; c.fillRect(x + 8, by - 52, 2, 46); c.fillRect(x + 4, by - 10, 10, 4);
+      c.strokeStyle = "rgba(60,40,25,.6)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + 9, by - 52); c.lineTo(x + 2, by - 6); c.moveTo(x + 9, by - 52); c.lineTo(x + 18, by - 6); c.stroke();
+      c.fillStyle = "#6e5232"; c.beginPath(); c.arc(x + 9, by - 9, 3, 0, 7); c.fill();
+      if (!busy) { c.fillStyle = "#c9a64a"; c.beginPath(); c.ellipse(cx + 12, by - 10, 13, 4, 0.1, 0, 7); c.fill(); c.fillStyle = "#3a5a9a"; c.fillRect(cx + 2, by - 11, 20, 1.6); }
+      break;
+    }
     case "apiary": {
       // v0.97: straw skeps on a plank bench under a little thatched shelter; bees about them when the flow is on
       shadow(c, cx, by - 3, 13);
@@ -1845,5 +1857,30 @@ export function drawCat(c: C, x: number, y: number, facing: number, moving: bool
     c.strokeStyle = coat; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-2.4, -0.6); c.quadraticCurveTo(-4.4, 0.2, -4, -1.6); c.stroke();
   }
   c.strokeStyle = "rgba(40,30,20,.45)"; c.lineWidth = 0.4; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 1.1 - (moving ? 0 : 0.2), moving ? -4.6 : -4.4); c.lineTo(i * 1.1 + 0.3, moving ? -2.4 : -1.4); c.stroke(); }
+  c.restore();
+}
+
+/** v0.104: a hot-air or hydrogen balloon on its tether: a striped envelope, a wicker basket, the rope down to the mast */
+export function drawBalloon(c: C, x: number, y: number, up: number, groundX: number, groundY: number, kind: "hot" | "hydrogen", t: number) {
+  const sway = Math.sin(t * 0.7) * 3 * up, bx = x + sway, top = y - up * 120;
+  c.strokeStyle = "rgba(60,40,25,.7)"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(groundX, groundY); c.quadraticCurveTo((groundX + bx) / 2 + 6, (groundY + top) / 2 + 10, bx, top + 4); c.stroke();
+  // basket and rigging
+  c.fillStyle = "#8a6a3e"; c.fillRect(bx - 3, top, 6, 4);
+  c.strokeStyle = "rgba(60,40,25,.6)"; c.lineWidth = 0.4; c.beginPath(); c.moveTo(bx - 3, top); c.lineTo(bx - 9, top - 12); c.moveTo(bx + 3, top); c.lineTo(bx + 9, top - 12); c.stroke();
+  const r = kind === "hot" ? 15 : 10, cyy = top - 12 - r;
+  const g = c.createRadialGradient(bx - r * 0.4, cyy - r * 0.4, 1, bx, cyy, r * 1.3);
+  if (kind === "hot") { g.addColorStop(0, "#f2d070"); g.addColorStop(1, "#b88a2a"); } else { g.addColorStop(0, "#e8d8b8"); g.addColorStop(1, "#9a7a50"); }
+  c.fillStyle = g; c.beginPath(); c.moveTo(bx - 9, top - 12); c.quadraticCurveTo(bx - r * 1.25, cyy + r * 0.2, bx - r, cyy); c.arc(bx, cyy, r, Math.PI, 0); c.quadraticCurveTo(bx + r * 1.25, cyy + r * 0.2, bx + 9, top - 12); c.closePath(); c.fill();
+  if (kind === "hot") { c.fillStyle = "rgba(40,70,150,.75)"; c.fillRect(bx - r * 0.98, cyy - 1.5, r * 1.96, 3); c.fillRect(bx - r * 0.7, cyy - r * 0.62, r * 1.4, 2); }
+  else { c.strokeStyle = "rgba(80,60,40,.5)"; c.lineWidth = 0.4; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(bx + i * 3, cyy - r); c.quadraticCurveTo(bx + i * 4.5, cyy, bx + i * 2, top - 12); c.stroke(); } }
+}
+/** v0.104: a survey biplane circling with its camera */
+export function drawBiplane(c: C, x: number, y: number, heading: number) {
+  c.save(); c.translate(x, y); c.rotate(heading);
+  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(4, 30, 9, 3, 0, 0, 7); c.fill();
+  c.fillStyle = "#c8b48a"; c.fillRect(-9, -1.5, 18, 3);
+  c.fillStyle = "#a89468"; c.fillRect(-2, -11, 4.5, 22); c.fillRect(-0.5, -10, 1, 20);
+  c.fillStyle = "#8a7a5a"; c.fillRect(-9, -4, 3, 8);
+  c.fillStyle = "#3a3a3a"; c.fillRect(9, -2.5, 1.5, 5);
   c.restore();
 }

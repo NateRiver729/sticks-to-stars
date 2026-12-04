@@ -15,7 +15,7 @@ export type Lens = "" | "rock" | "air" | "water" | "ground" | "timber";
 export const LENSES: Lens[] = ["rock", "air", "water", "ground", "timber"];
 /** durability class 1..5, green to red */
 export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a", "#d0453a"];
-import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawDog, drawCat, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
+import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawDog, drawCat, drawBalloon, drawBiplane, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { lampFor } from "../data/lighting";
 import { ROADS } from "../data/roads";
 import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
@@ -688,6 +688,14 @@ export class Renderer {
         const dx = this.ux(u) * T - u.facing * 9, dy = this.uy(u) * T + 3, moving = u.state === "walk";
         items.push({ y: dy, draw: () => drawDog(c, dx, dy, u.facing, moving, t + u.id, DOG_COAT[u.id % DOG_COAT.length]) });
       }
+    }
+    // v0.104: a balloon up on its tether over each working balloon ground, or the survey plane circling the country
+    for (const b of w.buildings) {
+      if (b.kind !== "balloonfield" || !busyBuildings.has(b.uid)) continue;
+      const k = (b.ascent ?? 0) / 240, up = Math.min(1, k * 3, (1 - k) * 4);
+      const gx = b.x * T + 9, gy = b.y * T + 2 * T - 52;
+      if (g.has("aerial_survey")) { const a = t * 0.25 + b.uid, px = (b.x + 1) * T + Math.cos(a) * 9 * T, py = (b.y + 1) * T + Math.sin(a) * 6 * T - 40; items.push({ y: (y1 + 50) * T, draw: () => drawBiplane(c, px, py, a + Math.PI / 2) }); continue; }
+      items.push({ y: (y1 + 50) * T, draw: () => drawBalloon(c, (b.x + 1) * T + 8, (b.y + 2) * T - 18, up, gx, gy, g.has("hydrogen_balloons") ? "hydrogen" : "hot", t + b.uid) });
     }
     // v0.99: cats on their rounds of the granaries, and one at camp
     if (cats) for (const b of w.buildings) {

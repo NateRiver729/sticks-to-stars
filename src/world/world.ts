@@ -1,6 +1,7 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
 import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
+import { ASCENT_MIN, BALLOON, PHOTO_CELLS, SIGHT_TILES } from "../science/flight";
 import { cokeQuality, gasYield, REF_COAL_MJ, seamMJ } from "../science/coal";
 import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
 import { faunaOf, herdOf } from "../data/fauna";
@@ -189,7 +190,7 @@ export interface Unit {
   py?: number;
 }
 
-export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a computer: stopped until this time while a failed part is found and replaced */ down?: number; /** a computer: a tube has failed and there was none in stock */ tubeOut?: boolean; /** a computer: failures so far */ fails?: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
+export interface PlacedBuilding { uid: number; kind: string; x: number; y: number; /** a computer: stopped until this time while a failed part is found and replaced */ down?: number; /** a computer: a tube has failed and there was none in stock */ tubeOut?: boolean; /** a computer: failures so far */ fails?: number; /** a clinic's progress toward the next vaccination, minutes */ vacWork?: number; /** v0.104: a balloon ground's progress through the next ascent, worker-minutes */ ascent?: number; /** the one recipe it makes, or automatic when unset */ recipe?: string; /** farm fields: soil and crop */ field?: Field;
   /** 0 new .. 1 falls down */ wear?: number; /** laid in lime mortar */ mortar?: boolean; /** footings under it */ footing?: "stone" | "concrete";
   /** a mine shaft: the deposit it works and how deep, wet and worked it is */ mine?: MineState;
   /** extra materials paid when built (mortar, cement), for refunds */ extra?: Partial<Record<ResourceId, number>>;
@@ -1995,6 +1996,40 @@ export class World {
       return;
     }
   }
+  /** v0.104: an aeronaut's ascent: fill the balloon, go up on the tether, map what can be seen, come down */
+  private flyWork(u: Unit, b: PlacedBuilding, f: number) {
+    const g = this.game, e = this.env;
+    // nobody goes up in a storm, in fog or in a gale
+    if (e && (e.weather === "storm" || e.weather === "fog" || e.wind > 12)) { u.timer = 0; u.waiting = "season"; return; }
+    const fuel = 0.05 * f;
+    if (!g.has("aerial_survey") && !g.has("hydrogen_balloons") && g.s.r.wood < fuel) { u.timer = 0; u.waiting = "inputs"; return; }
+    if (!g.has("aerial_survey") && !g.has("hydrogen_balloons")) { g.s.r.wood -= fuel; this.track("wood", -fuel); }
+    u.timer = 1; u.waiting = undefined;
+    b.ascent = (b.ascent ?? 0) + f;
+    if (b.ascent < ASCENT_MIN) return;
+    b.ascent = 0;
+    const cx = b.x + 1, cy = b.y + 1;
+    if (g.has("aerial_survey")) {
+      const n = this.reveal(cx, cy, Math.max(this.w, this.h));
+      let mapped = 0, found = 0;
+      const cells = [...Array(this.cellsW * Math.ceil(this.h / SURVEY_CELL)).keys()].filter((c) => !this.surveyed.has(c));
+      for (let k = 0; k < PHOTO_CELLS && cells.length; k++) {
+        const pick = cells.splice(Math.floor(hash01(this.seed + 31, g.s.t + k) * cells.length), 1)[0];
+        const before = this.found.size;
+        this.finishSurvey(u, pick); mapped++; found += this.found.size - before;
+      }
+      g.log(`The survey plane is back${n ? `, and the prints show ${num0(n)} tiles never seen before` : ""}: ${mapped} survey square${mapped === 1 ? "" : "s"} traced for outcrops${found ? `, ${found} buried deposit${found === 1 ? "" : "s"} found` : ""}.`, found ? "good" : "");
+    } else {
+      const kind = g.has("hydrogen_balloons") ? "hydrogen" : "hot";
+      const n = this.reveal(cx, cy, SIGHT_TILES[kind]);
+      g.add("knowledge", 1 + n / 400); this.track("knowledge", 1 + n / 400);
+      if (n) g.log(`${u.name} went up ${BALLOON[kind].heightM} m in the balloon and mapped ${num0(n)} tiles of new country.`, "good");
+    }
+    g.gainXP(4);
+    this.flights = (this.flights ?? 0) + 1;
+  }
+  /** v0.104: ascents and flights made (not saved; for the renderer) */
+  flights?: number;
   /** v0.96: the last lightning strike (top centre of the building hit, in tiles, and whether a rod took it), for the renderer and sound */
   bolt?: { x: number; y: number; rod: boolean; uid: number };
   private boltHour = -1;
@@ -2704,6 +2739,7 @@ export class World {
           return;
         }
         if (job.id === "operator") { this.computeWork(u, b, f, dt); return; }
+        if (job.id === "aeronaut") { this.flyWork(u, b, f * outdoors); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
