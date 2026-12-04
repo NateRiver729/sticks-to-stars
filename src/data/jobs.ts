@@ -95,6 +95,9 @@ export const JOBS: Job[] = [
   { id: "bayerman", name: "Alumina worker", verb: "Digest bauxite into alumina", surface: "earth", color: "#f0ece0", requires: "bayer_process", stations: ["aluminaworks"], inputs: { bauxite: 0.5, caustic: 0.018, coal: 0.079 }, outputs: { alumina: 0.225 } },
   { id: "potman", name: "Pot tender", verb: "Tend the aluminium cells", surface: "earth", color: "#c9d1d9", requires: "hall_heroult", stations: ["potline"], inputs: { alumina: 0.1287, coke: 0.03 }, outputs: { aluminium: 0.0667 } },
   { id: "krollman", name: "Titanium maker", verb: "Make titanium sponge", surface: "earth", color: "#8f99a6", requires: "kroll_process", stations: ["krollplant"], inputs: { sand: 0.596, coke: 0.01, chlorine: 0.0037 }, outputs: { titanium: 0.0148 } },
+  // silicon: 36 kW arc furnace at 12 kWh/kg; 60 kW Siemens plant at 120 kWh/kg
+  { id: "siliconsmelter", name: "Silicon furnaceman", verb: "Smelt quartz into silicon", surface: "earth", color: "#6a7380", requires: "silicon_smelting", stations: ["arcfurnace"], inputs: { sand: 0.145, coke: 0.065 }, outputs: { silicon: 0.05 } },
+  { id: "polyman", name: "Polysilicon operator", verb: "Purify silicon", surface: "earth", color: "#9aa8c0", requires: "siemens_process", stations: ["siemensreactor"], inputs: { silicon: 0.00955, chlorine: 0.0021 }, outputs: { polysilicon: 0.0083 } },
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [
@@ -118,7 +121,13 @@ export const JOBS: Job[] = [
       { id: "pvc", name: "PVC", requires: "pvc", inputs: { gas: 0.05, chlorine: 0.06 }, outputs: { plastic: 0.105 }, process: ["vinyl_chloride"], pollution: 0.01 },
       { id: "petrochem", name: "Polyethylene", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },
     ] },
-  { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
+  { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], outputs: { chips: 0.15 },
+    recipes: [
+      // a 12 mm² die in a 2 g package, written for a clean room (84% of dies work); in an ordinary room
+      // (30%) the same work gives far fewer good chips (see science/semiconductors.ts)
+      { id: "planar", name: "Integrated circuits", requires: "planar_process", inputs: { polysilicon: 0.0091, copper: 0.16, plastic: 0.42, acid: 0.02 }, outputs: { chips: 0.6 }, process: ["oxidation"] },
+      { id: "discrete", name: "Discrete circuits", inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
+    ] },
   { id: "researcher", name: "Researcher", verb: "Research at the lab", surface: "earth", color: "#e8e8f0", requires: "computers", stations: ["lab"], outputs: { knowledge: 3.5 } },
   { id: "rocketeer", name: "Rocket builder", verb: "Build rocket parts at the pad", surface: "earth", color: "#e9a23b", requires: "rocketry", stations: ["launchpad"], inputs: { steel: 0.15, fuel: 0.3, chips: 0.08 }, outputs: { parts: 0.1 } },
   // Moon

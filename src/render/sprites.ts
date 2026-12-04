@@ -433,6 +433,27 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "arcfurnace": {
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#6a5a50"; c.fillRect(cx - 12, by - 18, 24, 14); // furnace house
+      c.fillStyle = "#4a3e38"; c.fillRect(cx - 13, by - 20, 26, 3);
+      c.fillStyle = "#2e2e32"; for (const dx of [-6, 0, 6]) c.fillRect(cx + dx - 1, by - 34, 2.5, 16); // three electrodes
+      c.fillStyle = "#c08040"; c.fillRect(cx - 8, by - 30, 16, 2); // copper bus to the electrodes
+      if (busy) { const fl = 0.6 + 0.4 * Math.sin(t * 23) * Math.sin(t * 7); c.fillStyle = `rgba(255,${200 + 40 * fl},${150 + 80 * fl},${0.7 + 0.3 * fl})`; c.fillRect(cx - 9, by - 11, 18, 3); } // the arc glow at the tap
+      else { c.fillStyle = "#3a2a24"; c.fillRect(cx - 9, by - 11, 18, 3); }
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.45 + i / 3) % 1; c.fillStyle = `rgba(235,235,240,${0.5 * (1 - k)})`; c.beginPath(); c.arc(cx - 4 + i * 4 + k * 2, by - 36 - k * 14, 2 + k * 4, 0, 7); c.fill(); } // silica fume
+      return;
+    }
+    case "siemensreactor": {
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#8a8e94"; c.fillRect(x + 4, by - 20, w * 0.55, 16); // reactor hall
+      c.fillStyle = "#6a6e74"; c.fillRect(x + 2, by - 23, w * 0.55 + 4, 3);
+      for (let i = 0; i < 3; i++) { const bx = x + 10 + i * 9; c.fillStyle = "#cfd6dc"; c.beginPath(); c.moveTo(bx - 3, by - 6); c.lineTo(bx - 3, by - 14); c.arc(bx, by - 14, 3, Math.PI, 0); c.lineTo(bx + 3, by - 6); c.fill(); c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 3 + i) * 30},70,.95)` : "#5a5a60"; c.fillRect(bx - 1.5, by - 15, 1, 8); c.fillRect(bx + 0.5, by - 15, 1, 8); } // bell jars with hot rods
+      c.fillStyle = "#a8b0b8"; c.fillRect(x + w * 0.66, by - 46, 5, 42); c.fillRect(x + w * 0.78, by - 38, 5, 34); // distillation columns
+      c.fillStyle = "#7a8088"; for (let k = 0; k < 6; k++) c.fillRect(x + w * 0.66, by - 42 + k * 6, 5, 1);
+      c.fillStyle = "#c4d050"; c.fillRect(x + w - 12, by - 12, 6, 8); // chlorine
+      return;
+    }
     case "bauxitepit": {
       c.fillStyle = "#9a4a2a"; c.beginPath(); c.ellipse(cx, by - 12, 13, 8, 0, 0, 7); c.fill(); // the red pit
       c.fillStyle = "#7a3820"; c.beginPath(); c.ellipse(cx, by - 11, 9, 5, 0, 0, 7); c.fill();
@@ -973,7 +994,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

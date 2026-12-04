@@ -2,6 +2,7 @@
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
 import { DISEASE, DISEASES, caseFatality, finalSize } from "../science/disease";
+import { CHIP_HISTORY, DEFECTS, DIE_CM2, chipYield, doublingYears } from "../science/semiconductors";
 import { METALS, specificStrength, HALL, KROLL, bauxiteGrade } from "../science/lightmetals";
 import { LOCATIONS } from "../data/locations";
 import { MEMORY, SWITCHES, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
@@ -117,6 +118,16 @@ function fluidsHTML(id: string) {
   }
   if (id === "coolingtower") return `<h4>Evaporation</h4><p>Carrying away 100 kW of waste heat evaporates about ${Math.round(evaporation(100))} kg of water an hour (2,257 kJ per kg).</p>`;
   return "";
+}
+
+/** Chips: how yield falls with dust, and how chips grew. */
+function chipHTML(id: string) {
+  if (id !== "chipfab") return "";
+  const ds = [20, DEFECTS.room, 5, DEFECTS.clean, 0.5];
+  const yrows = ds.map((d) => `<tr><td>${d}</td><td>${Math.round(chipYield(d) * 100)}%</td><td>${Math.round(chipYield(d, 1.04) * 100)}%</td></tr>`).join("");
+  const hrows = CHIP_HISTORY.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.year}</td><td>${c.transistors.toLocaleString("en-US")}</td><td>${c.um} µm</td><td>${c.mm2} mm²</td></tr>`).join("");
+  return `<h4>Yield</h4><table class="cx-table"><tr><th>Defects/cm²</th><th>${DIE_CM2 * 100} mm² die</th><th>104 mm² die</th></tr>${yrows}</table><p class="hint">Poisson yield, e^(−D·A) (Murphy, 1964): bigger chips need cleaner rooms.</p>
+    <h4>Chips through history</h4><table class="cx-table"><tr><th></th><th>Year</th><th>Transistors</th><th>Feature</th><th>Die</th></tr>${hrows}</table><p class="hint">Transistor counts doubled about every ${doublingYears().toFixed(1)} years (Moore, 1965 and 1975).</p>`;
 }
 
 /** Light metals: strength for weight, and what bauxite each start location has. */
@@ -289,7 +300,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
         ${STRUCTURE[id] ? `<h4>Structure</h4><table class="cx-table"><tr><td>Built of</td><td>${STRUCTURE_NAME[STRUCTURE[id].kind]}</td></tr><tr><td>Presses on the ground</td><td>${STRUCTURE[id].load} kPa</td></tr><tr><td>Lasts without mending</td><td>about ${STRUCTURE[id].life} years${STRUCTURE[id].kind === "stone" || STRUCTURE[id].kind === "brick" ? " (three times that in lime mortar)" : ""}</td></tr></table>
         <h4>Ground it can stand on unaided</h4><p>${ROCKS.filter((r) => BEARING[r.id] >= STRUCTURE[id].load * (1.0001)).map((r) => link("rock", r.id)).join(", ")}${ROCKS.some((r) => BEARING[r.id] < STRUCTURE[id].load) ? `. On ${ROCKS.filter((r) => BEARING[r.id] < STRUCTURE[id].load).map((r) => link("rock", r.id)).join(", ")} it needs footings.` : ""} Waterlogged ground by rivers carries half.</p>
         <h4>Building materials</h4><table class="cx-table"><tr><th></th><th>Compression</th><th>Tension</th></tr>${BUILD_MATERIALS.map((m) => `<tr><td data-tip="text:${esc(m.facts)}">${esc(m.name)}</td><td>${m.compress} MPa</td><td>${m.tension} MPa</td></tr>`).join("")}</table>` : ""}
-        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}${computerHTML(id)}${lightMetalHTML(id)}
+        ${powerHTML(id)}${fluidsHTML(id)}${chemPlantHTML(id)}${vehicleHTML(id)}${clinicHTML(id)}${computerHTML(id)}${lightMetalHTML(id)}${chipHTML(id)}
         ${DESIGNS[id] ? `<h4>Design: choose a part for each slot</h4><table class="cx-table"><tr><th>Slot</th><th>Part</th><th>Needs</th><th>Lasts</th></tr>${DESIGNS[id].map((sl) => sl.options.map((o, i) => `<tr><td>${i ? "" : esc(sl.name)}</td><td data-tip="text:${esc(o.note)}">${esc(o.name)}</td><td>${o.requires ? techName(o.requires) : "Built with it"}</td><td>${o.life >= 9999 ? "for good" : `${o.life} working days`}</td></tr>`).join("")).join("")}</table>` : ""}
         <p class="hint">You have ${g.s.builds[id] ?? 0}.</p>`;
     }

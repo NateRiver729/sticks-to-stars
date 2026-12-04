@@ -4,6 +4,7 @@
 // numbers a few times a second and only touches the page where something changed.
 import { DISEASE, DISEASES, DOSE } from "../science/disease";
 import { HALL, KROLL } from "../science/lightmetals";
+import { ARC, DIE_CM2, SIEMENS, WAFER_YIELD, nines } from "../science/semiconductors";
 import { TUBE_KG, addTime, computeKnowledge, downtime, effectiveAdds } from "../science/electronics";
 import { VEHICLE, VEHICLES } from "../data/vehicles";
 import { CRR, topSpeed } from "../science/vehicles";
@@ -708,6 +709,14 @@ export class Hud {
     if (b.kind === "aluminaworks" || b.kind === "bauxitepit") {
       const gr = w.bauxiteGrade();
       body = `<div class="recipes"><div class="row-between"><b>Bauxite here: ${Math.round(gr * 100)}% alumina</b><span class="tag ${gr < 0.4 ? "short" : ""}">${gr >= 0.48 ? "rich" : gr >= 0.4 ? "fair" : "poor"}</span></div><div class="hint">Bauxite forms where heavy rain has leached the ground for ages: tropical and Mediterranean land has the rich kind. ${gr < 0.4 ? "Here it is siliceous and lean, so each kilogram gives less alumina." : "Each kilogram gives about " + Math.round(gr * 0.9 * 1000) + " g of alumina."}</div></div>` + body;
+    }
+    if (b.kind === "chipfab" && this.g.has("planar_process")) {
+      const y = w.chipYield();
+      body = `<div class="recipes"><div class="row-between"><b>${Math.round(y * 100)}% of chips work</b><span class="tag ${y < 0.5 ? "short" : ""}">${w.defects()} defects/cm²</span></div><div class="hint">Each die is ${DIE_CM2 * 100} mm²; a speck of dust or a flaw in the crystal ruins it, so the share that works is e^(−defects × area). ${this.g.has("clean_rooms") ? "Laminar-flow clean rooms keep the air almost free of dust." : "Clean rooms would cut the defects about sevenfold."} ${Math.round(WAFER_YIELD * 100)}% of each crystal survives sawing into wafers.</div></div>` + body;
+    }
+    if (b.kind === "arcfurnace" || b.kind === "siemensreactor") {
+      const arc = b.kind === "arcfurnace";
+      body = `<div class="recipes"><div class="hint">${arc ? `Each kilogram of ${Math.round(ARC.purity * 100)}% silicon takes ${ARC.quartz} kg of quartz, ${ARC.carbon} kg of carbon and ${ARC.kWh} kWh at about ${ARC.tempC.toLocaleString("en-US")} °C.` : `Each kilogram of pure silicon (${Math.round(nines(0.9999999995))} nines) takes ${SIEMENS.silicon} kg of furnace silicon, ${SIEMENS.chlorine} kg of make-up chlorine and ${SIEMENS.kWh} kWh. From ${Math.round(nines(ARC.purity))} nines to 9.`}</div></div>` + body;
     }
     if (b.kind === "potline" || b.kind === "krollplant") {
       const al = b.kind === "potline";

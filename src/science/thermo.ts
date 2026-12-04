@@ -38,6 +38,7 @@ export const THERMO: Record<string, Species> = {
   Al: { h: 0, s: 28.3, name: "aluminium" },
   Al2O3: { h: -1675.7, s: 50.9, name: "alumina (corundum)" },
   Mg: { h: 0, s: 32.7, name: "magnesium" },
+  SiHCl3: { h: -496.2, s: 313.7, gas: true, name: "trichlorosilane" },
   MgCl2: { h: -641.3, s: 89.6, name: "magnesium chloride" },
   Cu: { h: 0, s: 33.15, name: "copper" },
   "Cu2CO3(OH)2": { h: -1051.4, s: 186.2, name: "malachite" },

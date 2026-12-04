@@ -21,7 +21,7 @@ const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.know
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
 /** optional side branches a simple player leaves alone: they don't lead to rockets */
-const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys", "alumina_ceramics", "kroll_process", "dsa_anodes"]);
+const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys", "alumina_ceramics", "kroll_process", "dsa_anodes", "silicon_smelting", "siemens_process", "crystal_growth", "planar_process", "clean_rooms"]);
 
 export function play(seed: number, maxSeconds = 26 * 3600, watch?: (sec: number, g: Game, c: Colony) => void) {
   const random = rng(seed);
