@@ -57,7 +57,7 @@ You can only reach a tier with materials made in the tier below it. Each machine
 5. **Fluids, gases and heat.** Pipes carry real pressure, flow and temperature, and heat exchangers move heat around. Cryogenic liquids boil off, and vessels burst if they go over their pressure rating.
 6. **Wear, maintenance and accidents.** Tools dull, furnace linings erode and bearings wear out, so maintenance crews need spare parts. Boilers explode, mines collapse, refineries catch fire and reactors leak. Each accident gets an investigation that shows the cause.
 7. **Isotopes and nuclear chains.** Real isotope tables, decay chains and half-lives. Enrichment cascades, spent-fuel reprocessing and medical isotopes.
-8. **Automation and logic.** Work moves from people to conveyors, then relay logic, then programmable controllers, and finally a simple built-in language for programming factories and ships.
+8. **Automation.** Work moves from people to conveyors, then automatic controls and machine settings you pick from menus, then robots and AI helpers. You never have to design computers or write code.
 9. **A quest atlas.** A goal book with thousands of entries leads you through every tier. Each entry is tied to a real milestone, like the first bronze, the first steam engine or the first transistor, and the atlas doubles as the encyclopedia.
 10. **Every byproduct goes somewhere.** SO2 falls as acid rain, tailings leach heavy metals, CO2 builds up and radioactive waste accumulates. You have to capture, store or deal with all of it.
 
@@ -413,8 +413,8 @@ The full tree is planned at more than 1,000 techs. Each one is a real invention,
 ## Electronics you build
 
 - **Components:** wires, switches, relays, resistors, capacitors, coils and magnets, then vacuum tubes, transistors and chips.
-- **Logic:** build gates, adders, memory and finally a working computer out of parts.
-- **Control systems:** thermostats, governors, PLCs and flight computers that control your factories and ships.
+- **Computers as products:** factories make computers from your own chips, and they act as a resource (compute) for research, AI helpers and flight control. You never design a CPU or write code.
+- **Control systems:** thermostats, governors and controllers set up with menus and sliders to run your factories and ships.
 - **Sensors and comms:** thermometers, pressure gauges, radar, radios and telescope cameras.
 
 ## Farming in depth
@@ -897,6 +897,189 @@ Time slows way down, and time warp is in your hands.
 - **Real durations:** a trip to Mars really takes months, seasons last as long as real ones, crops grow on real schedules, and people age at real speed.
 - **Progress comes from you:** the calendar no longer races through whole eras. You advance as fast as your research and industry let you.
 - **Deep time stays possible:** the extreme warp levels for the Sun's future, galactic events and the far future only unlock late, when your civilization can survive that long.
+
+## Beyond 1.0
+
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seventeen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+
+### The seventeen parts
+
+1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
+2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
+3. **The stars (v3.01 to v4.0).** A real stellar evolution and nucleosynthesis engine, planets formed from protoplanetary disks, the full Gaia catalog, and a civilization across many star systems under light lag, with colonies that run themselves.
+4. **The galaxy, the universe and deep time (v4.01 to v5.0).** Galactic dynamics and chemical evolution, the Local Group and the cosmic web, travel limited by the dark energy horizon, and time warp all the way to heat death.
+5. **The frontier and the engine (v5.01 to v5.22).** The physics frontier, plus an engine that handles billions of entities across 40 orders of magnitude, blueprints, co-op and shared universes.
+6. **Inhumane scale (v5.23 to v6.0).** Every system and progression made absurdly large. See below.
+7. **An infinite universe (v6.01 to v6.12).** See below.
+8. **Engineering planets and stars (v6.13 to v6.27).** See below.
+9. **Multiverse seeds (v6.28 to v6.32).** Very far off. See below.
+10. **Megastructures, disasters, disease, relativity and space weather (v6.33 to v6.63).** See below.
+11. **Oceans, accidents, asteroid capture and rogue planets (v6.64 to v6.84).** See below.
+12. **Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves (v6.85 to v7.0).** See below.
+13. **Salvage, surveying, navigation and sample return (v7.01 to v7.12).** See below.
+14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
+15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
+16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
+17. **Forever (v7.47 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+
+### Scale targets after 1.0
+
+| Layer | By v1.0 | Full game |
+| --- | --- | --- |
+| Minerals | 1,000+ | All approved species, about 6,100 |
+| Nuclides | about 3,300 listed | About 3,300 with full decay chains, decay heat and production routes |
+| Chemical species | thousands | Tens of thousands with thermodynamic data |
+| Materials | 10,000+ | 100,000+ |
+| Processes and recipes | 50,000+ | Millions, mostly generated from the chemistry engine and checked by it |
+| Living things | 2,000+ | Tens of thousands of real species |
+| Medical conditions | 1,000+ | About 1,000 with a full physiology model behind them |
+| Techs | 1,000+ | 50,000+ |
+| Real stars | Gaia and Hipparcos neighborhood | About 1.8 billion from Gaia, with the rest of the galaxy generated |
+| Solar system bodies | every catalogued object | Every catalogued object with real terrain where data exists |
+| Simulated people | thousands | Millions |
+
+### Inhumane scale
+
+After the frontier, every system and progression in the game is made absurdly large (v5.23 to v6.0). The point is that no single person could ever finish all of it, and that it stays real: every extra tier, item and step is a real material, part, process, species or place, never filler.
+
+| System | Full game (before this) | Inhumane target |
+| --- | --- | --- |
+| Power tiers | T0 to T9 | 30 tiers, each with its own voltage class, cables, transformers, hull alloy and gate material |
+| Techs | 50,000+ | 1,000,000+, one for every real process, material, part and method |
+| Steps to make a rocket engine | thousands | About 200,000, traced all the way back to ore |
+| Parts in a large starship | thousands | Tens of millions of placed part instances |
+| Machines | hundreds of types | About 30,000 (200 types × 30 tiers × 5 quality grades) |
+| Multiblock size | dozens of blocks | Up to millions of blocks |
+| Purity grades | a few | Up to 12 per material, each its own refining chain |
+| Chain depth before one spacecraft part | about 10 levels | 50+ levels of factories that build factories |
+| Alloys | hundreds | About 10,000 real named alloys |
+| Chemical compounds | tens of thousands | 100,000+ |
+| Standard parts | a catalog | 1,000,000+ (every bolt size, bearing series, gear module, chip) |
+| Professions | dozens | 10,000 with training trees |
+| Tracked items | stockpiles | Every part serialized, with history and condition |
+| Species | tens of thousands | About 2 million described species |
+| Diseases | about 1,000 | The full international classification, tens of thousands of codes |
+| Goals and achievements | thousands | 100,000 goals, 10,000 achievements |
+| People | millions | Billions across many worlds |
+| Dyson swarm | a structure | A billion or more collectors, each manufactured |
+| Colonies | many systems | Millions across the galaxy |
+| 100% | every major goal | Every element, mineral, catalogued object and star type |
+
+The only thing that makes this playable is automation you build yourself: planning tools, blueprints, automatic machine settings, AI helpers and standardized designs. The scale is meant to force you to build those, not to make you click more.
+
+### An infinite universe
+
+Everything real stays real: every catalogued star, planet, moon, asteroid, comet and galaxy sits where real data puts it. Everywhere else, the universe is generated from one seed, forever, with no edge.
+
+- **On demand and repeatable.** Any place generates the same way every time and isn't stored until you go there or look at it, so an infinite universe fits in a normal save.
+- **Physics all the way down.** Cosmic web, galaxies, star formation, stars, disks, planets, moons, terrain, geology and minerals, each step derived from the one above it.
+- **Same rules as real worlds.** Every generated solid world is landable with correct chemistry and passes the same validation tests. Automated tests sample random places in the universe on every build.
+- **Matches the real statistics.** Star counts, planet occurrence rates, binary fractions and galaxy populations match what astronomers measure, so a generated region looks like a real one.
+- **Fills real gaps too.** Stars too faint for surveys, unseen planets around real stars and small bodies below detection limits are generated in ways consistent with what surveys would have missed. When real science finds the actual object, it replaces the generated one.
+- **Honest about the unknowns.** Whether the real universe is infinite isn't settled (measurements are consistent with it), and how common life is isn't known, so both are labeled and life frequency is a setting.
+- **Still bounded by physics.** Light speed and the dark energy horizon mean that from any one start you can reach only a finite part of it. New starts can begin anywhere.
+
+### Engineering planets and stars
+
+Earlier updates touch planetary engineering (terraforming in v0.61, moving worlds in v0.72 and v2.40, stellar engines in v3.27). Phase 33 takes it all the way, with every project computed from real energy, mass and time budgets before you start:
+
+- **Worlds:** changing a planet's spin and day length, moving planets and moons, adding moons, building or stripping atmospheres, artificial magnetospheres, oceans from comet ice, and taking whole planets apart to build new ones.
+- **Shellworlds:** atmosphere-holding shells over small worlds and gas giants, limited by real material strength.
+- **Turning a gas giant into a star:** honest about the physics. Jupiter is about 80 times too light, so the route is adding mass until it ignites as a red dwarf.
+- **Stars:** star lifting, extending a star's life, rejuvenation (labeled theoretical) and stellar engines that move whole systems.
+- **Black holes:** making small ones, drawing power from them, and black hole drives, labeled theoretical where they are.
+
+### Multiverse seeds (very far off)
+
+Near the very end of the roadmap, the physical constants become settings. A multiverse seed is a new universe with its own constants, and the game works out what follows: which elements are stable, whether stars form, how long they live and what can be built. Many universes will be dead, and the game says so. This is clearly labeled hypothetical. There's no evidence other universes exist, so they are separate universes to start in, not destinations from your main save.
+
+### Megastructures, disasters, disease, relativity and space weather
+
+Phase 35 takes five systems that appear earlier in the roadmap and makes each one complete:
+
+- **Megastructures at real material limits.** Space elevators, orbital rings, O'Neill cylinders, Bishop rings, ringworlds, Dyson swarms and Matrioshka brains are all checked against real material strength and stability. The game shows which ones today's materials could build, which need materials that only exist in theory, and which are impossible (a solid Dyson shell is unstable).
+- **Disasters from physics.** Impacts from the real asteroid size distribution, supervolcanoes, nearby supernovae, gamma-ray bursts, rogue planets and passing stars, on every world. Nothing is scripted; everything happens at its real rate.
+- **Disease that evolves.** Pathogens mutate, resistance spreads, closed habitats grow their own microbes and fungi, Earth microbes adapt to new worlds, and epidemics travel along your trade routes.
+- **Real relativity.** Fast ships keep their own clocks and crews come home younger, clocks slow near massive objects, and the view from a relativistic ship looks the way physics says it should.
+- **Space weather and radiation.** The solar cycle, flares and mass ejections, cosmic rays, shielding by material, and a lifetime radiation dose for every person, around every star you settle.
+
+### Oceans, accidents, asteroid capture and rogue planets
+
+Phase 36 completes four more systems:
+
+- **Oceans for real.** Submersibles rated for real depths, deep-sea mining of nodules, sulfides and crusts, offshore power, undersea habitats with real diving physiology, and colonies inside the subsurface oceans of Europa, Enceladus and Ganymede.
+- **Accident physics.** Fires that spread by real combustion chemistry (and behave differently in low gravity), explosions, decompression, chain collapses, reactor meltdowns and toxic releases, each traced to its real cause.
+- **Asteroid capture.** Nudging asteroids into stable parking orbits for mining, as new moons, or as rock shielding, with fail-safe trajectories that can never aim one at an inhabited world.
+- **Rogue planet colonies.** Finding starless worlds, heating from radioactive decay and tides, and geothermal settlements used as stepping stones between stars.
+
+### Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves
+
+Phase 37 completes seven more systems and ends in the v7.0 milestone:
+
+- **Spacesuits and spacewalks.** Suits designed layer by layer from real materials, with oxygen, CO₂, water, power and heat limits that run out on real timelines, and suits matched to each world's dust, cold or radiation.
+- **Orbital debris.** Every fragment from every breakup tracked, Kessler cascades that can close an orbit for decades, and real cleanup methods.
+- **Mining every state of matter.** Gas giant atmospheres, comet ices and the solar wind. Neutron star matter is honest: it can be studied but can't exist outside the star.
+- **Antimatter.** Real production efficiencies, magnetic traps, and storage failures with the real annihilation energy.
+- **Cryosleep and generation ships.** Cryosleep at its real current limits, and generation ships with real fertility, aging and genetic diversity over centuries.
+- **Low gravity health.** Bone and muscle loss, vision and heart changes, and countermeasures (spin habitats, exercise, medicine) with real effectiveness.
+- **Wave physics.** Sound in every atmosphere, real optics, and radio link budgets where dish size, power, frequency and distance set your data rate.
+
+### Salvage, surveying, navigation and sample return
+
+- **Salvage.** Every dead probe, crashed lander, wreck and abandoned station stays where it ended up and degrades over time. You can go back, make it safe and strip it for parts that are already made.
+- **Surveying and mapmaking.** Maps start blank. You fill them by surveying, from chains and theodolites to laser ranging and satellites, measure the real shape of each world, and set up a positioning constellation around every world you settle.
+- **Navigation before satellites.** Sundials, compasses, sextants, chronometers and star sightings with real errors. Other worlds need their own methods, since Mars has no magnetic field and the stars look different elsewhere.
+- **Sample return and analysis.** Samples come home sealed and uncontaminated, and real lab instruments reveal what they contain. A new world's chemistry is learned in the lab, not handed to you.
+
+### Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes
+
+- **Local time.** Every world keeps its own day, calendar and time zones, and crew shifts fit each world's day.
+- **Skies and light.** Sunlight and solar power fall with distance, eclipses and ring shadows cut power on real schedules, and auroras appear where a world has a magnetic field.
+- **Interstellar visitors.** Objects like ʻOumuamua pass through at estimated real rates, and you have one chance to catch and study each one.
+- **Rings, Trojans and Lagrange points.** Real ring dynamics and stations among the ring particles, colonies on the Trojan asteroids, and settlements at stable points in every system.
+- **Extreme cold industry.** On the outer moons the cold is free, so superconductors, superfluids and liquid helium are cheap, while materials and machines have to survive −200 °C.
+- **Lightning and electric dust.** Lightning on four planets, and charged dust on the Moon and Mars that damages equipment.
+- **Giant telescopes.** Linked telescopes across a world, then across the solar system, sharp enough to map exoplanet surfaces.
+
+### Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves and tidal heat
+
+- **Meteorites:** the first iron people worked, found early and later collected on ice, deserts and Mars, each traced to its parent asteroid.
+- **Caves:** cave minerals, and saltpeter from bat guano as an early nitrate source.
+- **Naked-eye astronomy:** early science from the Stone Age on, building calendars and predicting seasons and eclipses before telescopes.
+- **Impacts as a tool:** steering small asteroids to dig craters, expose deep ore or make lakes.
+- **Magnetic fields:** generated by each world's core, able to fade, changing radiation, compasses and atmosphere loss.
+- **Seasons on every world:** from each world's real tilt and orbit.
+- **Finite reserves:** real total reserves per element per world, with production that peaks and falls.
+- **Tidal heat as power:** on Io, Europa, Enceladus and any tidally heated world.
+
+### The map is a real map, everywhere
+
+The solar system map, the star map and the galaxy and universe maps are never loading screens. They are navigable maps where you choose wherever you want to go: any star, planet, moon, asteroid or comet, real or generated, near or billions of light years away. You pick the destination, plan the trip with real physics, and go.
+
+Every system in this roadmap is generated across the whole universe, not only in the solar system. Meteorites, caves, rings, Trojans, seasons, magnetic fields, lightning, tidal heat, finite reserves, interstellar visitors, oceans, disasters, signature resources and every other world feature appear on generated worlds wherever the physics produces them.
+
+### Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors
+
+- **Radon:** builds up in mines, caves and sealed habitats, from uranium- and thorium-rich rock.
+- **Moving dunes:** migrate on Earth, Mars and Titan and can bury what you build.
+- **Wildfires:** started by lightning, spread by drought, wind, slope and fuel.
+- **Water worlds:** oceans hundreds of kilometers deep over high-pressure ice, settled on floating platforms or by drilling.
+- **Heavy planets:** super-Earth gravity makes leaving brutally hard under the rocket equation, and strains bodies and structures.
+- **Tiny worlds:** on small asteroids a jump can exceed escape velocity, so everything is anchored.
+- **Giant planet interiors:** metallic hydrogen, helium rain and possible diamond rain, studied with deep probes.
+
+### Rules that hold after 1.0
+
+- **Go anywhere.** Every map is navigable, and every system appears on worlds across the whole universe, real and generated.
+- **No story.** Every addition is a system. Records and statistics take the place of narrative.
+- **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
+- **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.
+- **Generated content is checked.** Recipes from the chemistry engine must balance mass and energy and pass Gibbs-energy checks. Generated worlds must pass the same validation tests as v0.65.
+- **Depth without tedium.** Each new layer of detail, including the inhumane scale, comes with automation and planning tools, so it adds decisions rather than chores.
+
+### How long to 100% after 1.0
+
+Not a measurement. If v1.0 takes about 5,000 to 10,000 hours to finish completely, the full game is far beyond one lifetime of play to 100%. The real target is that a player can spend thousands of hours in any single part, such as only Earth chemistry or only stellar engineering, and still not run out of real things to do.
 
 ## Built into every version
 
