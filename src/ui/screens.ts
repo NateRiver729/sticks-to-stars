@@ -70,6 +70,7 @@ const TABS: { id: string; label: string; fields: Field[] }[] = [
     { key: "muteInBackground", label: "Mute when the window is in the background", type: "toggle" },
   ] },
   { id: "gameplay", label: "Gameplay", fields: [
+    { key: "pace", label: "Pace", type: "select", options: [[0.02, "Glacial (50× slower)"], [0.05, "Very slow (20× slower)"], [0.1, "Slow (10× slower)"], [0.2, "Steady (5× slower)"], [0.5, "Brisk (2× slower)"], [1, "Quick (the old pace)"]], help: "How fast gathering, crafting, research and levelling go. Food, water and air always come at full speed." },
     { key: "autosaveMinutes", label: "Autosave every", type: "select", options: [[0, "Never"], [1, "1 minute"], [2, "2 minutes"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"]] },
     { key: "autosaveSlots", label: "Autosave slots", type: "range", min: 1, max: 10, step: 1, fmt: String },
     { key: "edgeScroll", label: "Move the camera at the screen edge", type: "toggle" },

@@ -39,6 +39,8 @@ export interface Settings {
   musicVariety: number;
   muteInBackground: boolean;
   // gameplay
+  /** work speed: 1 = the original quick pace, 0.1 = ten times slower */
+  pace: number;
   autosaveMinutes: number;
   autosaveSlots: number;
   autoUpdate: boolean;
@@ -94,6 +96,7 @@ export const DEFAULTS: Settings = {
   ui: 0.5,
   musicVariety: 0.5,
   muteInBackground: true,
+  pace: 0.1,
   autosaveMinutes: 2,
   autosaveSlots: 3,
   autoUpdate: true,

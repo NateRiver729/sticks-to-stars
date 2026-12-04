@@ -1,3 +1,4 @@
+import { checkQuests, type QuestCtx } from "../game/questbook";
 // Everything you run: the economy, Earth, the Moon base and the space program.
 import { MISSION, MISSIONS } from "../data/missions";
 import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
@@ -74,6 +75,23 @@ export class Colony {
 
   /** stocks and people, one sample a game hour, for the statistics charts (not saved) */
   history = new History();
+  private questAt = -Infinity;
+  /** what the quest book measures: the game, who works at what, and power on hand */
+  questCtx(): QuestCtx {
+    const jobs: Record<string, number> = {};
+    for (const w of [this.earth, this.moon]) if (w) for (const u of w.units) if (u.job) jobs[u.job] = (jobs[u.job] ?? 0) + 1;
+    const parts = new Set<string>();
+    for (const w of [this.earth, this.moon]) if (w) for (const b of w.buildings) if (b.machine) for (const [sl, o] of Object.entries(b.machine.parts)) parts.add(`${b.kind}:${sl}:${o}`);
+    return { g: this.game, jobs, kW: this.earth.powerTotals().avail, parts };
+  }
+  checkQuests() {
+    const done = checkQuests(this.questCtx());
+    if (!done.length) return done;
+    // one short line, not a flood: the book itself has the details
+    const total = Object.keys(this.game.s.quests ?? {}).length;
+    this.game.log(`Quest book: ${done.length === 1 ? `"${done[0].title}" done` : `${done.length} more done`} (${total.toLocaleString("en-US")} so far, K to open).`, "good");
+    return done;
+  }
   tick(dt: number) {
     if (this.game.s.over) return;
     this.refreshEnv();
@@ -84,6 +102,7 @@ export class Colony {
     this.history.sample(this.game, this.earth);
     for (const [k, v] of Object.entries(this.game.lastAte)) this.earth.track(k as "food", -v!);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
+    if (this.game.s.t - this.questAt >= 10) { this.questAt = this.game.s.t; this.checkQuests(); }
     for (const m of [...this.game.s.missions]) {
       m.t += dt;
       if (m.t >= (m.duration ?? MISSION[m.id].duration)) this.complete(m.uid);

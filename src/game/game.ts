@@ -76,6 +76,17 @@ export interface GameState {
   samples: Record<string, number>;
   /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
   known: Record<string, number>;
+  /** how fast work goes against the old pace: 1 = original, 0.1 = ten times slower (food and air excepted) */
+  pace?: number;
+  /** everything ever produced, by resource, for the quest book */
+  made?: Partial<Record<string, number>>;
+  /** quests finished, by id, with when */
+  quests?: Record<string, number>;
+  /** amounts made by each recipe, for the quest book */
+  byRecipe?: Record<string, number>;
+  /** the most of each resource made in one day, and the running count for today */
+  bestDay?: Partial<Record<string, number>>;
+  today?: { day: number; made: Partial<Record<string, number>> };
   /** a naturalist's progress on the current sample, game minutes of work */
   study: number;
   /** average grade (mass fraction of metal) of each ore in storage */
@@ -236,10 +247,16 @@ export class Game {
     this.onLog();
   }
 
+  /** experience the next level takes: at a slow pace the curve also climbs more steeply, so each newcomer
+   *  takes a little longer than the one before, all the way up */
+  xpFor(level: number) { return this.pace < 1 ? Math.round(xpNeed(level) * Math.pow(level, 0.35)) : xpNeed(level); }
+  /** work speed against the original pace (1 in tests and old saves) */
+  get pace() { return this.s.pace ?? 1; }
   gainXP(n: number) {
-    this.s.xp += n;
-    while (this.s.xp >= xpNeed(this.s.level)) {
-      this.s.xp -= xpNeed(this.s.level);
+    // a slower pace slows levelling twice: less is made, and each thing made counts for less
+    this.s.xp += n * Math.sqrt(this.pace);
+    while (this.s.xp >= this.xpFor(this.s.level)) {
+      this.s.xp -= this.xpFor(this.s.level);
       this.s.level++;
       this.log(`Level ${this.s.level}. Someone new walks into camp. ${this.workers} worker${this.workers > 1 ? "s" : ""} now.`, "hi");
       this.onLevel();

@@ -701,3 +701,25 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .at { display: flex; gap: 8px; padding: 3px 4px; border-bottom: 1px solid var(--line); }
 .at.done { color: var(--muted); }
 .at .gbar { display: block; width: 140px; }
+
+/* v0.31 quest book */
+.qb { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.qb-head { display: flex; flex-direction: column; gap: 4px; }
+.qb-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.qb-tools select, .qb-tools input { flex: 1 1 140px; min-width: 0; }
+.qb-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; flex: 1; }
+.qb-q { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.qb-q:hover { border-color: var(--ember); }
+.qb-q.done { opacity: 0.6; }
+.qb-q.locked { opacity: 0.45; }
+.qb-q .tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.qb-mark { display: inline-block; width: 1.2em; text-align: center; }
+.qb-more { align-self: center; margin: 6px 0; }
+
+/* v0.31 polish: can't-afford hotbar items are dimmed, not alarm red; key badges don't sit on the name;
+   job buttons show their whole rate line */
+.hot.short { opacity: .5; color: var(--muted); }
+.hot.short span { color: var(--muted); }
+.hot { padding-top: 13px; }
+.work small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.work b { overflow-wrap: anywhere; }

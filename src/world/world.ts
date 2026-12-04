@@ -76,6 +76,9 @@ export const NEEDS = {
   fuelPerDegree: 0.002,
 };
 /** Chance per game hour of work of an accident, by job. */
+/** jobs that keep people alive: they work at full speed whatever the pace */
+const LIFELINE = new Set(["food", "grain", "pulses", "milk", "water", "oxygen", "ice"]);
+export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipes ?? []).map((r) => r.outputs)].some((o) => Object.keys(o).some((k) => LIFELINE.has(k))) || ["doctor", "engineman", "waterman", "hauler"].includes(j.id)).map((j) => j.id));
 export const DANGER: Record<string, number> = { furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
@@ -595,7 +598,7 @@ export class World {
       const cause = this.needs(u, dt, i < beds, air);
       if (cause) { dying.push([u, cause]); continue; }
       this.sleepCycle(u, night);
-      this.step(u, dt, eff, outdoors);
+      this.step(u, dt, eff * this.paceOf(u), outdoors);
       const job = u.job ? JOB[u.job] : undefined;
       if (job?.pollution && (u.state === "station" || u.state === "work")) pollution += job.pollution;
       if (u.state === "station" && u.building != null && job?.recipes) { const rp = this.lastRecipe.get(u.building); if (rp?.pollution) pollution += rp.pollution * (this.game.has("gas_towers") ? 0.1 : 1); }
@@ -1790,7 +1793,19 @@ export class World {
     if (found) this.game.onStructureChange();
   }
 
-  track(res: ResourceId, amt: number) { this.flow[res] = (this.flow[res] ?? 0) + amt; }
+  track(res: ResourceId, amt: number) {
+    this.flow[res] = (this.flow[res] ?? 0) + amt;
+    if (amt > 0) {
+      const s = this.game.s, m = (s.made ??= {}); m[res] = (m[res] ?? 0) + amt;
+      // the best day's output of each thing, for the quest book
+      const day = Math.floor(s.t / DAY);
+      if (!s.today || s.today.day !== day) s.today = { day, made: {} };
+      const d = (s.today.made[res] = (s.today.made[res] ?? 0) + amt), best = (s.bestDay ??= {});
+      if (d > (best[res] ?? 0)) best[res] = d;
+    }
+  }
+  /** how fast this person works against the original pace: food, water and air come at full speed so nobody starves */
+  paceOf(u: Unit) { const p = this.game.pace; return p === 1 || !u.job || LIFELINE_JOBS.has(u.job) ? 1 : p; }
 
   popup(x: number, y: number, text: string, color = "#e6e4dc") {
     if (this.popups.length >= 40) return;
@@ -2061,6 +2076,7 @@ export class World {
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);
         }
+        if (rec && made > 0) { const br = (g.s.byRecipe ??= {}); br[rec.id] = (br[rec.id] ?? 0) + made; }
         g.gainXP(made * 0.2);
         if (job.id === "naturalist") g.studyWork(f);
         this.accident(u, job, dt);

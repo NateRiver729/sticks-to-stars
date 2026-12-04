@@ -25,7 +25,7 @@ import { ROAD_BY_KEY } from "../data/roads";
 import type { Amounts, Job, ResourceId } from "../data/types";
 const amountsText = (a: Partial<Record<string, number>>) => Object.entries(a).map(([k, v]) => `${num(v!)} ${lower(k as ResourceId)}`).join(", ");
 const TECH_NAME = Object.fromEntries(TECHS.map((t) => [t.id, t.name.toLowerCase()])) as Record<string, string>;
-import { EARTH_RECOVERY, POLLUTION_DAMAGE, xpNeed } from "../game/game";
+import { EARTH_RECOVERY, POLLUTION_DAMAGE } from "../game/game";
 import { RESOURCE_COLOR } from "../render/sprites";
 import type { Renderer } from "../render/renderer";
 import type { Colony } from "../world/colony";
@@ -39,6 +39,7 @@ import type { Notifier } from "./notify";
 import { Codex } from "./codex";
 import { Almanac } from "./almanac";
 import { Planner, type PlannerTab } from "./planner";
+import { QuestBook } from "./quests";
 import { PeriodicTable } from "./ptable";
 import { locationOf, moment, MONTHS } from "../core/calendar";
 
@@ -112,6 +113,8 @@ export class Hud {
   codex: Codex;
   almanac: Almanac;
   planner: Planner;
+  questsP!: Panel;
+  quests!: QuestBook;
   table: PeriodicTable;
   /** why fast time stopped (filled by main) */
   warpLog: { when: string; why: string }[] = [];
@@ -131,7 +134,7 @@ export class Hud {
     const P = this.panels;
     this.colonyP = P.add({ id: "colony", title: "Colony", tabs: [{ id: "stock", label: "Stock" }, { id: "people", label: "People" }, { id: "build", label: "Build" }], initial: { dock: "right", order: 0, weight: 1.6 }, closable: false });
     this.selP = P.add({ id: "sel", title: "Selected", initial: { dock: "right", order: 1, weight: 1 } });
-    this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 1 } });
+    this.trackP = P.add({ id: "tracker", title: "Tracker", initial: { dock: "left", order: 0, weight: 0.55 } });
     this.queueP = P.add({ id: "queue", title: "Build queue", initial: { dock: "left", order: 1, weight: 0.8, open: false } });
     this.logP = P.add({ id: "log", title: "Chronicle", initial: { dock: "left", order: 2, weight: 0.9 } });
     this.goalsP = P.add({ id: "goals", title: "Goals", initial: { dock: "right", order: 2, weight: 0.8 } });
@@ -159,6 +162,8 @@ export class Hud {
     this.alertsP.onOpen = () => { this.notes.render(this.alertsP.body.querySelector(".ncenter")!); };
     this.codex = new Codex(this.codexP.body, () => this.c.game);
     this.plannerP = P.add({ id: "planner", title: "Planner", tabs: [{ id: "plan", label: "Plan" }, { id: "flows", label: "Flows" }, { id: "bottle", label: "Bottlenecks" }, { id: "stats", label: "Statistics" }, { id: "atlas", label: "Atlas" }], initial: { dock: "float", x: 260, y: 80, w: 620, h: 520, open: false }, minW: 380, minH: 300 });
+    this.questsP = P.add({ id: "quests", title: "Quest book", initial: { dock: "float", x: 300, y: 70, w: 620, h: 620, open: false }, minW: 420, minH: 320 });
+    this.quests = new QuestBook(this.questsP.body, () => this.c);
     this.planner = new Planner(this.plannerP.body, () => this.c, (k) => this.act.codex(k));
     this.plannerP.onTab = (t) => this.planner.show(t as PlannerTab);
     this.almanac = new Almanac(this.almanacP.body, () => this.c, () => this.warpLog);
@@ -353,7 +358,7 @@ export class Hud {
     const w = this.w, g = this.g, s = g.s;
     $("band").textContent = ERAS[g.era].name;
     $("lvl").textContent = `Level ${s.level}`;
-    $("xpbar").style.width = ((100 * s.xp) / xpNeed(s.level)).toFixed(1) + "%";
+    $("xpbar").style.width = ((100 * s.xp) / this.g.xpFor(s.level)).toFixed(1) + "%";
     $("pop").textContent = `${g.population} / ${g.housing} beds`;
     $("healthk").textContent = `Earth ${s.health.toFixed(0)}%`;
     const hb = $("healthbar");
@@ -414,6 +419,7 @@ export class Hud {
     if (this.codexP.visible) this.codex.refresh();
     if (this.almanacP.visible) this.almanac.refresh();
     if (this.plannerP.visible) this.planner.refresh();
+    if (this.questsP.visible) this.quests.refresh();
     if (this.tableP.visible) this.table.refresh();
     if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
     this.renderHotbarState();

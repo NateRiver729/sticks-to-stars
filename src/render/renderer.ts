@@ -188,6 +188,7 @@ export class Renderer {
   /** Roads and worn paths, joined to their neighbours. */
   private drawRoads(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number) {
     const W = w.w, R = w.roads;
+    const paths = new Map<number, Path2D>(), dots: [number, number][] = [];
     for (let pass = 0; pass < 2; pass++) for (let y = Math.max(0, y0); y < Math.min(w.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
       const r = R[y * W + x];
       if (!r) continue;
@@ -216,18 +217,30 @@ export class Renderer {
         }
         continue;
       }
-      const half = (r === 1 ? 0.22 : 0.34) * T + (pass === 0 ? 2 : 0);
-      c.fillStyle = pass === 0 ? k.edge : k.color;
-      c.beginPath(); c.arc(cx, cy, half, 0, 7); c.fill();
-      // join to roads beside and diagonal
-      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+      // plain roads and worn paths: gathered into one stroke per kind, so overlaps don't darken into beads
+      const key = pass * 64 + r;
+      let p = paths.get(key);
+      if (!p) { p = new Path2D(); paths.set(key, p); }
+      p.moveTo(cx, cy); p.lineTo(cx + 0.01, cy);
+      const road = (nx: number, ny: number) => nx >= 0 && ny >= 0 && nx < W && ny < w.h && !!R[ny * W + nx] && !ROADS[R[ny * W + nx]].bridge && !ROADS[R[ny * W + nx]].rail;
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= w.h || !R[ny * W + nx] || ROADS[R[ny * W + nx]].bridge || ROADS[R[ny * W + nx]].rail) continue;
-        c.strokeStyle = pass === 0 ? k.edge : k.color; c.lineWidth = half * 2; c.lineCap = "round";
-        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + dx * T, cy + dy * T); c.stroke();
+        if (!road(nx, ny)) continue;
+        // a diagonal only where there's no corner already joining them, so paths don't cross-hatch
+        if (dx && dy && (road(x + dx, y) || road(x, y + dy))) continue;
+        p.moveTo(cx, cy); p.lineTo(cx + dx * T, cy + dy * T);
       }
-      if (pass === 1 && r === 3) { c.fillStyle = "rgba(90,80,70,.25)"; c.fillRect(cx - 4, cy - 1, 3, 2); c.fillRect(cx + 1, cy + 2, 3, 2); }
+      if (pass === 1 && r === 3) dots.push([cx, cy]);
     }
+    c.lineCap = "round"; c.lineJoin = "round";
+    for (const [key, p] of [...paths].sort((a, b) => a[0] - b[0])) {
+      const pass = key >= 64 ? 1 : 0, r = key % 64, k = ROADS[r];
+      c.strokeStyle = pass === 0 ? k.edge : k.color; c.lineWidth = ((r === 1 ? 0.22 : 0.34) * T + (pass === 0 ? 2 : 0)) * 2;
+      c.stroke(p);
+    }
+    c.fillStyle = "rgba(90,80,70,.25)";
+    for (const [cx, cy] of dots) { c.fillRect(cx - 4, cy - 1, 3, 2); c.fillRect(cx + 1, cy + 2, 3, 2); }
+    c.lineJoin = "miter";
     c.lineCap = "butt";
   }
 
@@ -478,12 +491,18 @@ export class Renderer {
     for (const it of items) it.draw();
     if (this.showNames || this.followUnit) {
       c.textAlign = "center"; c.font = "600 8px 'IBM Plex Sans', sans-serif";
-      for (const u of w.units) {
-        if (!this.showNames && u !== this.followUnit) continue;
-        if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue;
-        const tw = c.measureText(u.name).width;
-        c.fillStyle = "rgba(10,12,18,.7)"; c.fillRect(this.ux(u) * T - tw / 2 - 3, this.uy(u) * T - 30, tw + 6, 11);
-        c.fillStyle = u.job ? "#e8e6df" : "#e9a23b"; c.fillText(u.name, this.ux(u) * T, this.uy(u) * T - 21.5);
+      // keep labels below the top bar, and stack any that would overlap
+      const m = c.getTransform(), bar = (document.querySelector(".topbar")?.getBoundingClientRect().bottom ?? 0) * dpr;
+      const minY = (bar - m.f) / m.d + 2;
+      const placed: [number, number, number, number][] = [];
+      const shown = w.units.filter((u) => (this.showNames || u === this.followUnit) && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1).sort((a, b) => this.uy(b) - this.uy(a));
+      for (const u of shown) {
+        const tw = c.measureText(u.name).width, lx = this.ux(u) * T - tw / 2 - 3, lw = tw + 6;
+        let ly = Math.max(minY, this.uy(u) * T - 30);
+        for (let k = 0; k < 6; k++) { const hit = placed.find(([px, py, pw]) => lx < px + pw && px < lx + lw && Math.abs(py - ly) < 11.5); if (!hit) break; ly = hit[1] - 12; if (ly < minY) { ly = hit[1] + 12; } }
+        placed.push([lx, ly, lw, 11]);
+        c.fillStyle = "rgba(10,12,18,.75)"; c.fillRect(lx, ly, lw, 11);
+        c.fillStyle = u.job ? "#e8e6df" : "#e9a23b"; c.fillText(u.name, this.ux(u) * T, ly + 8.5);
       }
     }
 
@@ -572,7 +591,8 @@ export class Renderer {
     c.textAlign = "center"; c.font = "600 9px 'IBM Plex Mono', monospace";
     for (const p of w.popups) {
       c.globalAlpha = Math.max(0, 1 - p.t / 1.4);
-      c.fillStyle = "rgba(0,0,0,.55)"; c.fillText(p.text, p.x * T + 0.8, (p.y - p.t * 0.8) * T + 0.8);
+      // a dark outline so the number reads on any ground
+      c.lineWidth = 3; c.lineJoin = "round"; c.strokeStyle = "rgba(12,12,16,.85)"; c.strokeText(p.text, p.x * T, (p.y - p.t * 0.8) * T);
       c.fillStyle = p.color; c.fillText(p.text, p.x * T, (p.y - p.t * 0.8) * T);
     }
     c.globalAlpha = 1;

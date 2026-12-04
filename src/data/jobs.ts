@@ -5,6 +5,7 @@ export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass"], outputs: { sticks: 1, stones: 1, fiber: 1 } },
   { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry"], outputs: { food: 1.6 } },
   { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },
+  { id: "stargazer", name: "Stargazer", verb: "Watch the sky and keep the calendar", surface: "earth", color: "#9fb0e8", requires: "sky_watching", stations: ["stones"], outputs: { knowledge: 0.15 } },
   { id: "thinker", name: "Thinker", verb: "Think by the fire", surface: "earth", color: "#7f8fd1", requires: "language", stations: ["campfire", "camp"], outputs: { knowledge: 0.25 } },
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },

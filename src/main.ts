@@ -587,6 +587,7 @@ const palette = new Palette($("palette-root"), () => {
   scr("Encyclopedia", () => hud.codexP.open(), k("codex"));
   scr("Almanac: calendar, forecast and sky", () => hud.almanacP.open(), k("almanac"));
   scr("Periodic table", () => hud.tableP.open(), k("ptable"));
+  scr("Quest book", () => { hud.questsP.open(); hud.quests.render(); }, k("quests"));
   scr("Planner: production plan", () => hud.plannerP.open("plan"), k("planner"));
   scr("Planner: flow chart", () => hud.plannerP.open("flows"));
   scr("Planner: bottleneck finder", () => hud.plannerP.open("bottle"));
@@ -856,6 +857,7 @@ $("bellbtn").onclick = () => { hud.alertsP.toggle(); notes.markRead(); };
 $("codexbtn").onclick = () => hud.codexP.toggle();
 $("almanacbtn").onclick = () => hud.almanacP.toggle();
 $("plannerbtn").onclick = () => hud.plannerP.toggle();
+$("questbtn").onclick = () => { hud.questsP.toggle(); if (hud.questsP.visible) hud.quests.render(); };
 $("clock").onclick = () => hud.almanacP.toggle();
 $("ptablebtn").onclick = () => hud.tableP.toggle();
 $("geobtn").onclick = () => toggleGeology();
@@ -902,6 +904,7 @@ function run(action: string): boolean {
     case "notifications": hud.alertsP.toggle(); notes.markRead(); return true;
     case "almanac": hud.almanacP.toggle(); return true;
     case "planner": hud.plannerP.toggle(); return true;
+    case "quests": hud.questsP.toggle(); if (hud.questsP.visible) hud.quests.render(); return true;
     case "ptable": hud.tableP.toggle(); return true;
     case "geology": toggleGeology(); return true;
     case "stats": openMenu("stats"); return true;
@@ -1105,6 +1108,7 @@ function frame(now: number) {
   const dt = Math.min(0.1, frameAcc / 1000);
   frameAcc = 0;
   last = now;
+  if (game) game.s.pace = settings.pace;
   const surface = view === "earth" || view === "moon";
   const running = started && !screens.open && speed > 0;
 

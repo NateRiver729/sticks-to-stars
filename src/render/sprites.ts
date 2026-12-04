@@ -433,6 +433,15 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "stones": {
+      c.fillStyle = "rgba(60,50,30,.18)"; c.beginPath(); c.ellipse(cx, by - 12, 14, 8, 0, 0, 7); c.fill(); // trodden ring
+      const ring = [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4];
+      const st = ring.map((a) => ({ a, x: cx + Math.cos(a) * 12, y: by - 12 + Math.sin(a) * 6.5 })).sort((p, q) => p.y - q.y);
+      for (const p of st) { const h = 9 + ((p.a * 7) % 4); c.fillStyle = "#8d8f88"; c.fillRect(p.x - 2, p.y - h, 4, h); c.fillStyle = "#a8aaa2"; c.fillRect(p.x - 2, p.y - h, 1.5, h); c.fillStyle = "#6c6e68"; c.fillRect(p.x - 2, p.y - h, 4, 1.5); }
+      c.fillStyle = "#7c7e78"; c.fillRect(cx - 7, by - 26, 14, 3); c.fillRect(cx - 6, by - 23, 3, 9); c.fillRect(cx + 3, by - 23, 3, 9); // a trilithon
+      if (busy) { c.fillStyle = `rgba(255,240,180,${0.5 + 0.3 * Math.sin(t * 2)})`; c.beginPath(); c.arc(cx, by - 18, 1.5, 0, 7); c.fill(); }
+      return;
+    }
     case "arcfurnace": {
       shadow(c, cx, by - 4, 13);
       c.fillStyle = "#6a5a50"; c.fillRect(cx - 12, by - 18, 24, 14); // furnace house
