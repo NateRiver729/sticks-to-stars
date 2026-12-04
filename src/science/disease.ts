@@ -20,7 +20,7 @@
 // - Antibiotic resistance: resistant strains were found within a few years of each drug's
 //   introduction, and spread with use (Davies & Davies, Microbiol Mol Biol Rev 2010).
 
-export type Route = "water" | "air" | "wound" | "milk";
+export type Route = "water" | "air" | "wound" | "milk" | "smoke";
 export interface Disease {
   id: string;
   name: string;
@@ -48,6 +48,7 @@ export const DISEASES: Disease[] = [
   { id: "influenza", name: "Influenza", route: "air", r0: 1.6, days: [4, 7], cfr: 0.001, care: 0.7, bacterial: false, immunity: 365, vaccine: { tech: "vaccines", efficacy: 0.5 }, facts: "A virus that jumps from pigs and birds and drifts every year, so last year's immunity fades. Spreads fastest in winter and in crowded rooms." },
   { id: "tuberculosis", name: "Tuberculosis", route: "milk", r0: 0.8, days: [120, 360], cfr: 0.45, care: 0.8, bacterial: true, immunity: 0, vaccine: { tech: "vaccines", efficacy: 0.6 }, facts: "A slow lung infection, 'consumption', spread by coughing in crowded rooms and, from cattle, in raw milk. Antibiotics (streptomycin, 1944) were the first cure." },
   { id: "tetanus", name: "Tetanus", route: "wound", r0: 0, days: [7, 21], cfr: 0.7, care: 0.4, bacterial: true, immunity: 0, vaccine: { tech: "vaccines", efficacy: 0.98 }, facts: "Clostridium tetani spores live in soil and dung. Its toxin locks the muscles; the jaw first ('lockjaw')." },
+  { id: "bronchitis", name: "Bronchitis", route: "smoke", r0: 0, days: [7, 21], cfr: 0.02, care: 0.5, bacterial: true, immunity: 0, facts: "Soot and sulfur dioxide inflame the airways; germs follow. Britain's 'English disease': in the London smog of December 1952 it and pneumonia killed about 4,000 people in a week. Clean air, not medicine, ended it." },
   { id: "sepsis", name: "Wound infection", route: "wound", r0: 0, days: [5, 14], cfr: 0.4, care: 0.7, bacterial: true, immunity: 0, facts: "Bacteria in a dirty wound: festering, gangrene, blood poisoning. Lister's carbolic acid (1867) and then penicillin made wounds safe." },
 ];
 export const DISEASE = Object.fromEntries(DISEASES.map((d) => [d.id, d])) as Record<string, Disease>;

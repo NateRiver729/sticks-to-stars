@@ -625,15 +625,26 @@ export class Renderer {
       c.strokeRect(b.x * T - 2, b.y * T - 2, size * T + 4, size * T + 4); c.setLineDash([]);
     }
 
-    // smoke from polluting work
-    for (const b of w.buildings) {
-      if (!busyBuildings.has(b.uid) || !["furnace", "steelmill", "refinery", "kiln"].includes(b.kind)) continue;
-      const size = BUILDING[b.kind].size, sx = b.kind === "steelmill" ? (b.x + size) * T - 12 : b.kind === "furnace" ? b.x * T + T / 2 + 6 : (b.x + size / 2) * T;
-      const sy = b.kind === "steelmill" ? (b.y + size) * T - 58 : b.kind === "furnace" ? (b.y + size) * T - 40 : (b.y + size) * T - 22;
-      for (let i = 0; i < 5; i++) {
-        const k = ((t * 0.5 + i / 5) % 1);
-        c.fillStyle = `rgba(70,70,75,${0.35 * (1 - k)})`;
-        c.beginPath(); c.arc(sx + Math.sin(k * 5 + i) * 6 + k * 14, sy - k * 50, 4 + k * 10, 0, 7); c.fill();
+    // v0.88: smoke from every chimney drifts downwind, rising by day and lying flat under a calm night's inversion
+    {
+      const dx = Math.cos(w.windDir), dy = Math.sin(w.windDir), flat = w.mixM < 150, lean = Math.min(1.6, 0.5 + wind * 0.4);
+      for (const b of w.buildings) {
+        const q = w.stacks.get(b.uid), size = BUILDING[b.kind].size;
+        const old = busyBuildings.has(b.uid) && ["furnace", "steelmill", "refinery", "kiln"].includes(b.kind);
+        if (!old && (!q || q.smoke + q.so2 < 0.05)) continue;
+        if (b.x + size < x0 - 6 || b.x > x1 + 6 || b.y + size < y0 - 6 || b.y > y1 + 6) continue;
+        const sx = b.kind === "steelmill" ? (b.x + size) * T - 12 : b.kind === "furnace" ? b.x * T + T / 2 + 6 : (b.x + size / 2) * T;
+        const sy = b.kind === "steelmill" ? (b.y + size) * T - 58 : b.kind === "furnace" ? (b.y + size) * T - 40 : b.kind === "cokeoven" ? (b.y + size) * T - 14 : (b.y + size) * T - 22 - size * 8;
+        const amt = q ? q.smoke + q.so2 : 2, len = 50 + Math.min(160, 40 * Math.log10(1 + amt)), n = Math.min(14, 5 + Math.round(Math.log10(1 + amt) * 3));
+        const dark = q && q.smoke > q.so2 ? 55 : 95, a0 = Math.min(0.5, 0.22 + Math.log10(1 + amt) * 0.08);
+        for (let i = 0; i < n; i++) {
+          const k = (t * 0.35 + i / n + (b.uid * 0.17) % 1) % 1, rise = flat ? Math.min(k, 0.15) * len * 0.5 : Math.sqrt(k) * len * 0.55;
+          const px = sx + dx * k * len * lean + Math.sin(k * 6 + i) * 4, py = sy + dy * k * len * lean * 0.6 - rise;
+          c.fillStyle = `rgba(${dark},${dark - 3},${dark - 8},${a0 * (1 - k)})`;
+          c.beginPath();
+          if (flat) c.ellipse(px, py, 4 + k * 20, 3 + k * 5, 0, 0, 7); else c.arc(px, py, 4 + k * 12, 0, 7);
+          c.fill();
+        }
       }
     }
 
@@ -659,7 +670,7 @@ export class Renderer {
         for (let i = 0; i < 6; i++) {
           const k = (t * 0.22 + i / 6 + (b.uid * 0.13) % 1) % 1;
           c.fillStyle = `rgba(215,215,220,${0.28 * (1 - k) * puff})`;
-          c.beginPath(); c.arc(sx + Math.sin(k * 4 + i + b.uid) * 3 + k * 22 * wind, sy - k * 40, 2 + k * 7, 0, 7); c.fill();
+          c.beginPath(); c.arc(sx + Math.sin(k * 4 + i + b.uid) * 3 + k * 22 * wind * Math.cos(w.windDir), sy - k * 40 + k * 12 * wind * Math.sin(w.windDir), 2 + k * 7, 0, 7); c.fill();
         }
       }
     }
@@ -754,6 +765,9 @@ export class Renderer {
 
     // haze over everything when Earth is very sick
     c.setTransform(1, 0, 0, 1, 0, 0);
+    // v0.88: the town's smoke, a brown-yellow pall when it is trapped (London's "pea-souper")
+    const pall = moon ? 0 : Math.min(0.45, (w.smoke + w.so2) / 2500);
+    if (pall > 0.01) { c.fillStyle = `rgba(120,104,62,${pall})`; c.fillRect(0, 0, W, H); }
     if (!moon && (w.pollution > 0.3 || decay > 0.4)) {
       c.fillStyle = `rgba(110,100,80,${Math.min(0.25, w.pollution * 0.08 + Math.max(0, decay - 0.4) * 0.3)})`;
       c.fillRect(0, 0, W, H);

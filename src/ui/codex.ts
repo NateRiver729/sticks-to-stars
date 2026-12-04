@@ -157,7 +157,7 @@ function computerHTML(id: string) {
 function clinicHTML(id: string) {
   if (id !== "clinic") return "";
   const pct = (x: number) => (x >= 0.1 ? Math.round(x * 100) : Math.round(x * 1000) / 10) + "%";
-  const how: Record<string, string> = { water: "dirty water", air: "coughs, in crowded rooms", wound: "wounds", milk: "raw milk and coughs" };
+  const how: Record<string, string> = { water: "dirty water", air: "coughs, in crowded rooms", wound: "wounds", milk: "raw milk and coughs", smoke: "coal smoke and smog" };
   const rows = DISEASES.map((d) => `<tr><td data-tip="text:${esc(d.facts)}">${esc(d.name)}</td><td>${how[d.route]}</td><td>${d.r0 ? d.r0 : "–"}</td><td>${pct(d.cfr)}</td><td>${pct(caseFatality(d, { care: true, rehydration: true }))}</td><td>${d.bacterial ? pct(caseFatality(d, { care: true, rehydration: true, antibiotics: true })) : "no effect"}</td></tr>`).join("");
   return `<h4>Diseases</h4><table class="cx-table"><tr><th></th><th>Caught from</th><th>R₀</th><th>Untreated</th><th>Nursed</th><th>+ antibiotics</th></tr>${rows}</table><p class="hint">Share of cases that die. R₀ is how many people one case infects in a population with no immunity; crowding (more people than beds) raises it, and isolating the sick cuts it. An epidemic with R₀ = ${DISEASE.influenza.r0} reaches about ${Math.round(finalSize(DISEASE.influenza.r0) * 100)}% of a closed group (Kermack–McKendrick). Crowd diseases like measles need hundreds of thousands of people to keep going, so a lone colony never meets them.</p>`;
 }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.87**, stooks and seams: after reaping, the sheaves stand in stooks on pale stubble for about ten days before they are carted, in each crop's colour; coal seams now look like their rank, brown and woody lignite, black bituminous, glassy anthracite.
+This is **v0.88**, coal smoke and smog: every kilo of coal burnt gives off soot and sulfur dioxide by its rank and sulfur; each chimney's plume drifts downwind with the day's wind (westerlies, trades), widening as it goes, and a calm cold night traps the town's smoke under an inversion in a brown pall. People downwind catch bronchitis. Tall chimneys, smoke abatement, smokeless zones and flue gas scrubbing clean the air.
+
+v0.87 was, stooks and seams: after reaping, the sheaves stand in stooks on pale stubble for about ten days before they are carted, in each crop's colour; coal seams now look like their rank, brown and woody lignite, black bituminous, glassy anthracite.
 
 v0.86 was, coal rank: every seam is lignite, sub-bituminous, bituminous or anthracite according to the rock around it (soft young sediment, Carboniferous shale and sandstone, or folded slate country), with real heating values and volatiles, rising in rank as it is worked deeper; engines burn more of a poor coal, only bituminous coal makes good coke, and gasworks want high-volatile gas coal. Hover a seam to see its rank before you dig.
 

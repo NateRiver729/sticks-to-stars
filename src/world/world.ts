@@ -37,6 +37,7 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
+import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
 function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
@@ -148,6 +149,8 @@ export interface Unit {
   injured?: number;
   /** the building a builder is mending */
   fix?: number;
+  /** v0.88: smoke and SO2 where they are, µg/m³ (not saved) */
+  smog?: number;
   /** minutes of sickness left (dysentery from dirty water) */
   sick?: number;
   /** what is hurting them right now, for the UI */
@@ -256,6 +259,21 @@ export class World {
   seed: number;
   nextId = 1;
   pollution = 0;
+  /** v0.88: smoke and sulfur dioxide in the street, µg/m³, and the lid they mix under, m */
+  smoke = 0;
+  so2 = 0;
+  mixM = 800;
+  private fumes = { smoke: 0, so2: 0 };
+  private smokeQ = 0;
+  private so2Q = 0;
+  private airHour = -1;
+  private townM = 0;
+  /** chimneys: g/min of smoke and SO2 over the last hour, by building */
+  stacks = new Map<number, { smoke: number; so2: number }>();
+  private stackAcc = new Map<number, { smoke: number; so2: number }>();
+  private stackOf?: number;
+  /** where the wind blows toward, radians (0 = east) */
+  windDir = 0;
   /** resource -> per-second rate over the last couple of seconds */
   rates: Partial<Record<ResourceId, number>> = {};
   private flow: Partial<Record<ResourceId, number>> = {};
@@ -787,6 +805,7 @@ export class World {
   tick(dt: number) {
     if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
+    if (this.surface === "earth") this.updateAir(dt);
     const growth = this.surface === "earth" && this.env ? this.env.growth : 1;
     // only what has been picked at grows back (a few dozen nodes, not the whole forest)
     this.regrowing ??= new Set(this.nodes.filter((n) => NODE_KIND[n.type].regrow && n.amount < n.max));
@@ -1230,6 +1249,83 @@ export class World {
   onFlood: () => void = () => {};
   onSick: (u: Unit) => void = () => {};
 
+  // ---------- v0.88: coal smoke and smog ----------
+  /** across the built-up area, m */
+  private townWidth() {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const b of this.buildings) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + 2); y1 = Math.max(y1, b.y + 2); }
+    return x1 > x0 ? Math.sqrt((x1 - x0) * (y1 - y0)) * TILE_M : 0;
+  }
+  /** what each kind of control leaves of the smoke and SO2 */
+  airControls() {
+    const g = this.game;
+    return {
+      smoke: (g.has("smoke_abatement") ? SMOG.abatement : 1) * (g.has("smokeless_zones") ? SMOG.smokeless : 1) * (g.has("tall_chimneys") ? SMOG.tallChimney : 1),
+      so2: (g.has("flue_gas_scrubbing") ? 1 - SMOG.scrubber : 1) * (g.has("tall_chimneys") ? SMOG.tallChimney : 1),
+    };
+  }
+  /** Smoke from every grate and furnace mixes under the lid and blows away with the wind; calm winter nights trap it. */
+  private updateAir(dt: number) {
+    const g = this.game, e = this.env;
+    // emissions, g/min, smoothed over about an hour
+    const k = Math.min(1, dt / 60);
+    this.smokeQ += (this.fumes.smoke / Math.max(dt, 1e-6) - this.smokeQ) * k;
+    this.so2Q += (this.fumes.so2 / Math.max(dt, 1e-6) - this.so2Q) * k;
+    this.fumes.smoke = 0; this.fumes.so2 = 0;
+    const hour = Math.floor(g.s.t / 60);
+    if (hour === this.airHour) return;
+    this.airHour = hour;
+    this.townM = this.townWidth();
+    const wind = e?.wind ?? 4;
+    this.mixM = mixingHeight(this.night, wind, e?.meanC ?? 12, e?.weather === "fog");
+    const c = this.airControls();
+    this.smoke = boxConcentration(this.smokeQ, wind, this.mixM, this.townM) * c.smoke;
+    this.so2 = boxConcentration(this.so2Q, wind, this.mixM, this.townM) * c.so2;
+    // each chimney's plume, downwind of it
+    this.stacks.clear();
+    for (const [uid, a] of this.stackAcc) this.stacks.set(uid, { smoke: a.smoke / 60, so2: a.so2 / 60 });
+    this.stackAcc.clear();
+    this.windDir = windToward(e?.lat ?? 50, Math.floor(g.s.t / DAY));
+    const stable = this.night && wind < 5, cx = Math.cos(this.windDir), cy = Math.sin(this.windDir), tall = g.has("tall_chimneys");
+    const plumes: { x: number; y: number; h: number; q: number }[] = [];
+    for (const [uid, q] of this.stacks) {
+      const b = this.buildings.find((x) => x.uid === uid);
+      if (!b) continue;
+      const size = BUILDING[b.kind]?.size ?? 2;
+      const h0 = STACK_H[b.kind] ?? 12, h = tall && h0 > 5 ? Math.max(h0, TALL_STACK_M) : h0;
+      plumes.push({ x: (b.x + size / 2) * TILE_M, y: (b.y + size / 2) * TILE_M, h, q: q.smoke * c.smoke / (tall ? SMOG.tallChimney : 1) + q.so2 * c.so2 / (tall ? SMOG.tallChimney : 1) });
+    }
+    const back = this.smoke + this.so2;
+    let worst = 0;
+    for (const u of this.units) {
+      let x = back;
+      for (const p of plumes) {
+        const dx = u.x * TILE_M - p.x, dy = u.y * TILE_M - p.y;
+        x += plumeAt(p.q, dx * cx + dy * cy, -dx * cy + dy * cx, p.h, wind, stable);
+      }
+      u.smog = x; worst = Math.max(worst, x);
+    }
+    this.worstAir = worst;
+    // bronchitis: an hour's chance for each person, from a hash so the same colony gets the same smog
+    for (const u of this.units) {
+      const over = (u.smog ?? 0) - SMOG.threshold;
+      if (over <= 0 || u.disease || (u.sick ?? 0) > 0 || u.hp <= 0) continue;
+      if (hash01(u.id, hour) < (SMOG.bronchitisRate * over) / 24) this.smokeSick(u, hour);
+    }
+  }
+  /** the dirtiest air anyone breathed this hour, µg/m³ of smoke and SO2 */
+  worstAir = 0;
+  private smokeSick(u: Unit, hour: number) {
+    const d = DISEASE.bronchitis;
+    u.disease = d.id;
+    u.sick = (d.days[0] + hash01(u.id + 7919, hour) * (d.days[1] - d.days[0])) * DAY;
+    const care = this.careRoom() > 0;
+    u.treated = care || undefined;
+    u.fatal = hash01(u.id + 104729, hour) < caseFatality(d, { care, resistance: this.game.s.resistance ?? 0 }) || undefined;
+    this.popup(u.x, u.y - 1.3, d.name, "#9a8f78");
+    this.onSick(u);
+  }
+
   // ---------- deep mines ----------
   /** water the mine's pumps lift, m³ a day */
   minePumping(b?: PlacedBuilding) {
@@ -1465,7 +1561,7 @@ export class World {
       const used = this.powerUsed.get(s.uid) ?? 0, fuel = this.engineFuel();
       if (used <= 0 || !fuel) continue;
       const kg = (used * 1000 * 60 * dt) / (this.engineEff(s) * this.fuelMJ(fuel) * 1e6);
-      g.s.r[fuel] = Math.max(0, g.s.r[fuel] - kg); this.track(fuel, -kg);
+      g.s.r[fuel] = Math.max(0, g.s.r[fuel] - kg); this.stackOf = s.uid; this.track(fuel, -kg); this.stackOf = undefined;
       if (s.kind === "steamengine" && g.random() < (this.boilerRisk(s) * dt) / DAY) this.boilerBurst(s);
     }
   }
@@ -2145,6 +2241,11 @@ export class World {
 
   track(res: ResourceId, amt: number) {
     this.flow[res] = (this.flow[res] ?? 0) + amt;
+    if (amt < 0 && (res === "coal" || res === "coke" || res === "charcoal")) {
+      const e = emission(res, this.game.s.grade.coal ?? 29);
+      this.fumes.smoke += -amt * e.smoke; this.fumes.so2 += -amt * e.so2;
+      if (this.stackOf !== undefined) { const a = this.stackAcc.get(this.stackOf) ?? { smoke: 0, so2: 0 }; a.smoke += -amt * e.smoke; a.so2 += -amt * e.so2; this.stackAcc.set(this.stackOf, a); }
+    }
     if (amt > 0) {
       const s = this.game.s, m = (s.made ??= {}); m[res] = (m[res] ?? 0) + amt;
       // the best day's output of each thing, for the quest book
@@ -2443,7 +2544,9 @@ export class World {
         u.waiting = f > 0 ? undefined : "inputs";
         if (f <= 0) { if (rec && !b.recipe) this.autoPick.delete(b.uid); return; }
         if (rec) this.lastRecipe.set(b.uid, rec);
+        this.stackOf = b.uid;
         if (inputs) for (const [k, v] of Object.entries(inputs)) { const n = need(k, v!) * f; g.s.r[k as ResourceId] -= n; this.track(k as ResourceId, -n); }
+        this.stackOf = undefined;
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
         const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : job.id === "bayerman" ? "alumina" : rec?.id === "planar" ? "chips" : "";

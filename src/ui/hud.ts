@@ -51,6 +51,7 @@ import { QUEST, isDone, isOpen, progress } from "../game/questbook";
 import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
+import { SMOG, STACK_H, TALL_STACK_M, airWord, compass } from "../science/air";
 
 const $ = (id: string) => document.getElementById(id)!;
 export const fmt = (n: number) => num(n);
@@ -425,6 +426,7 @@ export class Hud {
     if (g.population > g.housing) warn.push(`Not enough beds: ${g.population} people, ${g.housing} beds.`);
     if (this.w.surface === "earth" && this.w.mud > 0.5) warn.push("The ground is muddy: people are slower off the roads.");
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE * 60).toFixed(2)}%/h, it heals ${(EARTH_RECOVERY * 60).toFixed(1)}%/h).`);
+    if (w.surface === "earth" && w.worstAir > SMOG.threshold) { const bad = w.units.filter((u) => (u.smog ?? 0) > SMOG.threshold).length; warn.push(`${airWord(w.worstAir, 0) === "clean" ? "Smoky" : airWord(w.worstAir, 0)[0].toUpperCase() + airWord(w.worstAir, 0).slice(1)}: ${bad} ${bad === 1 ? "person breathes" : "people breathe"} up to ${num(w.worstAir)} µg/m³ of smoke and SO₂ (WHO guide ${SMOG.whoSmoke}). Bronchitis follows. The wind blows toward the ${compass(w.windDir)}: live upwind of the chimneys${this.g.has("tall_chimneys") ? "" : ", or learn Tall chimneys"}.`); }
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
     const wt = warn.join(" ");
     if (this.keys.warn !== wt) { this.keys.warn = wt; $("warn").textContent = wt; }
@@ -800,6 +802,11 @@ export class Hud {
     if (b.kind === "batteries") { const ch = b.charge ?? 0; body = `<div class="recipes"><div class="row-between"><b>${ch.toFixed(0)} of ${BATTERY.kWh} kWh</b><span class="tag">up to ${BATTERY.kW} kW</span></div><div class="pbar"><i style="width:${(ch / BATTERY.kWh) * 100}%"></i></div><div class="hint">Charges from whatever the generators have spare, and gives it back (about ${Math.round(BATTERY.eff * 100)}%) when they fall short. Lead-acid cells hold about 35 Wh per kg.</div></div>` + body; }
     if (b.kind === "waterworks") { const q = w.waterworksFlow(b); body = `<div class="recipes"><div class="row-between"><b>Water for ${num(w.waterworksServes(b))} people</b><span class="tag">${num(q)} m³/day</span></div><div class="hint">${q > 0 ? `The pump pushes water ${num(Math.hypot(b.x - w.camp.x, b.y - w.camp.y) * 10)} m down the main to a standpipe 20 m up. Friction in the pipe takes more power the faster the water runs: a wider, smoother main gets more through.` : "No power: put a steam engine, water wheel or windmill within reach, and a waterman inside."}</div><div class="hint">All water: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
+    const stack = w.stacks.get(b.uid);
+    if (stack && (stack.smoke > 0.01 || stack.so2 > 0.01)) {
+      const h0 = STACK_H[b.kind] ?? 12, h = this.g.has("tall_chimneys") && h0 > 5 ? Math.max(h0, TALL_STACK_M) : h0;
+      body += `<div class="soil"><span data-tip="text:Soot from the coal's volatile matter, sulfur dioxide from its sulfur. It drifts downwind in a widening plume; a taller chimney puts it down farther away and thinner.">chimney ${h} m</span><span>smoke ${(stack.smoke * 1.44).toFixed(1)} kg/day</span><span>SO₂ ${(stack.so2 * 1.44).toFixed(1)} kg/day</span><span>wind toward the ${compass(w.windDir)}</span></div>`;
+    }
     const canPaste = this.clipboard && this.clipboard.startsWith(b.kind + ":");
     box.innerHTML = `<div class="row-between"><span class="sub">${def.description}${facts ? ` ${facts}.` : ""}</span><button type="button" data-close="1" class="icon" aria-label="Close">✕</button></div>${body}
       <div class="row-gap bacts">${cap && jobs.length ? `<button type="button" data-bact="copy" data-tip="text:Copy how many people work here (${pretty(keyFor("copy"))})">Copy staffing</button><button type="button" data-bact="paste" ${canPaste ? "" : "disabled"} data-tip="text:Fill this building the same way (${pretty(keyFor("paste"))})">Paste</button>` : ""}${cap && jobs.length && w.buildings.filter((x) => x.kind === b.kind).length > 1 ? `<button type="button" data-bact="fillall" data-tip="text:Put free people into every ${def.name.toLowerCase()} until they're full">Fill every ${def.name.toLowerCase()}</button>` : ""}<span class="grow"></span><a data-cx="bld:${b.kind}" class="cx-link">Encyclopedia</a>${def.max !== 0 ? `<button type="button" class="danger" data-bact="demolish" data-tip="text:Take it down and get half the materials back (${pretty(keyFor("demolish"))}). Undo gives everything back.">Demolish</button>` : ""}</div>`;
@@ -812,7 +819,7 @@ export class Hud {
       const n = w.nodeSeenAt(h.x, h.y);
       const b = w.buildingAt(h.x, h.y);
       const u = w.unitAt(h.x + 0.5, h.y + 0.5);
-      if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}`;
+      if (u) html = `<b>${u.name}</b> · ${u.job ? JOB[u.job].name : "free"} · ${doing(u)}${(u.smog ?? 0) > SMOG.whoSmoke ? ` · breathing ${num(u.smog!)} µg/m³ of smoke` : ""}`;
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";

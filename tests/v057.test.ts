@@ -401,3 +401,41 @@ describe("v0.87 stooks", () => {
     expect(f.stooks).toBe(0);
   });
 });
+
+describe("v0.88 coal smoke", () => {
+  it("coal gives soot and SO2 by rank; calm cold nights trap it; tall stacks thin it", async () => {
+    const { emission, mixingHeight, boxConcentration, plumeAt, windToward } = await import("../src/science/air");
+    expect(emission("coal", 28).smoke).toBeCloseTo(15, 5);
+    expect(emission("coal", 28).so2).toBeCloseTo(32, 5);
+    expect(emission("coal", 31.5).smoke).toBeLessThan(5);
+    expect(emission("coke", 28).smoke).toBeLessThan(1);
+    expect(mixingHeight(true, 1, 2, false)).toBe(80);
+    expect(mixingHeight(false, 6, 2, false)).toBe(800);
+    expect(boxConcentration(100, 1, 80, 1000)).toBeCloseTo(boxConcentration(100, 2, 80, 1000) * 2, 5);
+    expect(plumeAt(50, 200, 0, 18, 3, false)).toBeGreaterThan(plumeAt(50, 200, 0, 100, 3, false) * 10);
+    expect(plumeAt(50, -200, 0, 18, 3, false)).toBe(0);
+    // the westerlies blow toward the east on average in Britain, the trades toward the west
+    let ex = 0, tr = 0;
+    for (let d = 0; d < 200; d++) { ex += Math.cos(windToward(52, d)); tr += Math.cos(windToward(15, d)); }
+    expect(ex).toBeGreaterThan(50); expect(tr).toBeLessThan(-50);
+
+    const g = new Game(freshState(), rng(5));
+    const c = new Colony(g, 5);
+    const w = c.earth as any;
+    const cx = w.camp.x + 20, cy = w.camp.y + 20;
+    w.buildings.push({ uid: 99999, kind: "steamengine", x: cx, y: cy });
+    const dir = windToward(w.env?.lat ?? 50, Math.floor(g.s.t / DAY));
+    w.units.push({ ...w.units[0], id: w.units[0].id + 1000 });
+    const [down, up] = w.units;
+    Object.assign(down, { x: cx + 1 + Math.cos(dir) * 15, y: cy + 1 + Math.sin(dir) * 15 });
+    Object.assign(up, { x: cx + 1 - Math.cos(dir) * 15, y: cy + 1 - Math.sin(dir) * 15 });
+    const run = () => { w.stackAcc.set(99999, { smoke: 60 * 40, so2: 60 * 80 }); w.airHour = -1; w.updateAir(1); };
+    run();
+    expect(down.smog).toBeGreaterThan(100);
+    expect(down.smog).toBeGreaterThan(up.smog * 5);
+    const before = down.smog;
+    g.s.techs.tall_chimneys = true;
+    run();
+    expect(down.smog).toBeLessThan(before / 3);
+  });
+});
