@@ -45,6 +45,8 @@ export const TIED_LOAD = 1.25, BASKET_LOAD = 1.25, SNARE_HUNT = 1.15, SNARE_FORA
 /** v0.157: hunting weapons worn out, lost or broken per hunter-day (kg), and what each lets a hunter bring in, against a spear */
 export const SPEAR_KG_DAY = 0.03, DART_KG_DAY = 0.05, BOW_KG_DAY = 0.004, ARROW_KG_DAY = 0.06;
 export const DART_HUNT = 1.3, BOW_HUNT = 1.8;
+/** v0.158: fire-hardened digging sticks a forager wears through (kg of sticks a day), and what they add */
+export const DIGSTICK_KG_DAY = 0.05, DIGSTICK_FORAGE = 1.1;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
 export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */

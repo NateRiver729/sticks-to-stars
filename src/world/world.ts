@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -595,7 +595,7 @@ export class World {
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
     if (jobId === "hunter") return (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
-    if (jobId === "forager") return snare ? SNARE_FORAGE : 1;
+    if (jobId === "forager") return (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
     if (jobId === "fisher") return g.has("nets") && this.gear.nets ? NET_FISH : 1;
     return 1;
   }
@@ -1280,22 +1280,23 @@ export class World {
     return (job === "gatherer" && g.has("cordage") && this.gear.cord ? TIED_LOAD : 1) * (g.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets", boolean> = { cord: true, baskets: true, snares: true, nets: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true };
   /** v0.156: wear out cord, baskets, snares and nets; hand out the first few when a craft is learned */
   private wearGear() {
     const g = this.game, r = g.s.r, has = (t: string) => g.has(t), n = (j: string) => this.workers.filter((u) => u.job === j).length;
     const kits = (g.s.kits ??= {});
     for (const [t, kit] of Object.entries(STARTER_KIT)) if (has(t) && !kits[t]) { kits[t] = 1; for (const [k, v] of Object.entries(kit)) r[k as ResourceId] = (r[k as ResourceId] ?? 0) + v! * (k === "baskets" ? Math.max(1, this.workers.length / 2) : 1); }
-    const use = (k: "cord" | "baskets" | "snares" | "nets", tech: string, users: number, perDay: number) => {
+    const use = (k: "cord" | "baskets" | "snares" | "nets" | "dig", tech: string, users: number, perDay: number, res: ResourceId = k as ResourceId) => {
       if (!has(tech) || users <= 0) { this.gear[k] = true; return; }
       const need = users * perDay;
-      this.gear[k] = (r[k] ?? 0) >= need;
-      if (this.gear[k]) { r[k] -= need; this.track(k, -need); }
+      this.gear[k] = (r[res] ?? 0) >= need;
+      if (this.gear[k]) { r[res] -= need; this.track(res, -need); }
     };
     use("cord", "cordage", n("gatherer"), CORD_TIE_KG_DAY);
     use("baskets", "baskets", n("gatherer") + n("forager") + n("hauler"), BASKET_KG_DAY);
     use("snares", "snares", n("hunter") + n("forager"), SNARE_KG_DAY);
     use("nets", "nets", n("fisher"), NET_KG_DAY);
+    use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
   }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   /** v0.63: woven layers only count while there is linen to replace what wears out */

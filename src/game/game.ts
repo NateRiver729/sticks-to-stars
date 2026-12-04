@@ -35,6 +35,12 @@ export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v])
 export const VITC_DAYS = 60;
 
 export const FOOD_PER_PERSON = 0.12;
+/** v0.158: cooked food gives up more of its energy: starch gelatinises, protein denatures, less is spent digesting
+ *  (Carmody and Wrangham, J. Human Evolution 2009: cooked tubers and meat yield 10 to 30% more energy). Slow
+ *  steaming in an earth oven gets a little more out of tough roots. */
+export const COOKED = 0.87, OVEN_COOKED = 0.95;
+/** v0.158: dry sticks burned per person per day to cook, and how much less an earth oven's hot stones need */
+export const COOK_FUEL_DAY = 3, OVEN_FUEL = 0.6;
 export const EARTH_RECOVERY = 0.02;
 export const POLLUTION_DAMAGE = 0.025;
 /** oxygen and water each Moon worker uses per second */
@@ -427,7 +433,9 @@ export class Game {
     return n - this.spoiling;
   }
   /** v0.51: how much of a full ration people need: food slow-cooked in earth ovens gives more of itself up */
-  get appetite() { return this.has("earth_ovens") ? 0.92 : 1; }
+  get appetite() { return this.cooked ? (this.has("cooking") ? COOKED : 1) * (this.has("earth_ovens") ? OVEN_COOKED : 1) : 1; }
+  /** v0.158: whether today's cooking fire had the fuel it needed (set by the colony's hearth) */
+  cooked = true;
   /** all food in store, in food units */
   get foodUnits() { let u = 0; for (const k of EAT_ORDER) u += Math.max(0, this.s.r[k]) * FOOD_UNITS[k]; return u; }
   /** food lost to rot in the last tick, per second, for the UI */

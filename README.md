@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.157**, Spears, spear-throwers and bows no longer give flat bonuses. A Weapon maker at a weapon bench shaves spears, shafts darts with stone points, tillers bows and fletches arrows. Hunters take the best weapon there is enough of and wear it out: darts bring in 30% more than a spear, a bow and arrows 80% more, and with nothing left they hunt a third slower with sharpened sticks.
+This is **v0.158**, Cooking, earth ovens and digging sticks no longer give flat bonuses. The cooking fire burns about 3 kg of sticks a person a day all year, and while it has fuel people need 13% less food; earth ovens save 5% more food and 40% of the fuel. Foragers wear through digging sticks and bring in 10% more while there are sticks to make them. Moon landings and crew rotations now bring two days of air and water for their crew.
+
+v0.157 was, Spears, spear-throwers and bows no longer give flat bonuses. A Weapon maker at a weapon bench shaves spears, shafts darts with stone points, tillers bows and fletches arrows. Hunters take the best weapon there is enough of and wear it out: darts bring in 30% more than a spear, a bow and arrows 80% more, and with nothing left they hunt a third slower with sharpened sticks.
 
 v0.156 was, Cordage, baskets, snares and nets no longer give flat bonuses. A Fibre shelter and a Cordmaker twist fibre into cord (a quarter is lost as pith and short ends) and make cord into baskets, snares and nets. All of them wear out every day. While there is cord, gatherers tie bigger bundles; baskets let gatherers, foragers and people carrying by hand take a quarter more; snares add to hunters and foragers; nets add half again to fishers. Each craft hands out a first few when it is learned.
 

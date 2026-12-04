@@ -282,3 +282,22 @@ describe("v0.157 hunting weapons", () => {
     expect(got("spears") + got("darts") + got("bows") + got("arrows")).toBeGreaterThan(0.5);
   });
 });
+
+describe("v0.158 cooking and digging sticks", () => {
+  it("cooking burns fuel all year and saves food only while it has fuel; digging sticks wear out", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["cooking", "earth_ovens", "digging_sticks"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, c, w } = setup();
+    g.s.techs.cooking = 1; g.s.r.sticks = 100; g.s.r.wood = 0;
+    c.tick(60);
+    expect(g.cooked).toBe(true); expect(g.appetite).toBeCloseTo(0.87);
+    expect(g.s.r.sticks).toBeLessThan(100);
+    g.s.r.sticks = 0; c.tick(60);
+    expect(g.cooked).toBe(false); expect(g.appetite).toBe(1);
+    g.s.techs.digging_sticks = 1; g.s.level = 2; w.syncUnits(); w.workers[0].job = "forager";
+    g.s.r.sticks = 10; (w as any).wearGear();
+    expect(w.toolFactor("forager")).toBeCloseTo(1.1); expect(g.s.r.sticks).toBeLessThan(10);
+    g.s.r.sticks = 0; (w as any).wearGear();
+    expect(w.toolFactor("forager")).toBe(1);
+  });
+});
