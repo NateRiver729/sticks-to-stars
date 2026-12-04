@@ -54,6 +54,7 @@ import { QUEST, isDone, isOpen, progress } from "../game/questbook";
 import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { DAY, growthAt, locationOf, moment, MONTHS } from "../core/calendar";
+import { iceLoss } from "../science/ice";
 import { ICE, iceBears } from "../science/ice";
 import { lampFor } from "../data/lighting";
 import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
@@ -747,6 +748,10 @@ export class Hud {
     if (pileTxt) body = `<div class="pilebox"><b>Waiting to be hauled:</b> ${pileTxt}${w.pileAt(b.uid) >= BUFFER ? ` <span class="short">(full, work has stopped)</span>` : ""}${w.jobCount("hauler") + w.jobCount("moonhauler") ? "" : `<div class="hint">With no haulers, workers carry their own goods to storage. A Hauler keeps them working.</div>`}</div>` + body;
     if (recJob) body = this.recipeHTML(b, recJob, making) + body;
     if (b.kind === "farm" && w.surface === "earth") body = this.fieldHTML(b) + body;
+    if (b.kind === "icehouse" && w.surface === "earth") {
+      const kg = this.g.s.iceKg ?? 0, room = w.iceRoom, src = w.iceSource, loss = iceLoss(w.env?.meanC ?? 10);
+      body = `<div class="soil"><span data-tip="text:30 tonnes to each ice house, packed in straw">${num(kg / 1000)} of ${num(room / 1000)} tonnes of ice</span><span data-tip="text:Insulated with earth and straw it loses a little every day, more in summer heat">melting ${(loss * 100).toFixed(2)}% a day</span><span class="${src ? "" : "short"}" data-tip="text:River ice must be 10 cm thick to stand on and cut${this.g.has("yakhchal") ? "; the night pools freeze on clear nights below about 6 °C" : ""}">${src === "river" ? `river ice ${num(w.riverIce)} cm: cutting` : src === "pools" ? "the night pools are freezing" : w.riverIce > 0 ? `river ice ${num(w.riverIce)} cm: too thin to cut` : "no ice to cut now"}</span>${kg > 1 ? `<span class="good">larder kept at 2 °C</span>` : ""}</div>` + body;
+    }
     if (b.kind === "glasshouse" && w.surface === "earth") {
       const out = w.airC, inC = w.glassC, gr = growthAt(inC), coalDay = w.glassCoal * DAY;
       body = `<div class="soil"><span data-tip="text:Glass lets sunlight in and holds the warm air still: 2 °C warmer on a dark day, up to 8 °C in full sun">inside ${num(inC)} °C (outside now ${num(out)} °C)</span><span class="${gr < 0.3 ? "short" : ""}" data-tip="text:Plants grow little below about 5 °C and best from 16 °C">growth ${Math.round(gr * 100)}%</span>${this.g.has("hot_water_heating") ? `<span class="${w.glassHeated ? "" : "short"}" data-tip="text:Hot-water pipes hold it at 14 °C; single glass leaks about 6 W per m² per °C">${coalDay > 0 ? `pipes burning ${num(coalDay)} kg coal a day` : w.glassHeated ? "pipes cold: warm enough" : "pipes cold: no coal"}</span>` : ""}</div>` + body;

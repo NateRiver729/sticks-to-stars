@@ -17,6 +17,7 @@ import { ELEMENTS } from "../science/elements";
 import { parseFormula } from "../science/chem";
 import { REF_GRADE } from "../science/rocks";
 import { EDIBLE } from "../data/crops";
+import { CHILL_C } from "../science/ice";
 
 /** Everything people eat, in eating order: what spoils fastest goes first. */
 /** v0.62: food one sealed storage jar keeps */
@@ -84,6 +85,8 @@ export interface GameState {
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */
   station?: import("../science/station").Station;
+  /** v0.109: kg of ice packed in the ice houses */
+  iceKg?: number;
   /** v0.107: stations that have come down */
   stationsLost?: number;
   /** v0.102: satellites that have burned up re-entering */
@@ -328,6 +331,7 @@ export class Game {
     const half = (MATERIAL[res]?.halfLifeDays ?? 2) * DAY * (this.s.builds.granary && (res === "grain" || res === "pulses") ? 3 : 1) * (this.has("cats") && (res === "grain" || res === "pulses") ? 1.25 : 1);
     let c = env ? env.kelvin - 273.15 : 15;
     if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C
+    if ((this.s.iceKg ?? 0) > 1 && (res === "food" || res === "milk")) c = Math.min(c, CHILL_C); // v0.109: the larder kept on ice
     // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen
     let k = (Math.LN2 / half) * Math.pow(2, (Math.min(c, 40) - 20) / 10);
     if (c < 0) k *= 0.05;

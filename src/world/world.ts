@@ -28,6 +28,7 @@ import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf, growthAt } from "../core/calendar";
 import { COAL_PER_K_DAY, HEATED_C, insideC } from "../science/glasshouse";
+import { CUT_KG, ICEHOUSE_KG, POOL_KG, iceLoss, nightFreeze } from "../science/ice";
 import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
@@ -880,6 +881,26 @@ export class World {
     this.glassCoal = take / dt;
     this.glassHeated = take >= need * 0.95;
   }
+  /** v0.109: what the ice houses can hold */
+  get iceRoom() { return this.buildings.filter((b) => b.kind === "icehouse").length * ICEHOUSE_KG; }
+  /** v0.109: where ice can be had right now: "river" when the ice will bear a cutter, "pools" on a clear cold night with the know-how */
+  get iceSource(): "river" | "pools" | undefined {
+    const e = this.env;
+    if (!e || this.surface !== "earth") return undefined;
+    if (this.riverIce >= ICE.foot) return "river";
+    if (this.game.has("yakhchal") && nightFreeze(this.airC, e.weather === "clear", e.light < 0.1)) return "pools";
+    return undefined;
+  }
+  /** v0.109: packed ice slowly melts, faster in summer and when it chills the larder */
+  private meltIce(dt: number) {
+    const s = this.game.s, e = this.env;
+    if (!s.iceKg || !e) return;
+    const room = this.iceRoom;
+    if (room <= 0) { s.iceKg = 0; return; }
+    s.iceKg = Math.min(s.iceKg, room);
+    s.iceKg -= s.iceKg * iceLoss(e.meanC) * (s.r.food + s.r.milk > 1 ? 1.3 : 1) * dt / DAY;
+    if (s.iceKg < 1) { s.iceKg = 0; this.game.log("The last of the ice has melted in the ice house. The larder is warm until next winter's harvest.", "bad"); }
+  }
   /** v0.97: how freely the bees fly and the nectar flows, 0..1: warm (above about 10 °C), dry, and something in flower */
   get nectarFlow() {
     const e = this.env;
@@ -912,7 +933,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.heatGlass(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.seasonWood(dt); this.heatGlass(dt); this.meltIce(dt); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
     // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
@@ -2774,6 +2795,15 @@ export class World {
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
+        if (job.id === "icecutter") {
+          const src = this.iceSource, room = this.iceRoom - (g.s.iceKg ?? 0);
+          if (!src || room <= 0) { u.timer = 0; u.waiting = room <= 0 ? "full" : "season"; return; }
+          u.timer = 1; u.waiting = undefined;
+          g.s.iceKg = (g.s.iceKg ?? 0) + Math.min(room, f * outdoors * (src === "river" ? CUT_KG : POOL_KG));
+          g.add("knowledge", 0.0005 * f);
+          this.accident(u, job, dt);
+          return;
+        }
         if (job.id === "gardener") { const gr = growthAt(this.glassC); if (gr <= 0.02) { u.timer = 0; u.waiting = "season"; return; } f *= gr; }
         if (job.id === "beekeeper") { const flow = this.nectarFlow; if (flow <= 0) { u.timer = 0; u.waiting = "season"; return; } f *= flow; }
         if (job.id === "scholar" && g.s.r.texts > 0) f *= 1 + TEXT_BONUS * Math.min(1, g.s.r.texts / (TEXTS_PER_SCHOLAR * Math.max(1, this.jobCount("scholar"))));

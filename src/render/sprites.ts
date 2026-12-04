@@ -538,7 +538,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; /** v0.109: the yakhchāl's cone */ cone?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -928,6 +928,30 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.strokeStyle = "rgba(60,40,25,.6)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x + 9, by - 52); c.lineTo(x + 2, by - 6); c.moveTo(x + 9, by - 52); c.lineTo(x + 18, by - 6); c.stroke();
       c.fillStyle = "#6e5232"; c.beginPath(); c.arc(x + 9, by - 9, 3, 0, 7); c.fill();
       if (!busy) { c.fillStyle = "#c9a64a"; c.beginPath(); c.ellipse(cx + 12, by - 10, 13, 4, 0.1, 0, 7); c.fill(); c.fillStyle = "#3a5a9a"; c.fillRect(cx + 2, by - 11, 20, 1.6); }
+      break;
+    }
+    case "icehouse": {
+      // v0.109: a grassed earth mound over the brick ice well, a brick portal with a heavy door; or in the
+      // desert, the yakhchāl: a tall mud-brick dome-cone, its shade wall and the shallow freezing pool in front.
+      // A frosty breath at the door when there is ice inside
+      if (extra.cone) {
+        shadow(c, cx, by - 3, 15);
+        c.fillStyle = "#b8936a"; c.fillRect(x + 1, by - 30, w - 2, 7); c.fillStyle = "#a8835a"; c.fillRect(x + 1, by - 30, w - 2, 1.5); // shade wall behind
+        c.fillStyle = "#7fb0c8"; c.fillRect(x + 2, by - 4, w - 4, 3); c.fillStyle = "rgba(255,255,255,.5)"; c.fillRect(x + 4, by - 4, w - 10, 0.8); // the night pool
+        c.fillStyle = "#c9a476"; c.beginPath(); c.moveTo(cx - 14, by - 6); c.bezierCurveTo(cx - 12, by - 22, cx - 5, by - 36, cx, by - 37); c.bezierCurveTo(cx + 5, by - 36, cx + 12, by - 22, cx + 14, by - 6); c.closePath(); c.fill();
+        c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.moveTo(cx + 2, by - 37); c.bezierCurveTo(cx + 7, by - 34, cx + 12, by - 22, cx + 14, by - 6); c.lineTo(cx + 5, by - 6); c.closePath(); c.fill();
+        c.strokeStyle = "rgba(120,90,55,.45)"; c.lineWidth = 0.6;
+        for (let r = 1; r < 6; r++) { const yy = by - 6 - r * 5.2, k = r / 6.1, hw = 14 * Math.sqrt(1 - k * k) * (1 - 0.35 * k); c.beginPath(); c.moveTo(cx - hw, yy); c.lineTo(cx + hw, yy); c.stroke(); }
+        c.fillStyle = "#3a2a1a"; c.beginPath(); c.moveTo(cx - 2.5, by - 6); c.lineTo(cx - 2.5, by - 11); c.arc(cx, by - 11, 2.5, Math.PI, 0); c.lineTo(cx + 2.5, by - 6); c.closePath(); c.fill();
+      } else {
+        shadow(c, cx, by - 3, 15);
+        c.fillStyle = "#56803c"; c.beginPath(); c.ellipse(cx, by - 4, 15, 15, 0, Math.PI, 0); c.fill();
+        c.fillStyle = "#6f9a52"; c.beginPath(); c.ellipse(cx - 4, by - 9, 9, 8, -0.3, Math.PI, 0); c.fill();
+        c.fillStyle = "rgba(255,255,255,.08)"; c.beginPath(); c.ellipse(cx - 6, by - 14, 5, 3, -0.4, 0, 7); c.fill();
+        c.fillStyle = "#9a4a34"; c.fillRect(cx - 5, by - 12, 10, 9); c.fillStyle = "#b05a40"; c.beginPath(); c.arc(cx, by - 12, 5, Math.PI, 0); c.fill();
+        c.fillStyle = "#4a3020"; c.fillRect(cx - 3, by - 11, 6, 8); c.fillStyle = "#c8c0a8"; c.fillRect(cx + 1.5, by - 7, 1, 1);
+      }
+      if (extra.stock) for (let i = 0; i < 2; i++) { const k = (t * 0.3 + i / 2) % 1; c.fillStyle = `rgba(225,240,250,${0.35 * (1 - k)})`; c.beginPath(); c.arc(cx + 4 + k * 5, by - 5 - k * 3, 1.5 + k * 3, 0, 7); c.fill(); }
       break;
     }
     case "glasshouse": {

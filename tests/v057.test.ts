@@ -859,3 +859,36 @@ describe("v0.108 glasshouses", () => {
     expect(g.s.r.coal).toBeLessThan(5000);
   });
 });
+
+describe("v0.109 ice houses", () => {
+  it("ice cut from thick river ice keeps the larder cold, melts slowly, and the yakhchāl freezes it on clear nights", async () => {
+    const { iceLoss, nightFreeze, ICEHOUSE_KG } = await import("../src/science/ice");
+    // a third to a half lost in a year in a temperate climate
+    const kept = Math.exp(-iceLoss(10) * 365);
+    expect(kept).toBeGreaterThan(0.45); expect(kept).toBeLessThan(0.6);
+    expect(iceLoss(30)).toBeGreaterThan(iceLoss(0));
+    expect(nightFreeze(4, true, true)).toBe(true);
+    expect(nightFreeze(4, false, true)).toBe(false);
+    expect(nightFreeze(9, true, true)).toBe(false);
+    const g = new Game(freshState(), rng(7));
+    const c = new Colony(g, 7), w = c.earth;
+    for (const t of ["masonry", "root_cellars", "ice_houses"]) g.s.techs[t] = 1;
+    g.techVersion++;
+    w.buildings.push({ uid: 94000, kind: "icehouse", x: w.camp.x + 4, y: w.camp.y + 3 } as never);
+    expect(w.iceRoom).toBe(ICEHOUSE_KG);
+    w.riverIce = 4;
+    expect(w.iceSource).toBeUndefined();
+    w.riverIce = 15;
+    expect(w.iceSource).toBe("river");
+    // chilled food keeps far longer
+    const warm = g.spoilRate({ kelvin: 273.15 + 25 }, "food");
+    g.s.iceKg = 5000;
+    const cold = g.spoilRate({ kelvin: 273.15 + 25 }, "food");
+    expect(cold).toBeLessThan(warm / 4);
+    // and the ice melts away over the year
+    w.riverIce = 0;
+    for (let d = 0; d < 20; d++) c.tick(DAY);
+    expect(g.s.iceKg!).toBeLessThan(5000);
+    expect(g.s.iceKg!).toBeGreaterThan(4000);
+  });
+});

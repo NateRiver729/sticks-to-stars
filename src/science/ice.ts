@@ -28,3 +28,23 @@ export function stepIce(cm: number, meanC: number, days: number) {
 export function iceBears(cm: number) {
   return cm >= ICE.cart ? "a loaded cart" : cm >= ICE.sledge ? "a horse and sledge" : cm >= ICE.foot ? "a person on foot" : cm > 0.5 ? "nothing: too thin to walk on" : "";
 }
+
+// v0.109: ice houses. Winter ice cut from the river in blocks and packed in straw in a brick pit underground keeps
+// through the summer: the English country-house ice wells of the 1600s–1800s held 20 to 50 tonnes and lost perhaps
+// a third to a half of it over a year (Beamon and Roaf, The Ice-Houses of Britain, 1990). In the dry deserts of
+// Persia the yakhchāl made ice with no frost at all: water let into long shallow pools shaded by a wall froze on
+// clear nights as it radiated its heat to the cold black sky, even with the air at 5 °C or so, and the ice was
+// stored under a great mud-brick cone. Ice kept the dairy and the larder near 2 °C.
+/** kg one ice house holds */
+export const ICEHOUSE_KG = 30000;
+/** kg of river ice a cutter saws, lifts and packs a minute's work (a Hudson ice-harvest crew cut about a tonne a man-hour) */
+export const CUT_KG = 15;
+/** kg a pool-tender gets from the night pools a minute's work on a clear cold night */
+export const POOL_KG = 3;
+/** share of stored ice lost a day at 10 °C outside; more in heat, less in cold */
+export const ICE_LOSS = 0.0018;
+export function iceLoss(meanC: number) { return ICE_LOSS * Math.max(0.3, 1 + (meanC - 10) / 15); }
+/** can water freeze in a shallow pool tonight? clear sky, after dark, and the air cool enough */
+export const nightFreeze = (airC: number, clear: boolean, dark: boolean) => clear && dark && airC < 6;
+/** what chilled food is kept at, °C */
+export const CHILL_C = 2;
