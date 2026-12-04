@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in fourteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in fifteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The fourteen parts
+### The fifteen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -917,7 +917,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 11. **Oceans, accidents, asteroid capture and rogue planets (v6.64 to v6.84).** See below.
 12. **Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves (v6.85 to v7.0).** See below.
 13. **Salvage, surveying, navigation and sample return (v7.01 to v7.12).** See below.
-14. **Forever (v7.13 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
+15. **Forever (v7.30 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1027,6 +1028,16 @@ Phase 37 completes seven more systems and ends in the v7.0 milestone:
 - **Surveying and mapmaking.** Maps start blank. You fill them by surveying, from chains and theodolites to laser ranging and satellites, measure the real shape of each world, and set up a positioning constellation around every world you settle.
 - **Navigation before satellites.** Sundials, compasses, sextants, chronometers and star sightings with real errors. Other worlds need their own methods, since Mars has no magnetic field and the stars look different elsewhere.
 - **Sample return and analysis.** Samples come home sealed and uncontaminated, and real lab instruments reveal what they contain. A new world's chemistry is learned in the lab, not handed to you.
+
+### Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes
+
+- **Local time.** Every world keeps its own day, calendar and time zones, and crew shifts fit each world's day.
+- **Skies and light.** Sunlight and solar power fall with distance, eclipses and ring shadows cut power on real schedules, and auroras appear where a world has a magnetic field.
+- **Interstellar visitors.** Objects like ʻOumuamua pass through at estimated real rates, and you have one chance to catch and study each one.
+- **Rings, Trojans and Lagrange points.** Real ring dynamics and stations among the ring particles, colonies on the Trojan asteroids, and settlements at stable points in every system.
+- **Extreme cold industry.** On the outer moons the cold is free, so superconductors, superfluids and liquid helium are cheap, while materials and machines have to survive −200 °C.
+- **Lightning and electric dust.** Lightning on four planets, and charged dust on the Moon and Mars that damages equipment.
+- **Giant telescopes.** Linked telescopes across a world, then across the solar system, sharp enough to map exoplanet surfaces.
 
 ### Rules that hold after 1.0
 

@@ -185,7 +185,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | K. Oceans, accidents, asteroid capture and rogue planets | v6.64 to v6.84 | none | Deep-sea mining and undersea habitats, ocean colonies under alien ice, fire and explosion physics, capturing asteroids, starless worlds |
 | M. Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves | v6.85 to v6.99 | v7.0 | Layered spacesuits, Kessler cascades, mining every state of matter, antimatter traps, cryosleep and generation ship biology, low gravity health, real radio link budgets |
 | N. Salvage, surveying, navigation and sample return | v7.01 to v7.12 | none | Wrecks that stay where they fall, maps built by surveying, navigation by stars and chronometers, rocks brought home and analyzed |
-| O. Forever | v7.13 onward | none | Updates that never stop |
+| O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
+| P. Forever | v7.30 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -759,15 +760,37 @@ These go deeper than the earlier versions (suits in v0.40 and v2.11, debris in v
 | v7.11 | The analysis lab | Real instruments (mass spectrometers, electron microscopes, X-ray fluorescence and diffraction, isotope analysis) that reveal what a sample contains, at real precision |
 | v7.12 | Results drive discovery | What the lab finds updates the encyclopedia and unlocks the chains that use it, so a new world's chemistry is learned, not given |
 
-## Phase 39: Forever
+## Phase 39: Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.13 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.14 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.15 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.16 | Very long research | Experiments that take decades or centuries of game time |
-| v7.17 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.13 | Local time on every world | Each world keeps its own day (a Mars sol is 24 h 39 min), calendar and time zones, and the game can show any colony's local time |
+| v7.14 | Shifts that fit the day | Work and sleep schedules matched to each world's day length, with fatigue when they don't fit, and tidally locked worlds with no day at all |
+| v7.15 | Real sunlight everywhere | Light and solar power that fall with distance (Saturn gets about 1% of Earth's sunlight), with real sky colors on each world |
+| v7.16 | Eclipses and shadows | Eclipses, planetary shadows and ring shadows that cut solar power on real schedules |
+| v7.17 | Auroras and magnetic fields | Auroras wherever a world has a magnetic field and an atmosphere, linked to space weather |
+| v7.18 | Visitors from other stars | Interstellar objects like ʻOumuamua and Borisov arriving at estimated real rates on real hyperbolic paths |
+| v7.19 | Catching a visitor | Intercept missions planned against the clock, flybys and sample capture before the object leaves forever, and material from another star system |
+| v7.20 | Ring dynamics | Ring particles, gaps, shepherd moons and resonances modeled for every ringed world |
+| v7.21 | Living in the rings | Stations among Saturn's ring particles, mining ring ice and rock, and keeping clear of collisions |
+| v7.22 | The Trojans | Settling the asteroid swarms that share Jupiter's orbit, and the Trojans of other planets |
+| v7.23 | Lagrange settlements everywhere | Stations at the stable points of every planet–moon and star–planet pair, with stability checked per point |
+| v7.24 | Extreme cold industry | Liquid helium, superfluids and superconductors on the outer moons, where the cold is free and keeping things warm is the hard part |
+| v7.25 | Cold-world materials | Materials that turn brittle in the cold, ice as a building material, and machines designed for −200 °C |
+| v7.26 | Lightning | Lightning on Earth, Venus, Jupiter and Saturn at real rates, with strikes, fires and protection systems |
+| v7.27 | Electric dust | Static charge on Moon and Mars dust, dust devils and storms that damage electronics and coat solar panels |
+| v7.28 | Linked telescopes | Interferometers linking telescopes across a world, as with real radio arrays and the Event Horizon Telescope |
+| v7.29 | Telescopes the size of the solar system | Arrays spread across planets and space, sharp enough to map the surfaces of planets around other stars |
+
+## Phase 40: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.30 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.31 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.32 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.33 | Very long research | Experiments that take decades or centuries of game time |
+| v7.34 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
