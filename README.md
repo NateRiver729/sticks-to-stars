@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.96**, lightning: in a thunderstorm, bolts find the tallest buildings in camp, as often as the place's real flash density and the IEC 62305 collection area say (the Amazon and the Great Plains most, the Nile almost never); timber roofs catch fire and masonry cracks until Lightning rods carry strikes to earth.
+This is **v0.97**, bees: Beekeeping puts straw skeps on a bench (the Bee garden); beekeepers take honey and beeswax only when it is warm, dry and something is in flower; honey never spoils and is eaten last; beeswax candles give an hour of work after dark until gas or electric light takes over.
+
+v0.96 was, lightning: in a thunderstorm, bolts find the tallest buildings in camp, as often as the place's real flash density and the IEC 62305 collection area say (the Amazon and the Great Plains most, the Nile almost never); timber roofs catch fire and masonry cracks until Lightning rods carry strikes to earth.
 
 v0.95 was, oil field pressure: wells flow on the rock's own pressure and slow as it falls, stopping when 40% of a seep is out; beam pumps (a nodding pumpjack on every well) lift 70% and waterflooding the rest.
 

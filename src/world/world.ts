@@ -46,6 +46,8 @@ import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixing
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
 /** v0.96: about where the ridge of a building's roof is drawn, in tiles (sprites rise above their footprint) */
+/** v0.97: a beeswax candle burns about 8 g an hour; one to a household of two, so 4 g a person (Tulloch, Bee World, 1980) */
+export const CANDLE = { kgH: 0.004, hours: 1 };
 export const roofTop = (y: number, size: number) => y + size - (0.45 + 0.45 * size);
 function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
@@ -811,9 +813,32 @@ export class World {
     if (!e) return false;
     const wake = Math.min(7.5 / 24, Math.max(5 / 24, e.sunrise - 0.5 / 24));
     // v0.51: gas and electric light keep people at work later into the evening
-    const lit = this.surface === "earth" && (this.game.has("incandescent_lamp") || (this.game.has("gas_lighting") && this.game.s.r.gas > 0.5)) ? 1.5 / 24 : 0;
-    const bed = Math.max(20.5 / 24, Math.min(23 / 24 + lit * 0.66, e.sunset + 2.5 / 24 + lit));
-    return e.timeOfDay < wake || e.timeOfDay >= bed;
+    return e.timeOfDay < wake || e.timeOfDay >= this.bedTime(this.evenLight);
+  }
+  /** time of day people go to bed, given the hours of light they have after dark (as a fraction of a day) */
+  private bedTime(lit: number) {
+    const e = this.env!;
+    return Math.max(20.5 / 24, Math.min(23 / 24 + lit * 0.66, e.sunset + 2.5 / 24 + lit));
+  }
+  /** v0.97: beeswax candles light the evening when there's no gas or electric light */
+  get candles() {
+    const g = this.game;
+    return this.surface === "earth" && g.has("beekeeping") && g.s.r.wax > 0.01 && !g.has("incandescent_lamp") && !(g.has("gas_lighting") && g.s.r.gas > 0.5);
+  }
+  /** extra light after dark, as a fraction of a day: gas and electric light 1.5 h, candles 1 h */
+  get evenLight() {
+    const g = this.game;
+    if (this.surface !== "earth") return 0;
+    if (g.has("incandescent_lamp") || (g.has("gas_lighting") && g.s.r.gas > 0.5)) return 1.5 / 24;
+    return this.candles ? CANDLE.hours / 24 : 0;
+  }
+  /** v0.97: how freely the bees fly and the nectar flows, 0..1: warm (above about 10 °C), dry, and something in flower */
+  get nectarFlow() {
+    const e = this.env;
+    if (!e || this.surface !== "earth") return 0;
+    if (e.weather === "rain" || e.weather === "storm" || e.weather === "snow") return 0;
+    const warm = Math.max(0, Math.min(1, (this.airC - 10) / 8));
+    return warm * Math.max(0, Math.min(1, e.growth));
   }
   /** air temperature, °C (the Moon's people live in suits and domes) */
   get airC() { return this.env ? this.env.kelvin - 273.15 : 15; }
@@ -850,6 +875,11 @@ export class World {
         const kg = (n * lamp!.gasKgH * dt) / 60;
         if (this.game.s.r.gas >= kg) { this.game.s.r.gas -= kg; this.track("gas", -kg); this.lampsLit = n; }
       } else this.lampsLit = n;
+    }
+    // v0.97: candles burn in the hour people stay up by them
+    if (this.surface === "earth" && this.env && this.candles) {
+      const e = this.env, late = e.timeOfDay >= this.bedTime(0) && e.timeOfDay < this.bedTime(CANDLE.hours / 24);
+      if (late) { const kg = Math.min(this.game.s.r.wax, (this.units.length * CANDLE.kgH * dt) / 60); this.game.s.r.wax -= kg; this.track("wax", -kg); }
     }
     if (this.surface === "earth" && this.env) {
       const was = this.riverIce;
@@ -2639,6 +2669,7 @@ export class World {
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
+        if (job.id === "beekeeper") { const flow = this.nectarFlow; if (flow <= 0) { u.timer = 0; u.waiting = "season"; return; } f *= flow; }
         if (job.id === "scholar" && g.s.r.texts > 0) f *= 1 + TEXT_BONUS * Math.min(1, g.s.r.texts / (TEXTS_PER_SCHOLAR * Math.max(1, this.jobCount("scholar"))));
         if (job.id === "scribe") {
           // the local medium goes in; texts come out

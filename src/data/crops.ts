@@ -103,4 +103,5 @@ export const EDIBLE: Partial<Record<ResourceId, { kcal: number; protein: number;
   grain: { kcal: 3400, protein: 130, fresh: false },
   pulses: { kcal: 3410, protein: 245, fresh: false },
   milk: { kcal: 640, protein: 33, fresh: true },
+  honey: { kcal: 3040, protein: 3, fresh: false },
 };

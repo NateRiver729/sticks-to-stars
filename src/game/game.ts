@@ -23,7 +23,7 @@ export const CLOTH_PER_PERSON_YEAR = 3;
 /** v0.69: town gas the lamps burn, per person per day */
 export const GAS_PER_PERSON_DAY = 0.4;
 const POT_LIFE_DAYS = 300;
-export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain"];
+export const EAT_ORDER: ResourceId[] = ["milk", "food", "pulses", "grain", "honey"];
 /** food-resource units (10 g of mixed food, 11.5 kcal) in one unit of each edible */
 export const FOOD_UNITS = Object.fromEntries(Object.entries(EDIBLE).map(([k, v]) => [k, v!.kcal / EDIBLE.food!.kcal])) as Record<string, number>;
 /** days the body can go without fresh food before scurvy (vitamin C stores last one to three months) */
@@ -346,6 +346,8 @@ export class Game {
       s.r.pulses -= tp / FOOD_UNITS.pulses; s.r.grain -= tg / FOOD_UNITS.grain; left -= tp + tg;
       ate.pulses = tp; ate.grain = tg;
     }
+    // v0.97: honey never spoils, so it is the last thing eaten
+    if (left > 0 && s.r.honey > 0) { const take = Math.min(left, s.r.honey * FOOD_UNITS.honey); s.r.honey -= take / FOOD_UNITS.honey; left -= take; ate.honey = take; }
     for (const k of EAT_ORDER) if (s.r[k] < 1e-9) s.r[k] = 0;
     this.lastAte = {};
     for (const k of EAT_ORDER) if (ate[k]) this.lastAte[k] = ate[k] / FOOD_UNITS[k];

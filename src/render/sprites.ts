@@ -853,6 +853,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = busy ? `rgba(255,${150 + Math.sin(t * 12) * 40},60,1)` : "#2a1a14"; c.fillRect(cx + 3, by - 13, 6, 5); // the forge
       c.fillStyle = "#4a4a4a"; c.fillRect(cx + 6, by - 34, 4, 12);
       return;
+    case "apiary": {
+      // v0.97: straw skeps on a plank bench under a little thatched shelter; bees about them when the flow is on
+      shadow(c, cx, by - 3, 13);
+      c.fillStyle = "#6e5232"; c.fillRect(cx - 13, by - 9, 26, 3); c.fillRect(cx - 12, by - 6, 2, 5); c.fillRect(cx + 10, by - 6, 2, 5);
+      for (let i = -1; i <= 1; i++) {
+        const sx = cx + i * 8;
+        c.fillStyle = "#c9a14a"; c.beginPath(); c.moveTo(sx - 4, by - 9); c.quadraticCurveTo(sx - 4.5, by - 18, sx, by - 18.5); c.quadraticCurveTo(sx + 4.5, by - 18, sx + 4, by - 9); c.closePath(); c.fill();
+        c.strokeStyle = "rgba(110,80,30,.55)"; c.lineWidth = 0.6;
+        for (let r = 0; r < 4; r++) { const yy = by - 10.5 - r * 2; const hw = 4 - r * 0.6; c.beginPath(); c.moveTo(sx - hw, yy); c.lineTo(sx + hw, yy); c.stroke(); }
+        c.fillStyle = "#2a1a10"; c.fillRect(sx - 1, by - 11, 2, 1.5);
+      }
+      c.fillStyle = "#a8894a"; c.beginPath(); c.moveTo(cx - 15, by - 19); c.lineTo(cx, by - 25); c.lineTo(cx + 15, by - 19); c.closePath(); c.fill();
+      c.fillStyle = "#6e5232"; c.fillRect(cx - 14, by - 19, 1.5, 10); c.fillRect(cx + 12.5, by - 19, 1.5, 10);
+      if (busy) for (let i = 0; i < 7; i++) { const a = t * (1.6 + i * 0.3) + i * 2.1, r = 6 + (i % 3) * 3; c.fillStyle = "#2a2010"; c.fillRect(cx + Math.cos(a) * r * 1.6, by - 12 + Math.sin(a * 1.3) * r * 0.6, 1, 1); }
+      break;
+    }
     case "saltern":
       shadow(c, cx, by - 4, 12);
       c.fillStyle = "#6a6a70"; c.fillRect(cx - 12, by - 10, 24, 6); // the pan
@@ -1553,6 +1569,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
+  honey: "#e0a020", wax: "#efd27a",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",

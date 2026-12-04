@@ -624,3 +624,27 @@ describe("v0.96 lightning", () => {
     expect(w.bolt?.rod).toBe(true);
   });
 });
+
+describe("v0.97 bees", () => {
+  it("bees work only in warm dry flowering weather, honey keeps and is eaten last, candles burn wax", async () => {
+    const { EAT_ORDER, FOOD_UNITS } = await import("../src/game/game");
+    expect(EAT_ORDER[EAT_ORDER.length - 1]).toBe("honey");
+    expect(FOOD_UNITS.honey).toBeGreaterThan(250);
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    w.env = { ...w.env!, weather: "clear", kelvin: 273.15 + 22, growth: 1 };
+    expect(w.nectarFlow).toBeGreaterThan(0.9);
+    w.env = { ...w.env!, kelvin: 273.15 + 5 };
+    expect(w.nectarFlow).toBe(0);
+    w.env = { ...w.env!, kelvin: 273.15 + 22, weather: "rain" };
+    expect(w.nectarFlow).toBe(0);
+    expect(w.candles).toBe(false);
+    g.s.techs.beekeeping = 1; g.s.r.wax = 5;
+    expect(w.candles).toBe(true);
+    expect(w.evenLight).toBeCloseTo(1 / 24);
+    g.s.r.food = 0; g.s.r.grain = 0; g.s.r.pulses = 0; g.s.r.milk = 0; g.s.r.honey = 10;
+    g.eat(100, 1);
+    expect(g.s.r.honey).toBeLessThan(10);
+  });
+});
