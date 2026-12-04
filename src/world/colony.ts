@@ -7,6 +7,9 @@ import { MOON_AIR, type Game } from "../game/game";
 import { World, NEEDS, type WorldSave } from "./world";
 import { moment, type Moment } from "../core/calendar";
 import { History } from "../game/planner";
+import { CARGO_KG, CORE_STORE, MAX_MODULES, TOUR_DAYS, berths, boostLife, scienceDay, useKg } from "../science/station";
+import { DAY, YEAR_DAYS } from "../core/calendar";
+import { solarDrag } from "../science/orbit";
 
 export interface ColonySave { earth: WorldSave; moon?: WorldSave; peopleEver: number }
 
@@ -27,7 +30,7 @@ export class Colony {
     this.earth = new World(game, "earth", seed, save?.earth);
     if (save?.moon) this.moon = new World(game, "moon", seed + 1, save.moon);
     this.earth.peopleEver = save?.peopleEver ?? this.earth.workers.length;
-    this.earth.elsewhere = () => (this.moon?.workers.length ?? 0) + this.inFlight;
+    this.earth.elsewhere = () => (this.moon?.workers.length ?? 0) + this.inFlight + this.stationCrew;
     game.onLevel = () => this.earth.syncUnits();
     this.earth.syncUnits();
     this.env = moment({ t: game.s.t, seed: this.earth.seed, loc: game.s.loc });
@@ -43,7 +46,8 @@ export class Colony {
     if (this.moon) this.moon.env = this.env;
   }
   private wire(w: World) { w.onDeath = (_u, cause) => this.checkAlive(cause); }
-  get alive() { return this.earth.workers.length + (this.moon?.workers.length ?? 0) + this.inFlight; }
+  get alive() { return this.earth.workers.length + (this.moon?.workers.length ?? 0) + this.inFlight + this.stationCrew; }
+  get stationCrew() { return this.game.s.station?.crew.length ?? 0; }
   private checkAlive(cause: string) {
     const g = this.game;
     if (g.s.over || this.alive > 0) return;
@@ -68,6 +72,35 @@ export class Colony {
     }
     this.fuelUse = need / dt;
     this.earth.fireLit = need === 0 || left < need * 0.05;
+  }
+
+  /** v0.107: the station uses its supplies, earns science, sinks, and sends tours home */
+  private tickStation(dt: number) {
+    const g = this.game, st = g.s.station;
+    if (!st) return;
+    const days = dt / DAY;
+    st.life -= solarDrag(g.s.year) * dt / (DAY * YEAR_DAYS);
+    if (st.crew.length) {
+      st.kg = Math.max(0, st.kg - st.crew.length * useKg(g.has) * days);
+      g.add("knowledge", scienceDay(st) * days);
+      st.days = (st.days ?? 0) + st.crew.length * days;
+    }
+    const home = (names: string[], why: string, kind: "good" | "bad") => { if (!names.length) return; this.earth.addCrew(names); g.log(`${names.join(", ")} ${why}`, kind); };
+    if (st.life <= 0) {
+      home(st.crew.map((c) => c.name), "left in the return capsule as the station sank into the air.", "bad");
+      delete g.s.station;
+      g.s.stationsLost = (g.s.stationsLost ?? 0) + 1;
+      g.s.reentries = (g.s.reentries ?? 0) + 1;
+      g.log("The space station has re-entered and broken up. Without a cargo ship's boost every few months the thin air brings it down.", "bad");
+      return;
+    }
+    if (st.crew.length && st.kg <= 0) {
+      home(st.crew.map((c) => c.name), "came home early: the station ran out of water, food and air. Send cargo ships to keep it stocked.", "bad");
+      st.crew = [];
+      return;
+    }
+    const done = st.crew.filter((c) => g.s.t - c.t >= TOUR_DAYS * DAY);
+    if (done.length) { st.crew = st.crew.filter((c) => !done.includes(c)); home(done.map((c) => c.name), "landed after six months aboard the station.", "good"); }
   }
 
   serialize(): ColonySave {
@@ -104,6 +137,7 @@ export class Colony {
     this.earth.tick(dt);
     this.moon?.tick(dt);
     this.game.tick(dt, this.earth.pollution, this.moonPeople, this.env);
+    this.tickStation(dt);
     this.history.sample(this.game, this.earth);
     for (const [k, v] of Object.entries(this.game.lastAte)) this.earth.track(k as "food", -v!);
     if (this.moonPeople) { this.moon!.track("oxygen", -this.moonPeople * MOON_AIR * dt); this.moon!.track("water", -this.moonPeople * MOON_AIR * dt); }
@@ -133,6 +167,11 @@ export class Colony {
     if (!g.s.builds.launchpad) return "Needs a launch pad";
     if (def.once && (g.s.flown[id] || g.s.missions.some((m) => m.id === id))) return g.s.flown[id] ? "Done" : "In flight";
     if (def.effect === "moonCrew" && !this.moon) return "Needs a Moon base";
+    const st = g.s.station, going = (e: string) => g.s.missions.some((m) => MISSION[m.id].effect === e);
+    if ((def.effect === "stationCrew" || def.effect === "stationCargo" || def.effect === "stationModule") && !st) return "Needs a space station in orbit";
+    if (def.effect === "stationCore" && st) return "A station is already up";
+    if (st && def.effect === "stationCrew" && (st.crew.length + 3 > berths(st.modules) || going("stationCrew"))) return "No free berths aboard";
+    if (st && def.effect === "stationModule" && (st.modules >= MAX_MODULES || going("stationModule"))) return st.modules >= MAX_MODULES ? "The station is complete" : "A module is on its way";
     const d = design ?? this.design(id);
     const bad = problems(d, def);
     if (bad.length) return bad[0];
@@ -199,6 +238,20 @@ export class Colony {
         g.log("The Eagle has landed. You have a base on the Moon.", "hi");
         break;
       case "moonCrew": this.moon?.addCrew(m.crew); break;
+      case "stationCore":
+        g.s.station = { modules: 1, crew: [], kg: CORE_STORE, life: boostLife(), since: g.s.t };
+        g.log("The station core is in orbit at 400 km, solar wings out. It needs a crew, and a cargo ship every few months.", "hi");
+        break;
+      case "stationCrew":
+        if (g.s.station) { g.s.station.crew.push(...m.crew.map((name) => ({ name, t: g.s.t }))); g.log(`${m.crew.join(", ")} docked and floated aboard the station.`, "good"); }
+        else this.earth.addCrew(m.crew);
+        break;
+      case "stationCargo":
+        if (g.s.station) { g.s.station.kg += CARGO_KG; g.s.station.life = Math.max(g.s.station.life, boostLife()); g.log("The cargo ship docked: 2.4 tonnes of water, food and air, and a burn that boosted the station back to 400 km.", "good"); }
+        break;
+      case "stationModule":
+        if (g.s.station) { g.s.station.modules++; g.log(`A new module is docked: the station has ${g.s.station.modules} now, with berths for ${berths(g.s.station.modules)}.`, "good"); }
+        break;
       case "win":
         g.s.won = true;
         g.log(`The colony ship lands on Mars in year ${Math.floor(g.s.year).toLocaleString("en-US")}.`, "hi");

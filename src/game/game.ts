@@ -82,6 +82,10 @@ export interface GameState {
   fires?: number;
   /** v0.102: satellites in orbit: years of life left at average solar activity, and the station-keeping factor */
   sats?: { life: number; keep: number; n: number }[];
+  /** v0.107: the space station in low orbit, if one is up */
+  station?: import("../science/station").Station;
+  /** v0.107: stations that have come down */
+  stationsLost?: number;
   /** v0.102: satellites that have burned up re-entering */
   reentries?: number;
   /** v0.96: lightning strikes on buildings */

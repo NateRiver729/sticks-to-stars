@@ -784,3 +784,46 @@ describe("v0.106 reprocessing", () => {
     expect(w.jobsAt("reprocessingplant").some((j) => j.id === "reprocessor")).toBe(true);
   });
 });
+
+describe("v0.107 space stations", () => {
+  it("a station holds a crew on supplies from the ground, earns science, sends tours home and sinks without boosts", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const { useKg, berths, PER_DAY } = await import("../src/science/station");
+    // with no recycling a person uses about 6 kg a day; with the water loop under 3
+    expect(useKg(() => false)).toBeCloseTo(PER_DAY.o2 + PER_DAY.food + PER_DAY.water, 5);
+    expect(useKg((t) => t === "closed_loop_water")).toBeLessThan(3.1);
+    expect(berths(1)).toBe(3);
+    expect(berths(16)).toBe(7);
+    const g = new Game(freshState(), rng(5));
+    const c = new Colony(g, 5);
+    expect(c.blocker("station_cargo")).toBeTruthy();
+    for (const t of TECHS) g.s.techs[t.id] = 1;
+    g.techVersion++;
+    g.s.flown.crewed_orbit = 1; g.s.builds.launchpad = 1;
+    expect(c.blocker("station_cargo")).toContain("Station core");
+    // the core arrives
+    g.s.missions.push({ uid: 99, id: "station_core", t: 1e9, crew: [], seed: 0.5, craft: [] });
+    c.tick(0.1);
+    const st = g.s.station!;
+    expect(st.modules).toBe(1);
+    expect(c.blocker("station_core")).toBe("A station is already up");
+    // three aboard: they count among the living, use supplies and do science
+    st.crew = ["Ana", "Bo", "Cy"].map((name) => ({ name, t: g.s.t }));
+    expect(c.alive).toBe(c.earth.workers.length + 3);
+    const k0 = g.s.r.knowledge, kg0 = st.kg;
+    for (let i = 0; i < 10; i++) c.tick(DAY / 10);
+    expect(g.s.r.knowledge).toBeGreaterThan(k0);
+    expect(kg0 - st.kg).toBeCloseTo(3 * useKg(g.has), 0);
+    // supplies run out: the crew comes home
+    st.kg = 0.01;
+    const before = c.earth.workers.length;
+    c.tick(DAY / 10);
+    expect(st.crew.length).toBe(0);
+    expect(c.earth.workers.length).toBe(before + 3);
+    // no boosts: the orbit decays and the station comes down
+    st.life = 1e-6;
+    c.tick(DAY / 10);
+    expect(g.s.station).toBeUndefined();
+    expect(g.s.stationsLost).toBe(1);
+  });
+});

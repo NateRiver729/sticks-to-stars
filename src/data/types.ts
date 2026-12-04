@@ -181,7 +181,7 @@ export interface MissionDef {
   once?: boolean;
   reward: { knowledge?: number; xp?: number; resources?: Amounts };
   /** Special results handled by the game. */
-  effect?: "moonSurvey" | "moonLanding" | "moonCrew" | "win";
+  effect?: "moonSurvey" | "moonLanding" | "moonCrew" | "win" | "stationCore" | "stationCrew" | "stationCargo" | "stationModule";
 }
 
 export interface Body {

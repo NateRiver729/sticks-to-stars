@@ -3,7 +3,10 @@
 import { BODY } from "../data/bodies";
 import { MISSION, MISSIONS } from "../data/missions";
 import type { MissionDef } from "../data/types";
-import type { ActiveMission } from "../game/game";
+import type { ActiveMission, Game } from "../game/game";
+import { TOUR_DAYS, berths, scienceDay, useKg, type Station } from "../science/station";
+import { altOf } from "../science/orbit";
+import { DAY } from "../core/calendar";
 import { PARTS, PART } from "../data/parts";
 import { craftCost, flightTime, problems, stats } from "../game/craft";
 import { drawCraft } from "../render/craft";
@@ -126,7 +129,7 @@ export class MissionsView {
   refresh() {
     const c = this.colony, g = c.game, cur = this.current();
     const avail = MISSIONS.filter((m) => g.has(m.requires) && !(m.once && (g.s.flown[m.id] || g.s.missions.some((x) => x.id === m.id))));
-    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion;
+    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion + "|" + stationKey(g.s.station);
     if (key !== this.listKey) {
       this.listKey = key;
       const flights = g.s.missions.map((m) => {
@@ -140,6 +143,7 @@ export class MissionsView {
       }).join("");
       const flown = Object.entries(g.s.flown).map(([id, n]) => `${MISSION[id].name}${n > 1 ? ` ×${n}` : ""}`).join(", ");
       document.getElementById("flightlist")!.innerHTML = `<h3>In flight</h3>${flights || `<div class="hint">Nothing in the air. Launch something below.</div>`}
+        ${stationHTML(g)}
         <h3>Ready to fly</h3>${ready || `<div class="hint">Research rocketry to open the space program.</div>`}
         ${flown ? `<h3>Flown</h3><div class="hint">${flown}</div>` : ""}`;
     }
@@ -373,6 +377,19 @@ function telemetry(def: MissionDef, k: number, tsec: number) {
   return { v: Math.max(0, v), d: Math.max(0, d), fuel: Math.max(0, fuel), delay: d / 299_792 };
 }
 
+/** v0.107: what the station has aboard, rounded so the list redraws only when it changes visibly */
+function stationKey(st?: Station) { return st ? `${st.modules}.${st.crew.length}.${Math.round(st.kg / 50)}.${Math.round(st.life * 50)}` : "-"; }
+function stationHTML(g: Game) {
+  const st = g.s.station;
+  if (!st) return g.s.stationsLost ? `<div class="hint">The last station came down. Fly a new core module to start again.</div>` : "";
+  const use = st.crew.length * useKg(g.has), left = use ? st.kg / use : Infinity;
+  const months = st.life * 12, alt = altOf(Math.max(0.01, st.life));
+  const crew = st.crew.length ? st.crew.map((c) => `${c.name} (day ${Math.floor((g.s.t - c.t) / DAY)} of ${TOUR_DAYS})`).join(", ") : "nobody aboard";
+  return `<h3>Space station</h3><div class="mcard"><div class="row-between"><b>${st.modules} module${st.modules > 1 ? "s" : ""} at about ${alt} km</b><span class="tag">${st.crew.length} of ${berths(st.modules)} berths</span></div>
+    <div class="hint">Crew: ${crew}.</div>
+    <div class="hint">Supplies: ${Math.round(st.kg).toLocaleString("en-US")} kg of water, food and air${use ? `, ${use.toFixed(1)} kg a day: <span class="${left < 30 ? "short" : ""}">${left < 1e4 ? `${Math.floor(left)} days left` : ""}</span>` : ""}. Science ${scienceDay(st).toFixed(0)} knowledge a day.</div>
+    <div class="hint">Orbit: <span class="${months < 2 ? "short" : ""}">about ${months < 24 ? `${Math.max(0, months).toFixed(1)} months` : `${(months / 12).toFixed(1)} years`}</span> before the air drags it down; each cargo ship boosts it back up.</div></div>`;
+}
 function fmtT(s: number) { const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${x.toString().padStart(2, "0")}`; }
 function fmtKm(km: number) { return km >= 1e6 ? `${(km / 1e6).toFixed(1)} million km` : `${Math.round(km).toLocaleString("en-US")} km`; }
 function stars(c: CanvasRenderingContext2D, w: number, h: number, a: number) {

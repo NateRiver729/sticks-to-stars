@@ -1016,6 +1016,23 @@ export class Renderer {
         c.fillStyle = glow; c.beginPath(); c.arc(hx, hy, k ? 5 : 9, 0, 7); c.fill();
       }
     }
+    // v0.107: the space station passing over: a bright steady point crossing the sky in a few minutes, once an orbit,
+    // seen after dusk and before dawn while it is still in sunlight high above
+    const stn = w.game.s.station;
+    if (stn && w.surface === "earth" && dark > 0.25) {
+      const ph = (w.game.s.t % 92) / 6;
+      if (ph < 1) {
+        const sx = W * (0.05 + 0.9 * ph), sy = H * (0.5 - 0.28 * Math.sin(Math.PI * ph)), vis = Math.min(1, (dark - 0.25) * 3) * Math.min(1, ph * 8, (1 - ph) * 8);
+        const r0 = 2.4 + Math.min(1.6, stn.modules * 0.15);
+        // a faint trail behind it, the eye's memory of a moving light
+        const tx = sx - W * 0.9 / 6 * 0.5, ty = H * (0.5 - 0.28 * Math.sin(Math.PI * Math.max(0, ph - 0.08)));
+        const tr = c.createLinearGradient(sx, sy, tx, ty); tr.addColorStop(0, `rgba(255,250,235,${0.45 * vis})`); tr.addColorStop(1, "rgba(255,250,235,0)");
+        c.strokeStyle = tr; c.lineWidth = r0 * 0.9; c.lineCap = "round"; c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke();
+        const glow = c.createRadialGradient(sx, sy, 0, sx, sy, r0 * 4); glow.addColorStop(0, `rgba(255,252,240,${vis})`); glow.addColorStop(1, "rgba(255,250,230,0)");
+        c.fillStyle = glow; c.beginPath(); c.arc(sx, sy, r0 * 4, 0, 7); c.fill();
+        c.fillStyle = `rgba(255,255,255,${vis})`; c.beginPath(); c.arc(sx, sy, r0, 0, 7); c.fill();
+      }
+    }
     this.drawAmbience(env, W, H, z, dark, time, dt);
     if (!wx) return;
     if (env.weather === "fog" && env.intensity > 0.02) { c.fillStyle = `rgba(200,205,215,${env.intensity * 0.42})`; c.fillRect(0, 0, W, H); }
