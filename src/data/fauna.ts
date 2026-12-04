@@ -15,3 +15,19 @@ export const FAUNA: Record<string, Fauna> = {
   taiga: { grazer: "reindeer", grazerName: "reindeer", small: "snowhare", meat: 1.15 },
 };
 export const faunaOf = (loc?: string) => FAUNA[loc ?? ""] ?? FAUNA.thames;
+
+/** v0.70: the wild food plant of each place, which stands in for the berry bush */
+export interface Flora { name: string; form: "bush" | "palm" | "tuber" | "low"; fruit: string; note: string }
+export const FLORA: Record<string, Flora> = {
+  thames: { name: "Bramble", form: "bush", fruit: "#2a1830", note: "blackberries in late summer, hazelnuts nearby" },
+  aegean: { name: "Wild fig", form: "bush", fruit: "#6a3a5a", note: "figs twice a year, wild olives in autumn" },
+  nile: { name: "Date palm", form: "palm", fruit: "#9a5a1a", note: "dates ripen at the end of summer" },
+  rift: { name: "Sycamore fig", form: "bush", fruit: "#c08a3a", note: "fruits on and off all year" },
+  amazon: { name: "Açaí palm", form: "palm", fruit: "#3a1a4a", note: "berries in the dry season" },
+  plains: { name: "Chokecherry", form: "bush", fruit: "#4a0a1a", note: "dried and pounded into pemmican" },
+  kyoto: { name: "Wild raspberry", form: "bush", fruit: "#e04a2a", note: "berries in early summer" },
+  andes: { name: "Wild potato", form: "tuber", fruit: "#c9a46a", note: "tubers dug after the rains" },
+  outback: { name: "Bush tomato", form: "low", fruit: "#d0a020", note: "small dried fruit, best after rain" },
+  taiga: { name: "Lingonberry", form: "low", fruit: "#c8202a", note: "berries keep through the winter under snow" },
+};
+export const floraOf = (loc?: string) => FLORA[loc ?? ""] ?? FLORA.thames;

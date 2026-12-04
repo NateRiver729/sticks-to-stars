@@ -2,6 +2,7 @@
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
 // numbers a few times a second and only touches the page where something changed.
+import { floraOf } from "../data/fauna";
 import { forecastSkill, forecastWeather } from "../game/forecast";
 import { lunarDaysToTurn } from "../world/world";
 import { KNAP, knapName } from "../science/rocks";
@@ -595,7 +596,7 @@ export class Hud {
     if (!this.goalsP.st.open || this.goalsP.st.collapsed) return;
     const w = this.w, g = this.g, s = g.s, goals: { icon: string; text: string; sub?: string; act?: string; pct?: number }[] = [];
     const idle = w.workers.filter((u) => !u.job).length;
-    if (g.foodDays < 5 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer" || u.job === "herder")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: "Click a berry bush to send someone", act: "node:berry" });
+    if (g.foodDays < 5 && !w.workers.some((u) => u.job === "forager" || u.job === "farmer" || u.job === "herder")) goals.push({ icon: "🍓", text: "Get some food coming in", sub: `Click a ${floraOf(s.loc).name.toLowerCase()} to send someone`, act: "node:berry" });
     // v0.44: the lean season coming, while people still live off the wild
     const e = w.env;
     if (e && w.surface === "earth" && !g.has("farming") && e.season === 2 && (e.seasonProgress ?? 0) > 0.5 && g.foodDays < 20 && w.seasonYield("berry") !== 1)
@@ -814,7 +815,8 @@ export class Hud {
         const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}${kn ? ` · ${kn.stone}, ${knapName(kn.q)} for tools` : ""}` : "";
         const sy = w.seasonYield(n.type), SEASON_NOTE: Record<string, string> = { berry: "best late in summer, bare in winter", game: "fattest in autumn", fish: "fish run in spring and autumn" };
         const season = sy !== 1 ? ` · <span style="color:${sy >= 1 ? "#9fd47a" : "#e2a05c"}">${Math.round(sy * 100)}% this season</span> (${SEASON_NOTE[n.type]})` : "";
-        html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
+        const fl = n.type === "berry" && w.surface === "earth" ? floraOf(w.game.s.loc) : undefined;
+        html = `<b>${fl ? fl.name : k.name}</b>${fl ? ` · ${fl.note}` : ""}${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;

@@ -14,7 +14,8 @@ const scene = { wind: 1, season: 1, dark: 0 };
 /** wind 0 calm … 3 storm; season 0 spring … 3 winter; dark 0 day … 1 night */
 /** v0.68: the big game of this place, drawn on hunting grounds */
 let grazer = "deer";
-export function setGrazer(k: string) { grazer = k; }
+let flora: { form: string; fruit: string } = { form: "bush", fruit: "#d8394f" };
+export function setGrazer(k: string, f?: { form: string; fruit: string }) { grazer = k; if (f) flora = f; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
 /** a window: dark glass by day, warm lamplight at night */
 const pane = (c: C, x: number, y: number, w: number, h: number, lit = true) => {
@@ -187,6 +188,30 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
     }
     case "berry": {
       shadow(c, x, y - 3, 11 * s);
+      const se0 = scene.season, ripe = se0 === 1 || se0 === 2;
+      if (flora.form === "palm") { // v0.70: a date or açaí palm, fruit hanging under the crown
+        c.strokeStyle = "#7a6248"; c.lineWidth = 2.6 * s; c.beginPath(); c.moveTo(x, y - 3); c.quadraticCurveTo(x + 3 * s, y - 14 * s, x + 1 * s, y - 26 * s); c.stroke();
+        const tx = x + 1 * s, ty = y - 26 * s, sway = Math.sin(t * 0.8 * scene.wind + x) * 0.08;
+        c.strokeStyle = "#3e7a3a"; c.lineWidth = 2 * s;
+        for (let k = 0; k < 7; k++) { const a = -Math.PI + (k / 6) * Math.PI + sway; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * 7 * s, ty + Math.sin(a) * 7 * s - 3 * s, tx + Math.cos(a) * 12 * s, ty + Math.sin(a) * 5 * s + 4 * s); c.stroke(); }
+        const n = Math.round(frac * 6 * (ripe ? 1 : 0.4));
+        for (let i = 0; i < n; i++) circle(c, tx - 3 * s + (i % 3) * 3 * s, ty + 3 * s + Math.floor(i / 3) * 2.4 * s, 1.5 * s, flora.fruit);
+        return;
+      }
+      if (flora.form === "tuber") { // v0.70: a low leafy plant with pale flowers, the tubers showing at the soil
+        c.fillStyle = "rgba(90,66,40,.5)"; c.beginPath(); c.ellipse(x, y - 3, 10 * s, 3 * s, 0, 0, 7); c.fill();
+        const n = Math.round(frac * 4);
+        for (let i = 0; i < n; i++) { c.fillStyle = flora.fruit; c.beginPath(); c.ellipse(x - 6 * s + i * 4 * s, y - 3, 2 * s, 1.4 * s, 0.3, 0, 7); c.fill(); }
+        if (se0 !== 3) { for (const [dx, dy, r] of [[-4, -8, 4.5], [4, -8, 4], [0, -11, 4.5]]) circle(c, x + dx * s, y + dy * s, r * s, se0 === 2 ? "#6a7a3a" : "#3e7a3a"); if (se0 <= 1) for (const [dx, dy] of [[-3, -12], [3, -13], [0, -15]]) circle(c, x + dx * s, y + dy * s, 1.2 * s, "#d8c8f0"); }
+        return;
+      }
+      if (flora.form === "low") { // v0.70: a low mat of shrub, small bright fruit
+        const lv = se0 === 3 ? "#4a5a3a" : se0 === 2 ? "#6a6a2e" : "#3a6a34";
+        for (const [dx, dy, r] of [[-6, -4, 5], [0, -6, 6], [6, -4, 5], [-2, -3, 4], [3, -3, 4]]) circle(c, x + dx * s, y + dy * s, r * s, lv);
+        const dots = [[-7, -5], [-2, -8], [4, -7], [7, -4], [0, -4], [-4, -3]], n = Math.round(frac * dots.length * (ripe || se0 === 3 ? 1 : 0.3));
+        for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, 1.4 * s, flora.fruit);
+        return;
+      }
       // v0.41: the bush follows the year: white flowers in spring, red fruit in summer and autumn, bare twigs in winter
       const se = scene.season, leaf = se === 2 ? ["#7a6a2e", "#8a5a26", "#6e7a32"] : se === 3 ? ["#5a5040", "#4e4636", "#5e5444"] : ["#2f6a35", "#2b6131", "#367a3c"];
       if (se === 3) { c.strokeStyle = "#5a4630"; c.lineWidth = 1; for (const [dx, dy] of [[-7, -14], [6, -15], [0, -19], [-3, -10], [8, -9]]) { c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x + dx * s, y + dy * s); c.stroke(); } }
@@ -196,7 +221,7 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       circle(c, x, y - 13 * s, 7 * s * sz, leaf[2]);
       const dots = [[-6, -11], [3, -14], [6, -7], [-2, -6], [-1, -16], [8, -11], [-7, -6]];
       const n = Math.round(frac * dots.length * (se === 0 ? 0.7 : se === 3 ? 0.3 : 1));
-      for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, (se === 0 ? 1.4 : 1.8) * s, se === 0 ? "#f4efe6" : se === 3 ? "#7a2a34" : se === 2 ? "#5a2a5e" : "#d8394f");
+      for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, (se === 0 ? 1.4 : 1.8) * s, se === 0 ? "#f4efe6" : se === 3 ? "#7a2a34" : flora.fruit);
       return;
     }
     case "clay": {
