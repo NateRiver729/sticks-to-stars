@@ -394,12 +394,26 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       c.beginPath(); c.ellipse(x, y - 7, 12 * s, 5.5 * s, 0, 0, 7); c.fill();
       c.strokeStyle = `hsla(${(t * 40 + x) % 360},60%,60%,.35)`; c.lineWidth = 1.2;
       c.beginPath(); c.ellipse(x - 2, y - 8, 6 * s, 2.2 * s, 0, 0, 7); c.stroke();
-      if (busy) { // a little pump jack
-        const a = Math.sin(t * 3) * 0.35;
-        c.fillStyle = "#3b3f49"; c.fillRect(x - 1.5, y - 22, 3, 16);
+      // v0.95: a flowing well under a timber derrick; then a beam pump nodding over the hole; then a waterflood's
+      // injection wellhead beside it
+      if (tint === "pump" || tint === "flood") {
+        const a = busy ? Math.sin(t * 2.4) * 0.3 : 0.1;
+        c.fillStyle = "#3b3f49"; c.fillRect(x - 10, y - 7, 22, 3); // skid
+        c.beginPath(); c.moveTo(x - 4, y - 6); c.lineTo(x, y - 22); c.lineTo(x + 4, y - 6); c.fill(); // samson post
         c.save(); c.translate(x, y - 22); c.rotate(a);
-        c.fillStyle = "#d1a03a"; c.fillRect(-12, -2, 24, 4); c.fillStyle = "#3b3f49"; c.fillRect(-14, -4, 5, 8);
+        c.fillStyle = "#d1a03a"; c.fillRect(-13, -2, 24, 4);
+        c.fillStyle = "#3b3f49"; c.beginPath(); c.moveTo(-13, -5); c.quadraticCurveTo(-19, 0, -13, 5); c.fill(); // horse head
         c.restore();
+        const hx = x - 13 * Math.cos(a) - 3, hy = y - 22 - 13 * Math.sin(a);
+        c.strokeStyle = "#2a2c30"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(hx, hy + 4); c.lineTo(hx, y - 6); c.stroke(); // polished rod
+        c.fillStyle = "#5a5e66"; c.beginPath(); c.arc(x + 8, y - 11, 3.4, 0, 7); c.fill(); // crank and counterweight
+        c.fillStyle = "#3b3f49"; c.save(); c.translate(x + 8, y - 11); c.rotate(busy ? t * 2.4 : 0); c.fillRect(-1, -5, 2, 5); c.restore();
+        if (tint === "flood") { c.fillStyle = "#5a6a7a"; c.fillRect(x + 13, y - 12, 2.5, 7); c.fillStyle = "#3a8ad0"; c.fillRect(x + 11.5, y - 13, 5.5, 2); }
+      } else if (busy) {
+        c.strokeStyle = "#7a5a38"; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(x - 7, y - 6); c.lineTo(x - 1.5, y - 34); c.lineTo(x + 1.5, y - 34); c.lineTo(x + 7, y - 6); c.stroke();
+        for (const k of [0.3, 0.55, 0.78]) { const yy = y - 6 - 28 * k, half = 7 - 5.5 * k; c.beginPath(); c.moveTo(x - half, yy); c.lineTo(x + half, yy); c.stroke(); }
+        c.fillStyle = "#2a2c30"; c.fillRect(x - 0.6, y - 30, 1.2, 24);
       }
       return;
     }

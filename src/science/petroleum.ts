@@ -30,3 +30,21 @@ export function specificGravity(api: number) { return 141.5 / (api + 131.5); }
 export const PETRO_MJ = { gas: 50.0, fuel: 43.4, diesel: 42.6, fueloil: 40.4 };
 /** associated gas from an oil well: about 500 cubic feet per barrel, kg of gas per kg of oil */
 export const GAS_OIL_RATIO = 0.075;
+
+// v0.95: reservoir drive. A new well flows on the pressure of the gas and water in the rock; as oil comes out the
+// pressure falls and the flow dies away. Left to flow by itself a field gives up only 5–25% of the oil in place
+// ("primary recovery"); beam pumps lifting from the bottom of the hole carry it on, and pumping water into the
+// rock to push the oil to the wells ("waterflooding", Bradford field, Pennsylvania, from the 1880s, general by
+// the 1930s) takes total recovery to 30–50% (Craft and Hawkins, Applied Petroleum Reservoir Engineering, 1991;
+// Ahmed, Reservoir Engineering Handbook, 2010). Each seep's oil counts as what the best methods here could recover.
+/** share of each seep's oil that flows, that pumps can lift, and that a waterflood pushes out */
+export const RECOVERY = { flowing: 0.4, pumped: 0.7, flooded: 1 };
+/** how much of a seep's oil the colony's methods can get out */
+export function recoveryLimit(has: (t: string) => boolean) { return has("waterflooding") ? RECOVERY.flooded : has("beam_pumps") ? RECOVERY.pumped : RECOVERY.flowing; }
+/** the well's flow against a fresh one: falls with the pressure as the recoverable oil runs down (a pump holds
+ *  it up better than the rock's own pressure does) */
+export function wellFlow(recovered: number, limit: number, pumped: boolean) {
+  if (recovered >= limit) return 0;
+  const left = 1 - recovered / limit;
+  return pumped ? 0.5 + 0.5 * left : 0.25 + 0.75 * left;
+}

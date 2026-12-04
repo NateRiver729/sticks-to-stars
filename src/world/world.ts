@@ -33,7 +33,7 @@ import { BAUXITE_REF, bauxiteGrade } from "../science/lightmetals";
 import { DEFECTS, chipYield } from "../science/semiconductors";
 import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind, type SwitchKind } from "../science/electronics";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
-import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude, type Cuts } from "../science/petroleum";
+import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
@@ -476,7 +476,11 @@ export class World {
   isRevealed(n: ResourceNode) { return this.game.has(NODE_KIND[n.type].revealedBy) && (!n.hidden || this.found.has(n.id)); }
   /** the rock under a tile */
   rockAt(x: number, y: number): Rock { return ROCKS[this.rock[Math.floor(y) * this.w + Math.floor(x)]] ?? ROCKS[0]; }
-  canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires); }
+  canHarvest(n: ResourceNode) { return n.amount >= 1 && this.isRevealed(n) && this.game.has(NODE_KIND[n.type].requires) && (n.type !== "oil" || this.oilFlow(n) > 0); }
+  /** v0.95: share of a seep's oil already out */
+  oilRecovered(n: ResourceNode) { return 1 - n.amount / Math.max(1, n.max); }
+  /** the well's flow now against a fresh one (0 when what this colony can lift is all out) */
+  oilFlow(n: ResourceNode) { return this.surface === "earth" ? wellFlow(this.oilRecovered(n), recoveryLimit(this.game.has), this.game.has("beam_pumps")) : 1; }
   tileAt(x: number, y: number) { return this.tiles[y * this.w + x]; }
   center(b: PlacedBuilding) { const s = BUILDING[b.kind].size; return { x: b.x + s / 2, y: b.y + s / 2 }; }
   jobCount(jobId: string) { return this.workers.filter((u) => u.job === jobId).length; }
@@ -2523,7 +2527,7 @@ export class World {
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
-        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : 1);
+        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : n.type === "oil" ? this.oilFlow(n) : 1);
         if (u.timer >= WORK_TIME) {
           this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
           this.maybeSample(u, n);

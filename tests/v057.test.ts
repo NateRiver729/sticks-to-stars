@@ -575,3 +575,28 @@ describe("v0.94 street lights", () => {
     expect(w.lampsLit).toBe(0);
   });
 });
+
+describe("v0.95 oil field pressure", () => {
+  it("a well slows as its pressure falls and stops at what the colony's methods can lift", async () => {
+    const { wellFlow, RECOVERY } = await import("../src/science/petroleum");
+    expect(wellFlow(0, RECOVERY.flowing, false)).toBe(1);
+    expect(wellFlow(0.2, RECOVERY.flowing, false)).toBeLessThan(0.7);
+    expect(wellFlow(0.4, RECOVERY.flowing, false)).toBe(0);
+    expect(wellFlow(0.4, RECOVERY.pumped, true)).toBeGreaterThan(0.6);
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    g.s.techs.oil_drilling = 1;
+    const n = w.nodes.find((x) => x.type === "oil")!;
+    w.reveal(n.x, n.y, 2);
+    expect(w.canHarvest(n)).toBe(true);
+    n.amount = n.max * 0.55;
+    expect(w.canHarvest(n)).toBe(false);
+    g.s.techs.beam_pumps = 1;
+    expect(w.canHarvest(n)).toBe(true);
+    n.amount = n.max * 0.25;
+    expect(w.canHarvest(n)).toBe(false);
+    g.s.techs.waterflooding = 1;
+    expect(w.canHarvest(n)).toBe(true);
+  });
+});

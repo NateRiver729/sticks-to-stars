@@ -400,6 +400,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:thomas_process": "Taking Out the Phosphorus",
   "tech:coppicing": "The Stool and the Rod",
   "tech:sodium_lamps": "Orange Streets",
+  "tech:beam_pumps": "The Nodding Donkey",
+  "tech:waterflooding": "Pushing with Water",
   "tech:led_lighting": "Cold White Light",
   "tech:tall_chimneys": "Above the Lid",
   "tech:smoke_abatement": "Burn Your Own Smoke",
