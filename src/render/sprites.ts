@@ -1532,6 +1532,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4); c.fillStyle = "#d4cfc0"; c.fillRect(x + 2, by - 3, w - 4, 2);
       drawTexts(c, x + w - 16, by - 2, Math.min(12, Math.ceil((extra.stock ?? 0) / 10)));
       return;
+    case "huntbench": {
+      // v0.157: a log bench by a low fire, spear shafts leaning on a rack to season over it, a strung bow on a peg
+      shadow(c, cx, by - 6, 14, 5);
+      c.fillStyle = "#6b4a2b"; c.beginPath(); c.ellipse(cx - 4, by - 7, 8, 2.4, 0, 0, 7); c.fill(); // the log bench
+      c.fillStyle = "#4a3a2c"; c.beginPath(); c.ellipse(cx + 8, by - 6, 3.5, 1.4, 0, 0, 7); c.fill();
+      const fl = 0.7 + 0.3 * Math.sin(t * 9); c.fillStyle = `rgba(232,140,50,${fl})`; c.beginPath(); c.moveTo(cx + 6, by - 6.5); c.lineTo(cx + 8, by - 11 - fl * 2); c.lineTo(cx + 10, by - 6.5); c.closePath(); c.fill();
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx + 3, by - 5); c.lineTo(cx + 13, by - 18); c.moveTo(cx + 13, by - 5); c.lineTo(cx + 3, by - 18); c.stroke(); // rack
+      c.strokeStyle = "#a9814f"; c.lineWidth = 0.9; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(cx - 2 + i * 2, by - 4); c.lineTo(cx + 14 + i * 1.5, by - 24 + i); c.stroke(); } // spears leaning
+      c.fillStyle = "#9aa0ad"; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(cx + 14 + i * 1.5, by - 24 + i); c.lineTo(cx + 15.5 + i * 1.5, by - 27 + i); c.lineTo(cx + 13 + i * 1.5, by - 25 + i); c.fill(); }
+      c.strokeStyle = "#7a5230"; c.lineWidth = 1.2; c.beginPath(); c.arc(cx - 10, by - 15, 6, -1.2, 1.2); c.stroke(); // a strung bow
+      c.strokeStyle = "rgba(230,220,190,.8)"; c.lineWidth = 0.4; c.beginPath(); c.moveTo(cx - 10 + 6 * Math.cos(-1.2), by - 15 + 6 * Math.sin(-1.2)); c.lineTo(cx - 10 + 6 * Math.cos(1.2), by - 15 + 6 * Math.sin(1.2)); c.stroke();
+      for (let i = 0; i < 3; i++) { const k = (t * 0.3 + i / 3) % 1; c.fillStyle = `rgba(200,200,200,${0.3 * (1 - k)})`; c.beginPath(); c.arc(cx + 8 + Math.sin(t + i) * 2, by - 14 - k * 12, 1.4 + k * 3, 0, 7); c.fill(); }
+      return;
+    }
     case "fibreshelter": {
       // v0.156: a bark shade on two poles over a mat; a coil of cord, a half-twined basket and a net drying on a rail
       shadow(c, cx, by - 6, 14, 5);
@@ -2031,7 +2045,7 @@ export const RESOURCE_COLOR: Record<string, string> = {
   tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
-  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a", cores: "#6b6a73", blanks: "#9aa0ad", stonetools: "#c4b59a", debitage: "#8a877f", axes: "#9a7650", points: "#b8b2a6", sheaves: "#d8b85a", straw: "#e3cf8a", chaff: "#c9b98e", skins: "#c9a27a", hideglue: "#b48a3a", clothing: "#8e6a48", claybody: "#9a6a4a", greenware: "#b98f6e", wasters: "#a5603e", drymeat: "#8a3f2a", cheese: "#e6c35c", hay: "#b9b05a", flaxstraw: "#b8a46a", line: "#e2d8b8", tow: "#c8bb94", shives: "#a99a78", yarn: "#efe6cf", cord: "#a88a5a", baskets: "#c49a5a", snares: "#8a6a44", nets: "#9c8a6a",
+  charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a", cores: "#6b6a73", blanks: "#9aa0ad", stonetools: "#c4b59a", debitage: "#8a877f", axes: "#9a7650", points: "#b8b2a6", sheaves: "#d8b85a", straw: "#e3cf8a", chaff: "#c9b98e", skins: "#c9a27a", hideglue: "#b48a3a", clothing: "#8e6a48", claybody: "#9a6a4a", greenware: "#b98f6e", wasters: "#a5603e", drymeat: "#8a3f2a", cheese: "#e6c35c", hay: "#b9b05a", flaxstraw: "#b8a46a", line: "#e2d8b8", tow: "#c8bb94", shives: "#a99a78", yarn: "#efe6cf", cord: "#a88a5a", baskets: "#c49a5a", snares: "#8a6a44", nets: "#9c8a6a", spears: "#9a7444", darts: "#b08a58", bows: "#7a5230", arrows: "#c2a06a",
 };
 
 /** Wildlife: a red deer, a brown hare, a butterfly. x, y = where it stands. */

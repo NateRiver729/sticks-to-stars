@@ -255,3 +255,30 @@ describe("v0.156 cord, baskets, snares and nets", () => {
     expect(got("cord") + got("baskets") + got("snares") + got("nets")).toBeGreaterThan(1);
   });
 });
+
+describe("v0.157 hunting weapons", () => {
+  it("hunters wear out spears, darts, bows and arrows, taking the best they have; a weapon maker makes them", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["spears", "spear_thrower", "bow"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, c, w } = setup();
+    for (const t of ["spears", "hand_axes", "cordage", "hafting", "spear_thrower", "bow", "birch_tar", "microliths", "blades", "prepared_cores"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits();
+    w.workers[0].job = "hunter";
+    (w as any).knap();
+    expect(w.huntWith).toBe("none"); expect(w.toolFactor("hunter")).toBeCloseTo(0.65);
+    g.s.r.spears = 1; (w as any).knap();
+    expect(w.huntWith).toBe("spear"); expect(g.s.r.spears).toBeLessThan(1);
+    g.s.r.darts = 1; (w as any).knap();
+    expect(w.huntWith).toBe("darts"); expect(w.toolFactor("hunter")).toBeCloseTo(1.3);
+    Object.assign(g.s.r, { bows: 1, arrows: 1 }); (w as any).knap();
+    expect(w.huntWith).toBe("bow"); expect(w.toolFactor("hunter")).toBeCloseTo(1.8);
+    w.workers[0].job = null;
+    Object.assign(g.s.r, { wood: 300, sticks: 300, stones: 100, points: 10, cord: 10, hideglue: 5, spears: 0, darts: 0, bows: 0, arrows: 0 });
+    expect(w.autoPlace("huntbench")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "huntbench") as PlacedBuilding;
+    w.assignTo(w.workers[1], b, "weaponmaker");
+    const got = (k: string) => (g.s.r as any)[k] + ((w as any).pileOf(b.uid)[k] ?? 0);
+    for (let i = 0; i < 1500; i++) { g.s.r.food = 3000; g.s.r.wood = Math.max(g.s.r.wood, 100); g.s.r.sticks = Math.max(g.s.r.sticks, 100); c.tick(1); }
+    expect(got("spears") + got("darts") + got("bows") + got("arrows")).toBeGreaterThan(0.5);
+  });
+});

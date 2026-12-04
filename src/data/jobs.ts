@@ -22,6 +22,17 @@ export const JOBS: Job[] = [
       { id: "snares", name: "Set up snares", requires: "snares", inputs: { cord: 0.025, sticks: 0.012 }, outputs: { snares: 0.035 } },
       { id: "nets", name: "Knot nets", requires: "nets", inputs: { cord: 0.045 }, outputs: { nets: 0.04 } },
     ] },
+  // v0.157: hunting weapons are made and wear out. A spear is shaved from one shaft; darts and arrows are shafted,
+  // tipped with points from the knapping floor and bound with glue or cord; a bow is tillered from a stave and strung.
+  { id: "weaponmaker", name: "Weapon maker", verb: "Shave spears, tiller bows, shaft and tip darts and arrows", surface: "earth", color: "#8a6a44", requires: "spears", stations: ["huntbench"], outputs: { spears: 0.05, darts: 0.025, bows: 0.035, arrows: 0.016 },
+    recipes: [
+      // spear shafts and bow staves are cut from straight saplings, not split from logs
+      { id: "spears", name: "Shave spears", inputs: { sticks: 0.06 }, outputs: { spears: 0.05 } },
+      { id: "darts", name: "Shaft darts", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, hideglue: 0.002 }, outputs: { darts: 0.025 } },
+      { id: "darts_cord", name: "Bind darts with cord", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, cord: 0.003 }, outputs: { darts: 0.025 } },
+      { id: "bows", name: "Tiller bows", requires: "bow", inputs: { sticks: 0.04, cord: 0.004 }, outputs: { bows: 0.035 } },
+      { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
+    ] },
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },

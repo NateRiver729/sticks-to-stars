@@ -42,12 +42,13 @@ export function toolWearPerDay(has: (t: string) => boolean, q?: number) {
 /** v0.156: what cord, baskets, snares and nets wear out, in kg per worker-day, and what they are worth while there are some */
 export const CORD_TIE_KG_DAY = 0.004, BASKET_KG_DAY = 0.012, SNARE_KG_DAY = 0.01, NET_KG_DAY = 0.03;
 export const TIED_LOAD = 1.25, BASKET_LOAD = 1.25, SNARE_HUNT = 1.15, SNARE_FORAGE = 1.1, NET_FISH = 1.5;
+/** v0.157: hunting weapons worn out, lost or broken per hunter-day (kg), and what each lets a hunter bring in, against a spear */
+export const SPEAR_KG_DAY = 0.03, DART_KG_DAY = 0.05, BOW_KG_DAY = 0.004, ARROW_KG_DAY = 0.06;
+export const DART_HUNT = 1.3, BOW_HUNT = 1.8;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
-/** v0.147: kg of points a hunter loses or breaks in a day (about four a day at 5 g) */
-export const POINT_KG_DAY = 0.02;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
 export const TAR_KEEP = 0.7;
 /** v0.147: a woodcutter with only a hand-held edge (before hafting, or out of axes): no leverage */

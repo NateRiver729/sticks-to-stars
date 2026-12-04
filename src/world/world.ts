@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, POINT_KG_DAY, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -224,7 +224,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -548,6 +548,8 @@ export class World {
   /** v0.147: out of hafted axes or projectile points (checked daily) */
   noAxes = false;
   noPoints = false;
+  /** v0.157: the best weapon the hunters have in hand today */
+  huntWith: "bow" | "darts" | "spear" | "none" = "spear";
   /** v0.153: once a day the herd breeds, eats the grass or the winter fodder, and is culled to what the pastures carry */
   private tendHerd() {
     const g = this.game, s = g.s, e = this.env, pastures = s.builds.pasture ?? 0;
@@ -592,7 +594,7 @@ export class World {
     if (jobId === "woodcutter") return metal ? 1 : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
-    if (jobId === "hunter") return (this.noPoints ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
+    if (jobId === "hunter") return (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
     if (jobId === "forager") return snare ? SNARE_FORAGE : 1;
     if (jobId === "fisher") return g.has("nets") && this.gear.nets ? NET_FISH : 1;
     return 1;
@@ -604,12 +606,19 @@ export class World {
     const has = (t: string) => this.game.has(t), r = this.game.s.r;
     const wear = toolWearPerDay(has, this.game.s.toolstone) * this.workers.length;
     // v0.147: woodcutters wear out axes and hunters lose points, once there are axes and points to be had
-    const cutters = has("hafting") ? this.workers.filter((u) => u.job === "woodcutter").length : 0, hunters = has("spear_thrower") ? this.workers.filter((u) => u.job === "hunter").length : 0;
-    const tar = has("birch_tar") ? TAR_KEEP : 1, axeDay = AXE_KG_DAY * tar, pointDay = POINT_KG_DAY * tar;
+    const cutters = has("hafting") ? this.workers.filter((u) => u.job === "woodcutter").length : 0, hunters = this.workers.filter((u) => u.job === "hunter").length;
+    const tar = has("birch_tar") ? TAR_KEEP : 1, axeDay = AXE_KG_DAY * tar;
     this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * axeDay;
     if (cutters && !this.noAxes) { r.axes -= cutters * axeDay; this.track("axes", -cutters * axeDay); }
-    this.noPoints = hunters > 0 && (r.points ?? 0) < hunters * pointDay;
-    if (hunters && !this.noPoints) { r.points -= hunters * pointDay; this.track("points", -hunters * pointDay); }
+    // v0.157: hunters take the best weapon there is enough of, and wear it out; tar keeps points on their shafts
+    const spend = (k: ResourceId, kg: number) => { r[k] -= kg; this.track(k, -kg); };
+    const enough = (k: ResourceId, perDay: number) => (r[k] ?? 0) >= hunters * perDay;
+    if (!hunters || has("metal_tools")) this.huntWith = "spear";
+    else if (has("bow") && enough("bows", BOW_KG_DAY) && enough("arrows", ARROW_KG_DAY * tar)) { this.huntWith = "bow"; spend("bows", hunters * BOW_KG_DAY); spend("arrows", hunters * ARROW_KG_DAY * tar); }
+    else if (has("spear_thrower") && enough("darts", DART_KG_DAY * tar)) { this.huntWith = "darts"; spend("darts", hunters * DART_KG_DAY * tar); }
+    else if (enough("spears", SPEAR_KG_DAY)) { this.huntWith = "spear"; spend("spears", hunters * SPEAR_KG_DAY); }
+    else this.huntWith = "none";
+    this.noPoints = this.huntWith === "none";
     // v0.149: sewn clothes wear through in about a year of outdoor work
     if (has("sewn_clothing") && !this.game.s.firstClothes) { this.game.s.firstClothes = true; r.clothing = (r.clothing ?? 0) + 3 * Math.max(1, this.workers.length); } // the hides spent learning to sew made everyone a first set
     if (has("sewn_clothing")) { const need = this.workers.length * CLOTHES_KG_DAY; this.clothed = (r.clothing ?? 0) >= need; if (this.clothed) { r.clothing -= need; this.track("clothing", -need); } } else this.clothed = true;
@@ -3018,7 +3027,7 @@ export class World {
           if (res === "food" && n.type === "berry") this.tasteRisk(u);
           if (n.type === "meteorite" && !this.game.s.seen["meteorite"]) { this.game.s.seen["meteorite"] = 1; this.game.log(`${u.name} found a fallen star: a lump of iron and nickel that came from the sky. People hammered meteoric iron into beads and blades thousands of years before anyone smelted ore (a dagger in Tutankhamun's tomb is made of it).`, "good"); }
           if (n.type === "saltlick" && !this.game.s.seen["saltlick"]) { this.game.s.seen["saltlick"] = 1; this.game.log(`${u.name} found a salt lick where animals come to the ground. Salt keeps meat and fish.`, "good"); }
-          if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
+          if (n.type === "game" && this.huntWith === "bow") n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
           u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;
