@@ -46,3 +46,13 @@ export const TREES: Record<string, [string, number][]> = {
   taiga: [["larch", 0.6], ["pine", 0.85], ["birch", 1]],
 };
 export const treesOf = (loc?: string) => TREES[loc ?? ""] ?? TREES.thames;
+
+/** v0.76: how people at each place build their first houses */
+export const HUTS: Record<string, { style: string; name: string }> = {
+  thames: { style: "roundhouse", name: "wattle-and-daub roundhouse" }, aegean: { style: "stone", name: "stone-walled hut" },
+  nile: { style: "mudflat", name: "flat-roofed mud house" }, rift: { style: "dome", name: "domed grass hut" },
+  amazon: { style: "stilt", name: "palm-thatch house on stilts" }, plains: { style: "tipi", name: "hide tipi" },
+  kyoto: { style: "pit", name: "pit dwelling (tateana)" }, andes: { style: "stone", name: "stone house thatched with ichu grass" },
+  outback: { style: "gunyah", name: "bark gunyah" }, taiga: { style: "chum", name: "bark-and-hide chum" },
+};
+export const hutOf = (loc?: string) => HUTS[loc ?? ""] ?? HUTS.thames;

@@ -15,6 +15,8 @@ const scene = { wind: 1, season: 1, dark: 0 };
 /** v0.68: the big game of this place, drawn on hunting grounds */
 let grazer = "deer";
 let flora: { form: string; fruit: string } = { form: "bush", fruit: "#d8394f" };
+let hutStyle = "roundhouse";
+export function setHutStyle(s: string) { hutStyle = s; }
 let trees: [string, number][] = [["pine", 0.3], ["birch", 0.42], ["oak", 1]];
 export function setGrazer(k: string, f?: { form: string; fruit: string }, tr?: [string, number][]) { grazer = k; if (f) flora = f; if (tr) trees = tr; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
@@ -602,6 +604,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
     }
     case "hut":
       shadow(c, cx + 2, by - 4, 16, 5);
+      if (hutStyle !== "roundhouse" && drawRegionalHut(c, hutStyle, x, w, cx, by)) return;
       // wattle and daub walls under a thatched cone
       c.fillStyle = "#9a7a52"; c.beginPath(); c.roundRect(x + 4, by - 17, w - 8, 14, 2); c.fill();
       c.fillStyle = "#7d6040"; c.fillRect(cx + 2, by - 17, w / 2 - 6, 14);
@@ -1467,4 +1470,61 @@ export function drawCritter(c: C, kind: string, x: number, y: number, f: number,
   c.stroke();
   if (kind === "goat") { c.fillStyle = sp.leg; c.fillRect(nx + 2.2, ny + 0.6, 0.8, 1.6); } // beard
   c.restore();
+}
+
+/** v0.76: the first houses of each place */
+function drawRegionalHut(c: C, style: string, x: number, w: number, cx: number, by: number) {
+  const door = (dx = 0, top = 12) => { c.fillStyle = "#2e2016"; c.beginPath(); c.roundRect(cx - 3 + dx, by - top, 6, top - 3, [3, 3, 0, 0]); c.fill(); if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.7})`; c.beginPath(); c.roundRect(cx - 2 + dx, by - top + 1, 4, top - 4, [2, 2, 0, 0]); c.fill(); } };
+  switch (style) {
+    case "stone": { // dry-stone walls, a low thatched roof
+      c.fillStyle = "#9a948a"; c.fillRect(x + 4, by - 18, w - 8, 15);
+      c.fillStyle = "rgba(60,56,50,.35)"; for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) c.fillRect(x + 5 + k * 4 + (r % 2) * 2, by - 17 + r * 3.6, 3, 0.7);
+      c.fillStyle = "#c8a85a"; c.beginPath(); c.moveTo(x + 1, by - 17); c.lineTo(cx, by - 30); c.lineTo(x + w - 1, by - 17); c.closePath(); c.fill();
+      c.fillStyle = "#a8883e"; c.beginPath(); c.moveTo(cx, by - 30); c.lineTo(x + w - 1, by - 17); c.lineTo(cx, by - 17); c.closePath(); c.fill();
+      door(); return true;
+    }
+    case "mudflat": { // sun-dried mud walls, a flat roof of palm ribs, a stair to the roof
+      c.fillStyle = "#c9a476"; c.fillRect(x + 4, by - 20, w - 8, 17);
+      c.fillStyle = "#b08a5e"; c.fillRect(cx + 2, by - 20, w / 2 - 6, 17);
+      c.fillStyle = "#8a6a3e"; c.fillRect(x + 3, by - 22, w - 6, 2.5);
+      c.strokeStyle = "#6a4a2a"; c.lineWidth = 0.6; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(x + 4 + k * 4, by - 22); c.lineTo(x + 5 + k * 4, by - 24); c.stroke(); }
+      c.fillStyle = "#3a2a1a"; c.fillRect(x + 8, by - 16, 3, 3); door(4); return true;
+    }
+    case "dome": case "gunyah": { // a dome of thatch (or sheets of bark over a frame)
+      const bark = style === "gunyah";
+      c.fillStyle = bark ? "#8a6a4a" : "#c8a85a"; c.beginPath(); c.ellipse(cx, by - 4, w / 2 - 3, 20, 0, Math.PI, 0); c.fill();
+      c.fillStyle = bark ? "#6e5236" : "#a8883e"; c.beginPath(); c.ellipse(cx + 3, by - 4, w / 2 - 8, 17, 0, -Math.PI / 2, 0); c.lineTo(cx + 3, by - 4); c.fill();
+      c.strokeStyle = bark ? "rgba(40,28,18,.5)" : "rgba(120,90,40,.55)"; c.lineWidth = 0.8;
+      if (bark) for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(cx + k * 5, by - 4); c.lineTo(cx + k * 3, by - 20); c.stroke(); }
+      else for (let i = 1; i < 4; i++) { c.beginPath(); c.ellipse(cx, by - 4, (w / 2 - 3) * (1 - i * 0.18), 20 - i * 4.5, 0, Math.PI, 0); c.stroke(); }
+      door(0, 11); return true;
+    }
+    case "stilt": { // a palm-thatch house raised on posts above the wet ground
+      c.fillStyle = "#6a4a2a"; for (const px of [x + 6, cx - 1, x + w - 8]) c.fillRect(px, by - 10, 2, 9);
+      c.fillStyle = "#9a7a4a"; c.fillRect(x + 4, by - 12, w - 8, 2);
+      c.fillStyle = "#a8875a"; c.fillRect(x + 6, by - 20, w - 12, 8);
+      c.fillStyle = "#7a9a4a"; c.beginPath(); c.moveTo(x, by - 18); c.lineTo(cx, by - 38); c.lineTo(x + w, by - 18); c.closePath(); c.fill();
+      c.fillStyle = "#5e7e38"; c.beginPath(); c.moveTo(cx, by - 38); c.lineTo(x + w, by - 18); c.lineTo(cx, by - 18); c.closePath(); c.fill();
+      c.strokeStyle = "#6a4a2a"; c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(x + w - 5 - k * 1.5, by - 1 - k * 2.6); c.lineTo(x + w - 2 - k * 1.5, by - 1 - k * 2.6); c.stroke(); } // a ladder
+      c.fillStyle = "#2e2016"; c.fillRect(cx - 2.5, by - 19, 5, 7); return true;
+    }
+    case "tipi": case "chum": { // a cone of hides (or birch bark and reindeer hide) on poles, smoke flap open
+      const chum = style === "chum";
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.3; for (const dx of [-4, -1, 2, 5]) { c.beginPath(); c.moveTo(cx + dx * 0.3, by - 32); c.lineTo(cx + dx, by - 39); c.stroke(); }
+      c.fillStyle = chum ? "#9a8a72" : "#d8c0a0"; c.beginPath(); c.moveTo(x + 3, by - 3); c.lineTo(cx, by - 33); c.lineTo(x + w - 3, by - 3); c.closePath(); c.fill();
+      c.fillStyle = chum ? "#7e7058" : "#bea482"; c.beginPath(); c.moveTo(cx, by - 33); c.lineTo(x + w - 3, by - 3); c.lineTo(cx + 2, by - 3); c.closePath(); c.fill();
+      if (!chum) { c.fillStyle = "#a83a24"; c.fillRect(cx - 7, by - 12, 14, 1.5); c.fillStyle = "#2a4a7a"; c.beginPath(); c.arc(cx - 4, by - 20, 1.5, 0, 7); c.fill(); }
+      else { c.fillStyle = "#e8e4dc"; c.fillRect(cx - 5, by - 22, 10, 1.2); }
+      c.fillStyle = "#2e2016"; c.beginPath(); c.moveTo(cx - 3, by - 3); c.lineTo(cx, by - 12); c.lineTo(cx + 3, by - 3); c.closePath(); c.fill();
+      return true;
+    }
+    case "pit": { // a Jōmon pit dwelling: a thatched roof sweeping down to the ground over a sunken floor
+      c.fillStyle = "#b8985a"; c.beginPath(); c.moveTo(x + 1, by - 3); c.quadraticCurveTo(cx - 6, by - 20, cx, by - 30); c.quadraticCurveTo(cx + 6, by - 20, x + w - 1, by - 3); c.closePath(); c.fill();
+      c.fillStyle = "#98783e"; c.beginPath(); c.moveTo(cx, by - 30); c.quadraticCurveTo(cx + 6, by - 20, x + w - 1, by - 3); c.lineTo(cx + 2, by - 3); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(90,66,30,.55)"; c.lineWidth = 0.8; for (let i = 1; i < 4; i++) { const yy = by - 3 - i * 6.5, hw = (w / 2 - 1) * (1 - i / 4.2); c.beginPath(); c.moveTo(cx - hw, yy); c.quadraticCurveTo(cx, yy + 2, cx + hw, yy); c.stroke(); }
+      c.fillStyle = "#6a5030"; c.beginPath(); c.moveTo(cx - 3, by - 30); c.lineTo(cx, by - 34); c.lineTo(cx + 3, by - 30); c.closePath(); c.fill(); // smoke gable
+      door(0, 9); return true;
+    }
+  }
+  return false;
 }
