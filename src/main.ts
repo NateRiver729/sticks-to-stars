@@ -519,12 +519,13 @@ function workSounds(dt: number) {
   if (workT > 0 || speed === 0) return;
   workT = 0.35 + Math.random() * 0.5;
   const w = world(), cam = renderer.cam;
-  const near = w.units.filter((u) => u.state === "work" && Math.hypot(u.x * T - cam.x, u.y * T - cam.y) < 500 / cam.zoom);
+  const near = w.units.filter((u) => (u.state === "work" || (u.state === "station" && u.job === "weaver")) && Math.hypot(u.x * T - cam.x, u.y * T - cam.y) < 500 / cam.zoom);
   if (!near.length) return;
   const u = near[Math.floor(Math.random() * near.length)];
   const job = u.job ?? "";
   const vol = Math.min(1, cam.zoom / 2) * 0.8;
-  sfx(job === "woodcutter" ? "chop" : ["miner", "coalminer", "moonminer", "iceminer", "gatherer"].includes(job) ? "pick" : "dig", vol);
+  const stone = job === "gatherer" && u.node != null && w.nodes.find((n) => n.id === u.node)?.type;
+  sfx(job === "fisher" ? "splash" : job === "hunter" ? "spear" : job === "weaver" ? "loom" : stone === "flint" || stone === "rock" ? "knap" : stone === "grass" ? "scrape" : job === "woodcutter" ? "chop" : ["miner", "coalminer", "moonminer", "iceminer", "gatherer"].includes(job) ? "pick" : "dig", vol);
 }
 
 // ---------- screens: main menu, pause, settings, saves, stats ----------
@@ -1075,7 +1076,9 @@ function situation(): Situation {
   if (env.light < 0.25) return "night";
   if (renderer.placing || hud.queue.length) return "building";
   if (Math.abs(env.timeOfDay - env.sunrise) < 0.04) return "dawn";
+  if (Math.abs(env.timeOfDay - env.sunset) < 0.035) return "dusk";
   if (env.weather === "rain" || env.weather === "storm" || env.weather === "fog") return "rain";
+  if (view === "earth" && scape && scape.wild > 0.35) return "explore";
   return "day";
 }
 let lastBad = -999;

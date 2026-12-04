@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.42**, linen and mudbrick. Flax fibre becomes linen: build a loom house once you know looms and weavers spin and weave at its warp-weighted loom. Linen pays for sails (scouts +20%, fishers +10%). Mudbrick houses (sleep 3, flat roofs entered by a ladder, as at Çatalhöyük) can be built from clay once you know mudbrick. New sprites for both.
+This is **v0.43**, dusk and the unknown. Two new kinds of music: dusk pieces (cello and strings around sunset) and wandering "into the unknown" pieces that play when most of the screen is land nobody has seen yet, with extra variations for the early eras. The Stone Age now sounds like itself: flint being knapped, grass being cut, spears thrown, fish splashing, and the clack of the loom.
+
+v0.42 was, linen and mudbrick. Flax fibre becomes linen: build a loom house once you know looms and weavers spin and weave at its warp-weighted loom. Linen pays for sails (scouts +20%, fishers +10%). Mudbrick houses (sleep 3, flat roofs entered by a ladder, as at Çatalhöyük) can be built from clay once you know mudbrick. New sprites for both.
 
 v0.41 was, the year turns and the first farmers. Wild food follows the seasons: berry bushes flower white in spring, fruit red in summer and dark in autumn, and stand bare in winter, giving from 70% to 130% of their yearly mean; game is fattest in autumn and fish run in spring and autumn. The swing is small near the equator. Hovering a bush, trail or fishing spot shows what it gives this season. Sixteen new Neolithic techs, each with a real use: wild stands, flint sickles, storage pits, domestic einkorn, flax, spinning, looms, goats and sheep, dairying, cheese, manuring, the ard, mudbrick, lime plaster, megaliths and native copper.
 

@@ -5,7 +5,7 @@ import { Conductor, type MusicContext, type StingerKind } from "./music";
 import type { Out } from "./synth";
 import type { Track } from "./tracks";
 
-export type Sfx = "click" | "order" | "deny" | "build" | "research" | "level" | "launch" | "arrive" | "chop" | "pick" | "dig" | "coin" | "alarm" | "thunder" | "demolish" | "undo";
+export type Sfx = "click" | "order" | "deny" | "build" | "research" | "level" | "launch" | "arrive" | "chop" | "pick" | "dig" | "coin" | "alarm" | "thunder" | "demolish" | "undo" | "splash" | "spear" | "loom" | "scrape" | "knap";
 export type UiSound = "click" | "hover" | "open" | "close" | "toggle" | "notify" | "error" | "type";
 
 let ctx: AudioContext | null = null;
@@ -124,6 +124,12 @@ export function sfx(name: Sfx, v = 1) {
     case "chop": noise(t, 0.07, { vol: 0.22 * v, freq: 1800, q: 2 }); tone(240, t, 0.07, { type: "triangle", vol: 0.12 * v, slide: 0.6 }); break;
     case "pick": tone(2400 + Math.random() * 400, t, 0.09, { type: "square", vol: 0.05 * v, filter: 4000 }); noise(t, 0.05, { vol: 0.15 * v, freq: 3500, q: 4 }); break;
     case "dig": noise(t, 0.16, { vol: 0.2 * v, freq: 500, q: 0.8, sweep: 250 }); break;
+    // v0.42: the Stone Age at work
+    case "splash": noise(t, 0.25, { vol: 0.16 * v, freq: 1200, q: 0.7, sweep: 500 }); tone(600, t, 0.08, { type: "sine", vol: 0.05 * v, slide: 2 }); break;
+    case "spear": noise(t, 0.12, { vol: 0.1 * v, freq: 2500, q: 1.5, sweep: 900 }); tone(140, t + 0.12, 0.06, { type: "triangle", vol: 0.14 * v, slide: 0.5 }); break;
+    case "loom": tone(330 + Math.random() * 40, t, 0.04, { type: "triangle", vol: 0.1 * v, filter: 1800 }); tone(250, t + 0.16, 0.05, { type: "triangle", vol: 0.08 * v, filter: 1500 }); break;
+    case "scrape": noise(t, 0.3, { vol: 0.08 * v, freq: 3000, q: 2, sweep: 2000 }); break;
+    case "knap": tone(3200 + Math.random() * 800, t, 0.03, { type: "square", vol: 0.05 * v, filter: 6000 }); tone(1800, t + 0.01, 0.05, { type: "sine", vol: 0.05 * v, slide: 0.7 }); break;
     case "launch":
       noise(t, 6, { vol: 0.5 * v, freq: 120, type: "lowpass", sweep: 60 });
       noise(t, 3, { vol: 0.25 * v, freq: 900, q: 0.5, sweep: 300 });
