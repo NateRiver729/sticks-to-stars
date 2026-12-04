@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
 import { cokeQuality, gasYield, REF_COAL_MJ, seamMJ } from "../science/coal";
 import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
 import { faunaOf, herdOf } from "../data/fauna";
@@ -49,6 +50,8 @@ import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_
 /** v0.96: about where the ridge of a building's roof is drawn, in tiles (sprites rise above their footprint) */
 /** v0.97: a beeswax candle burns about 8 g an hour; one to a household of two, so 4 g a person (Tulloch, Bee World, 1980) */
 export const CANDLE = { kgH: 0.004, hours: 1 };
+/** a whole number, or one decimal under 10 */
+const num0 = (x: number) => (x >= 10 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1));
 export const roofTop = (y: number, size: number) => y + size - (0.45 + 0.45 * size);
 function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
@@ -719,10 +722,15 @@ export class World {
     if (!this.canBuild("satellite")) return false;
     const b = BUILDING.satellite;
     this.game.pay(b.cost);
-    this.game.s.builds.satellite = (this.game.s.builds.satellite ?? 0) + 1;
-    this.game.gainXP(5);
+    const g = this.game, alt = launchAlt(g.has), keep = g.has("station_keeping") ? KEEPING : 1;
+    g.s.sats ??= [];
+    while (g.s.sats.length < (g.s.builds.satellite ?? 0)) g.s.sats.push({ life: orbitLife(600), keep: 1, n: g.s.sats.length + 1 });
+    g.s.builds.satellite = (g.s.builds.satellite ?? 0) + 1;
+    const n = (g.s.reentries ?? 0) + g.s.builds.satellite;
+    g.s.sats.push({ life: orbitLife(alt) * keep, keep, n });
+    g.gainXP(5);
     this.rocketFx("satellite");
-    this.game.log(`Satellite ${this.game.s.builds.satellite} reaches orbit.`, "good");
+    g.log(`Satellite ${n} reaches orbit at ${alt} km: it should stay up about ${num0(orbitLife(alt) * keep)} years${keep > 1 ? " with its thrusters holding the orbit" : ""}.`, "good");
     this.game.onStructureChange();
     return true;
   }

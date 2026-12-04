@@ -703,3 +703,20 @@ describe("v0.101 high-yield varieties", () => {
     expect(p2 / p1).toBeLessThan(r2 / r1 * 0.75);
   });
 });
+
+describe("v0.102 orbital decay", () => {
+  it("low satellites come down in years, faster at solar maximum; high ones stay for centuries", async () => {
+    const { orbitLife, solarDrag, altOf } = await import("../src/science/orbit");
+    expect(orbitLife(300)).toBeLessThan(0.2);
+    expect(orbitLife(400)).toBeCloseTo(1, 0);
+    expect(orbitLife(800)).toBeGreaterThan(100);
+    expect(solarDrag(11 / 4)).toBeGreaterThan(2.5);
+    expect(solarDrag(33 / 4)).toBeLessThan(0.4);
+    expect(Math.abs(altOf(orbitLife(650)) - 650)).toBeLessThan(3);
+    const g = new Game(freshState(), rng(9));
+    g.s.builds.satellite = 1; g.s.sats = [{ life: 0.01, keep: 1, n: 1 }];
+    g.decayOrbits(DAY * 30);
+    expect(g.s.builds.satellite).toBe(0);
+    expect(g.s.reentries).toBe(1);
+  });
+});

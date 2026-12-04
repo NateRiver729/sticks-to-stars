@@ -8,7 +8,8 @@ import { ERAS, RESOURCES } from "../data/resources";
 import { KNOWLEDGE_SCALE, TECHS } from "../data/techs";
 import { INQUIRY_COST, LESSON } from "../data/machines";
 import type { Amounts, ResourceId } from "../data/types";
-import { DAY, type Moment } from "../core/calendar";
+import { DAY, YEAR_DAYS, type Moment } from "../core/calendar";
+import { orbitLife, solarDrag, solarPhase } from "../science/orbit";
 import { DEFAULT_LOCATION } from "../data/locations";
 import { MATERIAL } from "../science/materials";
 import { MINERAL, MINERALS } from "../science/minerals";
@@ -79,6 +80,10 @@ export interface GameState {
   quakes?: number;
   /** v0.75: wildfires seen */
   fires?: number;
+  /** v0.102: satellites in orbit: years of life left at average solar activity, and the station-keeping factor */
+  sats?: { life: number; keep: number; n: number }[];
+  /** v0.102: satellites that have burned up re-entering */
+  reentries?: number;
   /** v0.96: lightning strikes on buildings */
   strikes?: number;
   nextMission: number;
@@ -333,6 +338,24 @@ export class Game {
     if (pots > 0) { let stock = 0; for (const f of EAT_ORDER) stock += Math.max(0, this.s.r[f]); k *= 1 - 0.5 * Math.min(1, (pots * POT_HOLDS) / Math.max(1, stock)); }
     return k;
   }
+  /** v0.102: drag pulls every satellite lower, fastest at solar maximum, until it burns up */
+  decayOrbits(dt: number) {
+    const s = this.s, count = s.builds.satellite ?? 0;
+    if (!count && !s.sats?.length) return;
+    s.sats ??= [];
+    // satellites from before v0.102 went up to 600 km
+    while (s.sats.length < count) s.sats.push({ life: orbitLife(600), keep: 1, n: s.sats.length + 1 });
+    const drag = solarDrag(s.year) * dt / (DAY * YEAR_DAYS);
+    for (let i = s.sats.length - 1; i >= 0; i--) {
+      const sat = s.sats[i];
+      sat.life -= drag;
+      if (sat.life > 0) continue;
+      s.sats.splice(i, 1);
+      s.builds.satellite = Math.max(0, (s.builds.satellite ?? 1) - 1);
+      s.reentries = (s.reentries ?? 0) + 1;
+      this.log(`Satellite ${sat.n} has sunk into the upper air and burned up on re-entry, a streak of fire across the night. ${solarPhase(s.year) === "solar maximum" ? "Solar maximum swells the atmosphere and brings them down early. " : ""}Higher orbits last longer.`, "bad");
+    }
+  }
   /** People eat what spoils first, then peas and grain together. Tracks the diet and vitamin C. */
   eat(units: number, dt: number) {
     const s = this.s, ate: Record<string, number> = {};
@@ -407,6 +430,7 @@ export class Game {
     if (env) s.year = env.year + 1 + env.yearFrac;
     s.health = Math.max(0, Math.min(100, s.health + (EARTH_RECOVERY - pollution * POLLUTION_DAMAGE) * dt));
 
+    this.decayOrbits(dt);
     const sats = s.builds.satellite ?? 0;
     if (this.era >= 3 && this.random() < (0.0006 * dt) / (1 + sats)) {
       const hit = 4 + this.random() * 10;

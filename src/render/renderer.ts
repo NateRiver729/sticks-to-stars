@@ -73,6 +73,9 @@ export class Renderer {
   private flash = 0;
   /** v0.96: the lightning strike being drawn, and when it was first seen */
   private seenBolt?: World["bolt"];
+  /** v0.102: a satellite burning up: how many have, and when the last streak began */
+  private seenReentry = -1;
+  private reentryAt = -1e9;
   private boltAt = 0;
   private softs = new Map<World, HTMLCanvasElement>();
   private snows = new Map<World, HTMLCanvasElement>();
@@ -987,6 +990,23 @@ export class Renderer {
       const g0 = c.createRadialGradient(bx, by, 0, bx, by, 40 * z); g0.addColorStop(0, `rgba(255,255,255,${0.8 * fade})`); g0.addColorStop(1, "rgba(160,180,255,0)");
       c.fillStyle = g0; c.fillRect(bx - 40 * z, by - 40 * z, 80 * z, 80 * z);
       c.globalCompositeOperation = "source-over";
+    }
+    // v0.102: a satellite re-entering: a slow fiery streak breaking up across the sky
+    const re = w.game.s.reentries ?? 0;
+    if (this.seenReentry < 0) this.seenReentry = re;
+    if (re > this.seenReentry) { this.seenReentry = re; this.reentryAt = time; }
+    const rs = (time - this.reentryAt) / 4000;
+    if (rs >= 0 && rs < 1 && w.surface === "earth") {
+      const sx = W * (0.12 + 0.76 * rs), sy = H * (0.2 + 0.16 * rs), vis = Math.min(1, 0.45 + dark * 1.2) * (rs < 0.1 ? rs * 10 : rs > 0.8 ? (1 - rs) * 5 : 1);
+      const L = 90, dx = -L, dy = -L * 0.22;
+      for (let k = 0; k < (rs > 0.45 ? 4 : 1); k++) {
+        const ox = -k * 11, oy = k ? (k % 2 ? 4 : -4) : 0, hx = sx + ox, hy = sy + oy;
+        const tail = c.createLinearGradient(hx, hy, hx + dx, hy + dy);
+        tail.addColorStop(0, `rgba(255,236,190,${vis})`); tail.addColorStop(0.35, `rgba(255,150,70,${0.6 * vis})`); tail.addColorStop(1, "rgba(255,110,50,0)");
+        c.strokeStyle = tail; c.lineCap = "round"; c.lineWidth = k ? 1.6 : 3; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + dx, hy + dy); c.stroke();
+        const glow = c.createRadialGradient(hx, hy, 0, hx, hy, k ? 5 : 9); glow.addColorStop(0, `rgba(255,250,235,${vis})`); glow.addColorStop(1, "rgba(255,200,120,0)");
+        c.fillStyle = glow; c.beginPath(); c.arc(hx, hy, k ? 5 : 9, 0, 7); c.fill();
+      }
     }
     this.drawAmbience(env, W, H, z, dark, time, dt);
     if (!wx) return;

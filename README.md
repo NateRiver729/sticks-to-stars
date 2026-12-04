@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.101**, high-yield varieties: the Green Revolution's short-strawed wheats and rices and hybrid maize double the grain a hectare, but only on fields fed twice the nutrients; on hungry soil they give little more than the old kinds, and they strip the soil twice as fast.
+This is **v0.102**, orbital decay: satellites now have a height (500 km, 700 with staging, 900 with turbopumps and inertial guidance) and the upper air drags them down over years, three times faster at the 11-year solar maximum; they burn up in a streak across the sky; Station keeping makes them last four times as long.
+
+v0.101 was, high-yield varieties: the Green Revolution's short-strawed wheats and rices and hybrid maize double the grain a hectare, but only on fields fed twice the nutrients; on hungry soil they give little more than the old kinds, and they strip the soil twice as fast.
 
 v0.100 was, clays and kilns: every place has its own clay (red earthenware, limy marl, river silt, fireclay or kaolin) and a jar lasts by how hard it is fired; Stoneware's climbing kiln reaches 1,250 °C where the clay can stand it, and Porcelain needs kaolin; the pottery shows red, buff, dark, grey or blue-and-white jars.
 

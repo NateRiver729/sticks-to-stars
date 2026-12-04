@@ -1,6 +1,7 @@
 // The encyclopedia: every resource, building, job, tech, mission, part, place on the map and world,
 // with links between them. It also answers "how do I make this?" and "what can I make with this?",
 // and gives the smart tooltips their text.
+import { altOf, solarDrag, solarPhase } from "../science/orbit";
 import { GREEN_M, moistureWord, netMJ } from "../science/firewood";
 import { WOODS, chopRate } from "../data/woods";
 import { cokeQuality, gasYield, rankOf } from "../science/coal";
@@ -414,7 +415,9 @@ export function tip(kind: string, id: string, detail: boolean, g: Game): string 
   }
   if (kind === "bld") {
     const b = BUILDING[id];
-    return `${head}<div class="tip-text">${esc(b.description)}</div><div class="tip-row"><span>Cost</span><b>${Object.entries(b.cost).map(([k, v]) => `${num(v!)} ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>${detail ? `<div class="tip-row"><span>Size</span><b>${b.size}×${b.size}</b></div><div class="tip-row"><span>Unlocked by</span><b>${esc(b.requires ? TECH[b.requires]?.name ?? b.requires : "start")}</b></div>` : ""}`;
+    // v0.102: what's up there and how long it will last
+    const orbit = id === "satellite" && g.s.sats?.length ? `<div class="tip-row"><span>In orbit</span><b>${g.s.sats.length} · ${g.s.sats.map((s) => `${altOf(s.life / s.keep)} km`).join(", ")}</b></div><div class="tip-row"><span>Sun</span><b>${solarPhase(g.s.year)}: drag ×${solarDrag(g.s.year).toFixed(1)}</b></div>` : "";
+    return `${head}${orbit}<div class="tip-text">${esc(b.description)}</div><div class="tip-row"><span>Cost</span><b>${Object.entries(b.cost).map(([k, v]) => `${num(v!)} ${RESOURCE_NAME[k as ResourceId].toLowerCase()}`).join(", ")}</b></div>${detail ? `<div class="tip-row"><span>Size</span><b>${b.size}×${b.size}</b></div><div class="tip-row"><span>Unlocked by</span><b>${esc(b.requires ? TECH[b.requires]?.name ?? b.requires : "start")}</b></div>` : ""}`;
   }
   if (kind === "job") {
     const j = JOB[id];
