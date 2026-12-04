@@ -242,6 +242,8 @@ const BUCKET = 16;
 
 export const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<string, Job>;
 
+/** game minutes the resource rates are averaged over */
+const RATE_TAU = 30;
 export class World {
   w: number;
   h: number;
@@ -999,8 +1001,14 @@ export class World {
     this.launches = this.launches.filter((l) => l.t < (l.land ? 9 : 7));
     this.flowT += dt;
     if (this.flowT >= 3) {
-      const r: Partial<Record<ResourceId, number>> = {};
-      for (const [k, v] of Object.entries(this.flow)) r[k as ResourceId] = v! / this.flowT;
+      // v0.120: a gatherer drops a load every few minutes, so raw three-minute flows lurch between a burst and nothing
+      // (sticks read as falling while the pile grows); average them over about half an hour of game time
+      const r: Partial<Record<ResourceId, number>> = {}, k = 1 - Math.exp(-this.flowT / RATE_TAU);
+      const keys = new Set([...Object.keys(this.flow), ...Object.keys(this.rates)]) as Set<ResourceId>;
+      for (const id of keys) {
+        const v = (this.rates[id] ?? 0) + ((this.flow[id] ?? 0) / this.flowT - (this.rates[id] ?? 0)) * k;
+        if (Math.abs(v) > 1e-5) r[id] = v;
+      }
       this.rates = r; this.flow = {}; this.flowT = 0;
     }
   }

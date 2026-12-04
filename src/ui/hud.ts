@@ -661,7 +661,25 @@ export class Hud {
     }
     const html = goals.slice(0, 7).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
     const el = document.getElementById("goals");
-    if (el && el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+    if (!el || el.dataset.k === html) return;
+    el.dataset.k = html;
+    // v0.120: when only the progress moved, update the bars and lines in place, so the bars glide and hover holds;
+    // a goal that wasn't there before eases in
+    const shown = goals.slice(0, 7), keyOf = (x: { text: string; act?: string }) => `${x.act ?? ""}|${x.text}`;
+    const ks = shown.map(keyOf).join("\n");
+    if (el.dataset.ks === ks && el.children.length === shown.length) {
+      shown.forEach((x, i) => {
+        const b = el.children[i] as HTMLElement, sm = b.querySelector("small"), bar = b.querySelector<HTMLElement>(".gbar > i");
+        if (sm && x.sub && sm.textContent !== x.sub) sm.textContent = x.sub;
+        if (bar && x.pct !== undefined) bar.style.width = `${(x.pct * 100).toFixed(0)}%`;
+        else if (!!bar !== (x.pct !== undefined && x.pct < 1)) { el.dataset.ks = ""; }
+      });
+      if (el.dataset.ks) return;
+    }
+    const before = new Set((el.dataset.ks ?? "").split("\n"));
+    el.dataset.ks = ks; el.innerHTML = html;
+    if (before.size > 1 || (el.dataset.seen ?? "")) shown.forEach((x, i) => { if (!before.has(keyOf(x))) el.children[i]?.classList.add("goal-in"); });
+    el.dataset.seen = "1";
   }
 
   /** A machine's parts: one per slot, with how worn each is and what else could go in. */

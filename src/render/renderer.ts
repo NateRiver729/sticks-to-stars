@@ -899,12 +899,20 @@ export class Renderer {
     }
 
     // floating numbers
-    c.textAlign = "center"; c.font = "600 9px 'IBM Plex Mono', monospace";
-    for (const p of w.popups) {
-      c.globalAlpha = Math.max(0, 1 - p.t / 1.4);
-      // a dark outline so the number reads on any ground
-      c.lineWidth = 3; c.lineJoin = "round"; c.strokeStyle = "rgba(12,12,16,.85)"; c.strokeText(p.text, p.x * T, (p.y - p.t * 0.8) * T);
-      c.fillStyle = p.color; c.fillText(p.text, p.x * T, (p.y - p.t * 0.8) * T);
+    // v0.120: drawn at screen size, not scaled with the zoom: at close zoom the scaled outline swamped the letters.
+    // They ease up and fade out instead of sliding at a constant speed.
+    if (w.popups.length) {
+      const m = c.getTransform(), dpr = c.canvas.clientWidth ? c.canvas.width / c.canvas.clientWidth : 1;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      c.textAlign = "center"; c.textBaseline = "middle"; c.font = `600 ${Math.round(12 * dpr)}px 'IBM Plex Sans', sans-serif`;
+      c.lineJoin = "round"; c.lineWidth = 3 * dpr; c.strokeStyle = "rgba(12,12,16,.7)";
+      for (const p of w.popups) {
+        const k = Math.min(1, p.t / 1.4), rise = 1 - (1 - k) * (1 - k);
+        c.globalAlpha = Math.max(0, Math.min(1, p.t * 8, (1 - k) * 2.5));
+        const x = m.a * p.x * T + m.e, y = m.d * p.y * T + m.f - rise * 28 * dpr;
+        c.strokeText(p.text, x, y); c.fillStyle = p.color; c.fillText(p.text, x, y);
+      }
+      c.restore();
     }
     c.globalAlpha = 1;
 
