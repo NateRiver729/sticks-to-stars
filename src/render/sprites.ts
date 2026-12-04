@@ -1725,3 +1725,26 @@ function drawRegionalHut(c: C, style: string, x: number, w: number, cx: number, 
   }
   return false;
 }
+
+/** v0.94: a street lamp at the side of a road: gas lantern, electric bracket, sodium cobra-head or slim LED head */
+export function drawLampPost(c: C, kind: string, x: number, y: number, lit: boolean, t: number) {
+  shadow(c, x + 2, y, 3, 1.2);
+  const tall = kind === "sodium" || kind === "led" ? 30 : kind === "tungsten" ? 25 : 20;
+  c.fillStyle = kind === "gas" ? "#2a2c30" : kind === "led" ? "#8a9098" : "#4a4e56";
+  c.fillRect(x - 1, y - tall, 2, tall);
+  c.fillRect(x - 2, y - 2, 4, 2);
+  if (kind === "gas") {
+    c.fillRect(x - 3, y - tall + 4, 6, 1); // the ladder bar the lamplighter leant on
+    const flick = lit ? 0.85 + 0.15 * Math.sin(t * 9 + x) : 0;
+    c.fillStyle = lit ? `rgba(255,${200 + 30 * flick},${110 * flick},.95)` : "rgba(200,215,225,.55)";
+    c.fillRect(x - 2.5, y - tall - 5, 5, 6);
+    c.fillStyle = "#2a2c30"; c.beginPath(); c.moveTo(x - 3.5, y - tall - 5); c.lineTo(x, y - tall - 8); c.lineTo(x + 3.5, y - tall - 5); c.fill();
+    return;
+  }
+  // a bracket arm out over the road with the head at its end
+  c.strokeStyle = c.fillStyle as string; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y - tall + 1); c.quadraticCurveTo(x + 2, y - tall - 3, x + 7, y - tall - 2); c.stroke();
+  const col = kind === "tungsten" ? "rgba(255,226,170,.95)" : kind === "sodium" ? "rgba(255,164,60,.95)" : "rgba(235,242,255,.98)";
+  if (kind === "tungsten") { c.fillStyle = "#3a3e46"; c.beginPath(); c.moveTo(x + 4, y - tall - 1); c.lineTo(x + 10, y - tall - 1); c.lineTo(x + 7, y - tall - 4); c.fill(); }
+  else { c.fillStyle = "#5a5e66"; c.beginPath(); c.ellipse(x + 8, y - tall - 2, 4.5, 1.8, 0, 0, 7); c.fill(); }
+  c.fillStyle = lit ? col : "rgba(190,200,210,.6)"; c.beginPath(); c.ellipse(x + 8, y - tall - 0.6, kind === "tungsten" ? 1.6 : 3.4, 0.9, 0, 0, 7); c.fill();
+}

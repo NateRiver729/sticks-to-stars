@@ -39,6 +39,7 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
+import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
@@ -279,6 +280,17 @@ export class World {
   private stackOf?: number;
   /** where the wind blows toward, radians (0 = east) */
   windDir = 0;
+  /** v0.94: street lamps standing along the made roads, and how many burn right now */
+  lamps: number[] = [];
+  lampsLit = 0;
+  private lampsV = -1;
+  /** tiles that carry a street lamp (rebuilt when the roads change) */
+  lampTiles() {
+    if (this.lampsV === this.roadVersion) return this.lamps;
+    this.lampsV = this.roadVersion; this.lamps = [];
+    for (let i = 0; i < this.roads.length; i++) { const r = ROADS[this.roads[i]]; if (r && LIT_ROADS.has(r.key) && lampAt(i % this.w, (i / this.w) | 0)) this.lamps.push(i); }
+    return this.lamps;
+  }
   /** v0.90: ice on the river, cm */
   riverIce = 0;
   /** resource -> per-second rate over the last couple of seconds */
@@ -823,6 +835,15 @@ export class World {
     if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
+    // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
+    if (this.surface === "earth") {
+      const lamp = lampFor(this.game.has), dark = this.env ? this.env.light < 0.3 : false, n = lamp && dark ? this.lampTiles().length : 0;
+      this.lampsLit = 0;
+      if (n && lamp!.gasKgH) {
+        const kg = (n * lamp!.gasKgH * dt) / 60;
+        if (this.game.s.r.gas >= kg) { this.game.s.r.gas -= kg; this.track("gas", -kg); this.lampsLit = n; }
+      } else this.lampsLit = n;
+    }
     if (this.surface === "earth" && this.env) {
       const was = this.riverIce;
       this.riverIce = stepIce(this.riverIce, this.env.meanC, dt / DAY);

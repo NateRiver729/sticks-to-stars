@@ -52,6 +52,7 @@ import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
 import { ICE, iceBears } from "../science/ice";
+import { lampFor } from "../data/lighting";
 import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, airWord, compass } from "../science/air";
 
@@ -856,7 +857,8 @@ export class Hud {
         else html = `<b>Woods</b> · hover a tree to see its wood`;
       } else if (!this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h && w.roads[h.y * w.w + h.x]) {
         const rd = w.roadAt(h.x, h.y);
-        html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}`;
+        const lamp = lampFor(this.g.has), lampHere = lamp && w.lampTiles().includes(h.y * w.w + h.x);
+        html = `<b>${rd.name}</b> · ${Math.round(w.groundSpeed(h.x, h.y) * 100)}% walking speed${rd.mud && w.mud > 0.1 ? " (muddy)" : ""}${lampHere ? ` · <span data-tip="text:${esc(lamp!.note)}">${lamp!.name.toLowerCase()}, ${num(lamp!.lumens)} lm${lamp!.gasKgH ? `, ${lamp!.gasKgH} kg of gas an hour` : ""}${w.lampsLit ? ", lit" : ""}</span>` : ""}`;
       } else if (this.r.geology && w.surface === "earth" && h.x >= 0 && h.y >= 0 && h.x < w.w && h.y < w.h) {
         const rk = w.rockAt(h.x, h.y);
         const searched = w.surveyed.has(w.cellOf(h.x, h.y));

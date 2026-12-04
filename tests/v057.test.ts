@@ -546,3 +546,32 @@ describe("v0.93 coppice woods", () => {
     if (con) expect(c1).toBeCloseTo(c0, 5);
   });
 });
+
+describe("v0.94 street lights", () => {
+  it("lamps stand along made roads and burn gas at night", async () => {
+    const { lampFor } = await import("../src/data/lighting");
+    const g = new Game(freshState(), rng(8));
+    const c = new Colony(g, 8);
+    const w = c.earth;
+    expect(lampFor(g.has)).toBeUndefined();
+    g.s.techs.gas_lighting = 1;
+    expect(lampFor(g.has)!.id).toBe("gas");
+    g.s.techs.incandescent_lamp = 1;
+    expect(lampFor(g.has)!.id).toBe("tungsten");
+    delete g.s.techs.incandescent_lamp;
+    // a paved street of 20 tiles
+    const y = w.camp.y + 3;
+    for (let x = w.camp.x - 10; x < w.camp.x + 10; x++) w.roads[y * w.w + x] = 3;
+    w.roadVersion++;
+    const n = w.lampTiles().length;
+    expect(n).toBeGreaterThanOrEqual(4); expect(n).toBeLessThanOrEqual(6);
+    g.s.r.gas = 100;
+    w.env = { ...w.env!, light: 0 };
+    w.tick(60);
+    expect(w.lampsLit).toBe(n);
+    expect(g.s.r.gas).toBeLessThan(100);
+    w.env = { ...w.env!, light: 1 };
+    w.tick(1);
+    expect(w.lampsLit).toBe(0);
+  });
+});

@@ -14,7 +14,8 @@ export type Lens = "" | "rock" | "air" | "water" | "ground" | "timber";
 export const LENSES: Lens[] = ["rock", "air", "water", "ground", "timber"];
 /** durability class 1..5, green to red */
 export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a", "#d0453a"];
-import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
+import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
+import { lampFor } from "../data/lighting";
 import { ROADS } from "../data/roads";
 import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
 import { CHUNK, CPX, TerrainChunks } from "./terrain";
@@ -643,6 +644,14 @@ export class Renderer {
       const px = (n.x + 0.5 + n.ox) * T, py = (n.y + 0.9 + n.oy) * T;
       items.push({ y: py, draw: () => drawNode(c, n.type, px, py, n.scale, Math.min(1, n.amount / n.max), t, busyNodes.has(n.id), n.type === "rock" && w.surface === "earth" ? w.rockAt(n.x, n.y).color : n.type === "coal" && w.surface === "earth" ? COAL_TINT[rankOf(w.coalMJ(n)).id] : n.type === "tree" && w.surface === "earth" ? w.woodOf(n).id : undefined) });
     }
+    // v0.94: street lamps along the made roads
+    const lamp = !moon ? lampFor(g.has) : undefined;
+    if (lamp) for (const i of w.lampTiles()) {
+      const lx = i % w.w, ly = (i / w.w) | 0;
+      if (lx < x0 || lx >= x1 || ly < y0 || ly >= y1 + 1) continue;
+      const px = lx * T + 4, py = ly * T + T - 3;
+      items.push({ y: py, draw: () => drawLampPost(c, lamp.id, px, py, w.lampsLit > 0, t) });
+    }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
     const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);
     for (const b of w.buildings) {
@@ -924,6 +933,19 @@ export class Renderer {
         const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
         g.addColorStop(0, `rgba(255,170,80,${0.28 * dark})`); g.addColorStop(1, "rgba(255,170,80,0)");
         c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+      // v0.94: pools of light under the street lamps, in each lamp's colour
+      const lamp = w.lampsLit > 0 ? lampFor(w.game.has) : undefined;
+      if (lamp) {
+        const [lr, lg, lb] = lamp.glow, rr = (lamp.id === "gas" ? 46 : lamp.id === "tungsten" ? 60 : 78) * z, a = (lamp.id === "gas" ? 0.3 : 0.36) * dark;
+        for (const i of w.lampTiles()) {
+          const lx = i % w.w, ly = (i / w.w) | 0;
+          if (lx < x0 - 2 || lx > x1 + 2 || ly < y0 - 2 || ly > y1 + 2) continue;
+          const p = toScreen(lx * T + (lamp.id === "gas" ? 4 : 12), ly * T + T - 6);
+          const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+          g.addColorStop(0, `rgba(${lr},${lg},${lb},${a})`); g.addColorStop(1, `rgba(${lr},${lg},${lb},0)`);
+          c.fillStyle = g; c.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+        }
       }
       c.globalCompositeOperation = "source-over";
     }
