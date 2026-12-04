@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.84**, music of work and harvest: two new kinds of music, the works (hammer-on-anvil and steam-chuff percussion under a cello bass, whenever the screen is full of industry from the Metal age on) and a harvest dance with a new folk fiddle for summer and autumn when fields stand ripe; 32 new pieces.
+This is **v0.85**, the main line, written properly: the 45 core technologies every game passes through (fire, stone tools, language, coal, steel, rocketry, the Moon and the rest) used to say things like 'Steelworkers.' or 'Clay diggers.'; each now explains what was actually discovered, when and where, with real figures, keeping every game effect.
+
+v0.84 was, music of work and harvest: two new kinds of music, the works (hammer-on-anvil and steam-chuff percussion under a cello bass, whenever the screen is full of industry from the Metal age on) and a harvest dance with a new folk fiddle for summer and autumn when fields stand ripe; 32 new pieces.
 
 v0.83 was, water ways: aqueducts lead a hillside spring into town on stone arcades (spring yield from the hill's rock, channel flow by Manning's equation, leaks sealed by lime mortar) and water a thousand people where a well waters thirty; canals are dug out from the river, lined with puddled clay, and haulers take horse-drawn 25-tonne narrowboats along them; and wagonways and railways finally have build buttons (they could never be laid by hand before).
 
