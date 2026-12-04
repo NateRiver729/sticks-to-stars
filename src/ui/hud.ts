@@ -55,6 +55,7 @@ import { ICE, iceBears } from "../science/ice";
 import { lampFor } from "../data/lighting";
 import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, airWord, compass } from "../science/air";
+import { FLASH_DENSITY } from "../science/lightning";
 
 const $ = (id: string) => document.getElementById(id)!;
 export const fmt = (n: number) => num(n);
@@ -692,6 +693,14 @@ export class Hud {
   }
 
   /** A field: what's growing, how far along, the soil, and which crop to sow. */
+  /** v0.96: how often lightning finds this building here */
+  private boltSpan(b: PlacedBuilding) {
+    const w = this.w, r = w.boltRisk(b);
+    if (r <= 0) return "";
+    const yrs = 1 / r, when = yrs < 1.5 ? "about every year" : `about once in ${yrs > 5000 ? "5,000+" : num(Math.round(yrs))} years`;
+    const rod = this.g.has("lightning_rods");
+    return `<span data-tip="text:Lightning strikes ${num(FLASH_DENSITY[this.g.s.loc ?? ""] ?? 1)} times a km² a year here. A building draws strikes from a circle three times its height around it (IEC 62305-2): this one stands ${w.boltHeight(b)} m.${rod ? " Its rod carries a strike to earth." : " A timber roof catches fire; masonry cracks."}">⚡ struck ${when}${rod ? " · rod fitted" : ""}</span>`;
+  }
   private fieldHTML(b: PlacedBuilding) {
     const w = this.w, g = this.g, f = w.fieldOf(b), e = w.env;
     const crop = f.crop ? CROP[f.crop] : undefined;
@@ -741,7 +750,7 @@ export class Hud {
       const life = w.wearRate(b) > 0 ? Math.round((1 - wear) / w.wearRate(b) / 365) : Infinity;
       const mat = st.kind === "timber" ? "timber" : st.kind === "steel" ? "steel" : b.mortar ? "lime" : st.kind === "brick" ? "brick" : "drystone";
       body = `<div class="structure"><div class="row-between"><b data-tip="text:${esc(BUILD_MATERIAL[mat].facts)}">${STRUCTURE_NAME[st.kind]}${st.kind === "stone" || st.kind === "brick" ? (b.mortar ? " in lime mortar" : " in mud mortar") : ""}${b.footing ? ` · ${b.footing} footings` : ""}</b><span class="tag ${wear > 0.7 ? "short" : ""}">condition ${Math.round((1 - wear) * 100)}%</span></div>
-        <div class="soil"><span data-tip="text:What the ground under it can carry (BS 8004 presumed values), halved by a river or lake close by, more with footings">ground carries ${num(w.bearing(b))} kPa</span><span data-tip="text:What the building presses down with">it presses ${st.load} kPa</span>${ratio > 1 ? `<span class="short">sinking: ${Math.round(ratio * 100)}% of what the ground can take</span>` : ""}<span data-tip="text:At today's rate of wear, without mending">${Number.isFinite(life) ? `stands ~${life > 999 ? "999+" : life} more years` : ""}</span></div></div>` + body;
+        <div class="soil"><span data-tip="text:What the ground under it can carry (BS 8004 presumed values), halved by a river or lake close by, more with footings">ground carries ${num(w.bearing(b))} kPa</span><span data-tip="text:What the building presses down with">it presses ${st.load} kPa</span>${ratio > 1 ? `<span class="short">sinking: ${Math.round(ratio * 100)}% of what the ground can take</span>` : ""}<span data-tip="text:At today's rate of wear, without mending">${Number.isFinite(life) ? `stands ~${life > 999 ? "999+" : life} more years` : ""}</span>${this.boltSpan(b)}</div></div>` + body;
     }
     if (b.mine) {
       const m = b.mine, inflow = w.mineInflow(b), pump = Math.round(w.minePumping(b)), aq = aquiferOf(w.rockAt(b.x, b.y));

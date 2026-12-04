@@ -125,7 +125,7 @@ function start(saved: Payload | null, loc?: string) {
     notes.push("missions", msg, when(), { view: "missions" });
     if (done) { missions.done.push({ name: msg.replace(/ complete$/, ""), text: "arrived" }); event("arrival"); stinger("arrive"); }
   };
-  heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0, failed: game.s.failed ?? 0, quakes: game.s.quakes ?? 0 };
+  heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0, failed: game.s.failed ?? 0, quakes: game.s.quakes ?? 0, strikes: game.s.strikes ?? 0 };
   started = true;
   renderer.camIn(colony.earth, saved?.cams?.earth);
   if (colony.moon) renderer.camIn(colony.moon, saved?.cams?.moon);
@@ -513,16 +513,17 @@ function onLog() {
 }
 
 /** Sounds, music cues and alerts when something changed since the last frame. */
-let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0, failed: 0, quakes: 0 };
+let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0, failed: 0, quakes: 0, strikes: 0 };
 function listen() {
   const s = game.s;
   const idle = colony.earth.idleWorkers + (colony.moon?.idleWorkers ?? 0);
-  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle, failed: s.failed ?? 0, quakes: s.quakes ?? 0 };
+  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle, failed: s.failed ?? 0, quakes: s.quakes ?? 0, strikes: s.strikes ?? 0 };
   if (heard.level) {
     if (now.level > heard.level) { sfx("level"); stinger("worker"); celebrate(`Level ${now.level}`, "Someone new walks into camp", "gold"); }
     else if (now.techs > heard.techs) { sfx("research"); stinger("discovery"); }
     if (now.launched > heard.launched) sfx("launch");
     if (now.quakes > heard.quakes) { sfx("thunder", 1); setTimeout(() => sfx("demolish"), 600); setTimeout(() => sfx("thunder", 0.6), 1400); }
+    if (now.strikes > heard.strikes) { sfx("thunder", 1); setTimeout(() => sfx("thunder", 0.7), 250); }
     if (now.failed > heard.failed) { sfx("launch"); setTimeout(() => { sfx("thunder"); sfx("demolish"); }, 1900); }
     if (now.flown > heard.flown) sfx("arrive");
     if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "New things to build and learn.", "blue"); }

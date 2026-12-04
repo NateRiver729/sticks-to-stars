@@ -77,6 +77,8 @@ export interface GameState {
   quakes?: number;
   /** v0.75: wildfires seen */
   fires?: number;
+  /** v0.96: lightning strikes on buildings */
+  strikes?: number;
   nextMission: number;
   /** where on Earth the colony began (data/locations.ts) */
   loc: string;

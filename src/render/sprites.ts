@@ -1762,3 +1762,12 @@ export function drawLampPost(c: C, kind: string, x: number, y: number, lit: bool
   else { c.fillStyle = "#5a5e66"; c.beginPath(); c.ellipse(x + 8, y - tall - 2, 4.5, 1.8, 0, 0, 7); c.fill(); }
   c.fillStyle = lit ? col : "rgba(190,200,210,.6)"; c.beginPath(); c.ellipse(x + 8, y - tall - 0.6, kind === "tungsten" ? 1.6 : 3.4, 0.9, 0, 0, 7); c.fill();
 }
+
+/** v0.96: a lightning rod on a roof: a pointed iron spike with a copper strap down the wall; it glows for a
+ *  moment when it takes a strike */
+export function drawRod(c: C, x: number, y: number, hit: boolean) {
+  c.fillStyle = "#3b3b40"; c.fillRect(x - 0.5, y - 9, 1, 9);
+  c.beginPath(); c.moveTo(x - 1.2, y - 9); c.lineTo(x, y - 12); c.lineTo(x + 1.2, y - 9); c.closePath(); c.fill();
+  c.fillStyle = "#b87333"; c.fillRect(x - 1.5, y - 1, 3, 1);
+  if (hit) { const g = c.createRadialGradient(x, y - 11, 0, x, y - 11, 7); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(170,190,255,0)"); c.fillStyle = g; c.fillRect(x - 7, y - 18, 14, 14); }
+}

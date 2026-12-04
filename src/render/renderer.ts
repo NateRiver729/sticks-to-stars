@@ -6,7 +6,7 @@ import { mediumOf } from "../data/writing";
 import { CROP } from "../data/crops";
 import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
-import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL } from "../world/world";
+import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_CELL, roofTop } from "../world/world";
 import { Tile } from "../world/map";
 import { aquiferOf } from "../data/water";
 
@@ -14,12 +14,13 @@ export type Lens = "" | "rock" | "air" | "water" | "ground" | "timber";
 export const LENSES: Lens[] = ["rock", "air", "water", "ground", "timber"];
 /** durability class 1..5, green to red */
 export const DURABILITY_COLOR = ["", "#2e9e4f", "#7cc24a", "#e2c84a", "#e08a3a", "#d0453a"];
-import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
+import { drawBuilding, drawCart, drawCritter, drawGuy, drawLampPost, drawRod, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { lampFor } from "../data/lighting";
 import { ROADS } from "../data/roads";
 import { faunaOf, floraOf, herdOf, hutOf, treesOf } from "../data/fauna";
 import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
+import { STRUCTURE } from "../data/construction";
 
 /** What the sky is doing, from the calendar. */
 
@@ -69,6 +70,9 @@ export class Renderer {
   showNames = false;
   private parts: Particle[] = [];
   private flash = 0;
+  /** v0.96: the lightning strike being drawn, and when it was first seen */
+  private seenBolt?: World["bolt"];
+  private boltAt = 0;
   private softs = new Map<World, HTMLCanvasElement>();
   private snows = new Map<World, HTMLCanvasElement>();
 
@@ -653,11 +657,12 @@ export class Renderer {
       items.push({ y: py, draw: () => drawLampPost(c, lamp.id, px, py, w.lampsLit > 0, t) });
     }
     const stock = Object.values(g.s.r).reduce((a, b) => a + b, 0);
+    const rods = w.surface === "earth" && g.has("lightning_rods");
     const rocketReady = w.surface === "earth" && (g.s.r.parts >= 8 && g.s.r.fuel >= 40);
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1 + 2) continue;
-      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); } });
+      items.push({ y: (b.y + size) * T - 1, draw: () => { drawBuilding(c, b.kind, b.x * T, b.y * T, size, t, busyBuildings.has(b.uid) || (w.powerUsed.get(b.uid) ?? 0) > 0, { stock: b.kind === "gasworks" ? g.s.r.gas : b.kind === "library" ? g.s.r.texts : stock, rocketReady, spin: w.powerAvail.get(b.uid) ?? 0, sw: b.machine?.parts.switching, field: b.field && { stage: b.field.stage, grown: b.field.crop && CROP[b.field.crop] ? b.field.gdd / CROP[b.field.crop].gdd : 0, weeds: b.field.weeds, crop: b.field.crop, salt: b.field.ece ?? 0.5, stooks: b.field.stooks ?? 0, last: b.field.last } }); this.drawPile(b.uid, (b.x + size) * T, (b.y + size) * T); if (rods && STRUCTURE[b.kind]) drawRod(c, (b.x + size / 2) * T, roofTop(b.y, size) * T + 2, w.bolt?.uid === b.uid && time - this.boltAt < 600); } });
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there
@@ -947,6 +952,26 @@ export class Renderer {
           c.fillStyle = g; c.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
         }
       }
+      c.globalCompositeOperation = "source-over";
+    }
+    // v0.96: a lightning strike on a building: a forked bolt from the cloud base and a flash over everything
+    if (w.bolt && w.bolt !== this.seenBolt) { this.seenBolt = w.bolt; this.boltAt = time; }
+    const since = time - this.boltAt;
+    if (w.bolt && since < 450 && motionOK()) {
+      const bx = W / 2 + (w.bolt.x * T - cam.x) * z, by = H / 2 + (w.bolt.y * T - cam.y) * z - 6 * z;
+      const fade = 1 - since / 450, flick = since < 90 || (since > 160 && since < 230) ? 1 : 0.45;
+      c.fillStyle = `rgba(225,232,255,${0.35 * fade * flick})`; c.fillRect(0, 0, W, H);
+      let seed = w.bolt.uid * 7919 + 13;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const path = (x0: number, y0: number, x1: number, y1: number, n: number) => { const pts: [number, number][] = [[x0, y0]]; for (let k = 1; k < n; k++) { const f = k / n; pts.push([x0 + (x1 - x0) * f + (rnd() - 0.5) * 26 * z, y0 + (y1 - y0) * f]); } pts.push([x1, y1]); return pts; };
+      const main = path(bx + (rnd() - 0.5) * 120 * z, -10, bx, by, 14);
+      const stroke = (pts: [number, number][], wdt: number, col: string) => { c.strokeStyle = col; c.lineWidth = wdt; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts) c.lineTo(p[0], p[1]); c.stroke(); };
+      c.lineJoin = "round"; c.globalCompositeOperation = "lighter";
+      stroke(main, 7 * z, `rgba(150,170,255,${0.35 * fade * flick})`);
+      stroke(main, 2 * z, `rgba(255,255,255,${fade * flick})`);
+      for (let f = 0; f < 3; f++) { const at = main[3 + Math.floor(rnd() * 7)]; const end: [number, number] = [at[0] + (rnd() - 0.5) * 90 * z, at[1] + (40 + rnd() * 60) * z]; stroke(path(at[0], at[1], end[0], end[1], 5), 1.2 * z, `rgba(220,230,255,${0.7 * fade * flick})`); }
+      const g0 = c.createRadialGradient(bx, by, 0, bx, by, 40 * z); g0.addColorStop(0, `rgba(255,255,255,${0.8 * fade})`); g0.addColorStop(1, "rgba(160,180,255,0)");
+      c.fillStyle = g0; c.fillRect(bx - 40 * z, by - 40 * z, 80 * z, 80 * z);
       c.globalCompositeOperation = "source-over";
     }
     this.drawAmbience(env, W, H, z, dark, time, dt);

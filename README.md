@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.95**, oil field pressure: wells flow on the rock's own pressure and slow as it falls, stopping when 40% of a seep is out; beam pumps (a nodding pumpjack on every well) lift 70% and waterflooding the rest.
+This is **v0.96**, lightning: in a thunderstorm, bolts find the tallest buildings in camp, as often as the place's real flash density and the IEC 62305 collection area say (the Amazon and the Great Plains most, the Nile almost never); timber roofs catch fire and masonry cracks until Lightning rods carry strikes to earth.
+
+v0.95 was, oil field pressure: wells flow on the rock's own pressure and slow as it falls, stopping when 40% of a seep is out; beam pumps (a nodding pumpjack on every well) lift 70% and waterflooding the rest.
 
 v0.94 was, street lights: lamps now stand along every made road and bridge, about every 40 m, and light the night in pools of their own colour: flickering gas lanterns that burn the gasworks' gas (0.07 kg an hour each), then tungsten bracket lamps, orange low-pressure sodium and finally cold white LEDs, each with its own post.
 

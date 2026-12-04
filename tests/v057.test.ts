@@ -600,3 +600,27 @@ describe("v0.95 oil field pressure", () => {
     expect(w.canHarvest(n)).toBe(true);
   });
 });
+
+describe("v0.96 lightning", () => {
+  it("tall things draw strikes, stormy places get more, and a rod spares the roof", async () => {
+    const { collectionArea, strikesPerYear, FLASH_DENSITY } = await import("../src/science/lightning");
+    // IEC 62305-2: a 100 m chimney collects from about 0.28 km², a 10 m hut from a few thousand m²
+    expect(collectionArea(10, 10, 100)).toBeGreaterThan(280000);
+    expect(collectionArea(10, 10, 5)).toBeLessThan(2000);
+    expect(strikesPerYear(FLASH_DENSITY.amazon, 1e6)).toBeGreaterThan(strikesPerYear(FLASH_DENSITY.thames, 1e6) * 10);
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    w.buildings.push({ uid: 777, kind: "hut", x: w.camp.x + 3, y: w.camp.y + 3 });
+    const hut = w.buildings[w.buildings.length - 1];
+    expect(w.boltRisk(hut)).toBeGreaterThan(0);
+    w.strike(hut, 0.5);
+    expect(hut.wear).toBeGreaterThan(0.4);
+    expect(g.s.strikes).toBe(1);
+    g.s.techs.lightning_rods = 1;
+    const before = hut.wear;
+    w.strike(hut, 0.5);
+    expect(hut.wear).toBe(before);
+    expect(w.bolt?.rod).toBe(true);
+  });
+});

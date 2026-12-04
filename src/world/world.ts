@@ -39,11 +39,14 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { COPPICE_REGROW, WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
+import { FLASH_DENSITY, ROOF_H, STRIKE_HARM, THUNDER_HOURS, collectionArea, strikesPerYear, thunderDays } from "../science/lightning";
 import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
+/** v0.96: about where the ridge of a building's roof is drawn, in tiles (sprites rise above their footprint) */
+export const roofTop = (y: number, size: number) => y + size - (0.45 + 0.45 * size);
 function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
 /** v0.66: sunlight at a base in the middle of the Moon's near side, 0..1, from the real lunar phase */
@@ -836,7 +839,7 @@ export class World {
   }
 
   tick(dt: number) {
-    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
+    if (this.surface === "earth") { this.updateMud(dt); this.updateWater(dt); this.updateFields(dt); this.updateWear(dt); this.updateFire(); this.updateLightning(); this.updatePower(dt); this.updateMachines(dt); this.updateMines(dt); }
     this.updateDisease(dt);
     if (this.surface === "earth") this.updateAir(dt);
     // v0.94: street lamps burn from dusk to dawn; gas lamps on the gas in store
@@ -1922,6 +1925,51 @@ export class World {
       this.game.s.fires = (this.game.s.fires ?? 0) + 1;
       return;
     }
+  }
+  /** v0.96: the last lightning strike (top centre of the building hit, in tiles, and whether a rod took it), for the renderer and sound */
+  bolt?: { x: number; y: number; rod: boolean; uid: number };
+  private boltHour = -1;
+  /** v0.96: how tall a building stands for lightning, m: its chimney, or its roof */
+  boltHeight(b: PlacedBuilding) {
+    const st = STRUCTURE[b.kind]; if (!st) return 0;
+    const h0 = STACK_H[b.kind];
+    if (h0 !== undefined) return this.game.has("tall_chimneys") && h0 > 5 ? Math.max(h0, TALL_STACK_M) : Math.max(h0, ROOF_H[st.kind]);
+    return ROOF_H[st.kind];
+  }
+  /** v0.96: expected lightning strikes a year on a building here (IEC 62305-2 collection area times the flash density) */
+  boltRisk(b: PlacedBuilding) {
+    if (this.surface !== "earth" || !STRUCTURE[b.kind]) return 0;
+    const side = BUILDING[b.kind].size * TILE_M;
+    return strikesPerYear(FLASH_DENSITY[this.game.s.loc ?? ""] ?? 1, collectionArea(side, side, this.boltHeight(b)));
+  }
+  /** v0.96: in a thunderstorm, lightning finds the tallest things in camp; rods carry it safely to earth */
+  private updateLightning() {
+    const g = this.game, e = this.env;
+    if (!e || e.weather !== "storm") return;
+    const hour = Math.floor(g.s.t / 60);
+    if (hour === this.boltHour) return;
+    this.boltHour = hour;
+    const risks = this.buildings.map((b) => this.boltRisk(b)), total = risks.reduce((a, r) => a + r, 0);
+    if (total <= 0) return;
+    const ng = FLASH_DENSITY[g.s.loc ?? ""] ?? 1, p = (total / (thunderDays(ng) * THUNDER_HOURS)) * (0.5 + e.intensity);
+    if (quakeHash(this.seed + 17, hour) >= p) return;
+    let pick = quakeHash(this.seed + 19, hour) * total, i = 0;
+    while (i < risks.length - 1 && pick > risks[i]) pick -= risks[i++];
+    this.strike(this.buildings[i], quakeHash(this.seed + 23, hour));
+  }
+  /** v0.96: a bolt hits a building */
+  strike(b: PlacedBuilding, r = 0.5) {
+    const g = this.game, st = STRUCTURE[b.kind], name = BUILDING[b.kind].name.toLowerCase(), rod = g.has("lightning_rods");
+    const size = BUILDING[b.kind].size;
+    this.bolt = { x: b.x + size / 2, y: roofTop(b.y, size), rod, uid: b.uid };
+    g.s.strikes = (g.s.strikes ?? 0) + 1;
+    if (rod || !st) { g.log(`Lightning struck the ${name}. The rod carried it down to earth and nothing was hurt.`); return; }
+    const harm = STRIKE_HARM[st.kind] * (0.6 + 0.8 * r);
+    if (harm <= 0) { g.log(`Lightning struck the ${name}. Its steel frame carried the current down to earth.`); return; }
+    b.wear = (b.wear ?? 0) + harm;
+    const fell = b.wear >= 1;
+    g.log(`Lightning struck the ${name}${st.kind === "timber" ? " and set the roof alight" : " and cracked the walls"}${fell ? ". It burnt and came down" : `: condition now ${Math.round((1 - b.wear) * 100)}%`}.${g.has("experiment") ? " An iron rod to earth would spare it." : ""}`, "bad");
+    if (fell) this.collapse(b);
   }
   /** seconds of screen shake left */
   shake = 0;

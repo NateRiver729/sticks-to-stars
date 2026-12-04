@@ -404,6 +404,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:waterflooding": "Pushing with Water",
   "tech:led_lighting": "Cold White Light",
   "tech:tall_chimneys": "Above the Lid",
+  "tech:lightning_rods": "Fire from Heaven",
   "tech:smoke_abatement": "Burn Your Own Smoke",
   "tech:smokeless_zones": "The Clean Air Act",
   "tech:flue_gas_scrubbing": "Lime in the Flue",
