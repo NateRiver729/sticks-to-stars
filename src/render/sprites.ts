@@ -41,7 +41,7 @@ function drawSundial(c: C, sx: number, sy: number) {
   c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
 }
 
-let props = { spears: false, fish: false, baskets: false };
+let props = { spears: false, fish: false, baskets: false, torches: false, bow: false };
 /** v0.138: the camp fills with the gear of what people know: spears leaned together, fish drying on a rack, baskets */
 export function setCampProps(p: typeof props) { props = p; }
 function drawCampProps(c: C, cx: number, by: number, t: number) {
@@ -56,6 +56,28 @@ function drawCampProps(c: C, cx: number, by: number, t: number) {
     const fx = cx - 4, fy = by + 6;
     c.strokeStyle = "#5e4128"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(fx - 9, fy); c.lineTo(fx - 9, fy - 11); c.moveTo(fx + 9, fy); c.lineTo(fx + 9, fy - 11); c.moveTo(fx - 10, fy - 10.5); c.lineTo(fx + 10, fy - 10.5); c.stroke();
     for (let i = 0; i < 4; i++) { const ix = fx - 6 + i * 4, sw = Math.sin(t * 1.3 + i) * 0.5; c.fillStyle = i % 2 ? "#b8a37a" : "#c9b38a"; c.beginPath(); c.ellipse(ix + sw, fy - 6.5, 1.2, 3.2, sw * 0.1, 0, 7); c.fill(); }
+  }
+  if (props.bow) { // a bow and a quiver of arrows leaned on the spear stack
+    const qx = cx - 31, qy = by - 3;
+    c.strokeStyle = "#6b4a2c"; c.lineWidth = 1.1; c.beginPath(); c.arc(qx - 9, qy - 10, 9, -1.2, 1.2); c.stroke();
+    c.strokeStyle = "rgba(230,220,200,.7)"; c.lineWidth = 0.4; c.beginPath(); c.moveTo(qx - 9 + Math.cos(-1.2) * 9, qy - 10 + Math.sin(-1.2) * 9); c.lineTo(qx - 9 + Math.cos(1.2) * 9, qy - 10 + Math.sin(1.2) * 9); c.stroke();
+    c.fillStyle = "#8a5a36"; c.fillRect(qx - 1.5, qy - 9, 3, 9);
+    c.strokeStyle = "#d8c8a0"; c.lineWidth = 0.5; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(qx - 1 + i, qy - 9); c.lineTo(qx - 1.5 + i * 1.2, qy - 13); c.stroke(); }
+  }
+  if (props.torches) { // torches on posts at the edge of camp, lit after dark
+    for (const tx of [cx - 30, cx + 30]) {
+      const ty = by - 24;
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(tx, ty + 18); c.lineTo(tx, ty); c.stroke();
+      c.fillStyle = "#3a2a1c"; c.fillRect(tx - 1.6, ty - 2.5, 3.2, 3);
+      if (scene.dark > 0.25) {
+        const fl = 1 + Math.sin(t * 9 + tx) * 0.15 + Math.sin(t * 23 + tx * 2) * 0.08;
+        const gl = c.createRadialGradient(tx, ty - 4, 0, tx, ty - 4, 26 * fl);
+        gl.addColorStop(0, `rgba(255,190,90,${0.35 * scene.dark})`); gl.addColorStop(1, "rgba(255,150,60,0)");
+        c.fillStyle = gl; c.beginPath(); c.arc(tx, ty - 4, 26 * fl, 0, 7); c.fill();
+        c.fillStyle = "#ffb347"; c.beginPath(); c.ellipse(tx, ty - 5 * fl, 2.2, 4 * fl, 0, 0, 7); c.fill();
+        c.fillStyle = "#fff0b0"; c.beginPath(); c.ellipse(tx, ty - 4, 1, 2, 0, 0, 7); c.fill();
+      }
+    }
   }
   if (props.baskets) { // two coiled baskets by the goods
     for (const [bx, s] of [[cx + 3, 1], [cx + 9, 0.8]] as const) {

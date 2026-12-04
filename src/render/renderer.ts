@@ -536,7 +536,7 @@ export class Renderer {
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
     setHutStyle(hutOf(this.world.game.s.loc).style);
     setFireSetting(this.world.game.has("fire_setting") && !this.world.game.has("blasting"));
-    { const gg = this.world.game, e = this.world.surface === "earth"; setCampProps({ spears: e && gg.has("spears"), fish: e && gg.has("fishing") && gg.has("preserving"), baskets: e && gg.has("baskets") }); }
+    { const gg = this.world.game, e = this.world.surface === "earth"; setCampProps({ spears: e && gg.has("spears"), fish: e && gg.has("fishing") && gg.has("preserving"), baskets: e && gg.has("baskets"), torches: e && gg.has("torches"), bow: e && gg.has("bow") }); }
     setHideFrame(this.world.surface === "earth" && this.world.game.has("hide_curing") && this.world.game.s.r.hides > 0.5);
     { const e = this.world.env; setSundial(this.world.game.has("sundials"), e?.timeOfDay ?? 0.5, e && e.weather === "clear" ? Math.max(0, Math.min(1, (e.light - 0.25) * 2)) : 0); }
     setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
@@ -1026,6 +1026,17 @@ export class Renderer {
         const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
         g.addColorStop(0, `rgba(255,170,80,${(b.kind === "glasshouse" ? (w.glassCoal > 0 ? 0.5 : 0) : 0.28) * dark})`); g.addColorStop(1, "rgba(255,170,80,0)");
         c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+      // v0.138: the camp's torches throw their own small pools of light
+      if (w.surface === "earth" && w.game.has("torches")) for (const b of w.buildings) {
+        if (b.kind !== "camp") continue;
+        const size = BUILDING[b.kind].size;
+        for (const dx of [-30, 30]) {
+          const p = toScreen((b.x + size / 2) * T + dx, (b.y + size) * T - 28), r = 52 * z * (1 + Math.sin(time / 70 + dx) * 0.05);
+          const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          g.addColorStop(0, `rgba(255,175,85,${0.32 * dark})`); g.addColorStop(1, "rgba(255,160,70,0)");
+          c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+        }
       }
       // v0.94: pools of light under the street lamps, in each lamp's colour
       const lamp = w.lampsLit > 0 ? lampFor(w.game.has) : undefined;
