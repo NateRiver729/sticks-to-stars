@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { CARRY, drinkL, waterWalk } from "../science/drinking";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
@@ -516,7 +517,15 @@ export class World {
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
   jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
   private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
-  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency) * this.game.workMultiplier; }
+  get efficiency() { return (this.surface === "moon" ? this.game.moonEfficiency * this.lunarPower : this.game.efficiency * (1 - this.waterTime)) * this.game.workMultiplier; }
+  /** v0.124: what people carry water home in */
+  get waterCarry() { const g = this.game; return g.has("pottery") ? "jar" : g.has("water_skins") ? "skin" : "none"; }
+  /** v0.124: share of the working day spent walking to water and back (none once wells serve everyone) */
+  get waterTime() {
+    if (this.surface !== "earth" || !this.env) return 0;
+    if (this.game.has("wells") || (this.workers.length && this.wellCapacity >= this.workers.length)) return 0; // a well dug in camp
+    return waterWalk(this.distToWater(this.camp.x + 1, this.camp.y + 1), WALK_SPEED, drinkL(this.env.meanC ?? 15), CARRY[this.waterCarry]);
+  }
   /** v0.66: sunlight at the base, 0..1. A near-side base faces Earth, so its noon is at full moon and its midnight at new moon (a synodic month of 29.53 days). */
   get lunarSun() { const e = this.env; return e ? lunarSunAt(e.skyMs) : 1; }
   /** v0.66: how the base's power holds up: solar arrays by day; the two-week night is cold and dark unless there's a reactor or stored reactants */

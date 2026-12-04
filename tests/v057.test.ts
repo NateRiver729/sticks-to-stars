@@ -1176,3 +1176,21 @@ describe("v0.123 wind and rain", () => {
     expect(wetten(0.5, 60, "rain", true, false, true, false)).toBeLessThan(0.5); // under a roof the rain doesn't reach
   });
 });
+
+describe("v0.124 drinking water", () => {
+  it("walking to the water costs part of the day; skins, jars and wells cut it", async () => {
+    const { waterWalk, drinkL, CARRY } = await import("../src/science/drinking");
+    expect(drinkL(15)).toBe(3); expect(drinkL(35)).toBeGreaterThan(5);
+    const bare = waterWalk(10, 2.4, 3, CARRY.none);
+    expect(bare).toBeGreaterThan(0.01); expect(bare).toBeLessThan(0.1);
+    expect(waterWalk(10, 2.4, 3, CARRY.skin)).toBeLessThan(bare / 3);
+    expect(waterWalk(1, 2.4, 3, CARRY.none)).toBe(0);
+    const g = new Game(freshState(), rng(2));
+    const c = new Colony(g, 2);
+    const w = c.earth;
+    const t0 = w.waterTime;
+    expect(t0).toBeGreaterThan(0);
+    g.s.techs.water_skins = 1; g.techVersion++;
+    expect(w.waterTime).toBeLessThan(t0);
+  });
+});

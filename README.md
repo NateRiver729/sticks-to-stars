@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.123**, What chills people outdoors is now more than the air temperature. Wind chill uses the real 2001 index: 0 °C in a 50 km/h gale feels like -8 °C. Rain and snow soak clothes, and soaked clothes lose most of their warmth. People dry out by the fire or under a roof, and drip as they walk. The new Rain capes tech (woven grass, like the cape Otzi wore in 3300 BC) slows the soaking, and the clock tooltip shows the wind and what it feels like out in it.
+This is **v0.124**, Drinking water. People need about 3 litres a day, more in heat. Before containers the camp walks to the river for it, so part of the working day goes on fetching water; water skins carry 4 litres a trip, the potter's jars 15, and a well brings it into camp.
+
+v0.123 was, What chills people outdoors is now more than the air temperature. Wind chill uses the real 2001 index: 0 °C in a 50 km/h gale feels like -8 °C. Rain and snow soak clothes, and soaked clothes lose most of their warmth. People dry out by the fire or under a roof, and drip as they walk. The new Rain capes tech (woven grass, like the cape Otzi wore in 3300 BC) slows the soaking, and the clock tooltip shows the wind and what it feels like out in it.
 
 v0.122 was, Nut trees for every starting region: hazel on the Thames, wild almond in the Aegean, chestnut in Japan, Siberian pine nuts in the taiga, Brazil nuts, marula, walnuts, wattle seed and doum palm. Nuts can only be gathered in autumn, give more food per trip than berries (about 6,280 kcal a kilo), keep for most of a year, and are eaten after the grain: gather them in to get through the winter. New tree sprite with catkins in spring, golden leaves and fallen nuts in autumn, and bare branches in winter.
 
