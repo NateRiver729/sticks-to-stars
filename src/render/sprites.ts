@@ -349,6 +349,36 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       }
       return;
     }
+    case "mudhouse": { // v0.42: a flat-roofed mudbrick house, ladder up to the roof hatch, brick courses showing through the plaster
+      shadow(c, cx + 3, by - 4, 17, 5);
+      c.fillStyle = "#b89468"; c.fillRect(x + 4, by - 22, w - 8, 19);
+      c.fillStyle = "#9c7a52"; c.fillRect(cx + 4, by - 22, w / 2 - 8, 19);
+      c.strokeStyle = "rgba(90,60,30,.35)"; c.lineWidth = 0.6;
+      for (let r = 0; r < 4; r++) { const yy = by - 19 + r * 4.4; c.beginPath(); c.moveTo(x + 4, yy); c.lineTo(x + w - 4, yy); c.stroke(); for (let k = 0; k < 5; k++) { const xx = x + 6 + k * 5 + (r % 2) * 2.5; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + 4.4); c.stroke(); } }
+      c.fillStyle = "#cdb48a"; c.fillRect(x + 2, by - 25, w - 4, 3.5); // the roof edge, mud over reeds
+      c.fillStyle = "#8a6a44"; c.fillRect(x + 2, by - 22, w - 4, 1);
+      c.fillStyle = "#3a2a1a"; c.fillRect(cx - 4, by - 25.5, 5, 1.5); // roof hatch
+      c.strokeStyle = "#6a4a2a"; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 5, by - 25); c.lineTo(cx - 9, by - 3); c.moveTo(cx - 1, by - 25); c.lineTo(cx - 5, by - 3); c.stroke();
+      for (let k = 1; k < 6; k++) { const yy = by - 25 + k * 3.7, dx = (k * 3.7) / 22 * 4; c.beginPath(); c.moveTo(cx - 5 - dx, yy); c.lineTo(cx - 1 - dx, yy); c.stroke(); }
+      c.fillStyle = "#7a3a24"; c.fillRect(x + w - 11, by - 15, 4, 3); // a painted panel by the window
+      if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
+      return;
+    }
+    case "loomhouse": { // v0.42: an open-fronted shed with a warp-weighted loom, clay weights swinging under the warp
+      shadow(c, cx + 2, by - 4, 17, 5);
+      c.fillStyle = "#8a6a44"; c.fillRect(x + 3, by - 26, w - 6, 23);
+      c.fillStyle = "#c8a46a"; c.beginPath(); c.moveTo(x, by - 24); c.lineTo(cx, by - 34); c.lineTo(x + w, by - 24); c.closePath(); c.fill();
+      c.fillStyle = "#a9853e"; c.beginPath(); c.moveTo(cx, by - 34); c.lineTo(x + w, by - 24); c.lineTo(cx, by - 24); c.closePath(); c.fill();
+      c.fillStyle = "#3e2c1c"; c.fillRect(x + 6, by - 23, w - 12, 20);
+      // the loom: two uprights leaning back, a beam, the warp threads and the weights
+      c.strokeStyle = "#a07a4a"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x + 9, by - 3); c.lineTo(x + 10, by - 22); c.moveTo(x + w - 9, by - 3); c.lineTo(x + w - 10, by - 22); c.moveTo(x + 9, by - 21); c.lineTo(x + w - 9, by - 21); c.stroke();
+      c.fillStyle = "#e6dcc3"; c.fillRect(x + 11, by - 20.5, w - 22, 6); // woven cloth growing down from the beam
+      c.strokeStyle = "rgba(230,220,195,.7)"; c.lineWidth = 0.4;
+      for (let k = 0; k < 8; k++) { const xx = x + 11.5 + k * (w - 23) / 7; c.beginPath(); c.moveTo(xx, by - 14.5); c.lineTo(xx, by - 8); c.stroke(); }
+      for (let k = 0; k < 4; k++) { const xx = x + 12 + k * (w - 24) / 3 + Math.sin(t * 2 + k) * 0.4; circle(c, xx, by - 7, 1.3, "#9a6a48"); }
+      c.fillStyle = "#c9b48a"; c.beginPath(); c.ellipse(x + w - 5, by - 4, 3, 1.6, 0, 0, 7); c.fill(); // basket of flax
+      return;
+    }
     case "tent": { // v0.40: a conical hide tent on poles, its seams sewn, a smoke flap at the top
       shadow(c, cx + 2, by - 4, 15, 5);
       c.strokeStyle = "#5e4128"; c.lineWidth = 1.4; c.lineCap = "round";
@@ -1067,7 +1097,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

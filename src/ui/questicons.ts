@@ -5,7 +5,7 @@ export const TECH_ICON: Record<string, string> = {
   earth_ovens: "♨️", digging_sticks: "🥢", hand_axes: "🪓", prepared_cores: "💎", hafting: "🔱", birch_tar: "🫙", blades: "🔪", microliths: "🦷",
   bone_tools: "🦴", eyed_needles: "🪡", sewn_clothing: "🧥", water_skins: "💧", snares: "🪤", spears: "🗡️", spear_thrower: "🎯", bow: "🏹",
   fishing: "🎣", nets: "🕸️", baskets: "🧺", ochre: "🎨", pathfinding: "🧭", reading_land: "👣", rafts: "🛶", plant_lore: "🌿", seed_grinding: "🌾",
-  wild_cereals: "🌾", sickles: "🌙", storage_pits: "🕳️", domestic_einkorn: "🌱", flax: "💠", spindle_whorls: "🧵", looms: "🧶", goats: "🐐", dairying: "🥛", cheese: "🧀", manuring: "💩", ard: "🐂", mudbrick: "🧱", plaster: "⬜", megaliths: "🗿", native_copper: "🟠",
+  wild_cereals: "🌾", sickles: "🌙", storage_pits: "🕳️", domestic_einkorn: "🌱", flax: "💠", spindle_whorls: "🧵", looms: "🧶", goats: "🐐", dairying: "🥛", cheese: "🧀", manuring: "💩", ard: "🐂", mudbrick: "🧱", plaster: "⬜", megaliths: "🗿", native_copper: "🟠", sails: "⛵",
   preserving: "🥓", natural_history: "🐚", foraging_lore: "🫐", cordage: "🧶", counting: "🔢", sky_watching: "🌌",
   pottery: "🏺", farming: "🌱", kilns: "🧱", masonry: "🏛️", writing: "📜", balance_scale: "⚖️", root_cellars: "🥔", prospecting: "⛏️", panning: "🥘",
   the_wheel: "☸️", road_building: "🛤️", ox_carts: "🐂", paving: "🧱", irrigation: "🚿", lime_burning: "🤍", lime_mortar: "🪣", foundations: "🏗️",
