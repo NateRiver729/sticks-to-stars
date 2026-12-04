@@ -224,7 +224,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -2667,6 +2667,13 @@ export class World {
     if (g.s.r[out] >= (RECIPE_TARGET[out] ?? 100) * 2.5) return false;
     return Object.keys(r.outputs).some((k) => k !== "slag" && g.s.r[k as ResourceId] < g.cap(k as ResourceId) - 1);
   }
+  private inputKeyCache = new Map<string, ResourceId[]>();
+  /** every resource a job can consume, over all its recipes */
+  inputKeys(job: Job): ResourceId[] {
+    let k = this.inputKeyCache.get(job.id);
+    if (!k) { const set = new Set<ResourceId>(Object.keys(job.inputs ?? {}) as ResourceId[]); for (const r of job.recipes ?? []) for (const x of Object.keys(r.inputs)) set.add(x as ResourceId); k = [...set]; this.inputKeyCache.set(job.id, k); }
+    return k;
+  }
   /** The recipe a building is on: the pinned one, or (automatic) whatever is shortest and has materials. */
   recipeFor(b: PlacedBuilding, job: Job): Recipe | undefined {
     const open = this.recipesOpen(job, b);
@@ -3063,6 +3070,8 @@ export class World {
           // v0.153: milk comes from a well-fed herd, in proportion to the head on the pastures
           f *= Math.min(1, (g.s.herd ?? FOUNDING_HEAD) / ((g.s.builds.pasture ?? 1) * PASTURE_HEAD)) * (g.s.herdFed ?? 1);
         }
+        // v0.154: what a station needs may already sit in its own building's pile (spinner -> weaver at the loom house): use it there
+        if (physical) for (const k of this.inputKeys(job)) { const have = pile[k]; if (have && have > 0) { const take = Math.min(have, Math.max(0, g.cap(k) - g.s.r[k])); if (take > 0) { g.s.r[k] += take; pile[k] = have - take; } } }
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }

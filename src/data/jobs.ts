@@ -44,6 +44,7 @@ export const JOBS: Job[] = [
   { id: "smoker", name: "Smoker", verb: "Smoke and dry meat and fish", surface: "earth", color: "#8a3f2a", requires: "preserving", stations: ["smokerack"], outputs: { drymeat: 0.0069 },
     recipes: [
       { id: "salt", name: "Salt and dry", requires: "salt_making", inputs: { food: 3, salt: 0.002 }, outputs: { drymeat: 0.0108 } },
+      { id: "shives", name: "Smoke over shives", requires: "flax", inputs: { food: 2, shives: 0.015 }, outputs: { drymeat: 0.0069 } },
       { id: "smoke", name: "Smoke over the fire", inputs: { food: 2, wood: 0.01 }, outputs: { drymeat: 0.0069 } },
     ] },
   // v0.153: cheese. A cheesemaker handles about 100 litres of milk a day; ten litres make a kilogram
@@ -52,9 +53,18 @@ export const JOBS: Job[] = [
       { id: "salted", name: "Salted hard cheese", requires: "salt_making", inputs: { milk: 0.11, salt: 0.0005 }, outputs: { cheese: 0.011 } },
       { id: "soft", name: "Soft sour cheese", inputs: { milk: 0.1 }, outputs: { cheese: 0.009 } },
     ] },
+  // v0.154: linen. Breaking and scutching by hand gives about a kilogram of line an hour from seven of straw;
+  // a drop spindle spins only some tens of grams of thread an hour, so it took several spinners to keep a weaver busy
+  { id: "flaxdresser", name: "Flax dresser", verb: "Ret, break and scutch the flax", surface: "earth", color: "#b8a46a", requires: "flax", stations: ["flaxyard"], inputs: { flaxstraw: 0.12 }, outputs: { line: 0.015, tow: 0.012, shives: 0.07 } },
+  { id: "spinner", name: "Spinner", verb: "Spin thread on a drop spindle", surface: "earth", color: "#efe6cf", requires: "spindle_whorls", stations: ["flaxyard", "loomhouse"], outputs: { yarn: 0.011 },
+    recipes: [
+      { id: "linen", name: "Spin linen thread", inputs: { line: 0.0115 }, outputs: { yarn: 0.011 } },
+      { id: "tow", name: "Spin tow", inputs: { tow: 0.013 }, outputs: { yarn: 0.011 } },
+      { id: "wild", name: "Spin wild fibre and wool", inputs: { fiber: 0.016 }, outputs: { yarn: 0.011 } },
+    ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
-  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5 } },
+  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5, flaxstraw: 0.5 } },
   { id: "quarrier", name: "Quarrier", verb: "Cut limestone from outcrops", surface: "earth", color: "#d8d1b8", requires: "lime_burning", nodes: ["rock"], rocks: ["limestone", "marble"], takes: "limestone", outputs: { limestone: 1 } },
   { id: "limeburner", name: "Lime burner", verb: "Burn lime at the lime kiln", surface: "earth", color: "#e8e4d8", requires: "lime_burning", stations: ["limekiln"], outputs: { lime: 0.28, cement: 0.3 },
     // CaCO3 -> CaO + CO2 loses 44% of the mass; Portland clinker is about 3 parts limestone to 1 of clay
@@ -65,7 +75,7 @@ export const JOBS: Job[] = [
   { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },
   { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05, hay: 0.15 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
-  { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
+  { id: "weaver", name: "Weaver", verb: "Weave cloth at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { yarn: 0.13 }, outputs: { cloth: 0.12 } },
   // v0.150: the pottery chain. Clay is prepared (with temper once known), shaped and dried to greenware, and fired;
   // the firing breaks some, and the wasters are crushed back into grog. Each step takes the potter's time, so the
   // rates are three times the old single step's. A jar is 8 kg of fired clay.

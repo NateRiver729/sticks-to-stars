@@ -1196,7 +1196,7 @@ export class Renderer {
     for (const [k, v] of Object.entries(pile)) {
       const n = Math.min(6, Math.ceil(v! / 5));
       for (let j = 0; j < n; j++, i++) {
-        const cx = x - 6 - (i % 3) * 7, cy = y - 4 - Math.floor(i / 3) * 6;
+        const cx = x - 5 - (i % 4) * 7, cy = y + 2 - Math.floor(i / 4) * 6; // v0.154: along the front edge, clear of the yard's own work
         c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(cx - 3, cy + 1, 7, 2);
         c.fillStyle = "#8a6a44"; c.fillRect(cx - 3, cy - 5, 6, 6);
         c.fillStyle = RESOURCE_COLOR[k] ?? "#ccc"; c.fillRect(cx - 2, cy - 4, 4, 2);

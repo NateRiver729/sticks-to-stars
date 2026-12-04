@@ -6,7 +6,7 @@ import { rng } from "../src/world/map";
 import { TECHS } from "../src/data/techs";
 
 describe("v0.42 linen and mudbrick", () => {
-  it("weavers turn fiber into linen at a loom house, and sails need linen", () => {
+  it("weavers weave yarn into linen at a loom house, and sails need linen (v0.154: spinners make the yarn)", () => {
     const g = new Game(freshState(), rng(4));
     const c = new Colony(g, 4), w = c.earth;
     for (const t of ["fire", "stone_tools", "cordage", "farming", "flax", "spindle_whorls", "bone_tools", "eyed_needles", "looms"]) g.s.techs[t] = 1;
@@ -14,9 +14,10 @@ describe("v0.42 linen and mudbrick", () => {
     expect(w.canBuild("loomhouse")).toBe(true);
     w.autoPlace("loomhouse");
     g.s.level = 3; w.syncUnits();
-    w.assign("weaver", 1);
-    for (let i = 0; i < 3000 && !(g.s.r.cloth! > 0); i++) { g.s.r.food = Math.max(g.s.r.food, 100); g.s.r.fiber = Math.max(g.s.r.fiber, 50); c.tick(0.5); }
-    expect(g.s.r.cloth).toBeGreaterThan(0);
+    w.assign("spinner", 1); w.assign("weaver", 1);
+    const lh = w.buildings.find((b) => b.kind === "loomhouse")!, cloth = () => g.s.r.cloth + ((w as any).pileOf(lh.uid).cloth ?? 0);
+    for (let i = 0; i < 8000 && !(cloth() > 0); i++) { g.s.r.food = Math.max(g.s.r.food, 100); g.s.r.fiber = Math.max(g.s.r.fiber, 50); c.tick(0.5); }
+    expect(cloth()).toBeGreaterThan(0);
     expect(TECHS.find((t) => t.id === "sails")!.cost.cloth).toBeGreaterThan(0);
   });
 });

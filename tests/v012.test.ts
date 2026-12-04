@@ -18,13 +18,13 @@ function setup(seed = 4) {
 describe("v0.12 crops and soil", () => {
   it("uses real numbers: food energy, protein and seed rates", () => {
     for (const c of CROPS) {
-      if (!c.store && c.res !== "cane") {
+      if (!c.store && c.res !== "cane" && c.res !== "flaxstraw") { // v0.154: flax feeds nobody
         expect(c.kcalPerKg).toBeGreaterThan(3000);
         expect(c.kcalPerKg).toBeLessThan(3800);
       }
       // seed is a small share of the harvest (Old World grain gave 4–10 times the seed; maize and millet far more)
       expect(c.yield * 1000 / c.seed).toBeGreaterThan(4);
-      if (c.native?.includes("aegean")) expect(c.yield * 1000 / c.seed).toBeLessThan(12);
+      if (c.native?.includes("aegean") && c.res !== "flaxstraw") expect(c.yield * 1000 / c.seed).toBeLessThan(12);
       expect(c.ph[0]).toBeLessThan(c.ph[1]);
     }
     // peas have about twice the protein of grain

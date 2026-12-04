@@ -182,3 +182,21 @@ describe("v0.153 herd and dairy", () => {
     expect(g.spoilRate(undefined, "cheese")).toBeLessThan(g.spoilRate(undefined, "milk") / 10);
   });
 });
+
+describe("v0.154 flax and linen", () => {
+  it("flax straw to line, tow and shives; line to yarn; yarn to cloth", () => {
+    const { g, c, w } = setup();
+    for (const t of ["farming", "cordage", "flax", "spindle_whorls", "bone_tools", "eyed_needles", "looms"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { flaxstraw: 300, wood: 200, fiber: 100 });
+    expect(w.autoPlace("flaxyard")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "flaxyard") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "flaxdresser");
+    for (let t = 0; t < 600; t++) { g.s.r.food = 3000; c.tick(1); }
+    const pile = (w as any).pileOf(b.uid), got = (k: string) => (g.s.r as any)[k] + (pile[k] ?? 0);
+    expect(got("line")).toBeGreaterThan(1);
+    expect(got("shives")).toBeGreaterThan(got("line"));
+    w.assignTo(w.workers[0], b, "spinner");
+    for (let t = 0; t < 600; t++) { g.s.r.food = 3000; c.tick(1); }
+    expect(got("yarn")).toBeGreaterThan(0.5);
+  });
+});
