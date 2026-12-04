@@ -65,6 +65,8 @@ import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixing
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 /** v0.148: share of a sheaf's weight that is grain */
 export const SHEAF_GRAIN = 0.5;
+/** v0.149: kg of clothing each person wears through in a day: a 3 kg set a year */
+export const CLOTHES_KG_DAY = 3 / 365;
 
 /** v0.96: about where the ridge of a building's roof is drawn, in tiles (sprites rise above their footprint) */
 /** v0.97: a beeswax candle burns about 8 g an hour; one to a household of two, so 4 g a person (Tulloch, Bee World, 1980) */
@@ -221,7 +223,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -540,6 +542,8 @@ export class World {
   bluntEdges = false;
   /** v0.125: share of the working day spent knapping fresh edges */
   get knapTime() { return this.surface === "earth" && this.selfKnap ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges, this.game.s.toolstone) : 0; }
+  /** v0.149: everyone has a set of sewn clothes that isn't worn through (checked daily) */
+  clothed = true;
   /** v0.147: out of hafted axes or projectile points (checked daily) */
   noAxes = false;
   noPoints = false;
@@ -557,6 +561,9 @@ export class World {
     if (cutters && !this.noAxes) { r.axes -= cutters * AXE_KG_DAY; this.track("axes", -cutters * AXE_KG_DAY); }
     this.noPoints = hunters > 0 && (r.points ?? 0) < hunters * POINT_KG_DAY;
     if (hunters && !this.noPoints) { r.points -= hunters * POINT_KG_DAY; this.track("points", -hunters * POINT_KG_DAY); }
+    // v0.149: sewn clothes wear through in about a year of outdoor work
+    if (has("sewn_clothing") && !this.game.s.firstClothes) { this.game.s.firstClothes = true; r.clothing = (r.clothing ?? 0) + 3 * Math.max(1, this.workers.length); } // the hides spent learning to sew made everyone a first set
+    if (has("sewn_clothing")) { const need = this.workers.length * CLOTHES_KG_DAY; this.clothed = (r.clothing ?? 0) >= need; if (this.clothed) { r.clothing -= need; this.track("clothing", -need); } } else this.clothed = true;
     if (wear > 0 && (r.stonetools ?? 0) >= wear) { r.stonetools -= wear; this.track("stonetools", -wear); this.selfKnap = false; this.bluntEdges = false; return; }
     this.selfKnap = true;
     const need = stonePerDay(has, this.game.s.toolstone) * this.workers.length;
@@ -988,7 +995,7 @@ export class World {
     else if (e.weather === "storm") f *= 1 - 0.5 * e.intensity;
     else if (e.weather === "snow") f *= 1 - 0.25 * e.intensity;
     const c = this.airC;
-    const furs = this.game.has("sewn_clothing"); // v0.51: tailored furs keep hands working in the cold
+    const furs = this.game.has("sewn_clothing") && this.clothed; // v0.51: tailored furs keep hands working in the cold (v0.149: while there are clothes to wear)
     if (c < 0) f *= c < -15 ? (furs ? 0.8 : 0.65) : (furs ? 0.93 : 0.85);
     else if (c > 35) f *= 0.75;
     return f;
@@ -1211,7 +1218,7 @@ export class World {
   basketLoad(job: string) { return this.surface === "earth" && this.game.has("baskets") && (job === "gatherer" || job === "forager") ? 1.25 : 1; }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   /** v0.63: woven layers only count while there is linen to replace what wears out */
-  get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") ? 7 : 0) + (g.has("looms") && g.s.r.cloth > 0.5 ? 2 : 0) + (g.has("factory_system") && g.s.r.cloth > 0.5 ? 1 : 0); }
+  get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") && this.clothed ? 7 : 0) + (g.has("looms") && g.s.r.cloth > 0.5 ? 2 : 0) + (g.has("factory_system") && g.s.r.cloth > 0.5 ? 1 : 0); }
   /** how much a wild food node gives this season, against its yearly mean */
   seasonYield(type: string) {
     const y = SEASON_YIELD[type], e = this.env;

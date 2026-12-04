@@ -83,3 +83,26 @@ describe("v0.148 grain chain", () => {
     expect(fib).toBeUndefined();
   });
 });
+
+describe("v0.149 hide chain", () => {
+  it("cured skins and glue from hides; clothes from skins; worn-out clothes stop keeping people warm", () => {
+    const { g, c, w } = setup();
+    for (const t of ["hide_curing", "bone_tools", "cordage", "eyed_needles", "sewn_clothing"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { hides: 40, stonetools: 5, fiber: 50 });
+    (w as any).knap();
+    expect(g.s.r.clothing).toBeGreaterThan(0); // the first sets
+    expect(w.clothed).toBe(true);
+    const warm = w.clothesWarmth;
+    g.s.r.clothing = 0; (w as any).knap();
+    expect(w.clothed).toBe(false);
+    expect(w.clothesWarmth).toBeLessThan(warm);
+    expect(w.autoPlace("hiderack")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "hiderack") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "hideworker");
+    b.recipe = "cure";
+    for (let t = 0; t < 1500; t++) { g.s.r.food = 1300; c.tick(1); }
+    const pile = (w as any).pileOf(b.uid);
+    expect(g.s.r.skins + (pile.skins ?? 0)).toBeGreaterThan(1);
+    expect(g.s.r.hideglue + (pile.hideglue ?? 0)).toBeGreaterThan(0.2);
+  });
+});

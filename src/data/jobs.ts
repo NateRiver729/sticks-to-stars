@@ -21,6 +21,7 @@ export const JOBS: Job[] = [
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
+      { id: "axes_glue", name: "Haft axes with glue", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, hideglue: 0.003 }, outputs: { axes: 0.045, debitage: 0.003 } },
       { id: "points", name: "Make points", requires: "spear_thrower", inputs: { blanks: 0.02, sticks: 0.01 }, outputs: { points: 0.025, debitage: 0.005 } },
     ] },
   // v0.148: threshing and winnowing. A man with a flail threshed about 200 kg of grain in a ten-hour day; sheaves are
@@ -30,6 +31,13 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "sledge", name: "Sledge threshing", requires: "threshing_sledge", inputs: { sheaves: 1.8, blanks: 0.002 }, outputs: { grain: 0.9, straw: 0.72, chaff: 0.18 } },
       { id: "flail", name: "Flail and winnow", inputs: { sheaves: 0.6 }, outputs: { grain: 0.3, straw: 0.24, chaff: 0.06 } },
+    ] },
+  // v0.149: the hide chain. Fleshing, braining and smoking a deer hide is a day or two of work for 2 to 3 kg of
+  // buckskin; the scrapings boil down to glue. A set of sewn clothes is about 3 kg and 20 hours of sewing.
+  { id: "hideworker", name: "Hide worker", verb: "Flesh, brain-tan and smoke hides; sew clothing", surface: "earth", color: "#c9a27a", requires: "hide_curing", stations: ["hiderack"], outputs: { skins: 0.006, hideglue: 0.0015, clothing: 0.0025 },
+    recipes: [
+      { id: "cure", name: "Cure skins", inputs: { hides: 0.012, stonetools: 0.0002 }, outputs: { skins: 0.006, hideglue: 0.0015 } },
+      { id: "sew", name: "Sew clothing", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002 }, outputs: { clothing: 0.0025 } },
     ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },

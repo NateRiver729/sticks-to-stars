@@ -537,7 +537,7 @@ export class Renderer {
     setHutStyle(hutOf(this.world.game.s.loc).style);
     setFireSetting(this.world.game.has("fire_setting") && !this.world.game.has("blasting"));
     { const gg = this.world.game, e = this.world.surface === "earth"; setCampProps({ spears: e && gg.has("spears"), fish: e && gg.has("fishing") && gg.has("preserving"), baskets: e && gg.has("baskets"), torches: e && gg.has("torches"), bow: e && gg.has("bow"), quern: e && gg.has("farming") && !gg.has("water_wheel") ? (gg.has("rotary_quern") ? "rotary" : "saddle") : undefined }); }
-    setHideFrame(this.world.surface === "earth" && this.world.game.has("hide_curing") && this.world.game.s.r.hides > 0.5);
+    setHideFrame(this.world.surface === "earth" && this.world.game.has("hide_curing") && this.world.game.s.r.hides > 0.5 && !this.world.game.s.builds.hiderack);
     { const e = this.world.env; setSundial(this.world.game.has("sundials"), e?.timeOfDay ?? 0.5, e && e.weather === "clear" ? Math.max(0, Math.min(1, (e.light - 0.25) * 2)) : 0); }
     setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
     setNutShell(nutsOf(this.world.game.s.loc).shell);

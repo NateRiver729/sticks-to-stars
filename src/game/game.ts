@@ -117,6 +117,8 @@ export interface GameState {
   samples: Record<string, number>;
   /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
   known: Record<string, number>;
+  /** v0.149: the first sets of clothes, sewn from the hides spent learning to sew, have been handed out */
+  firstClothes?: boolean;
   /** the best toolstone anyone has brought home, 0..1 (see KNAP) */
   toolstone?: number;
   /** what that stone was */

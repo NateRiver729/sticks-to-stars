@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.148**, The harvest now comes in as sheaves, half grain by weight. A Thresher on a threshing floor beats and winnows them into grain, straw and chaff. The new era-1 tech Threshing sledge (a board set with flint blades, dragged by oxen) threshes three times as fast and wears blanks from the knapping floor. Straw thatches buildings in place of fibre, and chaff is dug back into the fields at sowing for a little nitrogen, phosphorus and potash.
+This is **v0.149**, Hides now become something. A Hide worker at a hide rack fleshes, brain-tans and smokes green hides into cured skins (about half the weight; the scraps boil down to hide glue), using a scraper's worth of stone tools as they go. Once Sewn clothing is known they cut and sew clothes; everyone wears a 3 kg set through in about a year, and with the clothes worn out people feel the cold as if they had none. Learning to sew hands out a first set to everyone. Hide glue can haft axes in place of cord.
+
+v0.148 was, The harvest now comes in as sheaves, half grain by weight. A Thresher on a threshing floor beats and winnows them into grain, straw and chaff. The new era-1 tech Threshing sledge (a board set with flint blades, dragged by oxen) threshes three times as fast and wears blanks from the knapping floor. Straw thatches buildings in place of fibre, and chaff is dug back into the fields at sowing for a little nitrogen, phosphorus and potash.
 
 v0.147 was, Trades now need their own tools. Once Hafting is known the knapper can haft axes (blank, stick haft, cord), and woodcutters wear one out every few weeks of felling; without one they chop 20% slower. Once the Spear-thrower is known the knapper makes stone points, and hunters lose or break about four a day; without them they are a third slower. The test bot now staffs a knapper too.
 

@@ -439,6 +439,7 @@ export class Hud {
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && !w.fireLit) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
     if (w.surface === "earth" && !g.has("hide_curing") && s.r.hides >= 3 && g.has("stone_tools")) warn.push("Green hides rot in a day or two in the warmth: learn hide curing to scrape, dry and smoke them.");
+    if (w.surface === "earth" && g.has("sewn_clothing") && !w.clothed) warn.push("The clothes are worn through: people feel the cold as if they had none and work slower in frost. A hide worker can cure skins and sew clothing at a hide rack.");
     if (w.surface === "earth" && w.noAxes) warn.push("The woodcutters have no hafted axes and chop with hand-held stone: 20% slower. A knapper can haft axes at the knapping floor.");
     if (w.surface === "earth" && w.noPoints) warn.push("The hunters are out of stone points and throw fire-hardened wood: a third slower. A knapper can make points at the knapping floor.");
     if (w.surface === "earth" && w.grindTime >= 0.03) warn.push(`${Math.round(w.grindTime * 100)}% of the day goes on grinding grain at the quern. ${g.has("rotary_quern") ? "A water wheel would grind it for you" : "Rotary querns grind three times as fast"}.`);
