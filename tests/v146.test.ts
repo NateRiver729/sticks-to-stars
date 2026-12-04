@@ -106,3 +106,23 @@ describe("v0.149 hide chain", () => {
     expect(g.s.r.hideglue + (pile.hideglue ?? 0)).toBeGreaterThan(0.2);
   });
 });
+
+import { firingLoss as fl, dryRate } from "../src/science/ceramics";
+describe("v0.150 pottery chain", () => {
+  it("clay goes to clay body, greenware and pots, with wasters; tempered bodies break less; frost and rain slow drying", () => {
+    const { g, c, w } = setup();
+    for (const t of ["pottery", "cooking"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { clay: 400, wood: 300, fiber: 50, pots: 0 });
+    expect(w.autoPlace("potteryard")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "potteryard") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "potter");
+    for (let t = 0; t < 2000; t++) { g.s.r.food = 1300; c.tick(1); }
+    const pile = (w as any).pileOf(b.uid), got = (k: string) => (g.s.r as any)[k] + (pile[k] ?? 0);
+    expect(got("pots")).toBeGreaterThan(1);
+    expect(got("wasters")).toBeGreaterThan(0);
+    const h = (x: string) => x === "kilns";
+    expect(fl(h, false, 1)).toBeLessThan(fl(h, false, 0));
+    expect(dryRate(-5, "clear")).toBeLessThan(dryRate(20, "clear"));
+    expect(dryRate(20, "rain")).toBeLessThan(dryRate(20, "clear"));
+  });
+});

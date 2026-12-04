@@ -53,7 +53,18 @@ export const JOBS: Job[] = [
   { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
   { id: "weaver", name: "Weaver", verb: "Spin flax and weave linen at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { fiber: 0.45 }, outputs: { cloth: 0.12 } },
-  { id: "potter", name: "Potter", verb: "Coil, burnish and fire storage jars", surface: "earth", color: "#c07a4a", requires: "pottery", stations: ["potteryard"], inputs: { clay: 0.3, wood: 0.12 }, outputs: { pots: 0.06 } },
+  // v0.150: the pottery chain. Clay is prepared (with temper once known), shaped and dried to greenware, and fired;
+  // the firing breaks some, and the wasters are crushed back into grog. Each step takes the potter's time, so the
+  // rates are three times the old single step's. A jar is 8 kg of fired clay.
+  { id: "potter", name: "Potter", verb: "Prepare clay, shape and dry jars, and fire them", surface: "earth", color: "#c07a4a", requires: "pottery", stations: ["potteryard"], outputs: { claybody: 1.6, greenware: 1.5, pots: 0.18, wasters: 0.115 },
+    recipes: [
+      { id: "fire", name: "Fire the jars", inputs: { greenware: 1.5, wood: 0.36 }, outputs: { pots: 0.18, wasters: 0.115 } },
+      { id: "shape", name: "Shape and dry", inputs: { claybody: 1.6 }, outputs: { greenware: 1.5 } },
+      { id: "grog", name: "Temper with grog", requires: "clay_temper", inputs: { clay: 1.4, wasters: 0.25 }, outputs: { claybody: 1.6 } },
+      { id: "grit", name: "Temper with crushed flint", requires: "clay_temper", inputs: { clay: 1.4, debitage: 0.25 }, outputs: { claybody: 1.6 } },
+      { id: "chaffclay", name: "Temper with chaff", requires: "clay_temper", inputs: { clay: 1.5, chaff: 0.15 }, outputs: { claybody: 1.6 } },
+      { id: "plain", name: "Plain clay", inputs: { clay: 1.65 }, outputs: { claybody: 1.6 } },
+    ] },
   { id: "brickmaker", name: "Brickmaker", verb: "Fire bricks at a kiln", surface: "earth", color: "#b5523c", requires: "kilns", stations: ["kiln"], inputs: { clay: 0.4, wood: 0.1 }, outputs: { bricks: 0.35 } },
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },
   { id: "scribe", name: "Scribe", verb: "Copy what is known onto the local writing medium", surface: "earth", color: "#b8a070", requires: "writing", stations: ["library"], outputs: { texts: 0.05 } },

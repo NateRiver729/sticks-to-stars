@@ -1,6 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
-import { REF_FIRING_LOSS, firingLoss } from "../science/ceramics";
+import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
 import { AXE_KG_DAY, NO_AXE, NO_POINTS, POINT_KG_DAY, blankYield, knapShare, stonePerDay, toolWearPerDay } from "../science/knapping";
@@ -223,7 +223,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -547,6 +547,14 @@ export class World {
   /** v0.147: out of hafted axes or projectile points (checked daily) */
   noAxes = false;
   noPoints = false;
+  /** v0.150: the potter's yield at each step: greenware dries slowly in cold and wet; the firing cracks some */
+  potFactor(k: string, rec?: string) {
+    const g = this.game, e = this.env;
+    if (k === "greenware") return e ? dryRate(this.airC, e.weather) : 1;
+    if (rec !== "fire") return 1;
+    const loss = firingLoss((t) => g.has(t), e?.weather === "rain" || e?.weather === "storm", g.s.grade.temper ?? 0);
+    return k === "pots" ? (1 - loss) / (1 - REF_FIRING_LOSS) : k === "wasters" ? loss / REF_FIRING_LOSS : 1;
+  }
   /** v0.147: a trade's own tools: what a job loses without them */
   toolFactor(jobId: string) { return jobId === "woodcutter" && this.noAxes ? NO_AXE : jobId === "hunter" && this.noPoints ? NO_POINTS : 1; }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
@@ -3048,10 +3056,12 @@ export class World {
         let acid = 1, meal = 1;
         if (rec?.id === "bessemer" || (rec?.id === "openhearth" && !g.has("thomas_process"))) acid = acidYield(this.pigP);
         if (rec?.id === "thomas") meal = (inputs!.pigiron! * thomasMeal(this.pigP)) / rec.outputs.thomasmeal!;
+        // v0.150: how much of the clay body is tempered, kept as a running average like the iron's phosphorus
+        if (outputs.claybody && rec) { const amt = outputs.claybody * f, have = Math.max(0, g.s.r.claybody), t = rec.id === "plain" ? 0 : 1; g.s.grade.temper = ((g.s.grade.temper ?? t) * have + t * amt) / (have + amt); }
         if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (k === "pots" && job.id === "potter" ? (1 - firingLoss((t) => g.has(t), this.env?.weather === "rain" || this.env?.weather === "storm")) / (1 - REF_FIRING_LOSS) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

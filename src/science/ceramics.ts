@@ -48,10 +48,17 @@ export function potLife(clay: Clay, kiln: number) { return Math.max(0.5, Math.mi
 /** the closed-kiln loss the potter's output was tuned at, so a plain kiln makes what it always did */
 export const REF_FIRING_LOSS = 0.08;
 /** share of fired pots that crack and are thrown away */
-export function firingLoss(has: (t: string) => boolean, wet = false) {
+export function firingLoss(has: (t: string) => boolean, wet = false, temper = has("clay_temper") ? 1 : 0) {
   const open = !has("kilns");
   let loss = open ? 0.25 : has("stoneware") ? 0.05 : 0.08;
   if (open && wet) loss *= 1.5; // fired in the open in the rain
-  if (has("clay_temper")) loss *= open ? 0.55 : 0.75;
+  // v0.150: by the share of the clay body that was actually tempered
+  loss *= 1 - Math.max(0, Math.min(1, temper)) * (open ? 0.45 : 0.25);
   return loss;
+}
+/** v0.150: how fast greenware dries: slowly in the cold and wet, and frost cracks it */
+export function dryRate(airC: number, weather: string) {
+  if (airC < 0) return 0.2;
+  const wet = weather === "rain" || weather === "storm" || weather === "snow" ? 0.6 : 1;
+  return Math.min(1, 0.5 + airC / 40) * wet;
 }
