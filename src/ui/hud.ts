@@ -21,7 +21,7 @@ import { BATTERY, POWER_USE, REACH } from "../data/power";
 import { DESIGNS, LESSON, WORN, partOf } from "../data/machines";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
 import { CROP, CROPS, cropKnown, saltFactor } from "../data/crops";
-import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
+import { HYV, canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
 import { aquiferOf } from "../data/water";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
 import { MINERAL } from "../science/minerals";
@@ -706,14 +706,14 @@ export class Hud {
     const w = this.w, g = this.g, f = w.fieldOf(b), e = w.env;
     const crop = f.crop ? CROP[f.crop] : undefined;
     const stage = f.stage === "fallow" ? (f.crop && f.work > 0 ? `Tilling for ${crop!.name.toLowerCase()}: ${Math.round((f.work / tillWork(g.has("animal_husbandry"))) * 100)}%` : "Fallow")
-      : f.stage === "growing" ? `${crop!.name}: ${Math.round((f.gdd / crop!.gdd) * 100)}% grown` : `${crop!.name}: ripe${f.ripeDays > 14 ? ", shedding grain" : ""}${f.work > 0 ? `, reaped ${Math.round((f.work / reapWork()) * 100)}%` : ""}`;
-    const nut = crop ? nutrientFactor(crop, f) : undefined;
+      : f.stage === "growing" ? `${crop!.name}${(f.variety ?? 1) > 1 ? " (high-yield)" : ""}: ${Math.round((f.gdd / crop!.gdd) * 100)}% grown` : `${crop!.name}: ripe${f.ripeDays > 14 ? ", shedding grain" : ""}${f.work > 0 ? `, reaped ${Math.round((f.work / reapWork()) * 100)}%` : ""}`;
+    const nut = crop ? nutrientFactor(crop, f, f.variety ?? 1) : undefined;
     const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span><span data-tip="text:Water in the root zone, of the most this soil holds. Crops suffer below half.">water ${Math.round(f.water ?? 0)}/${Math.round(f.awc ?? 100)} mm</span>${w.irrigated(b) ? `<span>ditch-watered</span>` : ""}${(f.ece ?? 0.5) >= 1.5 ? `<span ${crop && saltFactor(crop, f.ece!) < 0.95 ? `class="short"` : ""} data-tip="text:Salt in the soil, dS/m. Ditch water leaves it behind as it dries; rain and floods wash it down.${crop ? ` ${esc(crop.name)} loses yield above ${crop.salt[0]}.` : ""}">salt ${f.ece!.toFixed(1)}</span>` : ""}${f.stage === "growing" && waterFactor(f) < 0.9 ? `<span class="short">drought −${Math.round((1 - waterFactor(f)) * 100)}%</span>` : ""}${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
     const sowNow = w.cropToSow(b);
     const rows = CROPS.filter((c) => !c.native || c.native.includes(g.s.loc) || g.has("crop_exchange")).map((c) => {
       const known = cropKnown(c, g.s.loc, g.has);
       const ok = known && !!e && canSow(locationOf(g.s.loc), e.dayOfYear, e.meanC, c);
-      const kg = expectedYield({ ...f, stage: "fallow" }, c.id);
+      const kg = expectedYield({ ...f, stage: "fallow", variety: g.has("high_yield_varieties") ? HYV[c.id] ?? 1 : 1 }, c.id);
       return `<button type="button" class="rec ${b.recipe === c.id ? "on" : ""} ${f.crop === c.id ? "now" : ""}" data-recipe="${c.id}" ${known ? "" : "disabled"} data-tip="text:${esc(c.facts)} Sow above ${c.sowC} °C; needs ${c.gdd.toLocaleString("en-US")} degree-days; killed below ${c.killC} °C; pH ${c.ph[0]}–${c.ph[1]}; salt up to ${c.salt[0]} dS/m."><b>${c.name}</b><small>${ok ? `~${num(kg)} kg here` : "not now"}</small></button>`;
     }).join("");
     return `<div class="recipes"><div class="row-between"><b>${stage}</b>${f.stage !== "fallow" ? `<span class="tag">expect ~${num(expectedYield(f))} kg</span>` : f.lastYield ? `<span class="tag">last harvest ${num(f.lastYield)} kg</span>` : ""}</div>${soil}

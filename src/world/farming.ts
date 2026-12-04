@@ -20,6 +20,8 @@ export interface Field {
   weeds: number;
   /** 1 with saved seed, less with seed gathered from wild stands */
   seed: number;
+  /** v0.101: yield potential of the variety sown, against the old landraces (semi-dwarf wheat and rice about 2) */
+  variety?: number;
   /** days the ripe crop has stood unharvested */
   ripeDays: number;
   /** plant-available nutrients now, kg/ha */
@@ -75,20 +77,29 @@ export function phFactor(c: Crop, ph: number) {
   return Math.max(0.2, 1 - 0.3 * d);
 }
 /** Liebig's law of the minimum: the scarcest nutrient sets the harvest. Returns 0..1 and which one is short. */
-export function nutrientFactor(c: Crop, f: Pick<Field, "n" | "p" | "k">): { f: number; short?: "N" | "P" | "K" } {
-  const r: [number, "N" | "P" | "K"][] = [[c.need.n ? f.n / c.need.n : 1, "N"], [f.p / c.need.p, "P"], [f.k / c.need.k, "K"]];
+export function nutrientFactor(c: Crop, f: Pick<Field, "n" | "p" | "k">, v = 1): { f: number; short?: "N" | "P" | "K" } {
+  // v0.101: a variety bred to yield more needs more of everything to do it
+  const r: [number, "N" | "P" | "K"][] = [[c.need.n ? f.n / (c.need.n * v) : 1, "N"], [f.p / (c.need.p * v), "P"], [f.k / (c.need.k * v), "K"]];
   r.sort((a, b) => a[0] - b[0]);
   // even starved soil gives something; the curve flattens toward a full harvest (Mitscherlich)
   const x = Math.max(0, r[0][0]);
   return { f: Math.min(1, 0.25 + 0.75 * (1 - Math.exp(-2.2 * x)) / (1 - Math.exp(-2.2))), short: r[0][0] < 0.9 ? r[0][1] : undefined };
 }
+// v0.101: the Green Revolution. Tall old wheats and rices fall over (lodge) when fed much nitrogen, so they could never
+// use more of it. Norin 10's dwarfing genes (Japan, 1935), bred into Mexican wheats by Borlaug's team in the 1950s,
+// and IR8 rice (IRRI, 1966) put the extra growth into grain on short stiff straw: harvest index from about 0.3 to 0.5,
+// and yields doubled and tripled where water and fertilizer came with them (Evenson and Gollin, Science, 2003).
+// Hybrid maize did the same for the American corn belt from the 1930s.
+/** yield potential of the modern varieties of each crop against its old landraces */
+export const HYV: Record<string, number> = { emmer: 2.2, rice: 2.2, maize: 2, barley: 1.6, sorghum: 1.6, millet: 1.3, rye: 1.4 };
 /** kg the field would give if reaped today in its present state (or if sown now, for a fallow field). */
 export function expectedYield(f: Field, cropId = f.crop) {
   const c = cropId ? CROP[cropId] : undefined;
   if (!c) return 0;
   const weeds = f.stage === "fallow" ? 0 : f.weeds;
   const loss = f.stage === "ripe" ? Math.max(0, f.ripeDays - 14) * 0.015 : 0; // ripe grain sheds and birds take it
-  return FIELD_HA * c.yield * 1000 * nutrientFactor(c, f).f * phFactor(c, f.ph) * saltFactor(c, f.ece ?? BASE_EC) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
+  const v = f.variety ?? 1;
+  return FIELD_HA * c.yield * v * 1000 * nutrientFactor(c, f, v).f * phFactor(c, f.ph) * saltFactor(c, f.ece ?? BASE_EC) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
 }
 
 /** Degree-days a crop sown today can count on before frost or the cold stops it, from the climate normals. */

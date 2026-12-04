@@ -24,7 +24,7 @@ import { cutRate, FIRE_WOOD_PER_M, ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf } from "../core/calendar";
-import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
+import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
 import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
@@ -1131,7 +1131,8 @@ export class World {
       // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
-      if (g.has("fertilizer")) this.fertilize(fd, c.need.n * 1.2);
+      fd.variety = g.has("high_yield_varieties") ? HYV[c.id] ?? 1 : 1;
+      if (g.has("fertilizer")) this.fertilize(fd, c.need.n * 1.2 * fd.variety);
       // v0.92: Thomas meal brings the field's phosphorus up to what the crop needs
       if (g.s.r.thomasmeal > 0 && fd.p < c.need.p * 1.2) {
         const kg = Math.min(g.s.r.thomasmeal, ((c.need.p * 1.2 - fd.p) * FIELD_HA) / MEAL_P);

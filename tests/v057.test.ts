@@ -691,3 +691,15 @@ describe("v0.100 clays and firing", () => {
     expect(clayOf("amazon").id).toBe("kaolin");
   });
 });
+
+describe("v0.101 high-yield varieties", () => {
+  it("double the grain on a well-fed field, and gain far less on hungry soil", async () => {
+    const { expectedYield, newField } = await import("../src/world/farming");
+    const rich = { ...newField("shale"), n: 200, p: 40, k: 150 };
+    const poor = { ...newField("shale"), n: 40, p: 8, k: 30 };
+    const r1 = expectedYield(rich, "emmer"), r2 = expectedYield({ ...rich, variety: 2.2 }, "emmer");
+    const p1 = expectedYield(poor, "emmer"), p2 = expectedYield({ ...poor, variety: 2.2 }, "emmer");
+    expect(r2 / r1).toBeGreaterThan(2);
+    expect(p2 / p1).toBeLessThan(r2 / r1 * 0.75);
+  });
+});
