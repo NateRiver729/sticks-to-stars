@@ -1237,3 +1237,12 @@ describe("v0.126 toolstone wear", () => {
     expect(stonePerDay(has, 0.3)).toBeGreaterThan(stonePerDay(has, 1) * 1.4);
   });
 });
+
+describe("v0.127 bedding", () => {
+  it("bedding is an era-0 tech that keeps sleepers warmer", async () => {
+    const { BEDDING_C, BEDDING_REST } = await import("../src/world/world");
+    expect(BEDDING_C).toBeGreaterThan(0); expect(BEDDING_REST).toBeGreaterThan(1);
+    const { TECHS } = await import("../src/data/techs");
+    expect(TECHS.find((t) => t.id === "bedding")?.era).toBe(0);
+  });
+});

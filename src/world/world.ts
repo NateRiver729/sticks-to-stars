@@ -132,6 +132,8 @@ export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, fur
 export const HIDE_PER_FOOD = 0.15;
 /** v0.57: volcanic glass, the sharpest edge there is (an obsidian flake edge is a few nanometres across), and as good as flint for tools */
 const OBSIDIAN = { q: 1, stone: "obsidian, volcanic glass" };
+/** v0.127: °C a bedding mat adds to a sleeper (bare ground conducts the heat away), and how much faster they rest */
+export const BEDDING_C = 3, BEDDING_REST = 1.1;
 export const RARE_FINDS = new Set(["obsidian", "saltlick", "meteorite"]);
 /** v0.41: wild food follows the year (spring, summer, autumn, winter): berries ripen late in summer and are gone by winter,
  *  game is fattest in autumn, fish run upriver in spring and autumn. Near the equator the swing is small. */
@@ -1048,7 +1050,9 @@ export class World {
   private needs(u: Unit, dt: number, hasBed: boolean, air: number): string {
     const g = this.game, N = NEEDS;
     const asleep = u.state === "sleep";
-    u.rest = Math.max(0, Math.min(1, u.rest + (asleep ? dt / (N.sleepHours * 60) : -dt / (N.awakeHours * 60))));
+    // v0.127: a bedding mat means a sounder night
+    const bedded = asleep && g.has("bedding");
+    u.rest = Math.max(0, Math.min(1, u.rest + (asleep ? (dt / (N.sleepHours * 60)) * (bedded ? BEDDING_REST : 1) : -dt / (N.awakeHours * 60))));
     let hurt = 0, cause = "";
     u.ailing = undefined;
     if (this.surface === "earth") {
@@ -1059,6 +1063,7 @@ export class World {
       const outAir = roofed || byFire ? air : windChill(air, e?.wind ?? 0);
       let felt = outAir + (N.clothes + this.clothesWarmth) * (1 - WET_LOSS * u.wet); // v0.44: sewn furs and woven cloth keep people warm
       if (byFire) felt += N.fire;
+      if (bedded) felt += BEDDING_C; // v0.127: off the cold ground
       if (asleep && hasBed) felt = this.fireLit ? Math.max(felt + N.roof, 14) : felt + N.roof; // a heated shelter stays livable even at -40 °C
       if (felt < N.comfort) u.warm = Math.max(0, u.warm - ((N.comfort - felt) * dt) / (30 * 60));
       else u.warm = Math.min(1, u.warm + dt / 60);

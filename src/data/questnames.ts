@@ -187,6 +187,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:torches": "Fire in the Hand",
   "tech:rain_capes": "Thatch You Can Wear",
   "tech:hide_curing": "Stretched and Smoked",
+  "tech:bedding": "A Bed of Rushes",
   "tech:water_clocks": "Time in a Pot",
   "tech:mechanical_clocks": "The Hours Rung",
   "tech:pendulum_clocks": "Huygens's Swing",

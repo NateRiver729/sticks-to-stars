@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.126**, Hides rot. A fresh skin starts to spoil in a day or two of warm weather, faster in heat and hardly at all in frost. Hide curing (scrape, stretch, dry and smoke) makes them keep for a year. Also: poor toolstone like quartzite dulls faster than flint or obsidian, so it wears through more stone and knapping time.
+This is **v0.127**, Bedding. Mats of sedge and rushes topped with insect-repelling leaves, as at Sibudu Cave 77,000 years ago. Bare ground draws the heat out of a sleeper; with bedding people sleep 3 °C warmer and wake rested sooner.
+
+v0.126 was, Hides rot. A fresh skin starts to spoil in a day or two of warm weather, faster in heat and hardly at all in frost. Hide curing (scrape, stretch, dry and smoke) makes them keep for a year. Also: poor toolstone like quartzite dulls faster than flint or obsidian, so it wears through more stone and knapping time.
 
 v0.125 was, Stone edges wear out. A stone-tool people spend part of every day knapping fresh edges and use up stone doing it: a chopped pebble gives 10 cm of edge per kilogram, a hand axe 40 cm, Levallois flakes and blades far more. With no stone in store the tools go blunt and every job slows. Iron tools end it. Also: workers no longer burn inputs making goods when the store for them is already full (rocket builders were burning fuel on parts that were thrown away).
 
