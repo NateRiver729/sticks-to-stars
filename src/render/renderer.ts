@@ -180,15 +180,33 @@ export class Renderer {
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) list.push([cx, cy]);
     list.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
     let missing = 0;
+    // v0.130: zoomed out, draw from a smaller copy of each chunk: shrinking a full 768-pixel chunk every frame was most of the frame time
+    const pxTile = Math.abs(c.getTransform().a) * T;
+    const level = pxTile * 4 <= CPX ? 2 : pxTile * 2 <= CPX ? 1 : 0;
     for (const [cx, cy] of list) {
       let cv = tc.get(cx, cy);
       if (!cv && (tc.threaded || performance.now() - start < budget)) cv = tc.request(cx, cy);
       if (!cv) { missing++; continue; }
-      c.drawImage(cv, 0, 0, cv.width, cv.height, cx * CHUNK * T, cy * CHUNK * T, (cv.width / CPX) * T, (cv.height / CPX) * T);
+      const src = level ? this.mipOf(cv, level) : cv;
+      c.drawImage(src, 0, 0, src.width, src.height, cx * CHUNK * T, cy * CHUNK * T, (cv.width / CPX) * T, (cv.height / CPX) * T);
     }
     if (!missing) this.firstChunks = false;
   }
   private firstChunks = true;
+  private mips = new WeakMap<object, (HTMLCanvasElement | undefined)[]>();
+  /** a chunk scaled down by 2^level, made once and kept as long as the chunk is */
+  private mipOf(cv: CanvasImageSource & { width: number; height: number }, level: number): CanvasImageSource & { width: number; height: number } {
+    let m = this.mips.get(cv);
+    if (!m) { m = []; this.mips.set(cv, m); }
+    if (m[level]) return m[level]!;
+    const from = level > 1 ? this.mipOf(cv, level - 1) : cv;
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(from.width / 2)); out.height = Math.max(1, Math.round(from.height / 2));
+    const oc = out.getContext("2d")!; oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = "high";
+    oc.drawImage(from, 0, 0, out.width, out.height);
+    m[level] = out;
+    return out;
+  }
   private terrainFor(w: World) {
     let t = this.terrains.get(w);
     if (!t) { t = this.paintTerrain(w); this.terrains.set(w, t); }
