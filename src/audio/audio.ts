@@ -178,7 +178,7 @@ export const musicPlayer = {
 
 // ---------- ambience ----------
 export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.82: what grazes the pastures here */ herd?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
-export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean; /** v0.84: fields standing ripe or being reaped */ ripe?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,

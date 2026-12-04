@@ -353,3 +353,13 @@ describe("v0.84 canals", () => {
     if (next) expect(w.canRoad("canal", next[0], next[1])).toBe(true);
   });
 });
+
+describe("v0.84 music of work and harvest", () => {
+  it("there are works tracks from the metal age on and harvest dances for summer and autumn", async () => {
+    const { TRACKS, candidates } = await import("../src/audio/tracks");
+    expect(TRACKS.filter((t) => t.situation === "works").length).toBeGreaterThanOrEqual(14);
+    expect(TRACKS.filter((t) => t.situation === "harvest").length).toBeGreaterThanOrEqual(18);
+    expect(candidates("harvest", 1, 2)[0].situation).toBe("harvest");
+    expect(new Set(TRACKS.map((t) => t.name)).size).toBe(TRACKS.length);
+  });
+});

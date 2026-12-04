@@ -6,8 +6,8 @@ export interface Out { ctx: AudioContext; dest: AudioNode; wet?: AudioNode; nois
 export type Inst =
   | "pluck" | "flute" | "bell" | "piano" | "strings" | "brass" | "organ" | "epiano" | "lead" | "arp"
   | "pad" | "drone" | "bass" | "sub" | "choir" | "kalimba" | "marimba" | "harp" | "cello" | "glass"
-  | "panflute" | "shakuhachi" | "ney" | "koto" | "didgeridoo" | "jawharp";
-export type Drum = "kick" | "snare" | "hat" | "shaker" | "handdrum" | "tom" | "timpani" | "rim" | "tick" | "clap" | "brush";
+  | "panflute" | "shakuhachi" | "ney" | "koto" | "didgeridoo" | "jawharp" | "fiddle";
+export type Drum = "kick" | "snare" | "hat" | "shaker" | "handdrum" | "tom" | "timpani" | "rim" | "tick" | "clap" | "brush" | "anvil" | "chuff";
 
 function env(g: GainNode, t: number, a: number, peak: number, dur: number, release = 0.08) {
   g.gain.setValueAtTime(0.0001, t);
@@ -50,6 +50,15 @@ export function note(o: Out, inst: Inst, f: number, t: number, dur: number, vel 
       lp.connect(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0006, t + Math.min(3.2, 1.2 + dur));
       finish(o, g, 0.5); break;
+    }
+    case "fiddle": {
+      // v0.84: a folk fiddle: a quick bite of bow, a nasal body resonance and a fast, narrow vibrato
+      const bp = c.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = 2800; bp.gain.value = 7; bp.Q.value = 1.4;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(6000, f * 8);
+      const n = osc(o, "sawtooth", f, t, end), lfo = osc(o, "sine", 6.2, t, end), lg = c.createGain();
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.25);
+      lfo.connect(lg); lg.connect(n.frequency); n.connect(bp); bp.connect(lp); lp.connect(g);
+      env(g, t, 0.03, 0.05 * vel, dur, 0.15); finish(o, g, 0.35); break;
     }
     case "cello": {
       // a bowed low string: slow bow, rosin noise, vibrato that comes in late
@@ -215,6 +224,8 @@ export function drum(o: Out, d: Drum, t: number, vel = 1) {
     case "timpani": thump(98, 86, 1.2, 0.35); noise(0.08, "lowpass", 400, 1, 0.12); break;
     case "rim": thump(820, 780, 0.04, 0.12, "triangle"); break;
     case "tick": thump(3200, 3000, 0.03, 0.04, "square"); break;
+    case "anvil": thump(1180, 1170, 0.5, 0.09); thump(2950, 2940, 0.22, 0.04); noise(0.02, "highpass", 4000, 1, 0.1); break;
+    case "chuff": noise(0.16, "bandpass", 1100, 0.7, 0.16); noise(0.08, "lowpass", 300, 1, 0.12); break;
     case "clap": for (let i = 0; i < 3; i++) { const b = c.createBufferSource(); b.buffer = o.noise; const fl = c.createBiquadFilter(); fl.type = "bandpass"; fl.frequency.value = 1200; const ng = c.createGain(); ng.gain.setValueAtTime(0.18 * vel, t + i * 0.012); ng.gain.exponentialRampToValueAtTime(0.0005, t + i * 0.012 + 0.12); b.connect(fl); fl.connect(ng); ng.connect(g); b.start(t + i * 0.012, Math.random() * 0.5); b.stop(t + 0.3); } break;
   }
   g.connect(o.dest);

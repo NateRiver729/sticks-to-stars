@@ -7,7 +7,7 @@ import { candidates, ERA_BANDS, MODES, REGION_BAND, SITUATION_BAND, TRACK, TRACK
 const A2 = 110;
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
 
-/** Drum patterns over 16 sixteenth notes. Letters: k kick, s snare, h hat, x shaker, d hand drum, t tom, b brush, r rim, c clap, p timpani, i tick. */
+/** Drum patterns over 16 sixteenth notes. Letters: k kick, s snare, h hat, x shaker, d hand drum, t tom, b brush, r rim, c clap, p timpani, i tick, a anvil, z steam chuff. */
 const PERC: Record<string, string[]> = {
   tribal: ["d...d..dd...d.d.", "x.x.x.x.x.x.x.x."],
   frame: ["d.....d.d.......", "....r.......r..."],
@@ -17,8 +17,11 @@ const PERC: Record<string, string[]> = {
   machine: ["k...k...k...k...", "....c.......c...", "..h...h...h...hh"],
   minimal: ["k.......k.......", "......i.......i."],
   pulse: ["k...k...k...k...", "h.hhh.hhh.hhh.hh"],
+  // v0.84: the works (hammer on anvil over the chuff of an engine) and a harvest dance
+  forge: ["k.......k.......", "a.....a.a.......", "z...z...z...z..."],
+  harvest: ["d...d...d...d...", "....c.......c.c.", "x.xxx.xxx.xxx.xx"],
 };
-const DRUM_OF: Record<string, Drum> = { k: "kick", s: "snare", h: "hat", x: "shaker", d: "handdrum", t: "tom", b: "brush", r: "rim", c: "clap", p: "timpani", i: "tick" };
+const DRUM_OF: Record<string, Drum> = { k: "kick", s: "snare", h: "hat", x: "shaker", d: "handdrum", t: "tom", b: "brush", r: "rim", c: "clap", p: "timpani", i: "tick", a: "anvil", z: "chuff" };
 
 export class Piece {
   readonly out: GainNode;
