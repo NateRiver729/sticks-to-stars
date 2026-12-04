@@ -19,7 +19,7 @@ import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
 import { DAY } from "../core/calendar";
 import { findPath } from "./path";
-import { ROCKS, type Rock } from "../science/rocks";
+import { cutRate, FIRE_WOOD_PER_M, ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
 import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf } from "../core/calendar";
@@ -1259,9 +1259,17 @@ export class World {
       g.s.r.wood -= need; this.track("wood", -need);
       return true;
     };
+    // harder rock cuts slower; fire against the face (and later powder and drills) wins it back
+    const rk = this.rockAt(b.x, b.y), cut = cutRate(rk, g.has);
+    const fire = g.has("fire_setting") && !g.has("blasting") && rk.ucs > 60;
+    const timberAndFire = (dm: number) => {
+      if (fire) { const w = dm * FIRE_WOOD_PER_M; if (g.s.r.wood < w + dm * MINING.timberPerM) return false; g.s.r.wood -= w; this.track("wood", -w); }
+      return timber(dm);
+    };
+    f *= cut;
     if (m.depth < MINING.firstLevel) {
       const dm = f / MINING.sinkWork;
-      if (!timber(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
+      if (!timberAndFire(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
       m.depth = Math.min(MINING.firstLevel, m.depth + dm);
       if (m.depth >= MINING.firstLevel) g.log(`The shaft reached the ore ${MINING.firstLevel} m down.`, "good");
       return;
@@ -1269,7 +1277,7 @@ export class World {
     const rate = m.res === "tinore" ? 0.7 : 0.9;
     const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier);
     const dm = amt / MINING.orePerM;
-    if (!timber(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
+    if (!timberAndFire(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
     m.reserve -= amt; m.depth += dm;
     const pile = this.pileOf(b.uid);
     pile[m.res] = (pile[m.res] ?? 0) + amt;

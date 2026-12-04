@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.80**, the land you start on: every start card now shows what lives and grows there (native crops, herd animals, the game and wild food, the local houses, what people write on) and how often earthquakes and wildfires strike; the library's texts sit on a bench outside drawn in the local medium (clay tablets, papyrus scrolls, knotted khipu cords, bamboo slips, birch bark, message sticks); and East Africa now farms its own finger millet and sorghum instead of Near Eastern wheat.
+This is **v0.81**, hard rock: shafts cut at the pace the rock allows, from real rock strengths (shale 35 MPa goes fast, basalt 220 MPa crawls), Fire-setting cracks hard quartz-rich rock with fire and water at the cost of firewood, and Powder blasting ends it; the mine panel shows the rock, its strength and the cutting pace.
+
+v0.80 was, the land you start on: every start card now shows what lives and grows there (native crops, herd animals, the game and wild food, the local houses, what people write on) and how often earthquakes and wildfires strike; the library's texts sit on a bench outside drawn in the local medium (clay tablets, papyrus scrolls, knotted khipu cords, bamboo slips, birch bark, message sticks); and East Africa now farms its own finger millet and sorghum instead of Near Eastern wheat.
 
 v0.79 was, written down: scribes at the library write what is known on the local medium (clay tablets by the Aegean, papyrus on the Nile, parchment in Ethiopia, bamboo slips in Japan, khipu knotted cords in the Andes, birch bark in Siberia, painted winter-count hides on the Plains, bark cloth in the Amazon, message sticks in the Outback), scholars with texts on the shelf learn up to 40% faster, every medium wears out at its own rate (clay lasts, bark cloth rots), and Paper replaces them all; the printing press triples what scribes turn out.
 

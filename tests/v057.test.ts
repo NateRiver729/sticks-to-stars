@@ -284,3 +284,20 @@ describe("v0.80 the land you start on", () => {
     for (const loc of ["aegean", "nile", "thames", "rift", "amazon", "plains", "kyoto", "andes", "taiga"]) expect(CROPS.some((c) => c.native?.includes(loc))).toBe(true);
   });
 });
+
+describe("v0.81 hard rock", () => {
+  it("shafts cut slower in granite than shale; fire-setting helps most in quartz-rich hard rock; powder beats fire", async () => {
+    const { ROCK, cutRate } = await import("../src/science/rocks");
+    const none = () => false;
+    expect(cutRate(ROCK.granite, none)).toBeLessThan(cutRate(ROCK.limestone, none));
+    expect(cutRate(ROCK.shale, none)).toBeGreaterThan(cutRate(ROCK.limestone, none));
+    const fire = (t: string) => t === "fire_setting";
+    const gain = (r: keyof typeof ROCK) => cutRate(ROCK[r], fire) / cutRate(ROCK[r], none);
+    expect(gain("granite")).toBeGreaterThan(1.5);
+    expect(gain("granite")).toBeGreaterThan(gain("basalt"));
+    expect(gain("granite")).toBeGreaterThan(gain("limestone"));
+    expect(gain("shale")).toBe(1);
+    const powder = (t: string) => t === "fire_setting" || t === "blasting";
+    expect(cutRate(ROCK.granite, powder)).toBeGreaterThan(cutRate(ROCK.granite, fire));
+  });
+});

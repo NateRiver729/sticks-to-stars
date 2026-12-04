@@ -17,6 +17,8 @@ export interface Rock {
   minerals: [string, number][];
   /** ore deposits that can form in it */
   ores: NodeType[];
+  /** uniaxial compressive strength of fresh rock, MPa (v0.81): how hard it is to cut a shaft through it */
+  ucs: number;
   /** map overlay color */
   color: string;
   facts: string;
@@ -25,16 +27,18 @@ export interface Rock {
 
 const PET = "Blatt, Tracy & Owens, Petrology (3rd ed., 2006); Engineering ToolBox, Densities of rocks";
 
+/** v0.81 rock strengths: typical intact values from Goodman, Introduction to Rock Mechanics (2nd ed., 1989), table 3.1,
+ * and Hoek & Brown, Practical estimates of rock mass strength (1997). */
 export const ROCKS: Rock[] = [
-  { id: "granite", name: "Granite", kind: "igneous", density: 2.7, minerals: [["quartz", 30], ["orthoclase", 35], ["albite", 25], ["muscovite", 10]], ores: ["coppervein", "tinlode"], color: "#d29a8c", facts: "Magma that cooled slowly kilometres underground, so its crystals grew big enough to see. Hot fluids leaving a cooling granite carry tin and copper into cracks: Cornwall's tin lodes sit in granite.", source: PET },
-  { id: "basalt", name: "Basalt", kind: "igneous", density: 3.0, minerals: [["anorthite", 50], ["enstatite", 35], ["forsterite", 10], ["magnetite", 5]], ores: ["coppervein", "ore"], color: "#4a4d55", facts: "Lava that cooled fast at the surface: dark, heavy and fine-grained. Most of the ocean floor is basalt. Old basalt flows hold native copper (Lake Superior) and magnetite.", source: PET },
-  { id: "gneiss", name: "Gneiss", kind: "metamorphic", density: 2.75, minerals: [["quartz", 30], ["orthoclase", 30], ["albite", 25], ["almandine", 10], ["muscovite", 5]], ores: ["ore", "coppervein"], color: "#9b8f87", facts: "Granite or mudstone cooked and squeezed deep in a mountain belt until its minerals sorted into stripes. Some of the oldest rocks on Earth are gneisses, about 4 billion years old.", source: PET },
-  { id: "limestone", name: "Limestone", kind: "sedimentary", density: 2.6, minerals: [["calcite", 90], ["dolomite", 5], ["quartz", 5]], ores: ["galena"], color: "#d8d1b8", facts: "The shells and skeletons of sea creatures piled up on an old sea floor. It fizzes in acid and burns to quicklime. Hot brines moving through limestone leave lead and zinc ores behind.", source: PET },
-  { id: "sandstone", name: "Sandstone", kind: "sedimentary", density: 2.35, minerals: [["quartz", 80], ["orthoclase", 10], ["hematite", 5], ["kaolinite", 5]], ores: ["ore"], color: "#d4a865", facts: "Sand grains glued together by minerals that crystallised between them. Red sandstones are coloured by a thin coat of hematite on every grain. Easy to cut, so builders love it.", source: PET },
-  { id: "shale", name: "Shale", kind: "sedimentary", density: 2.55, minerals: [["kaolinite", 55], ["quartz", 25], ["muscovite", 15], ["pyrite", 5]], ores: ["ore"], color: "#716a63", facts: "Hardened mud: the most common sedimentary rock. It splits into thin sheets. Ironstone bands in shale were the main iron ore of early industrial Britain.", source: PET },
-  { id: "slate", name: "Slate", kind: "metamorphic", density: 2.75, minerals: [["muscovite", 45], ["quartz", 35], ["kaolinite", 15], ["pyrite", 5]], ores: ["galena"], color: "#525a66", facts: "Shale pressed hard enough that its clay turned to mica, so it splits into flat, waterproof sheets: roof tiles and blackboards.", source: PET },
-  { id: "marble", name: "Marble", kind: "metamorphic", density: 2.7, minerals: [["calcite", 90], ["dolomite", 10]], ores: ["galena"], color: "#ece8de", facts: "Limestone recrystallised by heat and pressure into interlocking calcite grains. Soft enough to carve, which is why sculptors chose it.", source: PET },
-  { id: "alluvium", name: "River gravel and sand", kind: "sediment", density: 1.9, minerals: [["quartz", 70], ["orthoclase", 15], ["magnetite", 8], ["ilmenite", 5], ["cassiterite", 1], ["gold", 1]], ores: ["placer"], color: "#bba47f", facts: "Loose sand and gravel dropped by rivers. Running water sorts grains by weight, so heavy minerals like cassiterite, magnetite and gold collect together in the gravel: a placer. Bronze Age tin came mostly from panning.", source: PET },
+  { id: "granite", name: "Granite", kind: "igneous", density: 2.7, minerals: [["quartz", 30], ["orthoclase", 35], ["albite", 25], ["muscovite", 10]], ores: ["coppervein", "tinlode"], ucs: 180, color: "#d29a8c", facts: "Magma that cooled slowly kilometres underground, so its crystals grew big enough to see. Hot fluids leaving a cooling granite carry tin and copper into cracks: Cornwall's tin lodes sit in granite.", source: PET },
+  { id: "basalt", name: "Basalt", kind: "igneous", density: 3.0, minerals: [["anorthite", 50], ["enstatite", 35], ["forsterite", 10], ["magnetite", 5]], ores: ["coppervein", "ore"], ucs: 220, color: "#4a4d55", facts: "Lava that cooled fast at the surface: dark, heavy and fine-grained. Most of the ocean floor is basalt. Old basalt flows hold native copper (Lake Superior) and magnetite.", source: PET },
+  { id: "gneiss", name: "Gneiss", kind: "metamorphic", density: 2.75, minerals: [["quartz", 30], ["orthoclase", 30], ["albite", 25], ["almandine", 10], ["muscovite", 5]], ores: ["ore", "coppervein"], ucs: 160, color: "#9b8f87", facts: "Granite or mudstone cooked and squeezed deep in a mountain belt until its minerals sorted into stripes. Some of the oldest rocks on Earth are gneisses, about 4 billion years old.", source: PET },
+  { id: "limestone", name: "Limestone", kind: "sedimentary", density: 2.6, minerals: [["calcite", 90], ["dolomite", 5], ["quartz", 5]], ores: ["galena"], ucs: 90, color: "#d8d1b8", facts: "The shells and skeletons of sea creatures piled up on an old sea floor. It fizzes in acid and burns to quicklime. Hot brines moving through limestone leave lead and zinc ores behind.", source: PET },
+  { id: "sandstone", name: "Sandstone", kind: "sedimentary", density: 2.35, minerals: [["quartz", 80], ["orthoclase", 10], ["hematite", 5], ["kaolinite", 5]], ores: ["ore"], ucs: 60, color: "#d4a865", facts: "Sand grains glued together by minerals that crystallised between them. Red sandstones are coloured by a thin coat of hematite on every grain. Easy to cut, so builders love it.", source: PET },
+  { id: "shale", name: "Shale", kind: "sedimentary", density: 2.55, minerals: [["kaolinite", 55], ["quartz", 25], ["muscovite", 15], ["pyrite", 5]], ores: ["ore"], ucs: 35, color: "#716a63", facts: "Hardened mud: the most common sedimentary rock. It splits into thin sheets. Ironstone bands in shale were the main iron ore of early industrial Britain.", source: PET },
+  { id: "slate", name: "Slate", kind: "metamorphic", density: 2.75, minerals: [["muscovite", 45], ["quartz", 35], ["kaolinite", 15], ["pyrite", 5]], ores: ["galena"], ucs: 120, color: "#525a66", facts: "Shale pressed hard enough that its clay turned to mica, so it splits into flat, waterproof sheets: roof tiles and blackboards.", source: PET },
+  { id: "marble", name: "Marble", kind: "metamorphic", density: 2.7, minerals: [["calcite", 90], ["dolomite", 10]], ores: ["galena"], ucs: 110, color: "#ece8de", facts: "Limestone recrystallised by heat and pressure into interlocking calcite grains. Soft enough to carve, which is why sculptors chose it.", source: PET },
+  { id: "alluvium", name: "River gravel and sand", kind: "sediment", density: 1.9, minerals: [["quartz", 70], ["orthoclase", 15], ["magnetite", 8], ["ilmenite", 5], ["cassiterite", 1], ["gold", 1]], ores: ["placer"], ucs: 2, color: "#bba47f", facts: "Loose sand and gravel dropped by rivers. Running water sorts grains by weight, so heavy minerals like cassiterite, magnetite and gold collect together in the gravel: a placer. Bronze Age tin came mostly from panning.", source: PET },
 ];
 
 export const ROCK = Object.fromEntries(ROCKS.map((r) => [r.id, r])) as Record<string, Rock>;
@@ -102,3 +106,20 @@ export function oreGradeText(assay: boolean, node: NodeType, grade: number) {
 }
 /** which deposit type stands for an ore resource, for grade words */
 export const ORE_NODE_OF: Record<string, NodeType> = { ore: "ore", copperore: "coppervein", tinore: "tinlode", leadore: "galena" };
+
+/** v0.81: how fast picks, fire and powder cut a shaft through this rock, against a 100 MPa limestone with hand tools.
+ * Fire-setting heats the face and quenches it: quartz expands 1.5% by 573 °C and the rock spalls, so it works best in
+ * hard quartz-rich granite, gneiss and sandstone (Weisgerber and Willies, 2000; Agricola, De Re Metallica, 1556).
+ * Black powder in drilled holes (Schemnitz, 1627) and later steam rock drills and dynamite take over. */
+export function cutRate(r: Rock, has: (t: string) => boolean) {
+  const hard = Math.max(0, Math.min(1, (r.ucs - 60) / 120));
+  const quartz = (r.minerals.find(([m]) => m === "quartz")?.[1] ?? 0) >= 15;
+  let f = Math.max(0.35, Math.min(2.5, Math.sqrt(100 / Math.max(1, r.ucs))));
+  if (has("fire_setting")) f *= 1 + hard * (quartz ? 0.9 : 0.4);
+  if (has("blasting")) f *= 1 + hard * 1.2;
+  if (has("pneumatic_drills")) f *= 1 + hard * 0.8;
+  if (has("explosives")) f *= 1 + hard * 0.5;
+  return f;
+}
+/** extra firewood burnt per metre of shaft when fire-setting hard rock */
+export const FIRE_WOOD_PER_M = 12;
