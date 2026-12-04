@@ -39,7 +39,7 @@ import { SHELTER_H, STORM_BLACKOUT, auroraLat, gridTrip, satLoss, stormLevel } f
 import { DRAW, DRAW_REINJECTED, RECHARGE, geoKW, reservoirOf } from "../science/geothermal";
 import { TURBINE_WIND, solarKW, sunSine, turbineKW } from "../science/renewables";
 import { CUT_KG, ICEHOUSE_KG, POOL_KG, iceLoss, nightFreeze } from "../science/ice";
-import { HYV, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
+import { HYV, birdGuard, growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
 import { DESIGNS, FIT_WORK, JOB_CAUSE, WORN, defaultParts, partOf, type PartOption } from "../data/machines";
 import { FUEL_TECH, BATTERY, BLACKOUT_MIN, TURBINE, CONDENSER_K, MAINS, ENGINES, FUEL_MJ, FUEL_ORDER, G, POWER_USE, PUMP_EFF, REACH, RHO_AIR, RHO_WATER, WHEELS, WIND, type EngineKind, type WheelKind } from "../data/power";
@@ -1216,7 +1216,7 @@ export class World {
       if (b.kind !== "farm") continue;
       const f = this.fieldOf(b);
       waterField(f, dt, this.rainRate, e.meanC, this.irrigated(b), this.game.has("field_drains"));
-      const ev = growField(f, dt, e.meanC, this.airC, e.growth);
+      const ev = growField(f, dt, e.meanC, this.airC, e.growth, birdGuard((t) => this.game.has(t)));
       const near = pastures.filter((p) => Math.hypot(p.x - b.x, p.y - b.y) <= 12).length;
       if (near) { const d = (dt / DAY) * near; f.n += MANURE.n * d; f.p += MANURE.p * d; f.k += MANURE.k * d; }
       if (ev === "frost") { this.game.log(`Frost killed the ${CROP[f.last!]?.name.toLowerCase() ?? "crop"} in a field.`, "bad"); this.onField(b, "frost"); }
@@ -1257,7 +1257,7 @@ export class World {
         const kg = Math.min(g.s.r.thomasmeal, ((c.need.p * 1.2 - fd.p) * FIELD_HA) / MEAL_P);
         g.s.r.thomasmeal -= kg; this.track("thomasmeal", -kg); fd.p += (kg * MEAL_P) / FIELD_HA;
       }
-      fd.stage = "growing"; fd.gdd = 0; fd.weeds = 0; fd.work = 0;
+      fd.stage = "growing"; fd.gdd = 0; fd.birds = 0; fd.weeds = 0; fd.work = 0;
       this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
       return;
     }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.144**, The People tab now shows where the working day goes before jobs start: fetching water, knapping stone and grinding grain, each with what ends it. Banners now fit and stay centred between the side panels.
+This is **v0.145**, From the milky stage to harvest, birds strip ripening cereals (about 0.6% of the grain a day unguarded). New era-1 tech Bird scaring puts a scarecrow in each field and cuts the loss to a third; dogs help a little. Birds are drawn hopping in ripening fields.
+
+v0.144 was, The People tab now shows where the working day goes before jobs start: fetching water, knapping stone and grinding grain, each with what ends it. Banners now fit and stay centred between the side panels.
 
 v0.143 was, Pots now crack in the fire. An open bonfire loses about a quarter of each load (more if it rains), a kiln about 8%. The new era-1 tech Tempered clay (grit, shell or straw in the clay) nearly halves open-fire losses.
 

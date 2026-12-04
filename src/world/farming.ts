@@ -41,6 +41,8 @@ export interface Field {
   /** sum of daily water-stress factors (1 = no stress) while growing, and days counted */
   stress?: number;
   stressDays?: number;
+  /** v0.145: share of the grain birds have taken from the ear */
+  birds?: number;
 }
 
 export function newField(rockId: string): Field {
@@ -99,7 +101,7 @@ export function expectedYield(f: Field, cropId = f.crop) {
   const weeds = f.stage === "fallow" ? 0 : f.weeds;
   const loss = f.stage === "ripe" ? Math.max(0, f.ripeDays - 14) * 0.015 : 0; // ripe grain sheds and birds take it
   const v = f.variety ?? 1;
-  return FIELD_HA * c.yield * v * 1000 * nutrientFactor(c, f, v).f * phFactor(c, f.ph) * saltFactor(c, f.ece ?? BASE_EC) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f)) * Math.max(0, 1 - loss);
+  return FIELD_HA * c.yield * v * 1000 * nutrientFactor(c, f, v).f * phFactor(c, f.ph) * saltFactor(c, f.ece ?? BASE_EC) * (1 - 0.6 * weeds) * (f.stage === "fallow" ? 1 : f.seed * waterFactor(f) * (1 - (f.birds ?? 0))) * Math.max(0, 1 - loss);
 }
 
 /** Degree-days a crop sown today can count on before frost or the cold stops it, from the climate normals. */
@@ -135,8 +137,21 @@ export function tillWork(oxPlough: boolean) { return TILL_WORK * FIELD_HA * (oxP
 export const reapWork = () => REAP_WORK * FIELD_HA;
 
 /** The field on its own over dt game minutes: soil rests, the crop grows, weeds spread, frost bites. Returns an event, if any. */
-export function growField(f: Field, dt: number, meanC: number, airC: number, growth: number): "ripe" | "frost" | undefined {
+// v0.145: birds at the grain. From the milky stage to harvest, sparrows, finches, pigeons and rooks strip the ears;
+// left unguarded a field near cover loses a tenth to a fifth of its grain, and the quelea of the African savanna far
+// more (Bruggers and Elliott, Quelea quelea: Africa's Bird Pest, 1989; De Grazio, Annual Review of Entomology, 1978).
+// Children set to scare them, rattles, scarecrows and later nets cut the loss to a third or less.
+/** share of the ear birds take each day from an unguarded ripening cereal */
+export const BIRD_DAY = 0.006;
+/** how much of the bird loss still gets through: 1 unguarded */
+export function birdGuard(has: (t: string) => boolean) {
+  return (has("scarecrows") ? 0.35 : 1) * (has("dogs") ? 0.85 : 1);
+}
+export function growField(f: Field, dt: number, meanC: number, airC: number, growth: number, guard = 1): "ripe" | "frost" | undefined {
   const days = dt / DAY;
+  { const c = f.crop ? CROP[f.crop] : undefined;
+    if (c?.res === "grain" && (f.stage === "ripe" || (f.stage === "growing" && f.gdd >= 0.8 * c.gdd))) f.birds = Math.min(0.5, (f.birds ?? 0) + BIRD_DAY * guard * days);
+  }
   // resting soil slowly gets its nutrients back (mineralised organic matter and weathering rock)
   f.n += (f.base.n - f.n) * 0.002 * days;
   f.p += (f.base.p - f.p) * 0.001 * days;
@@ -144,7 +159,7 @@ export function growField(f: Field, dt: number, meanC: number, airC: number, gro
   if (f.stage === "growing") {
     const c = CROP[f.crop!];
     if (!c) { f.stage = "fallow"; return; }
-    if (airC < c.killC) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.stress = 0; f.stressDays = 0; return "frost"; }
+    if (airC < c.killC) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.stress = 0; f.stressDays = 0; f.birds = 0; return "frost"; }
     f.gdd += Math.max(0, meanC - c.baseC) * days;
     f.weeds = Math.min(1, f.weeds + 0.012 * growth * days);
     if (f.gdd >= c.gdd) { f.stage = "ripe"; f.ripeDays = 0; f.work = 0; return "ripe"; }
@@ -161,7 +176,7 @@ export function harvest(f: Field) {
   f.n = Math.max(0, f.n - c.removal.n * t + (c.fixes ?? 0));
   f.p = Math.max(0, f.p - c.removal.p * t);
   f.k = Math.max(0, f.k - c.removal.k * t);
-  f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg; f.stress = 0; f.stressDays = 0;
+  f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg; f.stress = 0; f.stressDays = 0; f.birds = 0;
   f.stooks = c.store ? 0 : 10; // roots are dug and carried, grain stands in the field to dry
   return { res: c.res, kg: kg * (c.store ?? 1) };
 }
@@ -169,7 +184,7 @@ export function harvest(f: Field) {
 /** A flood: the crop in the ground is lost, but the river leaves fresh silt (the Nile's gift). */
 export function floodField(f: Field) {
   const lost = f.stage !== "fallow" ? f.crop : undefined;
-  if (lost) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.stress = 0; f.stressDays = 0; }
+  if (lost) { f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.stress = 0; f.stressDays = 0; f.birds = 0; }
   f.n += 15; f.p += 4; f.k += 10;
   // the flood soaks the ground and drains away again, taking the salt with it: why Egypt's basins farmed for 5,000 years
   f.ece = BASE_EC + ((f.ece ?? BASE_EC) - BASE_EC) * 0.2;

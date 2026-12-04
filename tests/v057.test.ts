@@ -1336,3 +1336,17 @@ describe("v0.143 firing losses", () => {
     expect(firingLoss(h("kilns", "clay_temper"))).toBeLessThan(REF_FIRING_LOSS);
   });
 });
+
+import { growField, newField, expectedYield, birdGuard } from "../src/world/farming";
+describe("v0.145 birds at the grain", () => {
+  it("an unguarded ripe cereal loses grain to birds; scarecrows cut it", () => {
+    const f = newField("loam"), g = newField("loam");
+    for (const x of [f, g]) { x.stage = "ripe"; x.crop = "emmer"; x.gdd = 1750; }
+    const before = expectedYield(f);
+    growField(f, 10 * 1440, 15, 15, 1, 1);
+    growField(g, 10 * 1440, 15, 15, 1, birdGuard((t) => t === "scarecrows"));
+    expect(f.birds).toBeCloseTo(0.06, 3);
+    expect(g.birds!).toBeLessThan(0.025);
+    expect(expectedYield(f)).toBeLessThan(before);
+  });
+});

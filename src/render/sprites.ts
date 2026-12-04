@@ -665,7 +665,7 @@ const CROP_RIPE: Record<string, [number, number, number]> = {
   emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95], fingermillet: [150, 95, 60],
   sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60], sugarcane: [170, 180, 90], sugarbeet: [85, 140, 60],
 };
-export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; /** v0.109: the yakhchāl's cone */ cone?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string } }) {
+export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; /** v0.98: the woodpile: kilos, water share, under a shed */ wood?: { kg: number; m: number; shed: boolean }; /** v0.100: the colour of fired pots here */ pot?: string; /** v0.108: a heated glasshouse glows */ glow?: boolean; /** v0.109: the yakhchāl's cone */ cone?: boolean; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string; salt?: number; stooks?: number; last?: string; scare?: boolean; birds?: boolean } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
     case "camp": {
@@ -954,7 +954,22 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
             if (g > 0.7 && (cr === "sorghum" || cr === "quinoa" || cr === "millet" || cr === "fingermillet")) { c.fillStyle = col; for (let k = 0; k < 9; k++) c.fillRect(x + 8 + k * ((w - 16) / 8), ry - 3, 2.5, 3); }
           }
         }
+        if (f.birds) { // v0.145: birds working the ripening ears, hopping and lifting off
+          for (let i = 0; i < (f.scare ? 2 : 6); i++) {
+            const bx = x + 10 + ((i * 41) % (w - 20)), by2 = y + 14 + ((i * 29) % (w - 24)), hop = Math.max(0, Math.sin(t * 0.004 + i * 1.7)) * 3;
+            c.fillStyle = "#2b2622"; c.beginPath(); c.ellipse(bx, by2 - hop, 2.2, 1.4, 0, 0, 7); c.fill();
+            c.beginPath(); c.arc(bx + 2, by2 - hop - 1, 1, 0, 7); c.fill();
+          }
+        }
         if (f.weeds > 0.2) { c.fillStyle = "#4f7f2f"; for (let i = 0; i < f.weeds * 14; i++) c.fillRect(x + 6 + ((i * 37) % (w - 12)), y + 10 + ((i * 53) % (w - 16)), 3, 3); }
+      }
+      if (f?.scare && f.stage !== "fallow") { // v0.145: a scarecrow in old hide on a cross of sticks
+        const sx = x + w - 12, sy = y + 16, sway = Math.sin(t * 0.0015) * 0.8;
+        c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(sx, sy + 12, 4, 1.4, 0, 0, 7); c.fill();
+        c.strokeStyle = "#5b4128"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(sx, sy + 12); c.lineTo(sx, sy - 6); c.moveTo(sx - 6, sy - 1 + sway); c.lineTo(sx + 6, sy - 1 - sway); c.stroke();
+        c.fillStyle = "#8a6a45"; c.beginPath(); c.moveTo(sx - 4, sy - 1); c.lineTo(sx + 4, sy - 1); c.lineTo(sx + 3, sy + 6); c.lineTo(sx - 3, sy + 6); c.closePath(); c.fill();
+        c.fillStyle = "#c9a76b"; c.beginPath(); c.arc(sx, sy - 6, 2.6, 0, 7); c.fill();
+        c.fillStyle = "#6b4a2b"; c.fillRect(sx - 3.5, sy - 9, 7, 1.4);
       }
       if (f && (f.salt ?? 0) > 3) {
         // salt crusting white between the rows, patchy at first
