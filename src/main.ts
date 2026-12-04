@@ -1078,6 +1078,10 @@ function situation(): Situation {
   if (renderer.placing || hud.queue.length) return "building";
   if (Math.abs(env.timeOfDay - env.sunrise) < 0.04) return "dawn";
   if (Math.abs(env.timeOfDay - env.sunset) < 0.035) return "dusk";
+  const d0 = game.s.deaths[0];
+  if (d0 && game.s.t - d0.t < 3600) return "lament";
+  if (env.weather === "storm" && env.intensity > 0.4) return "storm";
+  if (env.weather === "snow" || (renderer.snowCover() > 0.5 && env.light > 0.4)) return "snow";
   if (env.weather === "rain" || env.weather === "storm" || env.weather === "fog") return "rain";
   if (view === "earth" && scape && scape.wild > 0.35) return "explore";
   return "day";

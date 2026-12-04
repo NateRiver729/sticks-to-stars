@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.60**, rockets can fail. Early rockets blew up about a third of the time, and now yours can too: a launch can come apart on the way up in a fireball, losing the craft and its cost. Every flight flown or lost makes the next one safer, and telemetry, inertial guidance, the tracking network, turbopumps, quality control and a new engine test stand each cut the risk. The missions panel shows the chance of failure. Crews die with a failed rocket unless you have the launch escape tower.
+This is **v0.61**, snow, storm and lament. Three new kinds of music, written for every era: quiet glassy snowfall pieces on winter days with snow on the ground, driving storm music when a real storm breaks, and a slow lament for a while after someone dies. 36 new tracks in all.
+
+v0.60 was, rockets can fail. Early rockets blew up about a third of the time, and now yours can too: a launch can come apart on the way up in a fireball, losing the craft and its cost. Every flight flown or lost makes the next one safer, and telemetry, inertial guidance, the tracking network, turbopumps, quality control and a new engine test stand each cut the risk. The missions panel shows the chance of failure. Crews die with a failed rocket unless you have the launch escape tower.
 
 v0.59 was, rubber. Vulcanized rubber now comes from somewhere: rubber plantations of Hevea trees, which only yield well where every month is warm and wet (the plantation panel shows how well they grow at your site), and later synthetic rubber plants that make it from petrol anywhere. Rubber goes into tractors, rubber belting for coal pits and rubber hoses.
 

@@ -57,3 +57,11 @@ describe("v0.60 launch failures", () => {
     expect(c.launchRisk()).toBeLessThan(later * 0.6);
   });
 });
+
+describe("v0.61 snow, storm and lament music", () => {
+  it("has winter, storm and lament tracks for every era", async () => {
+    const { TRACKS, ERA_BANDS } = await import("../src/audio/tracks");
+    for (const sit of ["snow", "storm", "lament"]) for (let era = 0; era < ERA_BANDS.length; era++) expect(TRACKS.some((t) => t.situation === sit && t.era === era)).toBe(true);
+    expect(new Set(TRACKS.map((t) => t.name)).size).toBe(TRACKS.length);
+  });
+});

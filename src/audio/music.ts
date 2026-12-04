@@ -99,7 +99,7 @@ export class Piece {
     const energy = Math.min(1, shape * (0.55 + tr.density));
     const chordDeg = tr.prog[bar % tr.prog.length];
     const sit = tr.situation;
-    const calm = sit === "night" || sit === "space" || sit === "moon" || sit === "dawn" || sit === "rain";
+    const calm = sit === "night" || sit === "space" || sit === "moon" || sit === "dawn" || sit === "rain" || sit === "snow" || sit === "lament";
     const n = this.scale.length;
     const third = n === 5 ? 2 : 2, fifth = n === 5 ? 3 : 4;
 
@@ -110,8 +110,8 @@ export class Piece {
     }
     // bass
     if (band.bass !== "none") {
-      const pattern = sit === "danger" ? inBar % 2 === 0 : sit === "building" ? inBar % 4 === 0 || inBar === 10 : calm ? inBar === 0 && bar % 2 === 0 : inBar === 0 || inBar === 8 || (energy > 0.8 && inBar === 14);
-      if (pattern) note(o, band.bass as Inst, this.freq(chordDeg + (inBar === 14 ? fifth : 0), -1), t, six * (calm ? 30 : sit === "danger" ? 1.6 : 6), 0.8);
+      const pattern = sit === "danger" || sit === "storm" ? inBar % 2 === 0 : sit === "building" ? inBar % 4 === 0 || inBar === 10 : calm ? inBar === 0 && bar % 2 === 0 : inBar === 0 || inBar === 8 || (energy > 0.8 && inBar === 14);
+      if (pattern) note(o, band.bass as Inst, this.freq(chordDeg + (inBar === 14 ? fifth : 0), -1), t, six * (calm ? 30 : sit === "danger" || sit === "storm" ? 1.6 : 6), 0.8);
     } else if (inBar === 0 && bar % 2 === 0) note(o, "drone", this.freq(chordDeg, -1), t, six * 32, 0.7);
 
     // melody: motif A for most bars, motif B in the second half of each section, transposed to the chord
