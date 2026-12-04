@@ -301,3 +301,55 @@ describe("v0.81 hard rock", () => {
     expect(cutRate(ROCK.granite, powder)).toBeGreaterThan(cutRate(ROCK.granite, fire));
   });
 });
+
+describe("v0.83 aqueducts", () => {
+  it("Manning's equation: a steeper, wider channel carries more", async () => {
+    const { channelFlow } = await import("../src/data/water");
+    const q = channelFlow(0.6, 0.3, 0.015, 0.003);
+    expect(q).toBeGreaterThan(0.1); // a Roman channel at 3 m per km carries a few hundred litres a second
+    expect(q).toBeLessThan(0.6);
+    expect(channelFlow(0.6, 0.3, 0.015, 0.012)).toBeCloseTo(q * 2, 5);
+  });
+  it("one aqueduct from a hill spring waters far more people than a well", () => {
+    for (const seed of [1, 2, 3]) {
+      const g = new Game(freshState(), rng(seed));
+      const c = new Colony(g, seed);
+      const w = c.earth;
+      for (const t of ["fire", "language", "stone_tools", "masonry", "lime_burning", "lime_mortar", "engineering", "stone_arches", "wells"]) g.s.techs[t] = 1;
+      Object.assign(g.s.r, { stones: 900, lime: 200, bricks: 200, wood: 200 });
+      const before = w.wellCapacity;
+      if (!w.autoPlace("aqueduct")) continue;
+      const b = w.buildings.find((x) => x.kind === "aqueduct")!;
+      const q = w.aqueductFlow(b);
+      expect(q.src).toBeTruthy();
+      expect(w.wellCapacity - before).toBeGreaterThan(300);
+      expect(q.litres).toBeLessThanOrEqual(Math.min(q.spring, q.channel));
+      return;
+    }
+    throw new Error("no map had a hill spring in reach");
+  });
+});
+
+describe("v0.84 canals", () => {
+  it("a canal must be fed from the river or another canal, and wagons can't run on it", () => {
+    const g = new Game(freshState(), rng(2));
+    const c = new Colony(g, 2);
+    const w = c.earth;
+    g.s.techs.canals = 1; g.s.techs.wagonways = 1;
+    Object.assign(g.s.r, { clay: 5000, bricks: 5000, stones: 5000, wood: 9000 });
+    // find a land tile beside water, and one far from any
+    let wet: [number, number] | undefined, dry: [number, number] | undefined;
+    for (let y = 2; y < w.h - 2 && (!wet || !dry); y++) for (let x = 2; x < w.w - 2; x++) {
+      if (w.tileAt(x, y) === 0 || w.buildingAt(x, y)) continue;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => w.tileAt(x + dx, y + dy) === 0);
+      if (near && !wet && w.canRoad("canal", x, y)) wet = [x, y];
+      if (!near && !dry && w.distToWater(x, y) > 5 && !w.nodes.some((n) => n.x === x && n.y === y)) dry = [x, y];
+    }
+    expect(wet && dry).toBeTruthy();
+    expect(w.canRoad("canal", dry![0], dry![1])).toBe(false);
+    expect(w.buildRoad("canal", wet![0], wet![1])).toBe(true);
+    // the next tile along is fed by the first
+    const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [wet![0] + dx, wet![1] + dy]).find(([x, y]) => w.tileAt(x, y) !== 0 && !w.buildingAt(x, y) && w.distToWater(x, y) > 0 && !w.nodes.some((n) => n.x === x && n.y === y));
+    if (next) expect(w.canRoad("canal", next[0], next[1])).toBe(true);
+  });
+});

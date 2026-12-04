@@ -1055,6 +1055,16 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#2a1a14"; c.fillRect(cx - 8, by - 12, 6, 8);
       return;
     }
+    case "aqueduct": // the castellum: a small domed fountain house where the channel ends, water spilling into a basin
+      shadow(c, cx, by - 4, 13);
+      c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(cx, by - 6, 13, 6, 0, 0, 7); c.fill();
+      c.fillStyle = "#3f78a8"; c.beginPath(); c.ellipse(cx, by - 7, 10, 4, 0, 0, 7); c.fill();
+      c.fillStyle = "rgba(220,240,255,.5)"; for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; c.beginPath(); c.ellipse(cx, by - 7, 2 + k * 8, 1 + k * 3, 0, 0, 7); c.fill(); }
+      c.fillStyle = "#cfc6b2"; c.fillRect(cx - 7, by - 26, 14, 16);
+      c.fillStyle = "#b8ae98"; c.beginPath(); c.arc(cx, by - 26, 7, Math.PI, 0); c.fill();
+      c.fillStyle = "#2a2620"; c.beginPath(); c.arc(cx, by - 14, 3, Math.PI, 0); c.fill(); c.fillRect(cx - 3, by - 14, 6, 3);
+      c.strokeStyle = "rgba(120,180,230,.85)"; c.lineWidth = 2; c.beginPath(); c.moveTo(cx, by - 13); c.quadraticCurveTo(cx + 1, by - 9, cx, by - 7); c.stroke();
+      return;
     case "well":
       shadow(c, cx, by - 4, 11);
       c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(cx, by - 8, 11, 6, 0, 0, 7); c.fill();
@@ -1409,6 +1419,21 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
     c.fillStyle = "#6a5440"; c.fillRect(cx - (f > 0 ? 16 : -6), y - 12, 22, 6); // bed
     if (load) { c.fillStyle = load; c.beginPath(); c.roundRect(cx - (f > 0 ? 15 : -7), y - 17, 20, 6, 2); c.fill(); }
     disc(cx - 9 * f, y - 4, 3.5); disc(cx + 10 * f, y - 4, 3.5);
+    return;
+  }
+  if (kind === "narrowboat") {
+    // a long black-and-red boat with its cargo under sheets, the horse on the towpath ahead
+    const bx = x - 4 * f, hx = x + 22 * f, step = moving ? Math.sin(anim * 6) : 0;
+    c.fillStyle = "rgba(20,40,60,.35)"; c.beginPath(); c.ellipse(bx, y + 1, 18, 3, 0, 0, 7); c.fill();
+    c.fillStyle = "#1e1e22"; c.beginPath(); c.moveTo(bx - 17, y - 6); c.lineTo(bx + 15, y - 6); c.lineTo(bx + 18 * Math.sign(f || 1), y - 3); c.lineTo(bx + 15, y); c.lineTo(bx - 17, y); c.closePath(); c.fill();
+    c.fillStyle = "#a8302a"; c.fillRect(bx - 17, y - 6, 32, 1.5);
+    c.fillStyle = load ?? "#6a6050"; c.beginPath(); c.roundRect(bx - 13, y - 10, 22, 5, 2); c.fill();
+    c.fillStyle = "#2e4a3a"; c.fillRect(bx - (f > 0 ? 17 : -11), y - 12, 6, 6); // the cabin at the stern
+    c.strokeStyle = "#c9b48a"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(bx + 6 * f, y - 9); c.lineTo(hx - 6 * f, y - 16); c.stroke(); // tow line
+    c.strokeStyle = "#5a4232"; c.lineWidth = 2;
+    for (const lx of [-5, -2, 3, 6]) { c.beginPath(); c.moveTo(hx + lx, y - 14); c.lineTo(hx + lx + (lx < 0 ? step : -step) * 1.5, y - 7); c.stroke(); }
+    c.fillStyle = "#6e4a30"; c.beginPath(); c.ellipse(hx, y - 17, 8, 4.5, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(hx + 8 * f, y - 20, 3, 2.4, 0, 0, 7); c.fill();
     return;
   }
   if (kind === "steam_loco" || kind === "diesel_loco" || kind === "wagonway") {

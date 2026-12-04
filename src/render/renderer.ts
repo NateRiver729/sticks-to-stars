@@ -229,9 +229,22 @@ export class Renderer {
         else { c.fillRect(x * T, y * T + 3, T, 2); c.fillRect(x * T, y * T + T - 5, T, 2); for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x * T + i * T / 3, y * T + 5); c.lineTo(x * T + (i + 1) * T / 3, y * T + T - 5); c.lineWidth = 1.5; c.strokeStyle = k.edge; c.stroke(); } }
         continue;
       }
+      if (k.rail === "canal") {
+        // v0.84: a clay-lined channel toward each canal neighbour and into the river it is fed from, towpath edges either side
+        const nb = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < W && ny < w.h && (ROADS[R[ny * W + nx]]?.rail === "canal" || w.tileAt(nx, ny) === 0); });
+        const dirs = nb.length ? nb : [[1, 0]];
+        for (const [dx, dy] of dirs) {
+          const ex = cx + dx * T / 2, ey = cy + dy * T / 2;
+          c.lineCap = "round";
+          if (pass === 0) { c.strokeStyle = "#8a7a5e"; c.lineWidth = T * 0.74; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke(); continue; }
+          c.strokeStyle = "#3f6f96"; c.lineWidth = T * 0.46; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke();
+          c.strokeStyle = `rgba(200,225,245,${0.18 + 0.08 * Math.sin(performance.now() / 650 + x + y)})`; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - dy * 3, cy + dx * 3); c.lineTo(ex - dy * 3, ey + dx * 3); c.stroke();
+        }
+        continue;
+      }
       if (k.rail) {
         // ballast, then sleepers and two rails toward each rail neighbour
-        const nb = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < W && ny < w.h && ROADS[R[ny * W + nx]]?.rail; });
+        const nb = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]].filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; const o = ROADS[R[ny * W + nx]]?.rail; return nx >= 0 && ny >= 0 && nx < W && ny < w.h && !!o && o !== "canal"; });
         const dirs = nb.length ? nb : [[1, 0]];
         for (const [dx, dy] of dirs) {
           const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux, ex = cx + dx * T / 2, ey = cy + dy * T / 2;
@@ -477,6 +490,28 @@ export class Renderer {
       for (const i of w.flooded) { const fx = i % w.w, fy = (i / w.w) | 0; if (fx >= x0 && fx < x1 && fy >= y0 && fy < y1) c.fillRect(fx * T, fy * T, T, T); }
     }
     if (!moon) this.drawRoads(c, w, x0, y0, x1, y1);
+    // v0.83: aqueducts on their arcades, from the spring in the hills to the fountain house
+    if (!moon) for (const b of w.buildings) {
+      if (b.kind !== "aqueduct") continue;
+      const src = w.aqueductFlow(b).src;
+      if (!src) continue;
+      const ax = (src.x + 0.5) * T, ay = (src.y + 0.5) * T, bx = (b.x + 0.5) * T, by2 = (b.y + 0.3) * T;
+      const len = Math.hypot(bx - ax, by2 - ay), ux = (bx - ax) / len, uy = (by2 - ay) / len, nx = -uy, ny = ux;
+      const steps = Math.max(1, Math.floor(len / (T * 0.5)));
+      // shadow, then piers with dark arch openings between them, then the channel on top with water in it
+      c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 9; c.beginPath(); c.moveTo(ax + 4, ay + 6); c.lineTo(bx + 4, by2 + 6); c.stroke();
+      for (let i = 0; i <= steps; i++) {
+        const px = ax + ux * len * (i / steps), py = ay + uy * len * (i / steps);
+        c.fillStyle = "#a59a86"; c.fillRect(px - 2.5 + nx * 2, py - 1 + ny * 2, 5, 7);
+        if (i < steps) { const mx = px + ux * len / steps / 2, my = py + uy * len / steps / 2; c.fillStyle = "rgba(40,32,24,.55)"; c.beginPath(); c.arc(mx + nx * 2, my + 5 + ny * 2, 3.2, Math.PI, 0); c.fill(); }
+      }
+      c.strokeStyle = "#c8bea8"; c.lineWidth = 6; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by2); c.stroke();
+      c.strokeStyle = "#8f8574"; c.lineWidth = 1; c.beginPath(); c.moveTo(ax + nx * 3, ay + ny * 3); c.lineTo(bx + nx * 3, by2 + ny * 3); c.stroke();
+      c.strokeStyle = `rgba(90,150,200,${0.75 + Math.sin(t * 3) * 0.1})`; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by2); c.stroke();
+      // the spring basin at the head
+      c.fillStyle = "#8e8a80"; c.beginPath(); c.ellipse(ax, ay, 7, 4.5, 0, 0, 7); c.fill();
+      c.fillStyle = "#4a86b8"; c.beginPath(); c.ellipse(ax, ay - 0.5, 4.5, 2.6, 0, 0, 7); c.fill();
+    }
     // v0.75: scorched ground after a wildfire, greening again over three months
     if (!moon && w.burnt) {
       const B = w.burnt;

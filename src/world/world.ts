@@ -36,7 +36,7 @@ import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, type Crude,
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"]);
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
-import { aquiferOf, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
+import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
 function quakeHash(a: number, b: number) { let h = Math.imul(a ^ 0x5bd1e995, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x165667b1); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
 const SYNODIC_MS = 29.530589 * 86_400_000, NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
@@ -561,6 +561,7 @@ export class World {
     if (kind === "mineshaft" && !this.depositNear(tx, ty)) return false;
     if ((kind === "waterwheel" || kind === "waterworks") && !this.onBank(tx, ty)) return false;
     if (kind === "saltern" && this.rockAt(tx, ty).kind !== "sedimentary") return false;
+    if (kind === "aqueduct" && !this.springFor(tx, ty)) return false;
     return true;
   }
   /** a land tile with river or lake right beside it */
@@ -1072,7 +1073,31 @@ export class World {
   /** People one well can water, from the rock it's dug in. */
   wellServes(b: PlacedBuilding) { return Math.floor(aquiferOf(this.rockAt(b.x, b.y)).yield / WATER_PER_PERSON); }
   /** How many people the wells can water. */
-  get wellCapacity() { let n = 0; for (const b of this.buildings) if (b.kind === "well") n += this.wellServes(b); else if (b.kind === "waterworks") n += this.waterworksServes(b); return n; }
+  get wellCapacity() { let n = 0; for (const b of this.buildings) if (b.kind === "well") n += this.wellServes(b); else if (b.kind === "waterworks") n += this.waterworksServes(b); else if (b.kind === "aqueduct") n += Math.floor(this.aqueductFlow(b).litres / WATER_PER_PERSON); return n; }
+  /** v0.83: the nearest hillside spring an aqueduct could be led from */
+  springFor(x: number, y: number): { x: number; y: number } | undefined {
+    let best: { x: number; y: number } | undefined, bd = Infinity;
+    const R = AQUEDUCT.range;
+    for (let yy = Math.max(1, y - R); yy <= Math.min(this.h - 2, y + R); yy++) for (let xx = Math.max(1, x - R); xx <= Math.min(this.w - 2, x + R); xx++) {
+      if (this.tileAt(xx, yy) !== Tile.Hill) continue;
+      const d = Math.hypot(xx - x, yy - y);
+      if (d < bd && d <= R && d >= 3) { bd = d; best = { x: xx, y: yy }; }
+    }
+    return best;
+  }
+  private springCache = new Map<number, { x: number; y: number } | undefined>();
+  /** An aqueduct's water: what the spring gives, what the channel can carry, and what reaches town after leaks. */
+  aqueductFlow(b: PlacedBuilding) {
+    if (!this.springCache.has(b.uid)) this.springCache.set(b.uid, this.springFor(b.x, b.y));
+    const src = this.springCache.get(b.uid);
+    if (!src) return { litres: 0, spring: 0, channel: 0, src, dist: 0 };
+    const dist = Math.hypot(src.x - b.x, src.y - b.y);
+    const spring = aquiferOf(this.rockAt(src.x, src.y)).yield * AQUEDUCT.springMult;
+    const slope = AQUEDUCT.drop / Math.max(1, dist * TILE_M * AQUEDUCT.wind);
+    const channel = channelFlow(AQUEDUCT.width, AQUEDUCT.depth, AQUEDUCT.n, slope) * 86400 * 1000;
+    const leak = b.mortar || this.game.has("lime_mortar") ? AQUEDUCT.leakLined : AQUEDUCT.leak;
+    return { litres: Math.min(spring, channel) * (1 - leak), spring, channel, src, dist };
+  }
   /** Share of people drinking clean water. */
   get cleanWater() {
     if (this.surface !== "earth" || this.game.has("water_treatment")) return 1;
@@ -1859,6 +1884,7 @@ export class World {
     if (!r || r.worn || this.surface !== "earth" || !this.game.has(r.requires)) return false;
     if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return false;
     if (r.bridge) { if (!this.blocks(this.tileAt(x, y)) || this.bridgeReach(x, y) > BRIDGE_SPAN[r.key]) return false; }
+    else if (r.rail === "canal" && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => this.tileAt(x + dx, y + dy) === Tile.Water || ROADS[this.roads[(y + dy) * this.w + x + dx]]?.rail === "canal")) return false; // a canal has to be fed
     else if (this.blocks(this.tileAt(x, y))) return false;
     if (this.roads[y * this.w + x] === r.id || this.buildingAt(x, y)) return false;
     if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
@@ -1898,7 +1924,7 @@ export class World {
   /** rolling resistance under a vehicle on this tile */
   private crrAt(x: number, y: number, tyre = 1) {
     const r = this.roadAt(x, y);
-    if (r.rail) return r.rail === "wood" ? 0.006 : CRR.rail;
+    if (r.rail) return r.rail === "wood" ? 0.006 : r.rail === "canal" ? 0.001 : CRR.rail;
     const base = CRR[r.key] ?? CRR.none;
     return base * tyre * (r.mud ? 1 + (MUD_CRR - 1) * this.mud * r.mud : 1);
   }
@@ -1920,11 +1946,11 @@ export class World {
   }
   /** tiles that rails of this kind cover, as a map the pathfinder reads (0 = rail, 1 = not) */
   private railCache = new Map<string, { v: number; tiles: Uint8Array }>();
-  private railTiles(kind: "any" | "steel") {
+  private railTiles(kind: "any" | "steel" | "canal") {
     const c = this.railCache.get(kind);
     if (c && c.v === this.roadVersion) return c.tiles;
     const t = new Uint8Array(this.w * this.h).fill(1);
-    for (let i = 0; i < t.length; i++) { const r = ROADS[this.roads[i]]; if (r?.rail && (kind === "any" || r.rail === "steel")) t[i] = 0; }
+    for (let i = 0; i < t.length; i++) { const r = ROADS[this.roads[i]]; if (r?.rail && (kind === "canal" ? r.rail === "canal" : r.rail !== "canal" && (kind === "any" || r.rail === "steel"))) t[i] = 0; }
     this.railCache.set(kind, { v: this.roadVersion, tiles: t });
     return t;
   }
@@ -1939,7 +1965,7 @@ export class World {
     return out;
   }
   /** The rails from beside a building to beside any store, shortest first (breadth-first over rail tiles). */
-  railRoute(from: PlacedBuilding, kind: "any" | "steel"): [number, number][] | undefined {
+  railRoute(from: PlacedBuilding, kind: "any" | "steel" | "canal"): [number, number][] | undefined {
     const t = this.railTiles(kind), W = this.w;
     const goal = new Set<number>();
     for (const s of this.storages()) for (const i of this.ring(s)) if (!t[i]) goal.add(i);

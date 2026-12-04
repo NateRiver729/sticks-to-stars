@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.82**, sounds of work: picks tink at the bottom of working shafts, powder charges thump underground and fire-set faces crackle and hiss, anvils ring at the workshop, looms knock and potters work, and the pastures call with the local herd (sheep bleating, cattle and zebu lowing, Yakut horses whinnying, llamas humming); fire-set shafts smoke at the mouth.
+This is **v0.83**, water ways: aqueducts lead a hillside spring into town on stone arcades (spring yield from the hill's rock, channel flow by Manning's equation, leaks sealed by lime mortar) and water a thousand people where a well waters thirty; canals are dug out from the river, lined with puddled clay, and haulers take horse-drawn 25-tonne narrowboats along them; and wagonways and railways finally have build buttons (they could never be laid by hand before).
+
+v0.82 was, sounds of work: picks tink at the bottom of working shafts, powder charges thump underground and fire-set faces crackle and hiss, anvils ring at the workshop, looms knock and potters work, and the pastures call with the local herd (sheep bleating, cattle and zebu lowing, Yakut horses whinnying, llamas humming); fire-set shafts smoke at the mouth.
 
 v0.81 was, hard rock: shafts cut at the pace the rock allows, from real rock strengths (shale 35 MPa goes fast, basalt 220 MPa crawls), Fire-setting cracks hard quartz-rich rock with fire and water at the cost of firewood, and Powder blasting ends it; the mine panel shows the rock, its strength and the cutting pace.
 

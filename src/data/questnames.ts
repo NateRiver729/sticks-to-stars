@@ -174,6 +174,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:leather": "Bark Liquor",
   "build:textilemill": "Cottonopolis",
   "build:potteryard": "Coil by Coil",
+  "build:aqueduct": "Water Over Arches",
   "staff:potter": "Hands in the Clay",
   "staff:scribe": "Ink and Stylus",
   "make:texts": "Written Down",

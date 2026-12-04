@@ -31,6 +31,31 @@ export const AQUIFER: Record<string, Aquifer> = {
 };
 export const aquiferOf = (r: Rock) => AQUIFER[r.id] ?? AQUIFER.shale;
 
+/** v0.83: a gravity aqueduct from a hillside spring. A spring drains a whole hillside, so it gives many times what a
+ * well in the same rock does: karst limestone springs the most (the Fontaine d'Eure fed Nîmes 35,000 m³ a day),
+ * crystalline rock the least. The channel's flow follows Manning's equation for a masonry conduit (n = 0.015);
+ * Roman channels were about 0.6 m wide, ran half full, and fell gently (Hodge, Roman Aqueducts and Water Supply,
+ * 2nd ed., 2002; Chanson, Hydraulics of Roman aqueducts, 2002). Unlined channels lost about a quarter to leaks;
+ * opus signinum, lime mortar with crushed tile, sealed them. */
+export const AQUEDUCT = {
+  /** tiles the channel can reach to find a hill spring */
+  range: 40,
+  /** a spring gives this many times a well's yield in the same rock */
+  springMult: 40,
+  /** how far the spring sits above the town, m */
+  drop: 15,
+  /** channel width and water depth, m, and Manning roughness */
+  width: 0.6, depth: 0.3, n: 0.015,
+  /** the channel winds along the contours: this much longer than the straight line */
+  wind: 1.4,
+  /** share lost to leaks, unlined and with lime mortar */
+  leak: 0.25, leakLined: 0.08,
+};
+/** Manning's equation: m³ a second down an open rectangular channel of this slope */
+export function channelFlow(width: number, depth: number, n: number, slope: number) {
+  const a = width * depth, r = a / (width + 2 * depth);
+  return a * (1 / n) * Math.pow(r, 2 / 3) * Math.sqrt(Math.max(0, slope));
+}
 /** litres one person needs a day, drinking, cooking and washing */
 export const WATER_PER_PERSON = 20;
 /** Bouts of dysentery per person per day drinking untreated surface water in a small settlement,

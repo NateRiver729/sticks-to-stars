@@ -22,7 +22,7 @@ export interface RoadKind {
   /** laid over water instead of land */
   bridge?: boolean;
   /** rails: wagons and locomotives run on it */
-  rail?: "wood" | "steel";
+  rail?: "wood" | "steel" | "canal";
   color: string;
   edge: string;
 }
@@ -40,6 +40,7 @@ export const ROADS: RoadKind[] = [
   // v0.65: the first and the last roads
   { id: 9, key: "asphalt", name: "Asphalt road", description: "Crushed stone bound with bitumen, the heaviest cut of the still, and rolled smooth (tarmac). 60% faster than open ground, never muddy, and the lowest rolling resistance for lorries.", speed: 1.6, mud: 0, cost: { stones: 3, fueloil: 2 }, requires: "asphalt_roads", color: "#4a4c50", edge: "#2e3034" },
   { id: 10, key: "concrete", name: "Concrete road", description: "Slabs of Portland cement concrete poured over a gravel bed, with joints so they can expand in summer. 60% faster than open ground and lasts for decades.", speed: 1.6, mud: 0, cost: { cement: 3, stones: 2 }, requires: "concrete", color: "#c4c2bc", edge: "#8e8c86" },
+  { id: 12, key: "canal", name: "Canal", description: "A channel dug to a level, lined with puddled clay and fed from the river, with a towpath beside it: one horse draws a 25-tonne boat (the Bridgewater Canal, 1761). Must join a river, lake or another stretch of canal. Haulers take a narrowboat when a canal runs from a works to a store.", speed: 1, mud: 0, cost: { clay: 30, bricks: 6, stones: 4 }, requires: "canals", rail: "canal", color: "#3f6f96", edge: "#7a6a52" },
   { id: 11, key: "trackway", name: "Timber trackway", description: "Split planks pegged end to end on crossed poles, laid over wet ground (the Sweet Track across the Somerset Levels, 3807 BC by its tree rings). 20% faster than open ground and keeps feet out of most of the mud.", speed: 1.2, mud: 0.25, cost: { wood: 5 }, requires: "timber_trackways", color: "#9a7448", edge: "#6a4c2c" },
 ];
 ROADS.sort((a, b) => a.id - b.id);
