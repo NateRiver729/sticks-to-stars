@@ -186,7 +186,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | M. Suits, debris, exotic mining, antimatter, long voyages, low gravity and waves | v6.85 to v6.99 | v7.0 | Layered spacesuits, Kessler cascades, mining every state of matter, antimatter traps, cryosleep and generation ship biology, low gravity health, real radio link budgets |
 | N. Salvage, surveying, navigation and sample return | v7.01 to v7.12 | none | Wrecks that stay where they fall, maps built by surveying, navigation by stars and chronometers, rocks brought home and analyzed |
 | O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
-| P. Forever | v7.30 onward | none | Updates that never stop |
+| P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
+| Q. Forever | v7.40 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -782,15 +783,30 @@ These go deeper than the earlier versions (suits in v0.40 and v2.11, debris in v
 | v7.28 | Linked telescopes | Interferometers linking telescopes across a world, as with real radio arrays and the Event Horizon Telescope |
 | v7.29 | Telescopes the size of the solar system | Arrays spread across planets and space, sharp enough to map the surfaces of planets around other stars |
 
-## Phase 40: Forever
+## Phase 40: Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, finite reserves, tidal heat, and a map you can go anywhere in
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.30 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.31 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.32 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.33 | Very long research | Experiments that take decades or centuries of game time |
-| v7.34 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.30 | Meteorites | Meteorites fall at real rates. Iron meteorites are the first iron people ever worked, found early and later collected on ice sheets, deserts and Mars, each traced to its parent asteroid type |
+| v7.31 | Caves | Limestone caves form from real rock and water chemistry. Exploring them yields cave minerals, and bat guano gives saltpeter, an early nitrate source |
+| v7.32 | Naked-eye astronomy | From the Stone Age on, tracking the Sun, Moon, planets and stars builds calendars and predicts seasons and eclipses. It's real early science that unlocks research long before telescopes |
+| v7.33 | Impacts as a tool | Steering small asteroids to dig craters, expose deep ore or make lakes, with real crater scaling and real risks |
+| v7.34 | Planetary magnetic fields | Each world's field comes from its core's dynamo and can fade over time, as Mars's did, changing radiation, compasses and atmosphere loss |
+| v7.35 | Seasons on every world | Seasons from each world's real tilt and orbit: Mars, Titan's 7-year seasons, Uranus tipped on its side with 21-year seasons, and eccentric orbits with lopsided years |
+| v7.36 | Finite reserves | Every element has real total reserves on each world, so production rises, peaks and falls. Helium on Earth really runs out |
+| v7.37 | Tidal heat as power | Tapping the heat tides pump into moons like Io, Europa and Enceladus |
+| v7.38 | A universe map you can go anywhere in | The solar system, star and galaxy maps are real navigable maps, not loading screens. Pick any star, planet, moon or asteroid, real or generated, and plan a trip there |
+| v7.39 | Everything everywhere | Every system on this list (meteorites, caves, rings, Trojans, seasons, magnetic fields, lightning, tidal heat, finite reserves, interstellar visitors and the rest) is generated on worlds across the whole universe, not just in the solar system |
+
+## Phase 41: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.40 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.41 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.42 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.43 | Very long research | Experiments that take decades or centuries of game time |
+| v7.44 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 
