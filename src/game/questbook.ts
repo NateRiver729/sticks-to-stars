@@ -191,7 +191,7 @@ for (const d of QUESTS_RAW) {
   if (d.id.startsWith("era:")) { const ch = CHAPTERS[Number(d.id.slice(4))]; if (ch) { d.task = d.title; d.title = ch.end; } continue; }
   if (name) { d.task = d.title; d.title = name; }
 }
-for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.slice(5)}`); if (t?.task) { d.task = d.title; d.title = `Stockpile: ${t.title}`; } }
+for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.slice(5)}`); if (t?.task) { d.task = d.title; d.title = `Gather for ${t.title}`; } }
 
 export const QUESTS: QuestDef[] = QUESTS_RAW;
 export const QUEST = Object.fromEntries(QUESTS.map((x) => [x.id, x])) as Record<string, QuestDef>;

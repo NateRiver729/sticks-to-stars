@@ -7,6 +7,7 @@ export const TECH_ICON: Record<string, string> = {
   fishing: "🎣", nets: "🕸️", baskets: "🧺", ochre: "🎨", pathfinding: "🧭", reading_land: "👣", rafts: "🛶", plant_lore: "🌿", seed_grinding: "🌾",
   wild_cereals: "🌾", sickles: "🌙", storage_pits: "🕳️", domestic_einkorn: "🌱", flax: "💠", spindle_whorls: "🧵", looms: "🧶", goats: "🐐", dairying: "🥛", cheese: "🧀", manuring: "💩", ard: "🐂", mudbrick: "🧱", plaster: "⬜", megaliths: "🗿", native_copper: "🟠", sails: "⛵",
   annealing: "🔥", crucibles: "🏺", casting_moulds: "🪨", arsenical_copper: "☠️", lost_wax: "🕯️", tin_prospecting: "🏞️", sheet_metal: "🛡️", bloomery_craft: "🧽", tongs_and_anvils: "⚒️", carburizing: "♨️", quenching: "💦", tempering: "🌡️", pattern_welding: "🗡️", iron_ploughshare: "🚜", horse_harness: "🐎", horseshoes: "🧲",
+  newcomen_engine: "🫧", boring_mill: "🔩", screw_lathe: "🪛", interchangeable_parts: "🧩", canals: "🛳️", puddled_clay: "🐄", crucible_steel: "🥘", rolling_mill: "🎞️", gas_lighting: "💡", chlorine_bleach: "🫧", spinning_jenny: "🧵", power_loom: "🏭", mine_surveying: "📐", geological_maps: "🗺️", portland_cement: "🧱", factory_system: "🏭",
   preserving: "🥓", natural_history: "🐚", foraging_lore: "🫐", cordage: "🧶", counting: "🔢", sky_watching: "🌌",
   pottery: "🏺", farming: "🌱", kilns: "🧱", masonry: "🏛️", writing: "📜", balance_scale: "⚖️", root_cellars: "🥔", prospecting: "⛏️", panning: "🥘",
   the_wheel: "☸️", road_building: "🛤️", ox_carts: "🐂", paving: "🧱", irrigation: "🚿", lime_burning: "🤍", lime_mortar: "🪣", foundations: "🏗️",
