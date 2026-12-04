@@ -62,6 +62,7 @@ export const BUILDINGS: Building[] = [
   { id: "chipfab", name: "Chip fab", description: "Up to 4 engineers.", surface: "earth", requires: "electronics", cost: { steel: 70, plastic: 50 }, size: 2, capacity: 4 },
   { id: "lab", name: "Research lab", description: "Up to 6 researchers.", surface: "earth", requires: "computers", cost: { steel: 60, chips: 25 }, size: 2, capacity: 6 },
   { id: "launchpad", name: "Launch pad", description: "Up to 6 rocket builders. Every mission launches from here.", surface: "earth", requires: "rocketry", cost: { steel: 140, bricks: 70 }, size: 3, max: 1, capacity: 6 },
+  { id: "teststand", name: "Engine test stand", description: "A concrete flame trench and a steel tower where engines are bolted down and fired for minutes at a time before they ever fly. Launch failures drop by 40%.", surface: "earth", requires: "rocketry", needsBuilding: "launchpad", cost: { steel: 90, bricks: 60, cement: 40 }, size: 2, max: 1 },
   { id: "satellite", name: "Satellite", description: "+10% knowledge, cuts disaster risk. Launches from the pad.", surface: "earth", requires: "rocketry", needsBuilding: "launchpad", cost: { parts: 8, fuel: 40 }, size: 0, knowledgeBoost: 0.1, satellite: true },
   // Moon
   { id: "lander", name: "Lunar lander", description: "Your first base on the Moon. Holds 300 of each thing, 3 bunks, room for 2 scientists.", surface: "moon", cost: {}, size: 2, storage: true, store: 300, max: 0, housing: 3, capacity: 2 },

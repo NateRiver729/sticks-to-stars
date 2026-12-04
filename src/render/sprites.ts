@@ -398,6 +398,19 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (scene.dark > 0.3) { c.fillStyle = `rgba(255,190,100,${scene.dark * 0.6})`; c.fillRect(cx - 4, by - 27, 5, 2); }
       return;
     }
+    case "teststand": { // v0.60: a concrete block over a flame trench, a steel tower holding an engine nozzle-down
+      shadow(c, cx, by - 3, w / 2);
+      c.fillStyle = "#a8a8a2"; c.fillRect(x + 6, by - 20, w - 12, 17);
+      c.fillStyle = "#2a2a2c"; c.fillRect(cx - 6, by - 8, 12, 5); // the trench mouth
+      c.fillStyle = "#6a6e78"; c.fillRect(cx - 10, by - 52, 3, 32); c.fillRect(cx + 7, by - 52, 3, 32);
+      c.strokeStyle = "#6a6e78"; c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(cx - 8, by - 50 + k * 8); c.lineTo(cx + 8, by - 44 + k * 8); c.stroke(); }
+      c.fillStyle = "#c9ccd2"; c.fillRect(cx - 4, by - 40, 8, 10); c.fillStyle = "#5a5e68"; c.beginPath(); c.moveTo(cx - 3, by - 30); c.lineTo(cx + 3, by - 30); c.lineTo(cx + 5, by - 22); c.lineTo(cx - 5, by - 22); c.closePath(); c.fill();
+      if (Math.sin(t * 0.3) > 0.85) { // now and then, a static fire
+        c.fillStyle = "rgba(255,190,90,.85)"; c.beginPath(); c.moveTo(cx - 4, by - 22); c.lineTo(cx + 4, by - 22); c.lineTo(cx + Math.sin(t * 30) * 2, by - 9); c.closePath(); c.fill();
+        c.fillStyle = "rgba(230,230,235,.5)"; c.beginPath(); c.arc(x + w - 8, by - 10, 7 + Math.sin(t * 5) * 2, 0, 7); c.fill();
+      }
+      return;
+    }
     case "rubbergrove": { // v0.59: rows of slim Hevea trunks, each with a spiral cut and a latex cup
       c.fillStyle = "#5e7a3a"; c.fillRect(x + 2, y + 6, w - 4, w - 8);
       for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) {

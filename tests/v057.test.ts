@@ -44,3 +44,16 @@ describe("v0.59 rubber", () => {
     expect(at("thames")).toBe(0);
   });
 });
+
+describe("v0.60 launch failures", () => {
+  it("the first rocket is a gamble, and experience, instruments and a test stand make it safer", () => {
+    const g = new Game(freshState(), rng(1)), c = new Colony(g, 1);
+    const first = c.launchRisk();
+    expect(first).toBeGreaterThan(0.2);
+    g.s.flown.sounding = 10;
+    const later = c.launchRisk();
+    expect(later).toBeLessThan(first / 2);
+    for (const t of ["telemetry", "inertial_guidance", "tracking_network", "statistical_quality"]) g.s.techs[t] = 1;
+    expect(c.launchRisk()).toBeLessThan(later * 0.6);
+  });
+});

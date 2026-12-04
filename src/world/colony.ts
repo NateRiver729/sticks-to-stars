@@ -140,12 +140,34 @@ export class Colony {
 
   available() { return MISSIONS.filter((m) => this.game.has(m.requires)); }
 
+  /** v0.60: the chance the next launch fails. Early rockets failed about a third of the time (Vanguard, Juno, early Atlas);
+   *  every flight flown or lost teaches something, and test stands, telemetry, guidance, tracking and quality control each cut it. */
+  launchRisk() {
+    const g = this.game, n = Object.values(g.s.flown).reduce((a, b) => a + b, 0) + (g.s.failed ?? 0);
+    let p = 0.03 + 0.25 * Math.pow(0.8, n);
+    for (const [t, m] of [["telemetry", 0.8], ["inertial_guidance", 0.85], ["tracking_network", 0.85], ["turbopumps", 0.9], ["statistical_quality", 0.8]] as const) if (g.has(t)) p *= m;
+    if (this.earth.buildings.some((b) => b.kind === "teststand")) p *= 0.6;
+    return p;
+  }
+
   launch(id: string, design?: string[]) {
     if (this.blocker(id, design)) return false;
     const def = MISSION[id], g = this.game, d = design ?? this.design(id);
     const crew = def.crew ? this.earth.takeCrew(def.crew) : [];
     if (!crew) return false;
     g.pay(this.totalCost(id, d));
+    // v0.60: rockets fail. The risk falls with every flight you learn from, with tests on the stand and with good instruments
+    if (g.random() < this.launchRisk()) {
+      g.s.failed = (g.s.failed ?? 0) + 1;
+      this.earth.rocketFx(id, true);
+      const escape = crew.length && g.has("launch_escape");
+      if (escape) this.earth.addCrew(crew);
+      else for (const name of crew) { g.s.dead++; g.s.deaths.unshift({ name, cause: "a launch failure", t: g.s.t }); }
+      g.log(`${def.name} failed on the way up. Everything aboard is lost${crew.length ? escape ? `, but the escape tower pulled ${crew.join(" and ")} clear` : `, and ${crew.join(" and ")} with it` : ""}. Every failure teaches: the next launch is safer.`, "bad");
+      this.onMission(`${def.name} failed`);
+      g.onStructureChange();
+      return true;
+    }
     g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random(), craft: [...d], duration: flightTime(d, def) });
     this.earth.rocketFx(id);
     g.log(`Launch! ${def.name}${crew.length ? ` with ${crew.join(", ")}` : ""}.`, "hi");

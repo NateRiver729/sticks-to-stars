@@ -633,6 +633,17 @@ export class Renderer {
         c.fillStyle = `rgba(220,220,225,${0.4 * (1 - age)})`;
         c.beginPath(); c.arc(l.x * T + Math.sin(i * 7) * age * 30, l.y * T + 6 - lift * 0.3 * age, 6 + age * 22, 0, 7); c.fill();
       }
+      const BOOM = 1.9;
+      if (l.fail && l.t > BOOM) {
+        // v0.60: the booster comes apart: a fireball, then smoke and falling pieces
+        const kb = Math.max(0, BOOM - 0.6), hy = l.y * T + 6 - kb * kb * 90, a = l.t - BOOM;
+        const r = Math.min(40, 8 + a * 50), fade = Math.max(0, 1 - a / 3);
+        c.fillStyle = `rgba(60,55,50,${0.55 * fade})`; c.beginPath(); c.arc(l.x * T + a * 6, hy - a * 10, r * 1.3, 0, 7); c.fill();
+        if (a < 1.2) { c.fillStyle = `rgba(255,170,60,${0.9 * (1 - a / 1.2)})`; c.beginPath(); c.arc(l.x * T, hy, r, 0, 7); c.fill(); c.fillStyle = `rgba(255,240,180,${0.9 * (1 - a / 1.2)})`; c.beginPath(); c.arc(l.x * T, hy, r * 0.5, 0, 7); c.fill(); }
+        c.fillStyle = `rgba(40,40,44,${fade})`;
+        for (let i = 0; i < 9; i++) { const ang = i * 0.7, sp = 30 + (i % 3) * 14; c.fillRect(l.x * T + Math.cos(ang) * sp * a, hy - Math.sin(ang) * sp * a + 60 * a * a, 3, 2); }
+        continue;
+      }
       drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "mars_colony" ? 1.6 : l.kind === "satellite" || l.kind === "sounding" ? 0.8 : 1.2, Math.min(1, l.t), t);
     }
 

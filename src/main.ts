@@ -122,7 +122,7 @@ function start(saved: Payload | null, loc?: string) {
     notes.push("missions", msg, when(), { view: "missions" });
     if (done) { missions.done.push({ name: msg.replace(/ complete$/, ""), text: "arrived" }); event("arrival"); stinger("arrive"); }
   };
-  heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0 };
+  heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: game.era, idle: 0, failed: game.s.failed ?? 0 };
   started = true;
   renderer.camIn(colony.earth, saved?.cams?.earth);
   if (colony.moon) renderer.camIn(colony.moon, saved?.cams?.moon);
@@ -497,15 +497,16 @@ function onLog() {
 }
 
 /** Sounds, music cues and alerts when something changed since the last frame. */
-let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0 };
+let heard = { level: 0, techs: 0, builds: 0, launched: 0, flown: 0, era: 0, idle: 0, failed: 0 };
 function listen() {
   const s = game.s;
   const idle = colony.earth.idleWorkers + (colony.moon?.idleWorkers ?? 0);
-  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle };
+  const now = { level: s.level, techs: Object.keys(s.techs).length, builds: Object.values(s.builds).reduce((a, b) => a + b, 0), launched: s.nextMission, flown: Object.values(s.flown).reduce((a, b) => a + b, 0), era: game.era, idle, failed: s.failed ?? 0 };
   if (heard.level) {
     if (now.level > heard.level) { sfx("level"); stinger("worker"); celebrate(`Level ${now.level}`, "Someone new walks into camp", "gold"); }
     else if (now.techs > heard.techs) { sfx("research"); stinger("discovery"); }
     if (now.launched > heard.launched) sfx("launch");
+    if (now.failed > heard.failed) { sfx("launch"); setTimeout(() => { sfx("thunder"); sfx("demolish"); }, 1900); }
     if (now.flown > heard.flown) sfx("arrive");
     if (now.era > heard.era) { stinger("era"); event("era"); celebrate(`The ${ERAS[now.era].name} era`, "New things to build and learn.", "blue"); }
     if (now.idle > heard.idle && now.idle > 0) event("idle");

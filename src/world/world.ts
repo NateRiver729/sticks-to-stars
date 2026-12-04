@@ -166,7 +166,7 @@ const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
-export interface Launch { kind: string; t: number; x: number; y: number }
+export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean }
 
 export interface WorldSave {
   seed: number;
@@ -627,11 +627,11 @@ export class World {
     return true;
   }
 
-  rocketFx(kind: string) {
+  rocketFx(kind: string, fail = false) {
     const pad = this.buildings.find((x) => x.kind === "launchpad");
     if (!pad) return;
     const c = this.center(pad);
-    this.launches.push({ kind, t: 0, x: c.x, y: c.y });
+    this.launches.push({ kind, t: 0, x: c.x, y: c.y, fail });
   }
 
   // ---------- orders ----------
