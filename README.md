@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.71**, trees of the place. Forests now match where you start: palms and acacias along the Nile, flat-topped acacias in the Rift highlands, rainforest giants with buttress roots and lianas in the Amazon, pale gums and acacias in the Outback, olives and cypresses on the Aegean, cypress and pine by the Kamo, and Siberian larch in the taiga, which turns gold in autumn and drops its needles for winter.
+This is **v0.72**, voices of the place. The ambience now has the animal calls of where you start: howler monkeys at dawn and macaws by day in the Amazon, a kookaburra's laugh and dingoes in the Outback, hyenas whooping at night and hornbills in the Rift, coyotes and meadowlarks on the Plains, the bush warbler in a Kyoto spring and cicadas in its summer, hoopoes on the Nile, ravens in the taiga and tinamous in the Andes. Wolves and cuckoos are only heard where they really live.
+
+v0.71 was, trees of the place. Forests now match where you start: palms and acacias along the Nile, flat-topped acacias in the Rift highlands, rainforest giants with buttress roots and lianas in the Amazon, pale gums and acacias in the Outback, olives and cypresses on the Aegean, cypress and pine by the Kamo, and Siberian larch in the taiga, which turns gold in autumn and drops its needles for winter.
 
 v0.70 was, wild food of the place. The berry bush now becomes the real wild food plant of where you start: brambles on the Thames, wild figs on the Aegean, date palms on the Nile, sycamore figs in the Rift highlands, açaí palms in the Amazon, chokecherries on the Plains, wild raspberries by the Kamo, wild potatoes in the Sacred Valley, bush tomatoes in the Outback and lingonberries in the taiga. Each has its own sprite (bush, palm, low mat or tuber plant), fruit colour and a note on when it gives most.
 

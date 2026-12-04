@@ -1273,7 +1273,7 @@ function frame(now: number) {
   if (started) { listen(); nextHint(dt); }
   setMusicContext({ situation: situation(), era: game.era, season: env.season });
   if (scapeT > 1) { scapeT = 0; scape = view === "earth" && started && screens.page !== "main" ? soundscape(colony.earth) : undefined; }
-  setAmbience({ near: scape, surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom, sinceDawn: (env.timeOfDay - env.sunrise) * 24 });
+  setAmbience({ near: scape, surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom, sinceDawn: (env.timeOfDay - env.sunrise) * 24, region: game.s.loc });
   if (surface) {
     if (running) workSounds(dt);
     const d0 = performance.now();

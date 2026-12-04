@@ -177,14 +177,14 @@ export const musicPlayer = {
 };
 
 // ---------- ambience ----------
-export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
+export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
 export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0,
   machine: null as GainNode | null,
   lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
@@ -231,7 +231,12 @@ const ambience = {
     }
     if (t > this.nextCuckoo) {
       this.nextCuckoo = t + 25 + Math.random() * 50;
-      if (s.season === 0 && s.light > 0.5 && !quiet) this.cuckoo(t);
+      if (s.season === 0 && s.light > 0.5 && !quiet && (!s.region || s.region === "thames" || s.region === "aegean" || s.region === "taiga")) this.cuckoo(t);
+    }
+    // v0.72: the voices of each place
+    if (t > this.nextRegion) {
+      this.nextRegion = t + 14 + Math.random() * 30;
+      if (wet < 0.05) this.regional(t, s, chorus);
     }
     if (t > this.nextPecker) {
       this.nextPecker = t + 18 + Math.random() * 40;
@@ -276,7 +281,7 @@ const ambience = {
     if (t > this.nextWolf) {
       this.nextWolf = t + 40 + Math.random() * 80;
       // wolves are heard where nobody has been, on cold clear nights most of all
-      if (nr.wild > 0.25 && s.light < 0.2 && !wet) this.wolf(t, nr.wild * (s.season === 3 ? 1.3 : 1));
+      if (nr.wild > 0.25 && s.light < 0.2 && !wet && !["outback", "rift", "plains", "amazon", "andes"].includes(s.region ?? "")) this.wolf(t, nr.wild * (s.season === 3 ? 1.3 : 1));
     }
     if (t > this.nextDeer) {
       this.nextDeer = t + 20 + Math.random() * 40;
@@ -394,6 +399,46 @@ const ambience = {
   },
   cricket(t: number) {
     for (let i = 0; i < 3; i++) tone(4400, t + i * 0.045, 0.03, { type: "sine", vol: 0.012, bus: ambBus });
+  },
+  /** v0.72: one call from the animals of this place, by time of day */
+  regional(t: number, s: AmbienceState, dawn: boolean) {
+    const day = s.light > 0.5, night = s.light < 0.15, dusk = !day && !night;
+    const v = (x: number) => ({ type: "sine" as OscillatorType, vol: x, bus: ambBus, wet: true });
+    switch (s.region) {
+      case "amazon":
+        if (dawn || dusk) { // howler monkeys: a deep roaring swell carried for kilometres
+          for (let i = 0; i < 5; i++) tone(110 + Math.random() * 30, t + i * 0.7, 0.9, { type: "sawtooth", vol: 0.006, bus: ambBus, attack: 0.3, filter: 500, wet: true });
+        } else if (day) { // a macaw's harsh squawk
+          for (let i = 0; i < 2; i++) tone(1400 + Math.random() * 300, t + i * 0.35, 0.18, { type: "sawtooth", vol: 0.008, bus: ambBus, slide: 0.7, attack: 0.01, filter: 2600, wet: true });
+        } else for (let i = 0; i < 12; i++) tone(5200, t + i * 0.03, 0.02, { type: "square", vol: 0.004, bus: ambBus }); // night insects
+        break;
+      case "outback":
+        if (dawn || dusk) { // a kookaburra's laugh, rising and tumbling
+          for (let i = 0; i < 12; i++) tone(900 + Math.sin(i * 0.9) * 300 + i * 20, t + i * 0.11, 0.09, { type: "triangle", vol: 0.016, bus: ambBus, slide: 1.2, attack: 0.01, wet: true });
+        } else if (night && s.season !== 1) { tone(470, t, 2.2, { ...v(0.016), slide: 1.25, attack: 0.5 }); tone(560, t + 2, 1.4, { ...v(0.012), slide: 0.8 }); } // a dingo's howl
+        break;
+      case "rift":
+        if (night) { for (let i = 0; i < 3; i++) tone(320, t + i * 1.6, 1, { ...v(0.016), slide: 2.2, attack: 0.15 }); } // a hyena's rising whoop
+        else if (day) { for (let i = 0; i < 4; i++) tone(700, t + i * 0.25, 0.14, { type: "triangle", vol: 0.012, bus: ambBus, slide: 0.9, wet: true }); } // a hornbill's hollow calls
+        break;
+      case "plains":
+        if (night) { for (let i = 0; i < 7; i++) tone(700 + Math.random() * 500, t + i * 0.14, 0.12, { ...v(0.012), slide: 1.4, attack: 0.02 }); tone(600, t + 1.1, 1.4, { ...v(0.012), slide: 1.3, attack: 0.3 }); } // coyotes yipping
+        else if (day && s.season !== 3) { const f = 2400; [1, 0.8, 1.15, 0.9, 0.7].forEach((m, i) => tone(f * m, t + i * 0.16, 0.14, { ...v(0.02), slide: 0.9, attack: 0.01 })); } // a meadowlark
+        break;
+      case "kyoto":
+        if (day && s.season === 0) { tone(900, t, 0.9, { ...v(0.022), slide: 1.05, attack: 0.3 }); tone(1500, t + 1.1, 0.12, v(0.02)); tone(1800, t + 1.3, 0.12, v(0.02)); tone(1400, t + 1.5, 0.3, { ...v(0.02), slide: 0.9 }); } // the bush warbler's hoo-hokekyo
+        else if (day && s.season === 1) for (let i = 0; i < 20; i++) tone(3800 + (i % 2) * 300, t + i * 0.08, 0.06, { type: "square", vol: 0.004, bus: ambBus }); // cicadas
+        break;
+      case "nile":
+        if (day) for (let i = 0; i < 3; i++) tone(500, t + i * 0.32, 0.12, { ...v(0.022), attack: 0.02 }); // a hoopoe: oop-oop-oop
+        break;
+      case "taiga":
+        if (day) { for (let i = 0; i < 2; i++) tone(260, t + i * 0.5, 0.25, { type: "sawtooth", vol: 0.008, bus: ambBus, slide: 0.85, filter: 900, wet: true }); } // a raven's croak
+        break;
+      case "andes":
+        if (day) tone(1900, t, 0.8, { ...v(0.016), slide: 1.12, attack: 0.15 }); // a tinamou's long whistle
+        break;
+    }
   },
   owl(t: number) {
     tone(380, t, 0.35, { type: "sine", vol: 0.035, bus: ambBus, slide: 0.85, attack: 0.08, wet: true });
