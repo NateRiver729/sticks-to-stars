@@ -12,6 +12,9 @@ const circle = (c: C, x: number, y: number, r: number, fill: string) => { c.fill
 // ---------- the scene: wind and season, set by the renderer each frame ----------
 const scene = { wind: 1, season: 1, dark: 0 };
 /** wind 0 calm … 3 storm; season 0 spring … 3 winter; dark 0 day … 1 night */
+/** v0.68: the big game of this place, drawn on hunting grounds */
+let grazer = "deer";
+export function setGrazer(k: string) { grazer = k; }
 export function setScene(wind: number, season: number, dark = 0) { scene.wind = wind; scene.season = season; scene.dark = dark; }
 /** a window: dark glass by day, warm lamplight at night */
 const pane = (c: C, x: number, y: number, w: number, h: number, lit = true) => {
@@ -114,20 +117,11 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
     case "game": { // a game trail: hoofprints in the grass, and a deer grazing while the herd lasts
       c.fillStyle = "rgba(70,50,30,.45)";
       for (let i = 0; i < 6; i++) { const px = x - 10 * s + i * 4 * s, py = y - 3 - (i % 2) * 3 * s; c.beginPath(); c.ellipse(px, py, 1.1 * s, 1.6 * s, 0.3, 0, 7); c.fill(); c.beginPath(); c.ellipse(px + 1.6 * s, py, 1.1 * s, 1.6 * s, -0.3, 0, 7); c.fill(); }
-      // v0.56: a grey winter coat in winter; in the autumn rut a second deer stands by
-      const coat = scene.season === 3 ? ["#6e5a4a", "#5e4c3e"] : ["#8a5a33", "#7a4e2c"];
+      // v0.56: in the autumn rut a second animal stands by. v0.68: the big game of this place
       for (let n = 0; n < (scene.season === 2 && frac > 0.5 ? 2 : 1); n++)
       if (frac > 0.15) {
-        const k = s * (0.75 + 0.25 * frac) * (n ? 0.85 : 1), graze = Math.sin(t * 0.8 + x + n * 2) > 0.2, dx = x + 2 * s - n * 14 * s, dy = y - 6 * s + n * 4 * s;
-        shadow(c, dx, y - 2, 9 * k, 3 * k);
-        c.strokeStyle = "#5b3b22"; c.lineWidth = 1.6 * k;
-        c.beginPath(); for (const lx of [-5, -3, 4, 6]) { c.moveTo(dx + lx * k, dy + 1 * k); c.lineTo(dx + lx * k, dy + 6 * k); } c.stroke();
-        c.fillStyle = coat[0]; c.beginPath(); c.ellipse(dx, dy - 1 * k, 7.5 * k, 3.8 * k, 0, 0, 7); c.fill();
-        c.fillStyle = "#e9dcc4"; c.beginPath(); c.ellipse(dx - 6.5 * k, dy - 1.5 * k, 1.6 * k, 1.4 * k, 0, 0, 7); c.fill();
-        const hx = dx + 7 * k, hy = graze ? dy + 3 * k : dy - 6 * k;
-        c.strokeStyle = coat[0]; c.lineWidth = 2.6 * k; c.beginPath(); c.moveTo(dx + 5 * k, dy - 2 * k); c.lineTo(hx, hy); c.stroke();
-        c.fillStyle = coat[1]; c.beginPath(); c.ellipse(hx + 1.5 * k, hy, 2.8 * k, 1.8 * k, graze ? 0.6 : 0, 0, 7); c.fill();
-        if (!graze && !n) { c.strokeStyle = "#4a3320"; c.lineWidth = 1 * k; c.beginPath(); c.moveTo(hx, hy - 1.5 * k); c.lineTo(hx - 2 * k, hy - 6 * k); c.lineTo(hx - 4 * k, hy - 7 * k); c.moveTo(hx - 2 * k, hy - 6 * k); c.lineTo(hx - 1 * k, hy - 8.5 * k); c.stroke(); }
+        const k = s * (0.75 + 0.25 * frac) * (n ? 0.85 : 1), dx = x + 2 * s - n * 14 * s;
+        c.save(); c.translate(dx, y - 2 + n * 4 * s); c.scale(k, k); drawCritter(c, grazer, 0, 0, n ? -1 : 1, false, t + x + n * 2, 0.3); c.restore();
       }
       return;
     }

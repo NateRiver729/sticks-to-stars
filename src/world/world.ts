@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { faunaOf } from "../data/fauna";
 import { gradeAt, KNAP, knapName, mineralAt } from "../science/rocks";
 import { BOVINE_TB_PER_YEAR, DISEASE, DISEASES, DOSE, FLU_SPILLOVER_PER_YEAR, PATIENTS_PER_DOCTOR, QUARANTINE, RESISTANCE, WOUND_INFECTION, WOUND_TETANUS, beta, caseFatality } from "../science/disease";
 import { aAn } from "../core/format";
@@ -2223,7 +2224,8 @@ export class World {
           if (u.hp <= 0) return;
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
-          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type);
+          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type) * (job.id === "hunter" ? faunaOf(g.s.loc).meat : 1);
+          if (job.id === "hunter" && !g.s.seen.firstHunt) { g.s.seen.firstHunt = 1; g.log(`${u.name} brings down a ${faunaOf(g.s.loc).grazerName}: meat for days, and a hide.`, "good"); }
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2 * this.basketLoad(job.id));
           n.amount -= take;
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);

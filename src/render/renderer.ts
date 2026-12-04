@@ -1,4 +1,5 @@
 // Draws the world onto the main canvas each frame.
+import { setGrazer } from "./sprites";
 import { CROP } from "../data/crops";
 import { ROCKS } from "../science/rocks";
 import { BUILDING } from "../data/buildings";
@@ -6,17 +7,11 @@ import { JOB, type PlacedBuilding, type Unit, type World, BUILD_RADIUS, SURVEY_C
 import { Tile } from "../world/map";
 import { drawBuilding, drawCart, drawCritter, drawGuy, drawNode, drawRocket, RESOURCE_COLOR, setScene, T } from "./sprites";
 import { ROADS } from "../data/roads";
+import { faunaOf } from "../data/fauna";
 import { CHUNK, CPX, TerrainChunks } from "./terrain";
 import { dpr, motionOK, settings } from "../core/settings";
 
 /** What the sky is doing, from the calendar. */
-/** v0.67: the big grazer and the small animal of each real place */
-const FAUNA: Record<string, { grazer: string; small: string }> = {
-  thames: { grazer: "deer", small: "hare" }, aegean: { grazer: "goat", small: "hare" }, nile: { grazer: "gazelle", small: "hare" },
-  rift: { grazer: "zebra", small: "hare" }, amazon: { grazer: "capybara", small: "agouti" }, plains: { grazer: "bison", small: "prairiedog" },
-  kyoto: { grazer: "sika", small: "hare" }, andes: { grazer: "vicuna", small: "viscacha" }, outback: { grazer: "kangaroo", small: "hare" },
-  taiga: { grazer: "reindeer", small: "snowhare" },
-};
 
 export interface Env { season: number; seasonProgress: number; light: number; weather: string; intensity: number; timeOfDay?: number; sunrise?: number; sunset?: number; /** snow on the ground, 0..1 */ snow?: number; /** moonlight at night, 0..1 */ moon?: number }
 export interface Queued { kind: string; x: number; y: number }
@@ -425,6 +420,7 @@ export class Renderer {
 
     // water: glints that drift with the wind, foam lapping at the shore, and now and then a fish
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
+    setGrazer(faunaOf(this.world.game.s.loc).grazer);
     setScene(wind, this.env?.season ?? 1, this.env && settings.dayNight ? Math.max(0, Math.min(1, (1 - this.env.light) * 1.3)) : 0);
     if (!moon) {
       const frozen = (this.env?.season === 3) && this.snowCover() > 0.6;
@@ -524,7 +520,7 @@ export class Renderer {
     }
     if (!moon && motionOK()) this.updateCritters(w, x0, y0, x1, y1, t);
     // v0.67: the animals that really live there
-    const fauna = FAUNA[w.game.s.loc ?? ""] ?? FAUNA.thames, grazer = fauna.grazer, small = fauna.small;
+    const fauna = faunaOf(w.game.s.loc), grazer = fauna.grazer, small = fauna.small;
     for (const k of this.critters) if (k.x >= x0 && k.x < x1 && k.y >= y0 && k.y < y1) items.push({ y: k.y * T, draw: () => drawCritter(c, k.kind === "deer" ? grazer : k.kind === "hare" ? small : k.kind, k.x * T, k.y * T, k.f, k.moving, t + k.s, k.s / 10) });
     const sleepers = new Map<string, { x: number; y: number; n: number }>();
     for (const u of w.units) {

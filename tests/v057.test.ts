@@ -134,3 +134,12 @@ describe("v0.66 the lunar night", () => {
     expect(t).toBeGreaterThan(7); expect(t).toBeLessThan(7.6);
   });
 });
+
+describe("v0.68 regional game", () => {
+  it("every starting place has its own big game, and bison feed more than gazelles", async () => {
+    const { FAUNA } = await import("../src/data/fauna");
+    const { LOCATIONS } = await import("../src/data/locations");
+    for (const l of LOCATIONS) expect(FAUNA[l.id]).toBeTruthy();
+    expect(FAUNA.plains.meat).toBeGreaterThan(FAUNA.nile.meat);
+  });
+});
