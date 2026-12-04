@@ -41,6 +41,24 @@ function drawSundial(c: C, sx: number, sy: number) {
   c.fillStyle = "#5c5146"; c.beginPath(); c.moveTo(sx - 0.6, sy - 3); c.lineTo(sx + 0.6, sy - 3); c.lineTo(sx, sy - 8); c.fill();
 }
 
+let hideFrame = false;
+/** v0.128: a hide laced into a pole frame to dry, once hides are cured and there are some in store */
+export function setHideFrame(on: boolean) { hideFrame = on; }
+function drawHideFrame(c: C, sx: number, sy: number) {
+  c.fillStyle = "rgba(0,0,0,.16)"; c.beginPath(); c.ellipse(sx + 1, sy + 1, 9, 2.6, 0, 0, 7); c.fill();
+  // the hide, stretched and pale where the fat has been scraped off, darker at the edges
+  c.fillStyle = "#c9a074"; c.beginPath(); c.moveTo(sx - 5, sy - 17); c.quadraticCurveTo(sx, sy - 19, sx + 5, sy - 17); c.lineTo(sx + 6, sy - 6); c.quadraticCurveTo(sx, sy - 4, sx - 6, sy - 6); c.closePath(); c.fill();
+  c.fillStyle = "rgba(120,80,45,.45)"; c.beginPath(); c.ellipse(sx, sy - 11.5, 3, 4, 0, 0, 7); c.fill();
+  // lacing from the hide's edge to the poles
+  c.strokeStyle = "rgba(70,50,30,.75)"; c.lineWidth = 0.4; c.beginPath();
+  for (let i = 0; i < 4; i++) { const yy = sy - 16 + i * 3.3; c.moveTo(sx - 5.5, yy); c.lineTo(sx - 8, yy); c.moveTo(sx + 5.5, yy); c.lineTo(sx + 8, yy); }
+  c.stroke();
+  // the frame: two uprights and two crossbars
+  c.strokeStyle = "#5e4128"; c.lineWidth = 1.1; c.lineCap = "round"; c.beginPath();
+  c.moveTo(sx - 8, sy); c.lineTo(sx - 8, sy - 21); c.moveTo(sx + 8, sy); c.lineTo(sx + 8, sy - 21);
+  c.moveTo(sx - 9, sy - 19); c.lineTo(sx + 9, sy - 19); c.moveTo(sx - 9, sy - 4); c.lineTo(sx + 9, sy - 4); c.stroke();
+}
+
 let nutShell = "#a0703a";
 /** v0.122: the colour of this place's nuts */
 export function setNutShell(c: string) { nutShell = c; }
@@ -618,6 +636,7 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.closePath(); c.fill();
       c.fillStyle = "#e9d8b8"; circle(c, x + 6, by - 47, 1.4, "#e9d8b8");
       if (sundial.on) drawSundial(c, cx - 6, by - w * 0.64);
+      if (hideFrame) drawHideFrame(c, cx + 46, by - 6);
       return;
     }
     case "leanto":

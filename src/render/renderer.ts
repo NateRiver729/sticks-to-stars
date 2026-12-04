@@ -3,7 +3,7 @@ import { predatorOf } from "../science/predators";
 import { clayOf, kilnC, ware } from "../science/ceramics";
 import { rankOf } from "../science/coal";
 const COAL_TINT: Record<string, string> = { lignite: "#4a3a2a", subbituminous: "#2e2c2a", bituminous: "#24252a", anthracite: "#16181e" };
-import { setNutShell, setSundial, setFireSetting, setGrazer, setHerd, setHutStyle, setScript, type Tool } from "./sprites";
+import { setHideFrame, setNutShell, setSundial, setFireSetting, setGrazer, setHerd, setHutStyle, setScript, type Tool } from "./sprites";
 /** v0.111: what each trade carries (gatherers, hunters, woodcutters and miners get theirs from what they work) */
 const JOB_TOOL: Record<string, Tool> = Object.fromEntries([
   ...["farmer", "gardener"].map((j) => [j, "hoe"]),
@@ -513,6 +513,7 @@ export class Renderer {
     const wind = !this.env ? 1 : this.env.weather === "storm" ? 3 : this.env.weather === "rain" ? 1.6 : this.env.weather === "cloudy" || this.env.weather === "snow" ? 1.1 : 0.6;
     setHutStyle(hutOf(this.world.game.s.loc).style);
     setFireSetting(this.world.game.has("fire_setting") && !this.world.game.has("blasting"));
+    setHideFrame(this.world.surface === "earth" && this.world.game.has("hide_curing") && this.world.game.s.r.hides > 0.5);
     { const e = this.world.env; setSundial(this.world.game.has("sundials"), e?.timeOfDay ?? 0.5, e && e.weather === "clear" ? Math.max(0, Math.min(1, (e.light - 0.25) * 2)) : 0); }
     setScript(mediumOf(this.world.game.s.loc, this.world.game.has("paper")).name);
     setNutShell(nutsOf(this.world.game.s.loc).shell);

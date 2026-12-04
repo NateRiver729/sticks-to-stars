@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.128**, Clearer warnings. Each warning in the Stock panel now gets its own line instead of one run-on paragraph. New ones slide in, cleared ones fade out, and a warning whose numbers change keeps its place instead of flashing.
+This is **v0.129**, A hide frame. Once hides are cured, a skin laced into a pole frame stands drying beside the camp while there are hides in store. The water warning now waits until the end of the first day, so the opening screen isn't crowded.
+
+v0.128 was, Clearer warnings. Each warning in the Stock panel now gets its own line instead of one run-on paragraph. New ones slide in, cleared ones fade out, and a warning whose numbers change keeps its place instead of flashing.
 
 v0.127 was, Bedding. Mats of sedge and rushes topped with insect-repelling leaves, as at Sibudu Cave 77,000 years ago. Bare ground draws the heat out of a sleeper; with bedding people sleep 3 °C warmer and wake rested sooner.
 
