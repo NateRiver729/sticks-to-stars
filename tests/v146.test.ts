@@ -64,3 +64,22 @@ describe("v0.147 axes and points", () => {
     expect(w.toolFactor("hunter")).toBeLessThan(0.7);
   });
 });
+
+describe("v0.148 grain chain", () => {
+  it("a thresher turns sheaves into grain, straw and chaff; straw thatches in place of fibre", () => {
+    const { g, c, w } = setup();
+    g.s.techs.farming = 1; Object.assign(g.s.r, { clay: 100, sheaves: 200, fiber: 0, straw: 0 });
+    expect(w.autoPlace("threshfloor")).toBeTruthy();
+    const b = w.buildings.find((x) => x.kind === "threshfloor") as PlacedBuilding;
+    w.assignTo(w.workers[0], b, "thresher");
+    const g0 = g.s.r.grain;
+    for (let t = 0; t < 600; t++) { g.s.r.food = 1300; c.tick(1); }
+    const got = g.s.r.grain - g0;
+    expect(got).toBeGreaterThan(20);
+    expect(g.s.r.straw).toBeGreaterThan(got * 0.6);
+    expect(g.s.r.chaff + ((w as any).pileOf(b.uid).chaff ?? 0)).toBeGreaterThan(0);
+    // straw pays a building's fibre
+    const fib = Object.entries(w.buildCost("leanto")).find(([k]) => k === "fiber");
+    expect(fib).toBeUndefined();
+  });
+});

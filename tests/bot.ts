@@ -44,7 +44,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "knapfloor", "well", "pasture", "farm", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
+    for (const id of ["campfire", "knapfloor", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "well" ? have + (w.cleanWater < 1 ? 1 : 0) : id === "farm" ? (g.population >= 8 ? 1 : 0) : id === "pasture" ? Math.ceil(g.population / 8) : id === "library" ? 3 : id === "warehouse" ? 2 : id === "teststand" ? 1 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -100,6 +100,8 @@ function rebalance(g: Game, c: Colony) {
   const forage = Math.min(left, Math.max(units > 0 ? 1 : 0, Math.ceil((units - herd * 2) / 0.6)));
   want.forager = forage; left -= forage;
   if ((g.s.builds.farm ?? 0) > 0 && left > 4) { want.farmer = 2; left -= 2; }
+  // v0.148: someone has to thresh what the farmers bring in
+  if ((g.s.builds.threshfloor ?? 0) > 0 && g.s.r.sheaves > 5 && left > 2) { want.thresher = Math.min(2, Math.ceil(g.s.r.sheaves / 400)); left -= want.thresher; }
   // wood runs out first in a big colony: put a couple more people on the axes when it does
   if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
   // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor

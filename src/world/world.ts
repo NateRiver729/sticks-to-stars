@@ -63,6 +63,8 @@ import { LIT_ROADS, lampAt, lampFor } from "../data/lighting";
 import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
+/** v0.148: share of a sheaf's weight that is grain */
+export const SHEAF_GRAIN = 0.5;
 
 /** v0.96: about where the ridge of a building's roof is drawn, in tiles (sprites rise above their footprint) */
 /** v0.97: a beeswax candle burns about 8 g an hour; one to a household of two, so 4 g a person (Tulloch, Bee World, 1980) */
@@ -219,7 +221,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -680,9 +682,15 @@ export class World {
   }
 
   // ---------- building ----------
+  /** v0.148: what a building costs from the stores: straw thatches and binds in place of fibre where there is straw */
+  buildCost(kind: string) {
+    const c = { ...BUILDING[kind].cost }, straw = this.game.s.r.straw ?? 0;
+    if (c.fiber && straw > 0) { const use = Math.min(straw, c.fiber); c.fiber -= use; c.straw = use; if (c.fiber <= 0) delete c.fiber; }
+    return c;
+  }
   canBuild(kind: string) {
     const b = BUILDING[kind];
-    if (!b || b.surface !== this.surface || b.max === 0 || !this.game.has(b.requires) || !this.game.canAfford(b.cost)) return false;
+    if (!b || b.surface !== this.surface || b.max === 0 || !this.game.has(b.requires) || !this.game.canAfford(this.buildCost(kind))) return false;
     if (b.needsBuilding && !this.game.s.builds[b.needsBuilding]) return false;
     return !(b.max && (this.game.s.builds[kind] ?? 0) >= b.max);
   }
@@ -724,7 +732,7 @@ export class World {
   place(kind: string, tx: number, ty: number) {
     if (!this.canBuild(kind) || !this.canPlace(kind, tx, ty)) return false;
     const b = BUILDING[kind];
-    this.game.pay(b.cost);
+    this.game.pay(this.buildCost(kind));
     const pb: PlacedBuilding = { uid: this.nextId++, kind, x: tx, y: ty };
     const st = STRUCTURE[kind], g = this.game;
     if (st && this.surface === "earth") {
@@ -1274,6 +1282,8 @@ export class World {
         const kg = Math.min(g.s.r.thomasmeal, ((c.need.p * 1.2 - fd.p) * FIELD_HA) / MEAL_P);
         g.s.r.thomasmeal -= kg; this.track("thomasmeal", -kg); fd.p += (kg * MEAL_P) / FIELD_HA;
       }
+      // v0.148: chaff dug back in: about 0.5% nitrogen, 0.1% phosphorus and 1% potassium, up to 500 kg a field
+      if (g.s.r.chaff > 1) { const kg = Math.min(g.s.r.chaff, 500); g.s.r.chaff -= kg; this.track("chaff", -kg); fd.n += (kg * 0.005) / FIELD_HA; fd.p += (kg * 0.001) / FIELD_HA; fd.k += (kg * 0.01) / FIELD_HA; }
       fd.stage = "growing"; fd.gdd = 0; fd.birds = 0; fd.weeds = 0; fd.work = 0;
       this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
       return;
@@ -1288,12 +1298,14 @@ export class World {
     u.waiting = undefined; u.timer = 1;
     fd.work += f;
     if (fd.work < reapWork()) return;
-    const { res, kg } = harvest(fd);
+    const h = harvest(fd), kg = h.kg;
+    // v0.148: cereals come in as sheaves, to be threshed and winnowed on the threshing floor
+    const res: ResourceId = h.res === "grain" ? "sheaves" : h.res, amt = h.res === "grain" ? kg / SHEAF_GRAIN : kg;
     const pile = this.pileOf(b.uid);
-    pile[res] = (pile[res] ?? 0) + kg;
-    this.track(res, kg);
+    pile[res] = (pile[res] ?? 0) + amt;
+    this.track(res, amt);
     g.gainXP(10 + kg / 200);
-    g.log(`Harvest: ${Math.round(kg).toLocaleString("en-US")} kg of ${CROP[fd.last!].name.toLowerCase()}.`, "good");
+    g.log(`Harvest: ${Math.round(kg).toLocaleString("en-US")} kg of ${CROP[fd.last!].name.toLowerCase()}${res === "sheaves" ? `, in ${Math.round(amt).toLocaleString("en-US")} kg of sheaves to thresh` : ""}.`, "good");
     this.popup(u.x, u.y - 1.3, `+${Math.round(kg)} kg`, "#d8c45a");
     this.onField(b, "harvest");
   }

@@ -23,9 +23,17 @@ export const JOBS: Job[] = [
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
       { id: "points", name: "Make points", requires: "spear_thrower", inputs: { blanks: 0.02, sticks: 0.01 }, outputs: { points: 0.025, debitage: 0.005 } },
     ] },
+  // v0.148: threshing and winnowing. A man with a flail threshed about 200 kg of grain in a ten-hour day; sheaves are
+  // about half grain by weight, the rest straw and chaff. A threshing sledge set with flint blades (the tribulum,
+  // dragged by oxen) does about three times as much and chops the straw for fodder, wearing out its blades.
+  { id: "thresher", name: "Thresher", verb: "Thresh the sheaves and winnow the grain", surface: "earth", color: "#d8b85a", requires: "farming", stations: ["threshfloor"], outputs: { grain: 0.3, straw: 0.24, chaff: 0.06 },
+    recipes: [
+      { id: "sledge", name: "Sledge threshing", requires: "threshing_sledge", inputs: { sheaves: 1.8, blanks: 0.002 }, outputs: { grain: 0.9, straw: 0.72, chaff: 0.18 } },
+      { id: "flail", name: "Flail and winnow", inputs: { sheaves: 0.6 }, outputs: { grain: 0.3, straw: 0.24, chaff: 0.06 } },
+    ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
-  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { grain: 0.4, pulses: 0.25, cane: 0.5 } },
+  { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5 } },
   { id: "quarrier", name: "Quarrier", verb: "Cut limestone from outcrops", surface: "earth", color: "#d8d1b8", requires: "lime_burning", nodes: ["rock"], rocks: ["limestone", "marble"], takes: "limestone", outputs: { limestone: 1 } },
   { id: "limeburner", name: "Lime burner", verb: "Burn lime at the lime kiln", surface: "earth", color: "#e8e4d8", requires: "lime_burning", stations: ["limekiln"], outputs: { lime: 0.28, cement: 0.3 },
     // CaCO3 -> CaO + CO2 loses 44% of the mass; Portland clinker is about 3 parts limestone to 1 of clay

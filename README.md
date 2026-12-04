@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.147**, Trades now need their own tools. Once Hafting is known the knapper can haft axes (blank, stick haft, cord), and woodcutters wear one out every few weeks of felling; without one they chop 20% slower. Once the Spear-thrower is known the knapper makes stone points, and hunters lose or break about four a day; without them they are a third slower. The test bot now staffs a knapper too.
+This is **v0.148**, The harvest now comes in as sheaves, half grain by weight. A Thresher on a threshing floor beats and winnows them into grain, straw and chaff. The new era-1 tech Threshing sledge (a board set with flint blades, dragged by oxen) threshes three times as fast and wears blanks from the knapping floor. Straw thatches buildings in place of fibre, and chaff is dug back into the fields at sowing for a little nitrogen, phosphorus and potash.
+
+v0.147 was, Trades now need their own tools. Once Hafting is known the knapper can haft axes (blank, stick haft, cord), and woodcutters wear one out every few weeks of felling; without one they chop 20% slower. Once the Spear-thrower is known the knapper makes stone points, and hunters lose or break about four a day; without them they are a third slower. The test bot now staffs a knapper too.
 
 v0.146 was, Stone tools are now made, not assumed. Build a knapping floor and set a Knapper to work: stones are shaped into cores, struck into flakes (or blades, once known, which waste less), and retouched into stone tools, shedding knapping waste at every step. Everyone wears their tools down each day; while the floor keeps up, nobody loses time knapping their own. Better flint gives more blanks per core. Knapping waste packs road beds like slag.
 
