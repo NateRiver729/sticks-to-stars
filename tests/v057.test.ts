@@ -1052,3 +1052,18 @@ describe("v0.116 reusable boosters", () => {
     expect((g.s.boosters ?? []).every((f) => f < BOOSTER_LIFE)).toBe(true);
   });
 });
+
+describe("v0.117 transfer windows", () => {
+  it("windows to Mars open when they really did, and leaving outside one needs more Δv", async () => {
+    const { windowPenalty, daysToWindow, idealPhase } = await import("../src/science/transfer");
+    expect(idealPhase(1, 1.524) * 180 / Math.PI).toBeCloseTo(44.4, 0);
+    // Perseverance left on 30 July 2020, Tianwen-1 on 23 July
+    expect(windowPenalty("mars", Date.UTC(2020, 6, 30))).toBeLessThan(0.25);
+    expect(daysToWindow("mars", Date.UTC(2020, 6, 30))).toBe(0);
+    // a year later the planets are on opposite sides of the Sun
+    expect(windowPenalty("mars", Date.UTC(2021, 9, 8))).toBeGreaterThan(4);
+    const d = daysToWindow("mars", Date.UTC(2021, 0, 1));
+    expect(d).toBeGreaterThan(450); expect(d).toBeLessThan(640);
+    expect(windowPenalty("moon", Date.UTC(2021, 0, 1))).toBe(0);
+  });
+});

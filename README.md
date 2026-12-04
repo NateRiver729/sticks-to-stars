@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.116**, Reusable boosters: first stages fly back and land on their legs beside the pad. A recovered booster makes the next launch's hardware about half price (60% of the cost, refurbished for a tenth), landings start at about 55% and climb to 97% with practice, and boosters retire after ten flights.
+This is **v0.117**, Transfer windows: missions to Venus, Mars, Ceres, Jupiter and Titan cost more Δv outside their real launch windows (up to 6 km/s more at the worst time), worked out from the planets' true positions. Mars windows open in July 2020, September 2022 and October 2024 as they really did. Mission cards show when the next window opens.
+
+v0.116 was, Reusable boosters: first stages fly back and land on their legs beside the pad. A recovered booster makes the next launch's hardware about half price (60% of the cost, refurbished for a tenth), landings start at about 55% and climb to 97% with practice, and boosters retire after ten flights.
 
 v0.115 was, The body in space: station crews take about 0.5 mSv a day and Moon workers 1.37, solar particle events add more, and nobody flies past the 600 mSv career limit. Weightlessness takes 1.2% of hip bone a month, so a six-month crew comes home needing about five weeks of rehabilitation; exercise countermeasures cut that to days.
 

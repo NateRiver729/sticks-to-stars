@@ -7,6 +7,7 @@ import type { ActiveMission, Game } from "../game/game";
 import { TOUR_DAYS, berths, scienceDay, useKg, type Station } from "../science/station";
 import { altOf } from "../science/orbit";
 import { DAY } from "../core/calendar";
+import { daysToWindow, phaseError, windowPenalty } from "../science/transfer";
 import { PARTS, PART } from "../data/parts";
 import { craftCost, flightTime, problems, stats } from "../game/craft";
 import { drawCraft } from "../render/craft";
@@ -129,7 +130,7 @@ export class MissionsView {
   refresh() {
     const c = this.colony, g = c.game, cur = this.current();
     const avail = MISSIONS.filter((m) => g.has(m.requires) && !(m.once && (g.s.flown[m.id] || g.s.missions.some((x) => x.id === m.id))));
-    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion + "|" + stationKey(g.s.station) + "|" + (g.s.boosters?.join() ?? "");
+    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion + "|" + stationKey(g.s.station) + "|" + (g.s.boosters?.join() ?? "") + "|" + Math.floor(g.s.t / DAY);
     if (key !== this.listKey) {
       this.listKey = key;
       const flights = g.s.missions.map((m) => {
@@ -139,7 +140,7 @@ export class MissionsView {
       const ready = avail.map((m) => {
         const why = c.blocker(m.id);
         const open = this.builder?.id === m.id;
-        return `<div class="mcard ${open ? "on" : ""}"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div>${g.has("reusable_boosters") ? `<div class="hint">${c.reuseReady ? `A recovered booster is ready (flown ${Math.max(...g.s.boosters!)} times): hardware at half price.` : "No recovered booster: this one flies new and tries to land."}</div>` : ""}<div class="hint">Chance it fails on the way up: ${Math.max(1, Math.round(c.launchRisk() * 100))}%${m.crew ? g.has("launch_escape") ? " (the escape tower saves the crew)" : " (with no escape tower the crew dies with it)" : ""}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""} title="Launch with the suggested craft">Launch</button></span></div></div>`;
+        return `<div class="mcard ${open ? "on" : ""}"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div>${g.has("reusable_boosters") ? `<div class="hint">${c.reuseReady ? `A recovered booster is ready (flown ${Math.max(...g.s.boosters!)} times): hardware at half price.` : "No recovered booster: this one flies new and tries to land."}</div>` : ""}${windowHTML(c, m.id)}<div class="hint">Chance it fails on the way up: ${Math.max(1, Math.round(c.launchRisk() * 100))}%${m.crew ? g.has("launch_escape") ? " (the escape tower saves the crew)" : " (with no escape tower the crew dies with it)" : ""}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""} title="Launch with the suggested craft">Launch</button></span></div></div>`;
       }).join("");
       const flown = Object.entries(g.s.flown).map(([id, n]) => `${MISSION[id].name}${n > 1 ? ` ×${n}` : ""}`).join(", ");
       document.getElementById("flightlist")!.innerHTML = `<h3>In flight</h3>${flights || `<div class="hint">Nothing in the air. Launch something below.</div>`}
@@ -158,7 +159,7 @@ export class MissionsView {
   /** The hangar: add and remove parts, see whether the craft can do the job, then launch it. */
   private renderBuilder() {
     const b = this.builder!, c = this.colony, g = c.game, def = MISSION[b.id];
-    const st = stats(b.design), bad = problems(b.design, def);
+    const st = stats(b.design), bad = problems(b.design, c.flown(b.id));
     const total = c.totalCost(b.id, b.design);
     const why = c.blocker(b.id, b.design);
     const key = b.design.join() + "|" + (why ?? "") + g.canAfford(total);
@@ -377,6 +378,16 @@ function telemetry(def: MissionDef, k: number, tsec: number) {
   return { v: Math.max(0, v), d: Math.max(0, d), fuel: Math.max(0, fuel), delay: d / 299_792 };
 }
 
+/** v0.117: the transfer window for a mission to another planet, worked out once a game day */
+const windowCache = new Map<string, { day: number; days: number }>();
+function windowHTML(c: Colony, id: string) {
+  const def = MISSION[id], extra = windowPenalty(def.target, c.env.skyMs);
+  if (phaseError(def.target, c.env.skyMs) === null) return "";
+  const day = Math.floor(c.game.s.t / DAY);
+  let w = windowCache.get(def.target);
+  if (!w || w.day !== day) { w = { day, days: daysToWindow(def.target, c.env.skyMs) }; windowCache.set(def.target, w); }
+  return w.days === 0 ? `<div class="hint good">Transfer window to ${BODY[def.target].name} is open: ${def.needs.dv} km/s${extra >= 0.05 ? ` (+${extra.toFixed(1)})` : ""}.</div>` : `<div class="hint">Next window to ${BODY[def.target].name} in ${w.days} days. Leaving now needs ${extra.toFixed(1)} km/s more (${(def.needs.dv + extra).toFixed(1)} in all).</div>`;
+}
 /** v0.107: what the station has aboard, rounded so the list redraws only when it changes visibly */
 function stationKey(st?: Station) { return st ? `${st.modules}.${st.crew.length}.${Math.round(st.kg / 50)}.${Math.round(st.life * 50)}` : "-"; }
 function stationHTML(g: Game) {

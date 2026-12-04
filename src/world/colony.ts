@@ -10,6 +10,7 @@ import { History } from "../game/planner";
 import { CARGO_KG, CORE_STORE, MAX_MODULES, TOUR_DAYS, berths, boostLife, scienceDay, useKg } from "../science/station";
 import { DAY, YEAR_DAYS } from "../core/calendar";
 import { solarDrag } from "../science/orbit";
+import { windowPenalty } from "../science/transfer";
 import { BOOSTER_LIFE, REUSE_COST, landingChance } from "../science/reuse";
 import { hash01 } from "../science/air";
 import { CAREER_MSV, REHAB_DAYS_PER_PCT, SPE_MOON, SPE_MOON_SHELTERED, SPE_STATION, boneRate, dailyDose } from "../science/spacehealth";
@@ -179,12 +180,17 @@ export class Colony {
     }
   }
 
-  private designs = new Map<string, { key: number; d: string[] }>();
+  private designs = new Map<string, { key: string; d: string[] }>();
+  /** v0.117: the mission as it must be flown today: the Δv to leave outside the transfer window is higher */
+  flown(id: string) {
+    const def = MISSION[id], extra = Math.round(windowPenalty(def.target, this.env.skyMs) * 10) / 10;
+    return extra > 0 ? { ...def, needs: { ...def.needs, dv: Math.round((def.needs.dv + extra) * 10) / 10 } } : def;
+  }
   /** The cheapest craft that can fly this mission with what you know now. */
   design(id: string) {
-    const key = this.game.techVersion;
+    const m = this.flown(id), key = `${this.game.techVersion}|${m.needs.dv}`;
     let e = this.designs.get(id);
-    if (!e || e.key !== key) { e = { key, d: autoDesign(MISSION[id], this.game.has) }; this.designs.set(id, e); }
+    if (!e || e.key !== key) { e = { key, d: autoDesign(m, this.game.has) }; this.designs.set(id, e); }
     return e.d;
   }
   /** Supplies plus the craft. */
@@ -211,7 +217,7 @@ export class Colony {
     if (st && def.effect === "stationCrew" && (st.crew.length + 3 > berths(st.modules) || going("stationCrew"))) return "No free berths aboard";
     if (st && def.effect === "stationModule" && (st.modules >= MAX_MODULES || going("stationModule"))) return st.modules >= MAX_MODULES ? "The station is complete" : "A module is on its way";
     const d = design ?? this.design(id);
-    const bad = problems(d, def);
+    const bad = problems(d, this.flown(id));
     if (bad.length) return bad[0];
     if (!g.canAfford(this.totalCost(id, d))) return "Not enough materials";
     if (def.crew && this.earth.idleWorkers < def.crew) return `Needs ${def.crew} idle workers on Earth`;
@@ -252,7 +258,7 @@ export class Colony {
       g.onStructureChange();
       return true;
     }
-    g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random(), craft: [...d], duration: flightTime(d, def) });
+    g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random(), craft: [...d], duration: flightTime(d, this.flown(id)) });
     let land: boolean | "crash" | undefined;
     if (reuse) {
       const tries = s.landingTries ?? 0, ok = hash01(this.earth.seed + 97, tries) < landingChance(s.landings ?? 0, tries);
