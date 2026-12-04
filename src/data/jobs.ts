@@ -13,12 +13,15 @@ export const JOBS: Job[] = [
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
   // v0.146: the stone chain. Per worker per game minute: a nodule shaped into a core sheds about 40% as chips;
   // blades take more edge from a core than flakes (Muller and Clarkson, PLoS ONE 2016); retouch takes a quarter off
-  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05 },
+  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
       { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
+      // v0.147: tools for particular trades, made from the same blanks
+      { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
+      { id: "points", name: "Make points", requires: "spear_thrower", inputs: { blanks: 0.02, sticks: 0.01 }, outputs: { points: 0.025, debitage: 0.005 } },
     ] },
   { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },

@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { blankYield, knapShare, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { AXE_KG_DAY, NO_AXE, NO_POINTS, POINT_KG_DAY, blankYield, knapShare, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -219,7 +219,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -538,12 +538,23 @@ export class World {
   bluntEdges = false;
   /** v0.125: share of the working day spent knapping fresh edges */
   get knapTime() { return this.surface === "earth" && this.selfKnap ? knapShare((t) => this.game.has(t), AWAKE_H, this.bluntEdges, this.game.s.toolstone) : 0; }
+  /** v0.147: out of hafted axes or projectile points (checked daily) */
+  noAxes = false;
+  noPoints = false;
+  /** v0.147: a trade's own tools: what a job loses without them */
+  toolFactor(jobId: string) { return jobId === "woodcutter" && this.noAxes ? NO_AXE : jobId === "hunter" && this.noPoints ? NO_POINTS : 1; }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
   selfKnap = true;
   /** v0.125: once a day, each worker knaps away a little stone. v0.146: unless the knapping floor's tools cover them */
   private knap() {
     const has = (t: string) => this.game.has(t), r = this.game.s.r;
     const wear = toolWearPerDay(has, this.game.s.toolstone) * this.workers.length;
+    // v0.147: woodcutters wear out axes and hunters lose points, once there are axes and points to be had
+    const cutters = has("hafting") ? this.workers.filter((u) => u.job === "woodcutter").length : 0, hunters = has("spear_thrower") ? this.workers.filter((u) => u.job === "hunter").length : 0;
+    this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * AXE_KG_DAY;
+    if (cutters && !this.noAxes) { r.axes -= cutters * AXE_KG_DAY; this.track("axes", -cutters * AXE_KG_DAY); }
+    this.noPoints = hunters > 0 && (r.points ?? 0) < hunters * POINT_KG_DAY;
+    if (hunters && !this.noPoints) { r.points -= hunters * POINT_KG_DAY; this.track("points", -hunters * POINT_KG_DAY); }
     if (wear > 0 && (r.stonetools ?? 0) >= wear) { r.stonetools -= wear; this.track("stonetools", -wear); this.selfKnap = false; this.bluntEdges = false; return; }
     this.selfKnap = true;
     const need = stonePerDay(has, this.game.s.toolstone) * this.workers.length;
@@ -2900,7 +2911,7 @@ export class World {
           if (u.hp <= 0) return;
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
-          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type) * (job.id === "hunter" ? faunaOf(g.s.loc).meat : 1);
+          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.toolFactor(job.id) * this.seasonYield(n.type) * (job.id === "hunter" ? faunaOf(g.s.loc).meat : 1);
           if (job.id === "hunter" && !g.s.seen.firstHunt) { g.s.seen.firstHunt = 1; g.log(`${u.name} brings down a ${faunaOf(g.s.loc).grazerName}: meat for days, and a hide.`, "good"); }
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2 * this.basketLoad(job.id));
           n.amount -= take;

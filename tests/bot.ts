@@ -44,7 +44,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "well", "pasture", "farm", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
+    for (const id of ["campfire", "knapfloor", "well", "pasture", "farm", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "well" ? have + (w.cleanWater < 1 ? 1 : 0) : id === "farm" ? (g.population >= 8 ? 1 : 0) : id === "pasture" ? Math.ceil(g.population / 8) : id === "library" ? 3 : id === "warehouse" ? 2 : id === "teststand" ? 1 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -102,6 +102,8 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.farm ?? 0) > 0 && left > 4) { want.farmer = 2; left -= 2; }
   // wood runs out first in a big colony: put a couple more people on the axes when it does
   if (g.has("stone_tools") && g.s.r.wood < 60 && left > 8) { want.woodcutter = 2; left -= 2; }
+  // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor
+  if ((g.s.builds.knapfloor ?? 0) > 0 && left > 5 && (g.s.r.stonetools < 10 || (g.has("hafting") && g.s.r.axes < 5) || (g.has("spear_thrower") && g.s.r.points < 4))) { want.knapper = 1; left -= 1; }
   // and iron ore for the furnaces, once there are furnaces waiting on it
   if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)

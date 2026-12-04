@@ -45,3 +45,22 @@ describe("v0.146 stone chain", () => {
     expect(toolWearPerDay((t) => t === "stone_tools" || t === "metal_tools")).toBe(0);
   });
 });
+
+describe("v0.147 axes and points", () => {
+  it("woodcutters wear out hafted axes and hunters lose points; without them they work slower", () => {
+    const { g, w } = setup();
+    for (const t of ["hand_axes", "cordage", "hafting", "spears", "spear_thrower"]) g.s.techs[t] = 1;
+    w.workers[0].job = "woodcutter";
+    (w as any).knap();
+    expect(w.noAxes).toBe(true);
+    expect(w.toolFactor("woodcutter")).toBeLessThan(1);
+    g.s.r.axes = 5;
+    (w as any).knap();
+    expect(w.noAxes).toBe(false);
+    expect(g.s.r.axes).toBeLessThan(5);
+    expect(w.toolFactor("woodcutter")).toBe(1);
+    w.workers[0].job = "hunter";
+    (w as any).knap();
+    expect(w.toolFactor("hunter")).toBeLessThan(0.7);
+  });
+});

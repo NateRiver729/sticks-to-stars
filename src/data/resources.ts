@@ -75,6 +75,8 @@ export const RESOURCES: Resource[] = [
   { id: "blanks", name: "Flake and blade blanks" },
   { id: "stonetools", name: "Stone tools" },
   { id: "debitage", name: "Knapping waste" },
+  { id: "axes", name: "Hafted axes" },
+  { id: "points", name: "Projectile points" },
   { id: "honey", name: "Honey" },
   { id: "nuts", name: "Nuts" },
   { id: "cane", name: "Cane and beets" },
