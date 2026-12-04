@@ -1097,6 +1097,7 @@ The game keeps its clean, flat look from the first campfire to the cosmic web. I
 - **No jitter at any scale.** A floating origin and nested coordinate frames keep the 40 orders of magnitude from a person to the observable universe precise, and a logarithmic zoom moves smoothly through all of them.
 - **Only what's visible is drawn.** An octree of space, level of detail by distance and on-demand generation mean only nearby and visible objects exist in memory, which keeps an infinite universe fast.
 - **The living universe shows on every map.** Because every object has a birth date and its own clock, scrubbing the year visibly ages the map: stars shift colour, clusters form and dissolve, nebulae fade, and everything drifts.
+- **Click anything to go down to full detail.** Zooming out only changes how things are drawn, never what exists. Click any glow, dot or icon (a town on a planet in another galaxy included) and the camera zooms all the way down to that place at ground level, with every person, machine and item still there and still running.
 - **The colony stays 2D.** Ground-level views (camps, factories, cities, bases) keep the current top-down 2D style. 3D is used for space, where depth matters.
 
 ### The universe is alive
