@@ -2,7 +2,7 @@
 // No DOM here, so tests can run whole games.
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
 import { knapShare, stonePerDay } from "../science/knapping";
-import { HERD_R, HERD_TRAILS, herdWindow, migrationOf } from "../science/migration";
+import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
@@ -1188,6 +1188,7 @@ export class World {
     const y = SEASON_YIELD[type], e = this.env;
     // v0.90: through a hole in the ice, or not at all while it is too thin to stand on
     const ice = type === "fish" && this.riverIce > 0.5 ? (this.riverIce >= ICE.foot ? 0.4 : 0.15) : 1;
+    if (type === "fish" && e && this.fishRun) return (y ? 1 + (y[e.season] - 1) * Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25)) : 1) * ice * RUN_CATCH;
     if (!y || !e) return ice;
     const swing = Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25));
     return (1 + (y[e.season] - 1) * swing) * ice;
@@ -2079,6 +2080,8 @@ export class World {
     }
     this.wild.clear();
   }
+  /** v0.134: the salmon are running in the river */
+  get fishRun() { return this.surface === "earth" && !!this.env && !!runOn(this.game.s.loc, this.env.dayOfYear) && this.riverIce < 0.5; }
   /** v0.133: once a day, a migrating herd may arrive within reach of camp, or move on */
   private migrate(day: number) {
     const g = this.game, e = this.env;
@@ -2090,6 +2093,8 @@ export class World {
       for (const id of gone) this.nodeById.delete(id);
       for (const u of this.units) if (u.node != null && gone.has(u.node)) u.node = undefined;
     }
+    const run = runOn(g.s.loc, e.dayOfYear);
+    if (run && e.dayOfYear === run.start) g.log(`The ${run.fish} are running up the river to spawn. For ${Math.round(run.days / 7)} weeks the fishing gives ${RUN_CATCH} times the usual catch.${g.has("fishing") ? "" : " Learn fishing to share in it."}`, "good");
     const win = herdWindow(g.s.loc, e.dayOfYear), m = migrationOf(g.s.loc);
     if (!win || !m || this.nodes.some((n) => n.migrant != null)) return;
     const a0 = quakeHash(this.seed + 21, day) * Math.PI * 2, r = HERD_R[0] + quakeHash(this.seed + 22, day) * (HERD_R[1] - HERD_R[0]);

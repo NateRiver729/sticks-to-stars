@@ -574,6 +574,7 @@ export class Renderer {
         c.restore();
       }
       c.lineWidth = 1.2;
+      const salmon = w.fishRun;
       if (!frozen) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         if (w.tiles[y * MW + x] !== Tile.Water) continue;
         const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1, hh = h < 0 ? -h : h;
@@ -585,9 +586,10 @@ export class Renderer {
           }
         }
         // a fish jumps: a little arc, then rings spreading out
-        if (hh > 0.93) {
-          const ph = (t * 0.11 + hh * 37) % 1, fx = x * T + 16, fy = y * T + 18;
-          if (ph < 0.04) { const a = ph / 0.04; c.fillStyle = "#9fb3c0"; c.beginPath(); c.ellipse(fx - 6 + a * 12, fy - Math.sin(a * Math.PI) * 9, 3, 1.3, (a - 0.5) * 1.6, 0, 7); c.fill(); }
+        // v0.134: when the salmon run, fish leap everywhere, bigger and pink-silver
+        if (hh > (salmon ? 0.55 : 0.93)) {
+          const ph = (t * (salmon ? 0.23 : 0.11) + hh * 37) % 1, fx = x * T + 16, fy = y * T + 18;
+          if (ph < 0.04) { const a = ph / 0.04; c.fillStyle = salmon ? "#d9a49a" : "#9fb3c0"; c.beginPath(); c.ellipse(fx - 6 + a * 12, fy - Math.sin(a * Math.PI) * (salmon ? 13 : 9), salmon ? 4.5 : 3, salmon ? 1.7 : 1.3, (a - 0.5) * 1.6, 0, 7); c.fill(); }
           else if (ph < 0.3) { const a = (ph - 0.04) / 0.26; for (const s of [1, 0.6]) { c.strokeStyle = `rgba(230,245,255,${(1 - a) * 0.5})`; c.beginPath(); c.ellipse(fx + 6, fy, 3 + a * 12 * s, (3 + a * 12 * s) * 0.45, 0, 0, 7); c.stroke(); } }
         }
       }

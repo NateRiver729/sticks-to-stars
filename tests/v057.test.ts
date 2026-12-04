@@ -1276,3 +1276,17 @@ describe("v0.133 herds on the move", () => {
     expect(w.nodes.length).toBe(n0);
   });
 });
+
+describe("v0.134 salmon runs", () => {
+  it("the run multiplies the catch in its weeks only", async () => {
+    const { runOn, RUN_CATCH } = await import("../src/science/migration");
+    expect(runOn("thames", 290)).toBeTruthy(); expect(runOn("thames", 100)).toBeUndefined(); expect(runOn("nile", 290)).toBeUndefined();
+    const s = freshState(); s.loc = "thames";
+    const g = new Game(s, rng(3)), c = new Colony(g, 3), w = c.earth;
+    const base = Math.floor(g.s.t / 1440) * 1440;
+    const at = (doy: number) => { for (let d = 0; d < 400; d++) { g.s.t = base + d * 1440 + 720; c.refreshEnv(); if (c.env.dayOfYear === doy) return; } };
+    at(290); expect(w.fishRun).toBe(true); const inRun = w.seasonYield("fish");
+    at(270); expect(w.fishRun).toBe(false); const before = w.seasonYield("fish");
+    expect(inRun / before).toBeGreaterThan(RUN_CATCH * 0.8);
+  });
+});

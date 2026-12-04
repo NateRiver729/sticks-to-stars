@@ -21,3 +21,20 @@ export function herdWindow(loc: string | undefined, doy: number) {
   const m = migrationOf(loc);
   return m?.windows.find((w) => doy >= w.start && doy < w.start + w.days);
 }
+
+/** v0.134: salmon runs. Each autumn the salmon come up from the sea to spawn and the rivers fill with fish for a few
+ *  weeks: Atlantic salmon in the Thames until the river was fouled in the 1800s, chum salmon in Japan's rivers, and
+ *  Atlantic and Pacific salmon in the rivers of the northern forest (Quinn, The Behavior and Ecology of Pacific
+ *  Salmon and Trout, 2nd ed., 2018). Fishing at the run takes several times the usual catch. */
+export interface Run { fish: string; start: number; days: number }
+export const RUNS: Record<string, Run> = {
+  thames: { fish: "Atlantic salmon", start: 285, days: 21 },
+  kyoto: { fish: "chum salmon", start: 275, days: 28 },
+  taiga: { fish: "salmon", start: 225, days: 28 },
+};
+/** how much more the fishing gives while the run is in */
+export const RUN_CATCH = 2.5;
+export function runOn(loc: string | undefined, doy: number) {
+  const r = RUNS[loc ?? ""];
+  return r && doy >= r.start && doy < r.start + r.days ? r : undefined;
+}
