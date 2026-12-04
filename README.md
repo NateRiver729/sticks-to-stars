@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.130**, Smoother far zoom. When zoomed out, the ground is drawn from smaller ready-made copies of each patch of map instead of shrinking the full-detail picture every frame. The shrinking was the biggest single cost per frame when zoomed out.
+This is **v0.131**, Steadier frames. The map now measures its own size once a frame instead of up to seven times, which forced the page to lay itself out again each time the panels had just changed.
+
+v0.130 was, Smoother far zoom. When zoomed out, the ground is drawn from smaller ready-made copies of each patch of map instead of shrinking the full-detail picture every frame. The shrinking was the biggest single cost per frame when zoomed out.
 
 v0.129 was, A hide frame. Once hides are cured, a skin laced into a pole frame stands drying beside the camp while there are hides in store. The water warning now waits until the end of the first day, so the opening screen isn't crowded.
 

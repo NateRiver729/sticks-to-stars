@@ -253,7 +253,11 @@ export class Renderer {
     return cv;
   }
 
+  /** v0.131: the canvas's box, measured once a frame: asking the page for it after the HUD has changed forces a layout each time */
+  private rectCache?: DOMRect;
+  rect() { return (this.rectCache ??= this.canvas.getBoundingClientRect()); }
   resize() {
+    this.rectCache = undefined;
     const r = this.canvas.getBoundingClientRect();
     this.canvas.width = Math.round(r.width * dpr());
     this.canvas.height = Math.round(r.height * dpr());
@@ -464,7 +468,7 @@ export class Renderer {
     if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; c.drawImage(this.fogFor(w), ox, oy, box.bw, box.bh, 0, 0, W, H); }
     for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect((b.x - ox) * sx, (b.y - oy) * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
     for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect((u.x - ox) * sx - 1, (u.y - oy) * sy - 1, 2.5, 2.5); }
-    const r = this.canvas.getBoundingClientRect(), z = this.cam.zoom;
+    const r = this.rect(), z = this.cam.zoom;
     const vw = r.width / z / T, vh = r.height / z / T;
     c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1;
     c.strokeRect((this.cam.x / T - vw / 2 - ox) * sx, (this.cam.y / T - vh / 2 - oy) * sy, vw * sx, vh * sy);
@@ -487,14 +491,14 @@ export class Renderer {
 
   /** screen px (CSS) -> world px */
   toWorld(sx: number, sy: number) {
-    const z = this.cam.zoom, d = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width) || dpr();
+    const z = this.cam.zoom, d = this.canvas.width / Math.max(1, this.rect().width) || dpr();
     const w = this.canvas.width / d, h = this.canvas.height / d;
     return { x: (sx - w / 2) / z + this.cam.x, y: (sy - h / 2) / z + this.cam.y };
   }
 
   /** the tiles on screen now: [x0, y0, x1, y1] */
   viewTiles() {
-    const r = this.canvas.getBoundingClientRect(), a = this.toWorld(0, 0), b = this.toWorld(r.width, r.height);
+    const r = this.rect(), a = this.toWorld(0, 0), b = this.toWorld(r.width, r.height);
     return [Math.max(0, Math.floor(a.x / T)), Math.max(0, Math.floor(a.y / T)), Math.min(this.world.w - 1, Math.ceil(b.x / T)), Math.min(this.world.h - 1, Math.ceil(b.y / T))];
   }
 
@@ -505,10 +509,11 @@ export class Renderer {
   }
 
   draw(time: number) {
+    this.rectCache = undefined;
     this.look = undefined;
     const c = this.ctx, w = this.world, g = w.game, cam = this.cam;
     const t = time / 1000;
-    const dpr = this.canvas.width / Math.max(1, this.canvas.getBoundingClientRect().width) || 1;
+    const dpr = this.canvas.width / Math.max(1, this.rect().width) || 1;
     const W = this.canvas.width, H = this.canvas.height;
     c.setTransform(1, 0, 0, 1, 0, 0);
     const moon = w.surface === "moon";
@@ -1149,7 +1154,7 @@ export class Renderer {
     const ps = this.parts;
     while (ps.length < want) ps.push(this.spawn(kind, W, H, true));
     if (ps.length > want) ps.length = want;
-    const d = W / Math.max(1, this.canvas.getBoundingClientRect().width);
+    const d = W / Math.max(1, this.rect().width);
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       if (p.c !== kind) { ps[i] = this.spawn(kind, W, H, true); continue; }
@@ -1235,7 +1240,7 @@ export class Renderer {
   private flies: { x: number; y: number; a: number; s: number }[] = [];
   /** Golden hours, drifting cloud shadows, birds by day and fireflies on warm nights. */
   private drawAmbience(env: Env, W: number, H: number, z: number, dark: number, time: number, dt: number) {
-    const c = this.ctx, cam = this.cam, motion = motionOK(), d = W / Math.max(1, this.canvas.getBoundingClientRect().width);
+    const c = this.ctx, cam = this.cam, motion = motionOK(), d = W / Math.max(1, this.rect().width);
     // a soft cinematic vignette
     if (settings.quality !== "low") {
       const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.6);
