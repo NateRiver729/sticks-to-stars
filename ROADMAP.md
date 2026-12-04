@@ -1100,6 +1100,20 @@ The game keeps its clean, flat look from the first campfire to the cosmic web. I
 - **Click anything to go down to full detail.** Zooming out only changes how things are drawn, never what exists. Click any glow, dot or icon (a town on a planet in another galaxy included) and the camera zooms all the way down to that place at ground level, with every person, machine and item still there and still running.
 - **The colony stays 2D.** Ground-level views (camps, factories, cities, bases) keep the current top-down 2D style. 3D is used for space, where depth matters.
 
+### Showing everything without drowning
+
+The game's information grows to millions of items, recipes and places. The interface follows a few fixed rules so it never becomes a wall of numbers:
+
+- **Four depths for everything.** At a glance, an icon and a colour. Hover, and three key numbers. Click, and a docked panel. Open it fully, and the codex page with graphs, sources and history. You only go deeper when you want to.
+- **Everything links to everything.** Click any item to see what makes it, what uses it, where it's stored and where it's flowing, then jump straight there. Every number with a unit links to how it was worked out.
+- **One search box for the whole game.** Type anything (a mineral, a machine, a colony, a star) and jump to it from any screen.
+- **Lenses on the map, not extra screens.** Power, heat, flows, wear, radiation, pollution, chemistry and light lag are overlays you switch on over the live world.
+- **Chains shown as flows.** Production chains appear as flow diagrams. Solved branches fold away, the planner works out ratios, and the bottleneck finder points at the one thing holding you back.
+- **Only exceptions shout.** Things that run fine stay quiet. Alerts are ranked by how much they cost you, and each one opens the exact place to fix it.
+- **Workspaces you set up once.** Saved panel layouts for factory work, missions, research and colonies, switched with one key.
+- **Tables that never slow down.** Any list, even 2 million colonies, is a fast table you can filter, sort, pin and compare.
+- **Automation hides the busywork.** Blueprints, menu rules and planners take over the repetitive parts, so the screen shows decisions, not chores.
+
 ### The universe is alive
 
 This is the core of the space game. The universe is not a picture: everything in it runs on its own clock, the way it does in real life, and every map shows the current state for the current game year.
