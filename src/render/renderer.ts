@@ -872,7 +872,20 @@ export class Renderer {
         for (let i = 0; i < 9; i++) { const ang = i * 0.7, sp = 30 + (i % 3) * 14; c.fillRect(l.x * T + Math.cos(ang) * sp * a, hy - Math.sin(ang) * sp * a + 60 * a * a, 3, 2); }
         continue;
       }
-      drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "mars_colony" ? 1.6 : l.kind === "satellite" || l.kind === "sounding" ? 0.8 : 1.2, Math.min(1, l.t), t);
+      if (l.t < 6) drawRocket(c, l.x * T, l.y * T + 6 - lift, l.kind === "mars_colony" ? 1.6 : l.kind === "satellite" || l.kind === "sounding" ? 0.8 : 1.2, Math.min(1, l.t), t);
+      // v0.116: the first stage comes back: falling tail first, the engine relit for the landing burn, legs out at the end
+      if (l.land && l.t > 3.4) {
+        const k = Math.min(1, (l.t - 3.4) / 3), ease = 1 - (1 - k) * (1 - k) * (1 - k), px = l.x * T + 14, top = l.y * T - 300, pad = l.y * T + 4;
+        const by = top + (pad - top) * ease, crash = l.land === "crash";
+        if (!(crash && k >= 1)) {
+          c.fillStyle = "#e8e8ea"; c.fillRect(px - 2.5, by - 26, 5, 24); c.fillStyle = "#2a2a2e"; c.fillRect(px - 2.5, by - 26, 5, 2); // the booster, sooty at the top
+          c.fillStyle = "#6a6a70"; c.fillRect(px - 3.5, by - 25, 1.5, 3); c.fillRect(px + 2, by - 25, 1.5, 3); // grid fins
+          if (k > 0.8) { c.strokeStyle = "#3a3a40"; c.lineWidth = 1; c.beginPath(); c.moveTo(px - 2, by - 4); c.lineTo(px - 6, by); c.moveTo(px + 2, by - 4); c.lineTo(px + 6, by); c.stroke(); } // legs
+          if (k > 0.45 && k < 1) { const f = 6 + Math.sin(t * 40) * 2; c.fillStyle = "rgba(255,200,90,.95)"; c.beginPath(); c.moveTo(px - 2, by - 2); c.lineTo(px, by - 2 + f); c.lineTo(px + 2, by - 2); c.fill(); }
+        }
+        if (crash && k >= 1) { const a = l.t - 6.4; if (a < 2.5) { c.fillStyle = `rgba(255,160,60,${Math.max(0, 0.9 - a / 1.5)})`; c.beginPath(); c.arc(px, pad - 6, 6 + a * 18, 0, 7); c.fill(); c.fillStyle = `rgba(60,55,50,${Math.max(0, 0.5 - a / 5)})`; c.beginPath(); c.arc(px + a * 5, pad - 12 - a * 10, 10 + a * 12, 0, 7); c.fill(); } }
+        if (!crash && k >= 1 && l.t < 8) { for (let i = 0; i < 4; i++) { const a = ((l.t - 6.4) * 0.6 + i / 4) % 1; c.fillStyle = `rgba(230,230,235,${0.35 * (1 - a)})`; c.beginPath(); c.arc(px + (i - 1.5) * 6 * a * 2, pad - 2 - a * 6, 4 + a * 8, 0, 7); c.fill(); } }
+      }
     }
 
     // the unknown: land nobody has seen yet lies under a dark veil with a soft edge

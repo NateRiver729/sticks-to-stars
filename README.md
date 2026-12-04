@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.115**, The body in space: station crews take about 0.5 mSv a day and Moon workers 1.37, solar particle events add more, and nobody flies past the 600 mSv career limit. Weightlessness takes 1.2% of hip bone a month, so a six-month crew comes home needing about five weeks of rehabilitation; exercise countermeasures cut that to days.
+This is **v0.116**, Reusable boosters: first stages fly back and land on their legs beside the pad. A recovered booster makes the next launch's hardware about half price (60% of the cost, refurbished for a tenth), landings start at about 55% and climb to 97% with practice, and boosters retire after ten flights.
+
+v0.115 was, The body in space: station crews take about 0.5 mSv a day and Moon workers 1.37, solar particle events add more, and nobody flies past the 600 mSv career limit. Weightlessness takes 1.2% of hip bone a month, so a six-month crew comes home needing about five weeks of rehabilitation; exercise countermeasures cut that to days.
 
 v0.114 was, Solar storms: about 100 severe storm days a solar cycle, mostly near maximum. The aurora reaches down to 45° (33° in extreme storms, red as well as green), storms can trip a power grid for nine hours as in Québec 1989, kill satellites, and send a station crew to the shelter. Space weather forecasting from L1 gives an hour's warning.
 

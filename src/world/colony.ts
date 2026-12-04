@@ -10,6 +10,8 @@ import { History } from "../game/planner";
 import { CARGO_KG, CORE_STORE, MAX_MODULES, TOUR_DAYS, berths, boostLife, scienceDay, useKg } from "../science/station";
 import { DAY, YEAR_DAYS } from "../core/calendar";
 import { solarDrag } from "../science/orbit";
+import { BOOSTER_LIFE, REUSE_COST, landingChance } from "../science/reuse";
+import { hash01 } from "../science/air";
 import { CAREER_MSV, REHAB_DAYS_PER_PCT, SPE_MOON, SPE_MOON_SHELTERED, SPE_STATION, boneRate, dailyDose } from "../science/spacehealth";
 
 export interface ColonySave { earth: WorldSave; moon?: WorldSave; peopleEver: number }
@@ -186,7 +188,14 @@ export class Colony {
     return e.d;
   }
   /** Supplies plus the craft. */
-  totalCost(id: string, design = this.design(id)) { return addCost(MISSION[id].cost, craftCost(design)); }
+  totalCost(id: string, design = this.design(id)) {
+    const hw = craftCost(design);
+    // v0.116: a recovered booster makes the hardware about half price; propellant is bought new every time
+    if (this.reuseReady) for (const k of Object.keys(hw) as (keyof typeof hw)[]) if (k !== "fuel") hw[k] = Math.ceil(hw[k]! * REUSE_COST);
+    return addCost(MISSION[id].cost, hw);
+  }
+  /** v0.116: a recovered booster is standing by */
+  get reuseReady() { return this.game.has("reusable_boosters") && (this.game.s.boosters?.length ?? 0) > 0; }
 
   /** Why a mission can't launch right now, or null if it can. */
   blocker(id: string, design?: string[]): string | null {
@@ -228,10 +237,13 @@ export class Colony {
     const crew = def.crew ? this.earth.takeCrew(def.crew, (n) => this.canFly(n)) : [];
     if (!crew) return false;
     g.pay(this.totalCost(id, d));
+    // v0.116: fly the most-flown booster first, or a new one
+    const s = g.s, reuse = g.has("reusable_boosters"), used = this.reuseReady ? s.boosters!.sort((a, b) => b - a).shift()! : 0;
     // v0.60: rockets fail. The risk falls with every flight you learn from, with tests on the stand and with good instruments
     if (g.random() < this.launchRisk()) {
       g.s.failed = (g.s.failed ?? 0) + 1;
       this.earth.rocketFx(id, true);
+      if (used) g.log("The reused booster was lost with it.", "bad");
       const escape = crew.length && g.has("launch_escape");
       if (escape) this.earth.addCrew(crew);
       else for (const name of crew) { g.s.dead++; g.s.deaths.unshift({ name, cause: "a launch failure", t: g.s.t }); }
@@ -241,7 +253,19 @@ export class Colony {
       return true;
     }
     g.s.missions.push({ uid: g.s.nextMission++, id, t: 0, crew, seed: g.random(), craft: [...d], duration: flightTime(d, def) });
-    this.earth.rocketFx(id);
+    let land: boolean | "crash" | undefined;
+    if (reuse) {
+      const tries = s.landingTries ?? 0, ok = hash01(this.earth.seed + 97, tries) < landingChance(s.landings ?? 0, tries);
+      s.landingTries = tries + 1;
+      const flights = used + 1;
+      if (ok) {
+        s.landings = (s.landings ?? 0) + 1;
+        if (flights < BOOSTER_LIFE) { (s.boosters ??= []).push(flights); g.log(`The booster flew back and landed on its legs beside the pad${flights > 1 ? ` (its ${flights}${flights === 2 ? "nd" : flights === 3 ? "rd" : "th"} flight)` : ""}: inspected and refuelled, it can fly again.`, "good"); }
+        else g.log(`The booster landed after its ${flights}th flight and is retired: it was rated for ${BOOSTER_LIFE}.`, "good");
+      } else g.log("The booster's landing burn came too late and it crashed beside the pad. Every attempt teaches: landings get surer.", "bad");
+      land = ok ? true : "crash";
+    }
+    this.earth.rocketFx(id, false, land);
     g.log(`Launch! ${def.name}${crew.length ? ` with ${crew.join(", ")}` : ""}.`, "hi");
     this.onMission(`${def.name} launched`);
     g.onStructureChange();

@@ -85,6 +85,10 @@ export interface GameState {
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */
   station?: import("../science/station").Station;
+  /** v0.116: recovered boosters waiting at the pad, by flights flown; landings tried and made */
+  boosters?: number[];
+  landingTries?: number;
+  landings?: number;
   /** v0.115: each person's career radiation dose in space, mSv */
   dose?: Record<string, number>;
   /** v0.114: severe solar storms felt */

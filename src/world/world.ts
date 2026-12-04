@@ -211,7 +211,7 @@ const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
-export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean }
+export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
 
 export interface WorldSave {
   /** v0.90: river ice, cm */
@@ -746,11 +746,11 @@ export class World {
     return true;
   }
 
-  rocketFx(kind: string, fail = false) {
+  rocketFx(kind: string, fail = false, land?: boolean | "crash") {
     const pad = this.buildings.find((x) => x.kind === "launchpad");
     if (!pad) return;
     const c = this.center(pad);
-    this.launches.push({ kind, t: 0, x: c.x, y: c.y, fail });
+    this.launches.push({ kind, t: 0, x: c.x, y: c.y, fail, land });
   }
 
   // ---------- orders ----------
@@ -996,7 +996,7 @@ export class World {
     this.popups = this.popups.filter((p) => p.t < 1.6);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt / 60);
     for (const l of this.launches) l.t += dt;
-    this.launches = this.launches.filter((l) => l.t < 7);
+    this.launches = this.launches.filter((l) => l.t < (l.land ? 9 : 7));
     this.flowT += dt;
     if (this.flowT >= 3) {
       const r: Partial<Record<ResourceId, number>> = {};

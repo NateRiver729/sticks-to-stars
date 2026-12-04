@@ -1026,3 +1026,29 @@ describe("v0.115 the body in space", () => {
     expect(w.takeCrew(1, (n) => c.canFly(n))?.includes("Ana") ?? false).toBe(false);
   });
 });
+
+describe("v0.116 reusable boosters", () => {
+  it("a recovered booster halves the hardware, landings get surer with practice, and boosters retire after ten flights", async () => {
+    const { landingChance, REUSE_COST, BOOSTER_LIFE } = await import("../src/science/reuse");
+    expect(REUSE_COST).toBeCloseTo(0.46, 5);
+    expect(landingChance(0, 0)).toBeLessThan(0.6);
+    expect(landingChance(30, 32)).toBeGreaterThan(0.95);
+    const { TECHS } = await import("../src/data/techs");
+    const g = new Game(freshState(), rng(14));
+    const c = new Colony(g, 14);
+    for (const t of TECHS) g.s.techs[t.id] = 1;
+    g.techVersion++;
+    g.s.builds.launchpad = 1;
+    const fresh = c.totalCost("sounding");
+    g.s.boosters = [BOOSTER_LIFE - 1];
+    const reused = c.totalCost("sounding");
+    expect(reused.parts!).toBeLessThan(fresh.parts! * 0.6);
+    expect(reused.fuel).toBe(fresh.fuel);
+    // fly it: the booster is used, and comes back only if it lands and is not worn out
+    Object.assign(g.s.r, { parts: 1e4, steel: 1e4, chips: 1e4, fuel: 1e4, plastic: 1e4, food: 1e4 });
+    for (let i = 0; i < 40; i++) c.launch("sounding");
+    expect(g.s.landingTries!).toBeGreaterThan(30);
+    expect(g.s.landings!).toBeGreaterThan(15);
+    expect((g.s.boosters ?? []).every((f) => f < BOOSTER_LIFE)).toBe(true);
+  });
+});

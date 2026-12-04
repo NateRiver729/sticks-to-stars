@@ -129,7 +129,7 @@ export class MissionsView {
   refresh() {
     const c = this.colony, g = c.game, cur = this.current();
     const avail = MISSIONS.filter((m) => g.has(m.requires) && !(m.once && (g.s.flown[m.id] || g.s.missions.some((x) => x.id === m.id))));
-    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion + "|" + stationKey(g.s.station);
+    const key = g.s.missions.map((m) => m.uid).join() + "|" + cur?.uid + "|" + avail.map((m) => c.blocker(m.id) ?? "go").join() + Object.values(g.s.flown).join() + this.builder?.id + "|" + Math.round(c.launchRisk() * 100) + "|" + g.techVersion + "|" + stationKey(g.s.station) + "|" + (g.s.boosters?.join() ?? "");
     if (key !== this.listKey) {
       this.listKey = key;
       const flights = g.s.missions.map((m) => {
@@ -139,7 +139,7 @@ export class MissionsView {
       const ready = avail.map((m) => {
         const why = c.blocker(m.id);
         const open = this.builder?.id === m.id;
-        return `<div class="mcard ${open ? "on" : ""}"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div><div class="hint">Chance it fails on the way up: ${Math.max(1, Math.round(c.launchRisk() * 100))}%${m.crew ? g.has("launch_escape") ? " (the escape tower saves the crew)" : " (with no escape tower the crew dies with it)" : ""}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""} title="Launch with the suggested craft">Launch</button></span></div></div>`;
+        return `<div class="mcard ${open ? "on" : ""}"><div class="row-between"><b>${m.name}</b><span class="tag">${BODY[m.target].name} · ${m.crew ? `${m.crew} crew` : "uncrewed"}</span></div><div class="cost">${costHTML(g.s.r, c.totalCost(m.id))}</div>${g.has("reusable_boosters") ? `<div class="hint">${c.reuseReady ? `A recovered booster is ready (flown ${Math.max(...g.s.boosters!)} times): hardware at half price.` : "No recovered booster: this one flies new and tries to land."}</div>` : ""}<div class="hint">Chance it fails on the way up: ${Math.max(1, Math.round(c.launchRisk() * 100))}%${m.crew ? g.has("launch_escape") ? " (the escape tower saves the crew)" : " (with no escape tower the crew dies with it)" : ""}</div><div class="row-between"><span class="${why ? "short" : "good"}">${why ?? "Ready"}</span><span class="row-gap"><button type="button" data-design="${m.id}">Design craft</button><button type="button" class="primary" data-launch="${m.id}" ${why ? "disabled" : ""} title="Launch with the suggested craft">Launch</button></span></div></div>`;
       }).join("");
       const flown = Object.entries(g.s.flown).map(([id, n]) => `${MISSION[id].name}${n > 1 ? ` ×${n}` : ""}`).join(", ");
       document.getElementById("flightlist")!.innerHTML = `<h3>In flight</h3>${flights || `<div class="hint">Nothing in the air. Launch something below.</div>`}
