@@ -1132,7 +1132,7 @@ addEventListener("pointerdown", unlockAudio);
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0, scapeT = 9;
 let scape: Soundscape | undefined;
-const INDUSTRY = new Set(["furnace", "steelmill", "blastfurnace", "cokeoven", "steamengine", "workshop", "powerstation", "refinery", "chipfab", "cellhouse", "ammoniaplant", "potline", "arcfurnace", "aluminaworks", "valveworks", "pharmacy"]);
+const INDUSTRY = new Set(["uraniummill", "furnace", "steelmill", "blastfurnace", "cokeoven", "steamengine", "workshop", "powerstation", "refinery", "chipfab", "cellhouse", "ammoniaplant", "potline", "arcfurnace", "aluminaworks", "valveworks", "pharmacy"]);
 /** v0.39: what the screen shows, for the ambience: water, woods, fire, game, the unknown, people */
 function soundscape(w: World): Soundscape {
   const [x0, y0, x1, y1] = renderer.viewTiles();
@@ -1146,11 +1146,11 @@ function soundscape(w: World): Soundscape {
     else { if (t === Tile.Forest) forest++; if (w.tileAt(x + 1, y) === Tile.Water || w.tileAt(x - 1, y) === Tile.Water || w.tileAt(x, y + 1) === Tile.Water || w.tileAt(x, y - 1) === Tile.Water) shore++; }
   }
   const inView = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-  const fires = w.buildings.filter((b) => (b.kind === "campfire" || b.kind === "kiln" || b.kind === "clamp" || b.kind === "furnace" || b.kind === "limekiln") && inView(b.x, b.y)).length;
+  const fires = w.buildings.filter((b) => (b.kind === "campfire" || b.kind === "kiln" || b.kind === "clamp" || b.kind === "furnace" || b.kind === "limekiln" || b.kind === "balloonfield") && inView(b.x, b.y)).length;
   let wild_fire = 0; for (const [i] of w.burning) if (inView(i % w.w, (i / w.w) | 0)) wild_fire++;
   const game = w.nodes.filter((nd) => (nd.type === "game") && nd.amount > 0 && inView(nd.x, nd.y) && w.isSeen(nd.x, nd.y)).length;
   const people = w.units.filter((u) => inView(u.x, u.y)).length;
-  let industry = 0, mills = 0, rail = 0, mines = 0, smith = 0, herd = 0, looms = 0, ripe = 0;
+  let industry = 0, mills = 0, rail = 0, mines = 0, smith = 0, herd = 0, looms = 0, ripe = 0, bees = 0, hum = 0;
   const busy = new Set(w.units.filter((u) => u.state === "station" && u.timer > 0 && u.building != null).map((u) => u.building));
   for (const b of w.buildings) {
     if (!inView(b.x, b.y)) continue;
@@ -1159,12 +1159,14 @@ function soundscape(w: World): Soundscape {
     else if (b.kind === "pasture") herd++;
     else if ((b.kind === "loomhouse" || b.kind === "potteryard") && busy.has(b.uid)) looms++;
     else if (b.kind === "farm" && b.field?.stage === "ripe") ripe++;
+    else if (b.kind === "apiary" && w.nectarFlow > 0) bees++;
+    else if ((b.kind === "fissionplant" || b.kind === "enrichmentplant") && busy.has(b.uid)) hum++;
     if (INDUSTRY.has(b.kind)) industry++;
     else if (b.kind === "waterwheel" || b.kind === "windmill") mills++;
     else if (b.kind === "engineshed") rail++;
   }
   const k = Math.max(1, n);
-  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1.4, fires * 0.6 + wild_fire * 0.08), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0, mines: Math.min(1, mines * 0.6), smith: Math.min(1, smith * 0.6), herd: Math.min(1, herd * 0.6), looms: Math.min(1, looms * 0.6), blasting: w.game.has("blasting"), firesetting: w.game.has("fire_setting"), ripe, ice: w.surface === "earth" ? w.riverIce : 0 };
+  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1.4, fires * 0.6 + wild_fire * 0.08), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4), industry: Math.min(1.5, industry * 0.35), mills: Math.min(1, mills * 0.5), rail: rail ? 1 : 0, mines: Math.min(1, mines * 0.6), smith: Math.min(1, smith * 0.6), herd: Math.min(1, herd * 0.6), looms: Math.min(1, looms * 0.6), blasting: w.game.has("blasting"), firesetting: w.game.has("fire_setting"), ripe, ice: w.surface === "earth" ? w.riverIce : 0, bees: Math.min(1, bees * 0.7), hum: Math.min(1, hum * 0.6) };
 }
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
 let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;

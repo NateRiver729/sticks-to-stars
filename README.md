@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.105**, uranium and fission: Radioactivity lets prospectors find buried pitchblende veins in granite; a Uranium mill leaches the ore into yellowcake; an Enrichment plant raises it to 4% U-235 by real separative work (6 SWU a kilo, 2,400 kWh each by diffusion, 50 with Gas centrifuges); and a 2,000 kW Fission reactor like BORAX-III burns the fuel rods into spent fuel kept in its pool.
+This is **v0.106**, reprocessing and new sounds: Reprocessing (PUREX) dissolves spent fuel in a Reprocessing plant and sends its uranium back as feed and its plutonium out as MOX fuel rods; bee gardens now hum when the bees are flying, reactors and enrichment cascades give off a mains hum, and the balloon ground's fire crackles.
+
+v0.105 was, uranium and fission: Radioactivity lets prospectors find buried pitchblende veins in granite; a Uranium mill leaches the ore into yellowcake; an Enrichment plant raises it to 4% U-235 by real separative work (6 SWU a kilo, 2,400 kWh each by diffusion, 50 with Gas centrifuges); and a 2,000 kW Fission reactor like BORAX-III burns the fuel rods into spent fuel kept in its pool.
 
 v0.104 was, balloons and aerial survey: Balloons (hot air, 1783) put up a Balloon ground where an aeronaut rises on a tether and maps the land half a kilometre around, Hydrogen balloons go higher and see farther, and Aerial survey sends a camera biplane over the whole country that traces outcrops for buried ore; striped balloon and circling biplane sprites.
 

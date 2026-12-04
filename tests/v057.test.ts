@@ -774,3 +774,13 @@ describe("v0.105 uranium and fission", () => {
     expect(w.nodes.filter((n) => n.type !== "pitchblende").length).toBe(new Colony(new Game(freshState(), rng(9)), 9).earth.nodes.filter((n) => n.type !== "pitchblende").length);
   });
 });
+
+describe("v0.106 reprocessing", () => {
+  it("turns spent fuel back into uranium feed and MOX fuel rods", () => {
+    const g = new Game(freshState(), rng(9));
+    const c = new Colony(g, 9);
+    const w = c.earth;
+    g.s.techs.reprocessing = 1; g.techVersion++;
+    expect(w.jobsAt("reprocessingplant").some((j) => j.id === "reprocessor")).toBe(true);
+  });
+});

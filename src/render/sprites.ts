@@ -909,6 +909,15 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#2a3a5a"; c.fillRect(x + 14, by - 10, 6, 6);
       break;
     }
+    case "reprocessingplant": {
+      // v0.106: a windowless concrete block, a tall stack for the off-gas, and a lead-glass viewing slit glowing blue
+      shadow(c, cx, by - 4, w * 0.46, 6);
+      c.fillStyle = "#b0b0aa"; c.fillRect(x + 4, by - 26, w - 18, 22); c.fillStyle = "#94948e"; c.fillRect(x + 4, by - 28, w - 18, 3);
+      c.fillStyle = busy ? "#6ac0e8" : "#2a3a44"; c.fillRect(x + 12, by - 18, 20, 3);
+      c.fillStyle = "#3a3a3a"; c.fillRect(x + 36, by - 12, 7, 8);
+      c.fillStyle = "#c8c8c2"; c.fillRect(x + w - 12, by - 52, 5, 48); c.fillStyle = "#c04030"; c.fillRect(x + w - 12, by - 52, 5, 3);
+      break;
+    }
     case "balloonfield": {
       // v0.104: a levelled field, a fire pit in a ring of stones, a tall mast and a winch for the tether; the
       // envelope lies folded on the grass when nobody is up

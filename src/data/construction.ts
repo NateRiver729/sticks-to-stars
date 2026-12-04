@@ -40,6 +40,7 @@ export const STRUCTURE: Record<string, Structure> = {
   rootcellar: { kind: "stone", load: 25, life: 150 },
   apiary: { kind: "timber", load: 2, life: 8 },
   fissionplant: { kind: "steel", load: 150, life: 60 },
+  reprocessingplant: { kind: "steel", load: 120, life: 50 },
   enrichmentplant: { kind: "steel", load: 80, life: 40 },
   uraniummill: { kind: "steel", load: 60, life: 40 },
   balloonfield: { kind: "timber", load: 3, life: 25 },

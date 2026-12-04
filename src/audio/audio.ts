@@ -178,13 +178,13 @@ export const musicPlayer = {
 
 // ---------- ambience ----------
 export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.72: the starting place, for its own animal calls */ region?: string; /** v0.82: what grazes the pastures here */ herd?: string; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
-export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean; /** v0.84: fields standing ripe or being reaped */ ripe?: number; /** v0.90: river ice, cm */ ice?: number }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number; /** v0.54: machines, mills and engines in view */ industry?: number; mills?: number; rail?: number; /** v0.82: mines, smithies, pastures, looms and potters in view */ mines?: number; smith?: number; herd?: number; looms?: number; blasting?: boolean; firesetting?: boolean; /** v0.84: fields standing ripe or being reaped */ ripe?: number; /** v0.90: river ice, cm */ ice?: number; /** v0.106: bee gardens with bees flying, and reactors and cascades humming */ bees?: number; hum?: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0, nextPick: 0, nextBlast: 0, nextAnvil: 0, nextHerd: 0, nextLoom: 0, nextIce: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0, nextClank: 0, nextCreak: 0, nextWhistle: 0, nextHiss: 0, nextRegion: 0, nextPick: 0, nextBlast: 0, nextAnvil: 0, nextHerd: 0, nextLoom: 0, nextIce: 0, nextHive: 0, nextHum: 0,
   machine: null as GainNode | null,
   lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
@@ -329,6 +329,16 @@ const ambience = {
       this.nextLoom = t + 1.5 + Math.random() * 2;
       if (nr.looms) this.loom(t, Math.min(1, nr.looms) * close);
     }
+    // v0.106: the hum of a bee garden in flow: many wings beating together, rising and falling
+    if (t > this.nextHive) {
+      this.nextHive = t + 1.2 + Math.random() * 1.5;
+      if (nr.bees) this.hive(t, Math.min(1, nr.bees) * close);
+    }
+    // v0.106: transformers and cascade compressors: a steady mains hum with its second harmonic
+    if (t > this.nextHum) {
+      this.nextHum = t + 2.6;
+      if (nr.hum) this.mainsHum(t, Math.min(1, nr.hum) * close);
+    }
     // v0.90: thick ice sings as it cracks in the cold: falling, laser-like chirps and a deep boom
     if ((nr.ice ?? 0) >= 5 && nr.water + nr.shore > 0.02 && t > this.nextIce) {
       this.nextIce = t + 7 + Math.random() * 20;
@@ -431,6 +441,13 @@ const ambience = {
     for (let i = 0; i < 2; i++) tone(260 + Math.random() * 60, t + i * 0.6, 0.18, { type: "sawtooth", vol: 0.008 * k, bus: ambBus, slide: 0.7, attack: 0.01, wet: true });
   },
   /** a bee or fly going past */
+  hive(t: number, k: number) {
+    for (let i = 0; i < 4; i++) tone(225 + Math.random() * 40, t + Math.random() * 0.4, 1.4 + Math.random() * 0.8, { type: "sawtooth", vol: 0.0022 * k, bus: ambBus, slide: 0.97 + Math.random() * 0.06, attack: 0.4 });
+  },
+  mainsHum(t: number, k: number) {
+    tone(100, t, 2.8, { type: "sine", vol: 0.006 * k, bus: ambBus, attack: 0.6 });
+    tone(200, t, 2.8, { type: "sine", vol: 0.0025 * k, bus: ambBus, attack: 0.6 });
+  },
   buzz(t: number, k: number) {
     tone(210 + Math.random() * 60, t, 0.8 + Math.random() * 0.8, { type: "sawtooth", vol: 0.0035 * k, bus: ambBus, slide: 0.9 + Math.random() * 0.3, attack: 0.25 });
   },
