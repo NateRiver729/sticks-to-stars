@@ -14,6 +14,10 @@ export const NODE_KINDS: NodeKind[] = [
   { id: "galena", name: "Lead vein", surface: "earth", gives: "leadore", requires: "mining", amount: 1000 },
   { id: "tinlode", name: "Tin lode", surface: "earth", gives: "tinore", requires: "mining", amount: 800 },
   { id: "placer", name: "River gravel", surface: "earth", gives: "tinore", requires: "panning", amount: 160, regrow: 0.004 },
+  // v0.38: the Stone Age's own larder and quarry
+  { id: "game", name: "Game trail", surface: "earth", gives: "food", requires: "spears", amount: 60, regrow: 0.025 },
+  { id: "fish", name: "Fishing spot", surface: "earth", gives: "food", requires: "fishing", amount: 80, regrow: 0.05 },
+  { id: "flint", name: "Flint nodules", surface: "earth", gives: "stones", amount: 90 },
   { id: "regolith", name: "Regolith drift", surface: "moon", gives: "regolith", amount: 1500 },
   { id: "ilmenite", name: "Ilmenite boulder", surface: "moon", gives: "ore", amount: 500 },
   { id: "ice", name: "Shadowed ice", surface: "moon", gives: "ice", requires: "ice_mining", amount: 1200 },

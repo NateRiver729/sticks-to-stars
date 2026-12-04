@@ -80,7 +80,7 @@ export const NEEDS = {
 /** jobs that keep people alive: they work at full speed whatever the pace */
 const LIFELINE = new Set(["food", "grain", "pulses", "milk", "water", "oxygen", "ice"]);
 export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipes ?? []).map((r) => r.outputs)].some((o) => Object.keys(o).some((k) => LIFELINE.has(k))) || ["doctor", "engineman", "waterman", "hauler"].includes(j.id)).map((j) => j.id));
-export const DANGER: Record<string, number> = { furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
+export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -425,7 +425,7 @@ export class World {
   }
   /** Stones carry their rock: the best edge-stone ever brought home sets how good stone tools are. */
   private noteToolstone(u: Unit, n: ResourceNode) {
-    const k = KNAP[this.rockAt(n.x, n.y).id];
+    const k = n.type === "flint" ? KNAP.limestone : KNAP[this.rockAt(n.x, n.y).id];
     if (!k) return;
     const g = this.game;
     if (g.s.toolstone == null || k.q > g.s.toolstone + 1e-9) {
@@ -2176,6 +2176,7 @@ export class World {
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);
           if (res === "stones" && this.surface === "earth") this.noteToolstone(u, n);
           if (res === "food" && n.type === "berry") this.tasteRisk(u);
+          if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
           u.carry = { res, amt: take, grade: n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;

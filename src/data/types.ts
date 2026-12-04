@@ -33,7 +33,8 @@ export interface Era {
 export type NodeType =
   | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
   | "regolith" | "ice" | "ilmenite" | "helium3"
-  | "coppervein" | "galena" | "tinlode" | "placer";
+  | "coppervein" | "galena" | "tinlode" | "placer"
+  | "game" | "fish" | "flint";
 
 export interface NodeKind {
   id: NodeType;

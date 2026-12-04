@@ -221,6 +221,24 @@ export function generateMap(seed: number, surface: Surface = "earth", size = MAP
       const pure = (massPercent(MINERAL[n.mineral].formula)[o.metal] ?? 100) / 100;
       n.grade = Math.round(Math.min(o.grade[1] * 1.3, pure * 0.95, g * (n.hidden ? 1.3 : 1)) * 1000) / 1000;
     }
+    // ---- v0.38: game trails in grass and woods, fishing spots on the banks, flint in limestone country.
+    // Their own random stream again, so everything above stays where it was. ----
+    const rs = rng(seed * 17 + 9);
+    const shore = (x: number, y: number) => tiles[y * w + x] !== Tile.Water && (tiles[y * w + x - 1] === Tile.Water || tiles[y * w + x + 1] === Tile.Water || tiles[(y - 1) * w + x] === Tile.Water || tiles[(y + 1) * w + x] === Tile.Water);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const t = tiles[y * w + x], p = rs();
+      if (t === Tile.Water || Math.abs(x - camp.x) + Math.abs(y - camp.y) < 12) continue; // leave the ground round camp free to build on
+      if (shore(x, y)) {
+        if (p < 0.012 && place("fish", x, y, rs)) { // the ripples sit out on the water, not on the bank
+          const n = nodes[nodes.length - 1], wet = (dx: number, dy: number) => tiles[(y + dy) * w + x + dx] === Tile.Water;
+          n.ox = wet(1, 0) ? 0.6 : wet(-1, 0) ? -0.6 : 0; n.oy = wet(0, 1) ? 0.6 : wet(0, -1) ? -0.6 : 0;
+        }
+      }
+      else if ((t === Tile.Grass || t === Tile.Forest) && p < 0.004) place("game", x, y, rs);
+      else if (rockAt(x, y) === "limestone" && t !== Tile.Sand && p < 0.006) place("flint", x, y, rs);
+    }
+    ensure("game", 3, 8, 22, rs, (x, y) => tiles[y * w + x] === Tile.Grass || tiles[y * w + x] === Tile.Forest);
+    ensure("fish", 2, 6, 30, rs, shore);
   } else {
     ensure("regolith", 6, 3, 10);
     ensure("ilmenite", 4, 5, 14);

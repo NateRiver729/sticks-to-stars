@@ -61,6 +61,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "staff:gatherer": "Hands for the Sticks",
   "staff:forager": "Out Among the Bushes",
   "staff:scout": "Someone to Look Ahead",
+  "staff:hunter": "On the Trail",
+  "staff:fisher": "A Line in the River",
   "staff:hauler": "Back and Forth",
   "staff:stargazer": "The Night Watch",
   "staff:naturalist": "The Curious One",

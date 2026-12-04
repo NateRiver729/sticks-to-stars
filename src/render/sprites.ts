@@ -111,6 +111,52 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       }
       return;
     }
+    case "game": { // a game trail: hoofprints in the grass, and a deer grazing while the herd lasts
+      c.fillStyle = "rgba(70,50,30,.45)";
+      for (let i = 0; i < 6; i++) { const px = x - 10 * s + i * 4 * s, py = y - 3 - (i % 2) * 3 * s; c.beginPath(); c.ellipse(px, py, 1.1 * s, 1.6 * s, 0.3, 0, 7); c.fill(); c.beginPath(); c.ellipse(px + 1.6 * s, py, 1.1 * s, 1.6 * s, -0.3, 0, 7); c.fill(); }
+      if (frac > 0.15) {
+        const k = s * (0.75 + 0.25 * frac), graze = Math.sin(t * 0.8 + x) > 0.2, dx = x + 2 * s, dy = y - 6 * s;
+        shadow(c, dx, y - 2, 9 * k, 3 * k);
+        c.strokeStyle = "#5b3b22"; c.lineWidth = 1.6 * k;
+        c.beginPath(); for (const lx of [-5, -3, 4, 6]) { c.moveTo(dx + lx * k, dy + 1 * k); c.lineTo(dx + lx * k, dy + 6 * k); } c.stroke();
+        c.fillStyle = "#8a5a33"; c.beginPath(); c.ellipse(dx, dy - 1 * k, 7.5 * k, 3.8 * k, 0, 0, 7); c.fill();
+        c.fillStyle = "#e9dcc4"; c.beginPath(); c.ellipse(dx - 6.5 * k, dy - 1.5 * k, 1.6 * k, 1.4 * k, 0, 0, 7); c.fill();
+        const hx = dx + 7 * k, hy = graze ? dy + 3 * k : dy - 6 * k;
+        c.strokeStyle = "#8a5a33"; c.lineWidth = 2.6 * k; c.beginPath(); c.moveTo(dx + 5 * k, dy - 2 * k); c.lineTo(hx, hy); c.stroke();
+        c.fillStyle = "#7a4e2c"; c.beginPath(); c.ellipse(hx + 1.5 * k, hy, 2.8 * k, 1.8 * k, graze ? 0.6 : 0, 0, 7); c.fill();
+        if (!graze) { c.strokeStyle = "#4a3320"; c.lineWidth = 1 * k; c.beginPath(); c.moveTo(hx, hy - 1.5 * k); c.lineTo(hx - 2 * k, hy - 6 * k); c.lineTo(hx - 4 * k, hy - 7 * k); c.moveTo(hx - 2 * k, hy - 6 * k); c.lineTo(hx - 1 * k, hy - 8.5 * k); c.stroke(); }
+      }
+      return;
+    }
+    case "fish": { // a fishing spot: rings spreading on the water by the bank, and now and then a fish
+      const k = s;
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 0.5 + i / 3 + h01(x, y)) % 1;
+        c.strokeStyle = `rgba(210,235,255,${0.55 * (1 - ph) * (0.4 + 0.6 * frac)})`; c.lineWidth = 1.2;
+        c.beginPath(); c.ellipse(x, y - 6 * k, (3 + ph * 11) * k, (1.2 + ph * 4) * k, 0, 0, 7); c.stroke();
+      }
+      const j = (t * 0.7 + h01(y, x) * 9) % 6;
+      if (j < 0.7 && frac > 0.2) {
+        const a = j / 0.7, fx = x - 6 * k + a * 12 * k, fy = y - 6 * k - Math.sin(a * Math.PI) * 9 * k;
+        c.save(); c.translate(fx, fy); c.rotate(-0.9 + a * 1.8);
+        c.fillStyle = "#b8c4cc"; c.beginPath(); c.ellipse(0, 0, 4 * k, 1.6 * k, 0, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-3.5 * k, 0); c.lineTo(-6 * k, -2 * k); c.lineTo(-6 * k, 2 * k); c.closePath(); c.fill();
+        c.restore();
+      }
+      c.fillStyle = "#6b4a2c"; c.fillRect(x + 7 * k, y - 12 * k, 1.6 * k, 9 * k); // a marker stake on the bank
+      return;
+    }
+    case "flint": { // flint nodules weathering out of chalky ground: black glassy knobs in white cortex
+      const k = s * (0.6 + 0.4 * frac);
+      shadow(c, x, y - 2, 11 * k, 3.5 * k);
+      const knobs = [[-6, -4, 5], [2, -5, 6], [7, -3, 4], [-1, -9, 4.5]];
+      for (const [dx, dy, r] of knobs) {
+        c.fillStyle = "#e8e4d6"; c.beginPath(); c.ellipse(x + dx * k, y + dy * k, r * k, r * 0.8 * k, 0.3, 0, 7); c.fill();
+        c.fillStyle = "#23252b"; c.beginPath(); c.ellipse(x + dx * k + 0.6 * k, y + dy * k + 0.3 * k, r * 0.6 * k, r * 0.5 * k, 0.3, 0, 7); c.fill();
+        c.fillStyle = "rgba(255,255,255,.45)"; c.beginPath(); c.ellipse(x + dx * k - r * 0.15 * k, y + dy * k - r * 0.15 * k, r * 0.2 * k, r * 0.12 * k, 0.3, 0, 7); c.fill();
+      }
+      return;
+    }
     case "berry": {
       shadow(c, x, y - 3, 11 * s);
       circle(c, x - 4 * s, y - 9 * s, 7 * s, "#2f6a35");
