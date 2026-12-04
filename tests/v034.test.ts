@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
 import { QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
-import { PAGES, PAGE_OF, tableCell, whyOf } from "../src/game/questpages";
+import { PAGES, PAGE_OF, tableCell, tierOf, whyOf } from "../src/game/questpages";
 import { MAIN_TECHS } from "../src/game/mainline";
 import { ELEMENTS } from "../src/science/elements";
 import { rng } from "../src/world/map";
@@ -55,10 +55,24 @@ describe("v0.34 quest book chapters", () => {
     for (const t of MAIN_TECHS) expect(whyOf(`tech:${t}`)).toMatch(/main line/);
     for (const q of QUESTS.filter((x) => x.id.startsWith("make:"))) expect(whyOf(q.id).length, q.id).toBeGreaterThan(10);
   });
-  it("the road (progression) has more quests than mastery, and every technology says what to gather for it", () => {
+  it("each technology has one gathering quest before it, and each era page climbs in difficulty tiers", () => {
+    for (const q of QUESTS.filter((x) => x.id.startsWith("tech:") && x.group !== "First steps")) {
+      expect(QUESTS.filter((x) => x.id === `prep:${q.id.slice(5)}`).length, q.id).toBe(1);
+    }
+    expect(QUESTS.some((x) => x.id.startsWith("bprep:"))).toBe(false);
+    for (const p of PAGES.filter((x) => x.id.startsWith("road:"))) {
+      // nothing on the road counts past one (the ladders are mastery)
+      for (const id of p.quests) expect(/^(make|build|staff|recipe|mission):.*:(?!1$)\d+$/.test(id), id).toBe(false);
+      // a technology never sits left of a technology on its page that it needs
+      for (const id of p.quests.filter((x) => x.startsWith("tech:"))) for (const r of QUEST[id].req) if (p.at[r]) expect(p.at[id].x, `${id} after ${r}`).toBeGreaterThanOrEqual(p.at[r].x);
+      // a gathering quest sits just before its technology
+      for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
+      expect(p.labels?.some((l) => l.text === "Tier I")).toBe(true);
+    }
+    // progression outweighs the optional ladders
     const n = (pre: string) => PAGES.filter((p) => p.id.startsWith(pre)).reduce((a, p) => a + p.quests.length, 0);
     expect(n("road:") + PAGES[0].quests.length).toBeGreaterThan(n("more:"));
-    for (const q of QUESTS.filter((x) => x.id.startsWith("tech:") && x.group !== "First steps")) expect(q.links?.some((l) => l.startsWith("prep:")), q.id).toBe(true);
+    expect(tierOf("era:3")).toBe(4); expect(tierOf("prep:pottery")).toBe(1); expect(tierOf("build:kiln:1")).toBe(2);
   });
   it("elements sit in their real places in the periodic table", () => {
     expect(tableCell(1)).toEqual({ x: 0, y: 0 });

@@ -40,42 +40,32 @@ const TECH_ERA = Object.fromEntries(TECHS.map((t) => [t.id, t.era])) as Record<s
 const eraOf = (tech?: string) => (tech ? TECH_ERA[tech] ?? 0 : 0);
 const lastEra = ERAS.length - 1;
 /** amounts ever made: 1, 5, 10, 25, 50, 100, 250, ... up to a million */
-export const MAKE_STEPS = [1, 5, 10, 25, 50, 100, 250, 500, 1e3, 2.5e3, 5e3, 1e4, 2.5e4, 5e4, 1e5, 2.5e5, 5e5, 1e6];
+export const MAKE_STEPS = [1, 1e3, 1e5];
 /** amounts held at once */
-export const HOLD_STEPS = [10, 100, 1e3, 1e4, 1e5];
-export const BUILD_STEPS = [1, 2, 3, 5, 10, 25, 50, 100];
-export const STAFF_STEPS = [1, 3, 5, 10, 25, 50];
+export const HOLD_STEPS = [1e4];
+export const BUILD_STEPS = [1, 25];
+export const STAFF_STEPS = [1, 25];
 /** the most made in one day */
-export const DAY_STEPS = [1, 10, 100, 1e3, 1e4, 1e5];
-export const RECIPE_STEPS = [1, 100, 1e4];
+export const DAY_STEPS = [1e3];
+/** Index of the largest make rung at or below n. */
+const rungIdx = (n: number) => { let k = 0; MAKE_STEPS.forEach((m, i) => { if (m <= n) k = i; }); return k; };
+export const RECIPE_STEPS = [1, 1e4];
 
 function build(): QuestDef[] {
   const q: QuestDef[] = [];
   // ---- research ----
   for (const t of TECHS) q.push({ id: `tech:${t.id}`, chapter: t.era, group: "Research", title: `Learn ${t.name}`, desc: t.description, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: 1, measure: (c) => (c.g.has(t.id) ? 1 : 0) });
-  // gathering for each technology: one quest per thing it costs, open as soon as the tech is, so the
-  // road always shows what to collect next and what it's for
+  // one gathering quest before each technology: get everything it costs into store
   const handMade = new Set(["fire", "stone_tools", "language", "shelter"]);
   for (const t of TECHS) {
-    if (handMade.has(t.id)) continue;
-    for (const [k, v] of Object.entries(t.cost)) {
-      if (!v) continue;
-      const name = RESOURCE_NAME[k as ResourceId] ?? k;
-      q.push({ id: `prep:${t.id}:${k}`, chapter: t.era, group: "Research", title: k === "knowledge" ? `Save ${fmt(v)} knowledge for ${t.name}` : `Gather ${fmt(v)} ${name.toLowerCase()} for ${t.name}`, desc: k === "knowledge" ? `Thinkers, scholars and naturalists make knowledge. ${t.name} costs ${fmt(v)} of it.` : `${t.name} costs ${Object.entries(t.cost).map(([a, b]) => `${fmt(b!)} ${(RESOURCE_NAME[a as ResourceId] ?? a).toLowerCase()}`).join(", ")}. Get the ${name.toLowerCase()} in store.`, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: v, measure: (c) => (c.g.has(t.id) ? v : c.g.s.r[k as ResourceId] ?? 0) });
-    }
-  }
-  // and for each building's first one: what it takes to put up
-  for (const b of BUILDINGS) {
-    if (b.max === 0 || !b.cost || ["leanto", "stockpile", "campfire", "hut"].includes(b.id)) continue;
-    for (const [k, v] of Object.entries(b.cost)) {
-      if (!v) continue;
-      const name = (RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase();
-      q.push({ id: `bprep:${b.id}:${k}`, chapter: eraOf(b.requires), group: "Buildings", title: `Gather ${fmt(v)} ${name} for a ${b.name.toLowerCase()}`, desc: `A ${b.name.toLowerCase()} takes ${Object.entries(b.cost).map(([a, c]) => `${fmt(c!)} ${(RESOURCE_NAME[a as ResourceId] ?? a).toLowerCase()}`).join(", ")}.`, req: b.requires ? [`tech:${b.requires}`] : [], goal: v, measure: (c) => ((c.g.s.builds[b.id] ?? 0) > 0 ? v : c.g.s.r[k as ResourceId] ?? 0) });
-    }
+    const parts = Object.entries(t.cost).filter(([, v]) => v! > 0);
+    if (handMade.has(t.id) || !parts.length) continue;
+    const list = parts.map(([k, v]) => `${fmt(v!)} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
+    q.push({ id: `prep:${t.id}`, chapter: t.era, group: "Research", title: `Gather for ${t.name}`, desc: `Have it all in store at once: ${list}.`, req: (t.requires ?? []).map((r) => `tech:${r}`), goal: parts.length, measure: (c) => (c.g.has(t.id) ? parts.length : parts.filter(([k, v]) => (c.g.s.r[k as ResourceId] ?? 0) >= v!).length) });
   }
   for (let e = 0; e <= lastEra; e++) {
     const all = TECHS.filter((t) => t.era === e);
-    if (all.length) q.push({ id: `era:${e}`, chapter: e, group: "Research", title: `Learn every ${ERAS[e].name} technology`, desc: `All ${all.length} of them: ${all.map((t) => t.name).join(", ")}.`, req: [], goal: all.length, measure: (c) => all.filter((t) => c.g.has(t.id)).length });
+    if (all.length) q.push({ id: `era:${e}`, chapter: e, group: "Research", title: `Learn every ${ERAS[e].name} technology`, desc: `All ${all.length} of them: ${all.map((t) => t.name).join(", ")}.`, req: e > 0 && TECHS.some((t) => t.era === e - 1) ? [`era:${e - 1}`] : [], goal: all.length, measure: (c) => all.filter((t) => c.g.has(t.id)).length });
   }
   // ---- making things ----
   for (const r of RESOURCES) {
@@ -85,10 +75,10 @@ function build(): QuestDef[] {
     const name = RESOURCE_NAME[r.id].toLowerCase(), facts = MATERIAL[r.id as ResourceId]?.facts ?? "";
     MAKE_STEPS.forEach((n, i) => {
       const prev = i ? `make:${r.id}:${MAKE_STEPS[i - 1]}` : first ? `tech:${first}` : undefined;
-      q.push({ id: `make:${r.id}:${n}`, chapter: Math.min(lastEra, ch + Math.floor(i / 6)), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make your first ${name}` : `Make ${fmt(n)} ${name} in all`, desc: facts, req: prev ? [prev] : [], goal: n, measure: (c) => c.g.s.made?.[r.id] ?? 0 });
+      q.push({ id: `make:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make your first ${name}` : `Make ${fmt(n)} ${name} in all`, desc: facts, req: prev ? [prev] : [], goal: n, measure: (c) => c.g.s.made?.[r.id] ?? 0 });
     });
-    DAY_STEPS.forEach((n, i) => q.push({ id: `day:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make some ${name} every day` : `Make ${fmt(n)} ${name} in a single day`, desc: `A steady supply, not a lucky week: it takes enough people, tools and materials all working at once.`, req: [`make:${r.id}:${n}`], goal: n, measure: (c) => c.g.s.bestDay?.[r.id] ?? 0 }));
-    HOLD_STEPS.forEach((n, i) => q.push({ id: `hold:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: `Hold ${fmt(n)} ${name} at once`, desc: `Stock on hand, not just made: it takes storage and a surplus.`, req: [`make:${r.id}:${n}`], goal: n, measure: (c) => c.g.s.r[r.id] ?? 0 }));
+    DAY_STEPS.forEach((n) => q.push({ id: `day:${r.id}:${n}`, chapter: Math.min(lastEra, ch + rungIdx(n)), group: RESOURCE_NAME[r.id], title: `Make ${fmt(n)} ${name} in a single day`, desc: `A steady supply, not a lucky week: it takes enough people, tools and materials all working at once.`, req: [`make:${r.id}:${MAKE_STEPS[rungIdx(n)]}`], goal: n, measure: (c) => c.g.s.bestDay?.[r.id] ?? 0 }));
+    HOLD_STEPS.forEach((n) => q.push({ id: `hold:${r.id}:${n}`, chapter: Math.min(lastEra, ch + rungIdx(n)), group: RESOURCE_NAME[r.id], title: `Hold ${fmt(n)} ${name} at once`, desc: `Stock on hand, not just made: it takes storage and a surplus.`, req: [`make:${r.id}:${MAKE_STEPS[rungIdx(n)]}`], goal: n, measure: (c) => c.g.s.r[r.id] ?? 0 }));
   }
   // ---- every recipe ----
   for (const j of JOBS) for (const r of j.recipes ?? []) {
@@ -124,9 +114,10 @@ function build(): QuestDef[] {
   // ---- missions ----
   for (const m of MISSIONS) [1, 3, 10].forEach((n, i) => { if (m.once && n > 1) return; q.push({ id: `mission:${m.id}:${n}`, chapter: Math.max(7, eraOf(m.requires)), group: "Space", title: n === 1 ? `Fly ${m.name}` : `Fly ${m.name} ${n} times`, desc: m.description, req: [i ? `mission:${m.id}:${[1, 3, 10][i - 1]}` : m.requires ? `tech:${m.requires}` : ""].filter(Boolean), goal: n, measure: (c) => c.g.s.flown[m.id] ?? 0 }); });
   // ---- milestones ----
-  const levels = [...Array.from({ length: 49 }, (_, i) => i + 2), ...Array.from({ length: 30 }, (_, i) => 55 + i * 5)];
+  // big round milestones only (v0.34 cut the ladders down: one rung per real step up)
+  const levels = [2, 3, 4, 10, 25, 50, 100, 200];
   levels.forEach((l, i) => q.push({ id: `level:${l}`, chapter: Math.min(lastEra, Math.floor(Math.log2(l))), group: "Milestones", title: `Reach level ${l}`, desc: `${l} people in the colony, each one a pair of hands and a mouth to feed.`, req: i ? [`level:${levels[i - 1]}`] : [], goal: l, measure: (c) => c.g.s.level }));
-  const days = [1, 3, 7, 14, 30, 60, 100, 182, 365, 730, 1000, 1826, 3652, 7305, 18262, 36525];
+  const days = [7, 365, 3652, 36525];
   days.forEach((d, i) => q.push({ id: `days:${d}`, chapter: Math.min(lastEra, Math.floor(Math.log10(d) * 2)), group: "Milestones", title: d < 365 ? `Last ${d} day${d > 1 ? "s" : ""}` : `Last ${Math.round(d / 365.25)} year${d >= 730 ? "s" : ""}`, desc: "Keep the colony alive through every season.", req: i ? [`days:${days[i - 1]}`] : [], goal: d, measure: (c) => c.g.s.t / DAY }));
   [1, 10, 100, 1e3, 1e4].forEach((kW, i) => q.push({ id: `power:${kW}`, chapter: Math.min(lastEra, 2 + i), group: "Milestones", title: `Have ${fmt(kW)} kW of power on hand`, desc: "Water wheels, windmills, engines and power stations, all at once.", req: i ? [`power:${[1, 10, 100, 1e3, 1e4][i - 1]}`] : ["tech:water_wheel"], goal: kW, measure: (c) => c.kW }));
   [10, 25, 50, 100, 250, 500].forEach((n, i) => q.push({ id: `known:${n}`, chapter: Math.min(lastEra, i), group: "Milestones", title: `Fill ${n} pages of the encyclopedia`, desc: "Minerals identified, elements known and things studied.", req: i ? [`known:${[10, 25, 50, 100, 250, 500][i - 1]}`] : [], goal: n, measure: (c) => Object.keys(c.g.s.known).length }));
@@ -134,7 +125,6 @@ function build(): QuestDef[] {
 }
 
 const QUESTS_RAW: QuestDef[] = build();
-for (const d of QUESTS_RAW) if (d.id.startsWith("bprep:")) { const b = QUESTS_RAW.find((x) => x.id === `build:${d.id.split(":")[1]}:1`); if (b) (b.links ??= []).push(d.id); }
 for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.split(":")[1]}`); if (t) (t.links ??= []).push(d.id); }
 
 // ---- first steps: written by hand. The opening minutes, one person to a working camp. Some are new,

@@ -2,7 +2,7 @@
 // by lines, so you can see at a glance what's done, what's open now and what it leads to. Click a quest
 // for what it asks, why it matters, what it gives and where it goes next.
 import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
-import { PAGES, PAGE, PAGE_OF, currentPage, whyOf, type QuestPage } from "../game/questpages";
+import { PAGES, PAGE, PAGE_OF, currentPage, tierOf, whyOf, type QuestPage } from "../game/questpages";
 import { MAIN_TECHS } from "../game/mainline";
 import { ERAS, RESOURCE_NAME } from "../data/resources";
 import { BUILDINGS } from "../data/buildings";
@@ -17,6 +17,8 @@ import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
 const CW = 112, CH = 96, ICON = 58;
+/** a quest's tile size by how big it is: small task, unlock, technology, milestone */
+const SIZE = { 1: 44, 2: 52, 3: 60, 4: 72 } as const;
 const COL = { bg: "#0a0c12", grid: "#121622", done: "#5fbf7a", open: "#e9a23b", locked: "#3a4058", text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff", main: "#f4d27a" };
 const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j]));
@@ -142,8 +144,11 @@ export class QuestTree {
   fit() {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
     const pw = this.page.cols * CW, ph = this.page.rows * CH;
-    this.cam.z = Math.max(0.15, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
-    this.cam.x = pw / 2; this.cam.y = ph / 2;
+    // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
+    const z = Math.max(0.6, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
+    this.cam.z = z;
+    this.cam.x = pw * z > w - 40 ? (w / 2 - 20) / z : pw / 2;
+    this.cam.y = ph * z > h - 40 ? (h / 2 - 20) / z : ph / 2;
     this.draw();
   }
   openPage(p: QuestPage, sel?: string) {
@@ -217,6 +222,13 @@ export class QuestTree {
     for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
     for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
     x.stroke();
+    // difficulty tiers: a heading over each, and a faint band behind it
+    for (const L of p.labels ?? []) {
+      const cx = L.x * CW + CW / 2, cy = L.y * CH + CH / 2;
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = COL.main; x.font = `700 15px system-ui, sans-serif`; x.fillText(L.text.toUpperCase(), cx, cy - (L.sub ? 8 : 0));
+      if (L.sub) { x.fillStyle = COL.muted; x.font = `600 12px system-ui, sans-serif`; x.fillText(L.sub, cx, cy + 11); }
+    }
     // lines: from what's needed to what it opens, coloured by the quest they lead to
     for (const st of ["locked", "open", "done"] as State[]) {
       x.beginPath();
@@ -224,8 +236,9 @@ export class QuestTree {
         if ((this.state[b] ?? "locked") !== st) continue;
         const A = this.cell(a), B = this.cell(b), side = B.x > A.x;
         // two quests in one column (a technology needing one above it): a curve out to the left and back
-        if (B.x === A.x) { const lx = A.x - ICON / 2; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, lx, B.y); continue; }
-        const sx = A.x + (side ? ICON / 2 : 0), sy = A.y + (side ? 0 : B.y > A.y ? ICON / 2 : -ICON / 2), ex = B.x - (side ? ICON / 2 : 0), ey = B.y - (side ? 0 : B.y > A.y ? ICON / 2 : -ICON / 2);
+        const ha = SIZE[tierOf(a)] / 2, hb = SIZE[tierOf(b)] / 2;
+        if (B.x === A.x) { const lx = A.x - ha; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, A.x - hb, B.y); continue; }
+        const sx = A.x + (side ? ha : 0), sy = A.y + (side ? 0 : B.y > A.y ? ha : -ha), ex = B.x - (side ? hb : 0), ey = B.y - (side ? 0 : B.y > A.y ? hb : -hb);
         x.moveTo(sx, sy);
         if (side) { const mx = (sx + ex) / 2; x.bezierCurveTo(mx, sy, mx, ey, ex, ey); } else x.lineTo(ex, ey);
       }
@@ -237,24 +250,24 @@ export class QuestTree {
     const labels = z >= 0.55;
     for (const id of p.quests) {
       const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
-      const l = cx - ICON / 2, top = cy - ICON / 2;
-      x.beginPath(); x.roundRect(l, top, ICON, ICON, 10);
+      const I = SIZE[tierOf(id)], l = cx - I / 2, top = cy - I / 2;
+      x.beginPath(); x.roundRect(l, top, I, I, 10);
       x.fillStyle = st === "done" ? "#17281d" : st === "open" ? "#2c2414" : "#141824"; x.fill();
       if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 12; }
       x.lineWidth = sel ? 4 : 2.5; x.strokeStyle = sel ? COL.sel : st === "done" ? COL.done : st === "open" ? COL.open : COL.locked; x.stroke();
       x.shadowBlur = 0;
-      if (MAIN.has(id) || id === "fs:camp") { x.lineWidth = 1.5; x.strokeStyle = COL.main; x.beginPath(); x.roundRect(l - 5, top - 5, ICON + 10, ICON + 10, 13); x.stroke(); }
+      if (tierOf(id) === 4) { x.lineWidth = 2; x.strokeStyle = COL.main; x.beginPath(); x.roundRect(l - 5, top - 5, I + 10, I + 10, 13); x.stroke(); }
       x.globalAlpha = st === "locked" ? 0.45 : 1;
-      x.drawImage(iconFor(id), l + 3, top + 3, ICON - 6, ICON - 6);
+      x.drawImage(iconFor(id), l + 3, top + 3, I - 6, I - 6);
       x.globalAlpha = 1;
       const b = badge(id);
-      if (b) { x.font = `15px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, l + ICON - 6, top + 8); }
-      if (st === "done") { x.fillStyle = COL.done; x.beginPath(); x.arc(l + ICON - 4, top + ICON - 4, 9, 0, 7); x.fill(); x.strokeStyle = "#0a0c12"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(l + ICON - 8.5, top + ICON - 4); x.lineTo(l + ICON - 5, top + ICON - 1); x.lineTo(l + ICON + 0.5, top + ICON - 8); x.stroke(); }
-      else if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(0,0,0,.5)"; x.fillRect(l + 6, top + ICON - 8, ICON - 12, 4); x.fillStyle = COL.open; x.fillRect(l + 6, top + ICON - 8, (ICON - 12) * (this.prog[id] ?? 0), 4); }
+      if (b) { x.font = `15px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, l + I - 6, top + 8); }
+      if (st === "done") { x.fillStyle = COL.done; x.beginPath(); x.arc(l + I - 4, top + I - 4, 9, 0, 7); x.fill(); x.strokeStyle = "#0a0c12"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(l + I - 8.5, top + I - 4); x.lineTo(l + I - 5, top + I - 1); x.lineTo(l + I + 0.5, top + I - 8); x.stroke(); }
+      else if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(0,0,0,.5)"; x.fillRect(l + 6, top + I - 8, I - 12, 4); x.fillStyle = COL.open; x.fillRect(l + 6, top + I - 8, (I - 12) * (this.prog[id] ?? 0), 4); }
       if (d.reward && st !== "done") { x.font = `14px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", l + 6, top + 6); }
       if (labels) {
         x.fillStyle = st === "locked" ? COL.muted : COL.text; x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top";
-        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + ICON + 5 + i * 13));
+        lines(x, d.title, CW - 10).slice(0, 2).forEach((s, i) => x.fillText(s, cx, top + I + 5 + i * 13));
       }
     }
   }

@@ -71,8 +71,9 @@ describe("v0.31 early science", () => {
 });
 
 describe("v0.31 quest book", () => {
-  it("has thousands of quests, unique ids, and every prerequisite exists", () => {
-    expect(QUESTS.length).toBeGreaterThan(3000);
+  it("has over a thousand quests, unique ids, and every prerequisite exists", () => {
+    // v0.34 cut the counting ladders down to real steps up; still well over a thousand quests
+    expect(QUESTS.length).toBeGreaterThan(1000);
     expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
     for (const q of QUESTS) for (const r of q.req) expect(QUEST[r], `${q.id} needs ${r}`).toBeTruthy();
     for (const q of QUESTS) expect(q.goal, q.id).toBeGreaterThan(0);
@@ -94,7 +95,7 @@ describe("v0.31 quest book", () => {
   it("marks quests done as the colony works, rung by rung", () => {
     const s = setup(), { g, c, w } = s;
     expect(isOpen(g, QUEST["make:sticks:1"])).toBe(true);
-    expect(isOpen(g, QUEST["make:sticks:5"])).toBe(false);
+    expect(isOpen(g, QUEST["make:sticks:1000"])).toBe(false);
     for (let i = 0; i < 3; i++) w.assign("gatherer", 1);
     run(s, 240);
     c.checkQuests();
