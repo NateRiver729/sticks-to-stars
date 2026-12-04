@@ -1509,7 +1509,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 export const RESOURCE_COLOR: Record<string, string> = {
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
-  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
+  tubes: "#e8c070", bauxite: "#b5603a", alumina: "#f2f0ea", aluminium: "#c9d1d9", titanium: "#8f99a6", silicon: "#6a7380", polysilicon: "#9aa8c0", hides: "#a8744a", leather: "#7a4a26", rubber: "#3a3a36", pots: "#c07a4a", thomasmeal: "#4a4a52", texts: "#e8dcb0", cloth: "#e6dcc3", steel: "#7d8796", fuel: "#e9733b", plastic: "#e6e8ee", chips: "#5ac4b5", parts: "#eef0f5",
   regolith: "#a4a4ab", ice: "#a0d7f0", oxygen: "#7cc9d8", water: "#5a9de0", helium3: "#d9b8ff",
   copperore: "#3f9e7a", tinore: "#3a302c", leadore: "#6c7480",
   charcoal: "#2a2726", copper: "#c8743a", tin: "#c9ccd1", bronze: "#b08d57", lead: "#5d6470", slag: "#3d3f3a",

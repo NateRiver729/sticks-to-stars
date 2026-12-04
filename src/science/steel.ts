@@ -58,3 +58,27 @@ export function temperedHardness(c: number, temperC: number) {
 }
 /** Slowly cooled (annealed) hardness, roughly: ferrite is soft, pearlite harder */
 export function annealedHardness(c: number) { return Math.min(30, 5 + 25 * Math.min(1, c / EUTECTOID)); }
+
+// v0.92: phosphorus. Almost all the phosphorus in iron ore goes into the pig iron: the blast furnace cannot take
+// it out. Above about 0.1% P steel is "cold short", brittle when cold. Bessemer's acid (silica-lined) converter
+// and the acid open hearth leave it all in, so for twenty years only low-phosphorus "Bessemer ores" (Cumbrian and
+// Spanish hematite, Lake Superior) made steel, while Lorraine's minette, Cleveland ironstone and the Swedish
+// Kiruna magnetite did not. Thomas and Gilchrist (1878) lined the converter with burnt dolomite and added lime:
+// the phosphorus goes into a basic slag of 15–20% P2O5, ground into "Thomas meal", the first cheap phosphate
+// fertilizer. Puddling (oxidising iron in a slag bath) and the basic oxygen process also take it out.
+// Typical phosphorus in ore: Lake Superior hematite 0.03–0.08%; Kiruna magnetite 0.5–2%; minette (goethite)
+// 0.5–1.8%; Cleveland and other clay ironstones (siderite) 0.4–0.8% (Gale, Iron and Steel, 1969;
+// Birch, The Economic History of the British Iron and Steel Industry, 1967).
+/** % P in each iron ore mineral */
+export const ORE_P: Record<string, number> = { hematite: 0.05, magnetite: 0.4, goethite: 1.0, siderite: 0.6 };
+/** above this % P steel is cold short */
+export const COLD_SHORT_P = 0.1;
+/** % P in the pig iron from an ore of this % P and iron fraction (P all goes into the iron, about 94% of the pig) */
+export const pigP = (oreP: number, fe: number) => Math.min(3, (oreP / Math.max(0.2, fe)) * 0.94);
+/** share of an acid process's steel good enough to use, from the pig's % P */
+export const acidYield = (p: number) => (p <= COLD_SHORT_P ? 1 : Math.max(0.15, COLD_SHORT_P / p));
+/** Thomas meal per kg of pig iron blown, from its % P: the slag is about 18% P2O5 and P2O5 is 43.6% P */
+export const THOMAS_P2O5 = 0.18;
+export const thomasMeal = (p: number) => (p / 100) / (THOMAS_P2O5 * 0.436);
+/** kg of phosphorus in a kg of Thomas meal */
+export const MEAL_P = THOMAS_P2O5 * 0.436;

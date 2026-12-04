@@ -39,6 +39,7 @@ const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation"])
 import { BEARING, BRIDGE_SPAN, BRIDGE_WASHOUT, MORTAR_LIME, STRUCTURE, WET_GROUND } from "../data/construction";
 import { WOODS, WOOD_REF_MJ, chopRate, localChop, localRot, treeKindAt } from "../data/woods";
 import { ICE, stepIce } from "../science/ice";
+import { MEAL_P, ORE_P, acidYield, pigP, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, boxConcentration, emission, hash01, mixingHeight, plumeAt, windToward } from "../science/air";
 import { AQUEDUCT, aquiferOf, channelFlow, DITCH_RANGE, SICK_HURT_PER_DAY, SICK_RATE, WATER_PER_PERSON } from "../data/water";
 
@@ -126,7 +127,7 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
-  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number };
+  carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number; /** v0.92: % P in iron ore */ p?: number };
   /** the square a prospector is searching */
   survey?: number;
   /** where a scout is heading, into the unknown */
@@ -188,7 +189,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
 export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20 };
-export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean }
+export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean }
 
@@ -516,6 +517,10 @@ export class World {
   /** kilos felled an hour at this tree against the local forest's average */
   chopOf(n: { x: number; y: number }) { return chopRate(this.woodOf(n)) / localChop(this.game.s.loc); }
   gradeNow(n: ResourceNode) { return n.grade == null ? 0 : gradeAt(n.grade, n.amount / Math.max(1, n.max)); }
+  /** v0.92: % phosphorus in the iron ore at a node, from its mineral */
+  oreP(n: ResourceNode) { return ORE_P[this.mineralNow(n) ?? ""] ?? 0.2; }
+  /** % phosphorus in the pig iron in store */
+  get pigP() { return this.game.s.grade.pigP ?? 0.1; }
   mineralNow(n: ResourceNode) { return n.mineral ? mineralAt(n.mineral, n.amount / Math.max(1, n.max)) : undefined; }
   /** someone dug through into the primary ore */
   onZone: (n: ResourceNode, from: string, to: string) => void = () => {};
@@ -634,7 +639,7 @@ export class World {
     if (DESIGNS[kind] && this.surface === "earth") pb.machine = { parts: defaultParts(kind), cond: Object.fromEntries(DESIGNS[kind].map((sl) => [sl.id, 1])) };
     if (kind === "mineshaft") {
       const n = this.depositNear(tx, ty)!;
-      pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.type === "coal" ? this.coalMJ(n) : n.grade != null ? this.gradeNow(n) : undefined, coal: n.type === "coal" };
+      pb.mine = { node: n.id, depth: 0, water: 0, reserve: n.max * MINING.reserveMult, res: NODE_KIND[n.type].gives, grade: n.type === "coal" ? this.coalMJ(n) : n.grade != null ? this.gradeNow(n) : undefined, coal: n.type === "coal", p: NODE_KIND[n.type].gives === "ore" ? this.oreP(n) : undefined };
     }
     this.buildings.push(pb);
     this.game.s.builds[kind] = (this.game.s.builds[kind] ?? 0) + 1;
@@ -1055,6 +1060,11 @@ export class World {
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
       if (g.has("fertilizer")) this.fertilize(fd, c.need.n * 1.2);
+      // v0.92: Thomas meal brings the field's phosphorus up to what the crop needs
+      if (g.s.r.thomasmeal > 0 && fd.p < c.need.p * 1.2) {
+        const kg = Math.min(g.s.r.thomasmeal, ((c.need.p * 1.2 - fd.p) * FIELD_HA) / MEAL_P);
+        g.s.r.thomasmeal -= kg; this.track("thomasmeal", -kg); fd.p += (kg * MEAL_P) / FIELD_HA;
+      }
       fd.stage = "growing"; fd.gdd = 0; fd.weeds = 0; fd.work = 0;
       this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
       return;
@@ -2330,6 +2340,7 @@ export class World {
 
   private deliver(u: Unit) {
     if (!u.carry) return;
+    if (u.carry.p != null && u.carry.amt > 0) { const s = this.game.s, have = Math.max(0, s.r.ore); s.grade.oreP = ((s.grade.oreP ?? u.carry.p) * have + u.carry.p * u.carry.amt) / (have + u.carry.amt); } // v0.92
     const got = this.game.add(u.carry.res, u.carry.amt, !!u.carry.hauled, u.carry.grade);
     // oil comes up with gas dissolved in it: saved once there are separators and pipelines, flared before
     if (u.carry.res === "oil" && !u.carry.hauled) { const gas = got * GAS_OIL_RATIO; if (this.game.has("natural_gas")) this.track("gas", this.game.add("gas", gas)); else this.flared += gas; }
@@ -2404,7 +2415,7 @@ export class World {
     // a wagon or lorry takes no more than the store has room for
     const take = Math.min(amt, this.haulLoad(u), u.vehicle ? Math.max(HAUL_LOAD, this.game.cap(best) - this.game.s.r[best]) : Infinity);
     pile[best] = amt - take;
-    u.carry = { res: best, amt: take, hauled: true, grade: b.mine && b.mine.res === best ? b.mine.grade : undefined };
+    u.carry = { res: best, amt: take, hauled: true, grade: b.mine && b.mine.res === best ? b.mine.grade : undefined, p: b.mine && b.mine.res === best && best === "ore" ? b.mine.p : undefined };
     if (rail) { u.path = rail.map(([x, y]) => [x + 0.5, y + 0.5] as [number, number]); [u.x, u.y] = u.path[0]; // the wagons wait on the siding beside the works
       u.railBack = [...u.path].reverse(); u.state = "walk"; u.then = "deliver"; u.timer = 0; return true; }
     const s = this.nearestStorage(u), c = this.center(s);
@@ -2506,7 +2517,7 @@ export class World {
           if (n.type === "meteorite" && !this.game.s.seen["meteorite"]) { this.game.s.seen["meteorite"] = 1; this.game.log(`${u.name} found a fallen star: a lump of iron and nickel that came from the sky. People hammered meteoric iron into beads and blades thousands of years before anyone smelted ore (a dagger in Tutankhamun's tomb is made of it).`, "good"); }
           if (n.type === "saltlick" && !this.game.s.seen["saltlick"]) { this.game.s.seen["saltlick"] = 1; this.game.log(`${u.name} found a salt lick where animals come to the ground. Salt keeps meat and fish.`, "good"); }
           if (n.type === "game" && this.game.has("bow")) n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
-          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined };
+          u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
           this.checkZone(n, n.amount + take);
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);
@@ -2594,9 +2605,17 @@ export class World {
         // v0.86: coke ovens and gasworks get what the coal's rank allows
         const coalMJ = g.s.grade.coal ?? REF_COAL_MJ, cokeQ = job.id === "coker" || job.id === "gasman" ? cokeQuality(coalMJ) : 1, gasQ = job.id === "gasman" ? gasYield(coalMJ) : 1;
         const rich = rec?.ore ? gradeFactor(g.s, rec.ore) : job.id === "bayerman" ? this.bauxiteGrade() / BAUXITE_REF : rec?.id === "planar" ? this.chipYield() / chipYield(DEFECTS.clean) : 1;
+        // v0.92: phosphorus. Pig iron takes all the ore's phosphorus; acid converters and hearths leave it in the steel
+        let acid = 1;
+        if (rec && (rec.id === "bessemer" || rec.id === "openhearth") && inputs?.pigiron) {
+          const p = this.pigP, pig = need("pigiron", inputs.pigiron) * f;
+          if (g.has("thomas_process")) { const meal = pig * thomasMeal(p); if (meal > 0) { pile.thomasmeal = (pile.thomasmeal ?? 0) + meal; this.track("thomasmeal", meal); } }
+          else acid = acidYield(p);
+        }
+        if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

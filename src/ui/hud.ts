@@ -52,6 +52,7 @@ import { currentPage, prestigeOf } from "../game/questpages";
 import { PeriodicTable } from "./ptable";
 import { DAY, locationOf, moment, MONTHS } from "../core/calendar";
 import { ICE, iceBears } from "../science/ice";
+import { COLD_SHORT_P, acidYield, thomasMeal } from "../science/steel";
 import { SMOG, STACK_H, TALL_STACK_M, airWord, compass } from "../science/air";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -804,6 +805,10 @@ export class Hud {
     if (b.kind === "batteries") { const ch = b.charge ?? 0; body = `<div class="recipes"><div class="row-between"><b>${ch.toFixed(0)} of ${BATTERY.kWh} kWh</b><span class="tag">up to ${BATTERY.kW} kW</span></div><div class="pbar"><i style="width:${(ch / BATTERY.kWh) * 100}%"></i></div><div class="hint">Charges from whatever the generators have spare, and gives it back (about ${Math.round(BATTERY.eff * 100)}%) when they fall short. Lead-acid cells hold about 35 Wh per kg.</div></div>` + body; }
     if (b.kind === "waterworks") { const q = w.waterworksFlow(b); body = `<div class="recipes"><div class="row-between"><b>Water for ${num(w.waterworksServes(b))} people</b><span class="tag">${num(q)} m³/day</span></div><div class="hint">${q > 0 ? `The pump pushes water ${num(Math.hypot(b.x - w.camp.x, b.y - w.camp.y) * 10)} m down the main to a standpipe 20 m up. Friction in the pipe takes more power the faster the water runs: a wider, smoother main gets more through.` : "No power: put a steam engine, water wheel or windmill within reach, and a waterman inside."}</div><div class="hint">All water: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
     if (b.kind === "well") { const aq = aquiferOf(w.rockAt(b.x, b.y)); body = `<div class="recipes"><div class="row-between"><b>Water for ${w.wellServes(b)} people</b><span class="tag">${aq.depth} m down</span></div><div class="hint">${esc(w.rockAt(b.x, b.y).name)}: ${esc(aq.note)} About ${num(aq.yield)} litres a day; each person needs 20.</div><div class="hint">All wells: ${w.wellCapacity} people of ${w.workers.length}.</div></div>` + body; }
+    if (b.kind === "steelmill" && w.surface === "earth" && this.g.has("bessemer")) {
+      const p = w.pigP, basic = this.g.has("thomas_process");
+      body += `<div class="soil"><span data-tip="text:Nearly all the phosphorus in iron ore goes into the pig iron. Above ${COLD_SHORT_P}% the steel is cold short: brittle in the cold.">pig iron ${p.toFixed(2)}% P</span><span class="${!basic && p > COLD_SHORT_P ? "short" : ""}">${basic ? `basic lining: P to the slag, ${num(thomasMeal(p) * 100)} kg Thomas meal per tonne` : p > COLD_SHORT_P ? `acid steel: only ${Math.round(acidYield(p) * 100)}% sound` : "low phosphorus: sound acid steel"}</span></div>`;
+    }
     const stack = w.stacks.get(b.uid);
     if (stack && (stack.smoke > 0.01 || stack.so2 > 0.01)) {
       const h0 = STACK_H[b.kind] ?? 12, h = this.g.has("tall_chimneys") && h0 > 5 ? Math.max(h0, TALL_STACK_M) : h0;
@@ -825,7 +830,7 @@ export class Hud {
       else if (n) {
         const k = NODE_KIND[n.type];
         const need = !w.game.has(k.requires) ? ` · needs ${k.requires!.replace(/_/g, " ")}` : "";
-        const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}` : "";
+        const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}${n.type === "ore" && w.game.has("fire_assay") ? `, ${w.oreP(n).toFixed(2)}% P${w.oreP(n) > 0.3 ? " (phosphoric)" : ""}` : ""}` : "";
         const coal = n.type === "coal" ? ((mj) => ` · ${rankOf(mj).name.toLowerCase()}, ${mj.toFixed(0)} MJ/kg${cokeQuality(mj) >= 0.9 ? ", cokes well" : cokeQuality(mj) < 0.3 ? ", will not coke" : ", weak coke"} · in ${w.rockAt(n.x, n.y).name.toLowerCase()}`)(w.coalMJ(n)) : "";
         const wd = n.type === "tree" && w.surface === "earth" ? w.woodOf(n) : undefined;
         const wood = wd ? ` · <span data-tip="text:${esc(wd.latin)}. ${esc(wd.note)}">${esc(wd.name.toLowerCase().replace("scots", "Scots"))}</span>, ${wd.density} kg/m³, ${wd.janka >= 6000 ? "very hard" : wd.janka >= 4000 ? "hard" : "soft"} (${Math.round(w.chopOf(n) * 100)}% of the kilos an hour of the forest around), ${["", "very durable", "durable", "fairly durable", "rots soon", "rots fast"][wd.durability]}` : "";

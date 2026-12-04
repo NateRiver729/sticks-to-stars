@@ -502,3 +502,22 @@ describe("v0.90 river ice", () => {
     if (water >= 0) expect(w.walkTiles()[water]).toBe(w.tiles[water]);
   });
 });
+
+describe("v0.92 phosphorus in iron", () => {
+  it("phosphoric ore makes cold-short acid steel; a basic lining takes the P out into Thomas meal", async () => {
+    const { ORE_P, pigP, acidYield, thomasMeal, COLD_SHORT_P } = await import("../src/science/steel");
+    expect(ORE_P.hematite).toBeLessThan(COLD_SHORT_P);
+    expect(pigP(ORE_P.hematite, 0.6)).toBeLessThan(COLD_SHORT_P); // a "Bessemer ore"
+    expect(pigP(ORE_P.goethite, 0.35)).toBeGreaterThan(2); // minette: about 2% P in the pig
+    expect(acidYield(0.05)).toBe(1);
+    expect(acidYield(2)).toBeLessThan(0.2);
+    expect(thomasMeal(2)).toBeGreaterThan(0.2); // a quarter of a tonne of slag per tonne of minette pig
+    const g = new Game(freshState(), rng(6));
+    const c = new Colony(g, 6);
+    const w = c.earth;
+    const ore = w.nodes.find((n) => n.type === "ore" && n.mineral)!;
+    expect(w.oreP(ore)).toBeGreaterThan(0);
+    g.s.grade.pigP = 1.5;
+    expect(w.pigP).toBe(1.5);
+  });
+});

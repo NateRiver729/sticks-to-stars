@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.91**, map lenses: V now steps through five views of the land, each with its own legend and hover readout: the rock under the soil, the air (smoke and SO2 from every chimney, this hour), ground water (how deep a well must go), foundations (what the ground carries, kPa) and the woods (every tree by how long its timber lasts).
+This is **v0.92**, phosphorus in iron: every iron ore carries its real phosphorus (Lake Superior-style hematite almost none, Kiruna magnetite and minette goethite a lot) and it all ends up in the pig iron. Bessemer and acid open-hearth steel from phosphoric pig is cold short, mostly scrap; the basic lining (Thomas and Gilchrist, 1878) takes the phosphorus into the slag, which is ground into Thomas meal and spread on fields as phosphate fertilizer.
+
+v0.91 was, map lenses: V now steps through five views of the land, each with its own legend and hover readout: the rock under the soil, the air (smoke and SO2 from every chimney, this hour), ground water (how deep a well must go), foundations (what the ground carries, kPa) and the woods (every tree by how long its timber lasts).
 
 v0.90 was, frozen rivers: river ice thickens with the square root of the frost (Stefan's law) and melts in the thaw. Ice in the race stops the water wheels, boats are iced in, fishing goes through holes in the ice, and once it is 10 cm thick people walk straight across the river. Thin ice is grey and glassy, thick ice white with cracks and fishing holes, and it sings as it cracks.
 

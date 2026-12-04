@@ -80,11 +80,11 @@ export const JOBS: Job[] = [
       { id: "charcoal", name: "Charcoal pig iron", inputs: { ore: 1.0, charcoal: 0.8, limestone: 0.15 }, outputs: { pigiron: 0.55, slag: 0.3 }, fuel: "charcoal", minTemp: 1400, ore: "ore", process: ["iron_carbon", "lime_burning"] },
     ] },
   // the best method known goes first; crucible steel from wrought iron needs nothing but the mill
-  { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05,
+  { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22, thomasmeal: 0 }, pollution: 0.05,
     recipes: [
       { id: "oxygen", name: "Basic oxygen", requires: "oxygen_steelmaking", inputs: { pigiron: 0.7, metal: 0.2 }, outputs: { steel: 0.82, slag: 0.06 }, process: ["charcoal", "bessemer"], pollution: 0.01 },
       { id: "openhearth", name: "Open hearth", requires: "open_hearth", inputs: { pigiron: 0.4, metal: 0.2, coal: 0.15 }, outputs: { steel: 0.56, slag: 0.04 }, process: ["iron_carbon", "charcoal"] },
-      { id: "bessemer", name: "Bessemer steel", requires: "bessemer", inputs: { pigiron: 0.6 }, outputs: { steel: 0.54, slag: 0.06 }, process: ["bessemer", "charcoal"], pollution: 0.03 },
+      { id: "bessemer", name: "Bessemer steel", requires: "bessemer", inputs: { pigiron: 0.6 }, outputs: { steel: 0.54, slag: 0.06, thomasmeal: 0 }, process: ["bessemer", "charcoal"], pollution: 0.03 },
       { id: "crucible", name: "Crucible steel", inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, process: ["charcoal"] },
       { id: "puddling", name: "Puddled iron", requires: "puddling", inputs: { pigiron: 0.4, coal: 0.3 }, outputs: { metal: 0.36, slag: 0.04 }, process: ["puddling"] },
     ] },
