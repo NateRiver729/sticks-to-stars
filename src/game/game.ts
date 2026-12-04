@@ -303,6 +303,8 @@ export class Game {
     let k = (Math.LN2 / half) * Math.pow(2, (Math.min(c, 40) - 20) / 10);
     if (c < 0) k *= 0.05;
     if (this.has("preserving")) k *= 0.4;
+    if (this.has("storage_pits")) k *= 0.9; // v0.42
+    if (this.has("cheese")) k *= 0.9;
     if (this.s.known["min:halite"]) k *= 0.85;
     return k;
   }

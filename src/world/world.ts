@@ -83,6 +83,9 @@ export const LIFELINE_JOBS = new Set(JOBS.filter((j) => [j.outputs, ...(j.recipe
 export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, furnaceman: 0.008, coker: 0.004, chemist: 0.008, cellman: 0.004, synthesist: 0.006, glassmaker: 0.005, saltboiler: 0.002, collier: 0.004, prospector: 0.004, panner: 0.002, gatherer: 0.002, woodcutter: 0.012, miner: 0.012, coalminer: 0.02, driller: 0.008, smelter: 0.006, steelworker: 0.008, refiner: 0.006, rocketeer: 0.005, digger: 0.003, regolithminer: 0.006, moonminer: 0.01, iceminer: 0.008, he3miner: 0.006 };
 /** v0.40: hides that come home with each unit of meat (a deer: about 4 kg of hide to 50 kg of meat, scaled to the game's units) */
 export const HIDE_PER_FOOD = 0.15;
+/** v0.41: wild food follows the year (spring, summer, autumn, winter): berries ripen late in summer and are gone by winter,
+ *  game is fattest in autumn, fish run upriver in spring and autumn. Near the equator the swing is small. */
+export const SEASON_YIELD: Record<string, number[]> = { berry: [0.8, 1.2, 1.3, 0.7], game: [0.9, 1, 1.25, 0.85], fish: [1.35, 0.85, 1.25, 0.6] };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 
@@ -903,6 +906,13 @@ export class World {
     return b.field;
   }
   private get loc() { return locationOf(this.game.s.loc); }
+  /** how much a wild food node gives this season, against its yearly mean */
+  seasonYield(type: string) {
+    const y = SEASON_YIELD[type], e = this.env;
+    if (!y || !e) return 1;
+    const swing = Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25));
+    return 1 + (y[e.season] - 1) * swing;
+  }
   /** The crop a field would sow now: the one the player pinned, if the season allows, or the best one. */
   cropToSow(b: PlacedBuilding) {
     const e = this.env;
@@ -2173,7 +2183,7 @@ export class World {
           if (u.hp <= 0) return;
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
-          const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id);
+          const rate = (job.outputs[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.seasonYield(n.type);
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2);
           n.amount -= take;
           if (NODE_KIND[n.type].regrow) this.regrowing?.add(n);

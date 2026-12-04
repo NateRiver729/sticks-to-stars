@@ -18,6 +18,8 @@ const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_pro
 export const SIDE = new Set(["bayer_process", "hall_heroult", "aluminium_alloys", "alumina_ceramics", "kroll_process", "dsa_anodes", "silicon_smelting", "siemens_process", "crystal_growth", "planar_process", "clean_rooms",
   // v0.35: the long Stone Age and the telescopes are side roads (cooking, plant lore and grinding stones are on the way to farming)
   "fire_keeping", "fire_drill", "strike_a_light", "earth_ovens", "digging_sticks", "hand_axes", "prepared_cores", "hafting", "birch_tar", "blades", "microliths", "bone_tools", "eyed_needles", "sewn_clothing", "water_skins", "snares", "spears", "spear_thrower", "bow", "fishing", "nets", "baskets", "ochre", "pathfinding", "reading_land", "rafts",
+  // v0.42: the Neolithic side roads
+  "wild_cereals", "sickles", "storage_pits", "domestic_einkorn", "flax", "spindle_whorls", "looms", "goats", "dairying", "cheese", "manuring", "ard", "mudbrick", "plaster", "megaliths", "native_copper",
   "reflecting_telescope", "great_refractors", "astrophotography"]);
 
 /** dt: the sim step in seconds. 0.1 matches the game; bigger steps play the same game far faster */

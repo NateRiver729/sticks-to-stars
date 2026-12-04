@@ -159,12 +159,16 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
     }
     case "berry": {
       shadow(c, x, y - 3, 11 * s);
-      circle(c, x - 4 * s, y - 9 * s, 7 * s, "#2f6a35");
-      circle(c, x + 5 * s, y - 8 * s, 6.5 * s, "#2b6131");
-      circle(c, x, y - 13 * s, 7 * s, "#367a3c");
+      // v0.41: the bush follows the year: white flowers in spring, red fruit in summer and autumn, bare twigs in winter
+      const se = scene.season, leaf = se === 2 ? ["#7a6a2e", "#8a5a26", "#6e7a32"] : se === 3 ? ["#5a5040", "#4e4636", "#5e5444"] : ["#2f6a35", "#2b6131", "#367a3c"];
+      if (se === 3) { c.strokeStyle = "#5a4630"; c.lineWidth = 1; for (const [dx, dy] of [[-7, -14], [6, -15], [0, -19], [-3, -10], [8, -9]]) { c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x + dx * s, y + dy * s); c.stroke(); } }
+      const sz = se === 3 ? 0.55 : 1;
+      circle(c, x - 4 * s, y - 9 * s, 7 * s * sz, leaf[0]);
+      circle(c, x + 5 * s, y - 8 * s, 6.5 * s * sz, leaf[1]);
+      circle(c, x, y - 13 * s, 7 * s * sz, leaf[2]);
       const dots = [[-6, -11], [3, -14], [6, -7], [-2, -6], [-1, -16], [8, -11], [-7, -6]];
-      const n = Math.round(frac * dots.length);
-      for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, 1.8 * s, "#d8394f");
+      const n = Math.round(frac * dots.length * (se === 0 ? 0.7 : se === 3 ? 0.3 : 1));
+      for (let i = 0; i < n; i++) circle(c, x + dots[i][0] * s, y + dots[i][1] * s, (se === 0 ? 1.4 : 1.8) * s, se === 0 ? "#f4efe6" : se === 3 ? "#7a2a34" : se === 2 ? "#5a2a5e" : "#d8394f");
       return;
     }
     case "clay": {

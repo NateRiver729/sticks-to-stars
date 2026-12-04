@@ -784,7 +784,9 @@ export class Hud {
         const ore = n.grade != null ? ` · ${MINERAL[w.mineralNow(n)!]?.name.toLowerCase() ?? ""}, ${oreGradeText(w.game.has("fire_assay"), n.type, w.gradeNow(n))}${n.amount < n.max * 0.6 ? " (primary ore, leaner)" : ""}` : "";
         const kn = n.type === "rock" && w.surface === "earth" ? KNAP[w.rockAt(n.x, n.y).id] : undefined;
         const rock = w.surface === "earth" && (n.type === "rock" || ore) ? ` · in ${w.rockAt(n.x, n.y).name.toLowerCase()}${kn ? ` · ${kn.stone}, ${knapName(kn.q)} for tools` : ""}` : "";
-        html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${need}`;
+        const sy = w.seasonYield(n.type), SEASON_NOTE: Record<string, string> = { berry: "best late in summer, bare in winter", game: "fattest in autumn", fish: "fish run in spring and autumn" };
+        const season = sy !== 1 ? ` · <span style="color:${sy >= 1 ? "#9fd47a" : "#e2a05c"}">${Math.round(sy * 100)}% this season</span> (${SEASON_NOTE[n.type]})` : "";
+        html = `<b>${k.name}</b>${ore}: ${Math.floor(n.amount)} ${lower(k.gives)} left${rock}${season}${need}`;
       } else if (b) {
         const def = BUILDING[b.kind];
         const inside = w.units.filter((x) => x.building === b.uid && x.state === "station").length;
