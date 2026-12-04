@@ -16,7 +16,7 @@ import { MINING } from "../data/mining";
 import { BATTERY, POWER_USE, REACH } from "../data/power";
 import { DESIGNS, LESSON, WORN, partOf } from "../data/machines";
 import { BUILD_MATERIAL, STRUCTURE, STRUCTURE_NAME } from "../data/construction";
-import { CROP, CROPS } from "../data/crops";
+import { CROP, CROPS, cropKnown } from "../data/crops";
 import { canSow, expectedYield, nutrientFactor, reapWork, tillWork, waterFactor } from "../world/farming";
 import { aquiferOf } from "../data/water";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
@@ -676,7 +676,7 @@ export class Hud {
     }).join("");
     const t = hot("charcoal");
     return `<div class="recipes"><div class="row-between"><b>Makes</b>${job.recipes!.some((r) => r.minTemp) ? `<span class="tag" data-tip="text:Wood fire about 850 °C, charcoal about 1,150 °C. Bellows add 150 °C.">${g.s.r.charcoal > 0 || g.has("charcoal_burning") ? `${t.toLocaleString("en-US")} °C with charcoal` : `${hot("wood")} °C with wood`}</span>` : ""}</div>
-      <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
+      ${rows ? "" : `<div class="hint">No crop was first tamed here. Seed has to come from elsewhere: research Crops from afar.</div>`}<div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Make whatever is shortest and has materials"><b>Automatic</b><small>${!b.recipe && making ? `now: ${job.recipes!.find((r) => r.id === making)!.name.toLowerCase()}` : "what's needed"}</small></button>${rows}</div></div>`;
   }
 
   /** A field: what's growing, how far along, the soil, and which crop to sow. */
@@ -688,14 +688,14 @@ export class Hud {
     const nut = crop ? nutrientFactor(crop, f) : undefined;
     const soil = `<div class="soil"><span data-tip="text:Plant-available nitrogen, kg per hectare. Peas and dung put it back; grain takes it out.">N ${Math.round(f.n)}</span><span data-tip="text:Phosphorus, kg per hectare">P ${Math.round(f.p)}</span><span data-tip="text:Potassium, kg per hectare">K ${Math.round(f.k)}</span><span data-tip="text:Soil pH, from the rock underneath: ${esc(w.rockAt(b.x + 1, b.y + 1).name)}">pH ${f.ph.toFixed(1)}</span><span data-tip="text:Water in the root zone, of the most this soil holds. Crops suffer below half.">water ${Math.round(f.water ?? 0)}/${Math.round(f.awc ?? 100)} mm</span>${w.irrigated(b) ? `<span>ditch-watered</span>` : ""}${f.stage === "growing" && waterFactor(f) < 0.9 ? `<span class="short">drought −${Math.round((1 - waterFactor(f)) * 100)}%</span>` : ""}${nut?.short ? `<span class="short">short of ${nut.short}</span>` : ""}${f.stage !== "fallow" && f.weeds > 0.15 ? `<span class="short">weeds ${Math.round(f.weeds * 100)}%</span>` : ""}</div>`;
     const sowNow = w.cropToSow(b);
-    const rows = CROPS.map((c) => {
-      const known = g.has(c.requires);
+    const rows = CROPS.filter((c) => !c.native || c.native.includes(g.s.loc) || g.has("crop_exchange")).map((c) => {
+      const known = cropKnown(c, g.s.loc, g.has);
       const ok = known && !!e && canSow(locationOf(g.s.loc), e.dayOfYear, e.meanC, c);
       const kg = expectedYield({ ...f, stage: "fallow" }, c.id);
       return `<button type="button" class="rec ${b.recipe === c.id ? "on" : ""} ${f.crop === c.id ? "now" : ""}" data-recipe="${c.id}" ${known ? "" : "disabled"} data-tip="text:${esc(c.facts)} Sow above ${c.sowC} °C; needs ${c.gdd.toLocaleString("en-US")} degree-days; killed below ${c.killC} °C; pH ${c.ph[0]}–${c.ph[1]}."><b>${c.name}</b><small>${ok ? `~${num(kg)} kg here` : "not now"}</small></button>`;
     }).join("");
     return `<div class="recipes"><div class="row-between"><b>${stage}</b>${f.stage !== "fallow" ? `<span class="tag">expect ~${num(expectedYield(f))} kg</span>` : f.lastYield ? `<span class="tag">last harvest ${num(f.lastYield)} kg</span>` : ""}</div>${soil}
-      <div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Sow whatever gives most food now, with peas in rotation"><b>Automatic</b><small>${sowNow && f.stage === "fallow" ? `next: ${sowNow.name.toLowerCase()}` : "best crop"}</small></button>${rows}</div></div>`;
+      ${rows ? "" : `<div class="hint">No crop was first tamed here. Seed has to come from elsewhere: research Crops from afar.</div>`}<div class="recs"><button type="button" class="rec ${!b.recipe ? "on" : ""}" data-recipe="" data-tip="text:Sow whatever gives most food now, with peas in rotation"><b>Automatic</b><small>${sowNow && f.stage === "fallow" ? `next: ${sowNow.name.toLowerCase()}` : "best crop"}</small></button>${rows}</div></div>`;
   }
 
   private renderBuilding(box: HTMLElement, b: PlacedBuilding) {

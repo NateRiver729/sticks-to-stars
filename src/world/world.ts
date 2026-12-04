@@ -20,7 +20,7 @@ import { DAY } from "../core/calendar";
 import { findPath } from "./path";
 import { ROCKS, type Rock } from "../science/rocks";
 import { ROADS, ROAD_BY_KEY, WEAR_TO_PATH, CARTS } from "../data/roads";
-import { CROP, FIELD_HA } from "../data/crops";
+import { CROP, FIELD_HA, cropKnown } from "../data/crops";
 import { locationOf } from "../core/calendar";
 import { growField, harvest, MANURE, newField, pickCrop, reapWork, tillWork, canSow, waterField, floodField, type Field } from "./farming";
 import { MINING, SHAFT_DEPOSITS } from "../data/mining";
@@ -961,7 +961,7 @@ export class World {
     const e = this.env;
     if (!e) return undefined;
     const f = this.fieldOf(b);
-    if (b.recipe) { const c = CROP[b.recipe]; return c && this.game.has(c.requires) && canSow(this.loc, e.dayOfYear, e.meanC, c) ? c : undefined; }
+    if (b.recipe) { const c = CROP[b.recipe]; return c && cropKnown(c, this.loc.id, this.game.has) && canSow(this.loc, e.dayOfYear, e.meanC, c) ? c : undefined; }
     return pickCrop(f, this.loc, e.dayOfYear, e.meanC, this.game.has);
   }
   /** Fields grow on their own; pastures spread dung on fields nearby. */

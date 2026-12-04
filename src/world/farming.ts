@@ -2,7 +2,7 @@
 // so the world, the UI and the tests share them.
 import { DAY, normalTemp } from "../core/calendar";
 import type { Location } from "../data/locations";
-import { CROP, CROPS, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
+import { CROP, CROPS, cropKnown, FIELD_HA, REAP_WORK, SOIL, TILL_WORK, type Crop } from "../data/crops";
 import { AQUIFER } from "../data/water";
 
 export type FieldStage = "fallow" | "growing" | "ripe";
@@ -96,7 +96,7 @@ export function canSow(loc: Location, doy: number, meanC: number, c: Crop) {
 export function pickCrop(f: Field, loc: Location, doy: number, meanC: number, has: (tech: string) => boolean): Crop | undefined {
   let best: Crop | undefined, score = 0;
   for (const c of CROPS) {
-    if (!has(c.requires) || !canSow(loc, doy, meanC, c)) continue;
+    if (!cropKnown(c, loc.id, has) || !canSow(loc, doy, meanC, c)) continue;
     let s = expectedYield(f, c.id) * c.kcalPerKg;
     if (c.fixes && (f.last && !CROP[f.last]?.fixes || f.n < 45)) s *= 1.6; // rotation: put nitrogen back
     if (c.id === f.last) s *= 0.85; // the same crop twice breeds its pests
@@ -135,7 +135,7 @@ export function harvest(f: Field) {
   f.p = Math.max(0, f.p - c.removal.p * t);
   f.k = Math.max(0, f.k - c.removal.k * t);
   f.stage = "fallow"; f.last = f.crop; f.crop = undefined; f.gdd = 0; f.work = 0; f.weeds = 0; f.ripeDays = 0; f.lastYield = kg; f.stress = 0; f.stressDays = 0;
-  return { res: c.res, kg };
+  return { res: c.res, kg: kg * (c.store ?? 1) };
 }
 
 /** A flood: the crop in the ground is lost, but the river leaves fresh silt (the Nile's gift). */

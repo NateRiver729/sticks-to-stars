@@ -395,6 +395,11 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
 }
 
 // ---------- buildings (x, y = top-left in world px, size in tiles) ----------
+/** Ripe colours of each crop in the field. */
+const CROP_RIPE: Record<string, [number, number, number]> = {
+  emmer: [215, 180, 70], barley: [220, 200, 110], rye: [190, 170, 100], pea: [150, 140, 70], rice: [210, 190, 120], millet: [215, 175, 95],
+  sorghum: [170, 70, 45], maize: [200, 175, 95], bean: [130, 120, 60], potato: [95, 120, 55], quinoa: [150, 60, 110], manioc: [80, 130, 60],
+};
 export function drawBuilding(c: C, kind: string, x: number, y: number, size: number, t: number, busy: boolean, extra: { stock?: number; rocketReady?: boolean; spin?: number; /** a computer's switching parts */ sw?: string; field?: { stage: string; grown: number; weeds: number; crop?: string } }) {
   const w = size * T, cx = x + w / 2, by = y + w; // bottom
   switch (kind) {
@@ -624,13 +629,34 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
         c.strokeStyle = "#5a4328"; c.lineWidth = 2;
         for (let r = 0; r < 6; r++) { c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke(); }
       } else {
-        // green while growing, turning gold as it ripens; peas stay green
-        const g = Math.min(1, f.grown), pea = f.crop === "pea";
+        // green while growing, turning to each crop's ripe colour: gold wheat, buff rice, red sorghum, purple quinoa
+        const g = Math.min(1, f.grown), cr = f.crop ?? "";
         const ripe = f.stage === "ripe" ? 1 : Math.max(0, (g - 0.65) / 0.35);
-        const col = pea ? `rgb(${90 + ripe * 60},${150 - ripe * 10},${60 + ripe * 10})` : `rgb(${110 + ripe * 110},${160 + ripe * 30},${60 - ripe * 10})`;
+        const [r1, g1, b1] = CROP_RIPE[cr] ?? [220, 190, 50], [r0, g0, b0] = cr === "rice" ? [90, 170, 70] : [110, 160, 60];
+        const col = `rgb(${r0 + ripe * (r1 - r0)},${g0 + ripe * (g1 - g0)},${b0 + ripe * (b1 - b0)})`;
+        if (cr === "rice" && f.stage === "growing") { c.fillStyle = "rgba(90,130,150,0.55)"; c.fillRect(x + 3, y + 7, w - 6, w - 10); }
+        const hills = cr === "potato" || cr === "manioc" || cr === "maize" || cr === "bean";
         for (let r = 0; r < 6; r++) {
-          c.strokeStyle = col; c.lineWidth = 1.5 + 3 * g;
-          c.beginPath(); c.moveTo(x + 6, y + 12 + r * 8.5); c.lineTo(x + w - 6, y + 12 + r * 8.5); c.stroke();
+          const ry = y + 12 + r * 8.5;
+          if (hills) {
+            // planted in hills, not drilled rows: a clump every few steps, tall stalks for maize and manioc
+            const tall = cr === "maize" || cr === "manioc";
+            for (let k = 0; k < 7; k++) {
+              const hx = x + 9 + k * ((w - 18) / 6) + (r % 2) * 3;
+              c.fillStyle = "#5a4328"; c.fillRect(hx - 2.5, ry - 1, 5, 3);
+              c.strokeStyle = col; c.lineWidth = 1.2 + g;
+              const hgt = (tall ? 9 : 4) * (0.3 + g);
+              c.beginPath(); c.moveTo(hx, ry); c.lineTo(hx, ry - hgt); c.stroke();
+              if (cr === "maize" && g > 0.6) { c.fillStyle = `rgb(${200 + ripe * 30},${170 + ripe * 20},60)`; c.fillRect(hx + 0.5, ry - hgt * 0.6, 2, 3); }
+              else if (!tall) { c.fillStyle = col; c.beginPath(); c.arc(hx, ry - hgt, 1.6 + g * 1.6, 0, Math.PI * 2); c.fill(); }
+              else { c.fillStyle = col; c.beginPath(); c.moveTo(hx, ry - hgt); c.lineTo(hx - 3, ry - hgt + 3); c.lineTo(hx + 3, ry - hgt + 3); c.fill(); }
+            }
+          } else {
+            c.strokeStyle = col; c.lineWidth = 1.5 + 3 * g;
+            c.beginPath(); c.moveTo(x + 6, ry); c.lineTo(x + w - 6, ry); c.stroke();
+            // seed heads along the row once it heads out
+            if (g > 0.7 && (cr === "sorghum" || cr === "quinoa" || cr === "millet")) { c.fillStyle = col; for (let k = 0; k < 9; k++) c.fillRect(x + 8 + k * ((w - 16) / 8), ry - 3, 2.5, 3); }
+          }
         }
         if (f.weeds > 0.2) { c.fillStyle = "#4f7f2f"; for (let i = 0; i < f.weeds * 14; i++) c.fillRect(x + 6 + ((i * 37) % (w - 12)), y + 10 + ((i * 53) % (w - 16)), 3, 3); }
       }

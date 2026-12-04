@@ -183,6 +183,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:seismic_design": "Sway, Don't Fall",
   "tech:barometer": "A Falling Glass",
   "tech:glazes": "A Skin of Glass",
+  "tech:crop_exchange": "Seed from Far Away",
   "build:teststand": "Bolted Down and Burning",
   "make:rubber": "White Tears of the Tree",
   "build:rubbergrove": "Rows of Hevea",

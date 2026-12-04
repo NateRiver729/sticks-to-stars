@@ -181,3 +181,32 @@ describe("v0.75 wildfires", () => {
     for (const [i] of w.burning) expect([2, 3]).toContain(w.tiles[i]);
   });
 });
+
+describe("v0.77 crops of the place", () => {
+  it("farmers start with the crops tamed near them, and trade brings the rest", async () => {
+    const { CROP, cropKnown } = await import("../src/data/crops");
+    const techs = new Set(["farming"]);
+    const has = (t: string) => techs.has(t);
+    expect(cropKnown(CROP.emmer, "aegean", has)).toBe(true);
+    expect(cropKnown(CROP.maize, "aegean", has)).toBe(false);
+    expect(cropKnown(CROP.potato, "andes", has)).toBe(true);
+    expect(cropKnown(CROP.rice, "kyoto", has)).toBe(true);
+    expect(cropKnown(CROP.emmer, "kyoto", has)).toBe(false);
+    // nothing was tamed in central Australia
+    const { CROPS } = await import("../src/data/crops");
+    expect(CROPS.some((c) => cropKnown(c, "outback", has))).toBe(false);
+    techs.add("crop_exchange");
+    expect(CROPS.every((c) => cropKnown(c, "outback", has))).toBe(true);
+  });
+  it("tubers go into the store by their food energy", async () => {
+    const { CROP } = await import("../src/data/crops");
+    const { harvest, newField } = await import("../src/world/farming");
+    const f = newField("granite");
+    Object.assign(f, { crop: "potato", stage: "ripe", ripeDays: 0, weeds: 0, seed: 1, water: 100, awc: 100 });
+    const { res, kg } = harvest(f);
+    expect(res).toBe("grain");
+    // a field of potatoes is several tonnes dug, but under two tonnes of grain's worth of food
+    expect(f.lastYield).toBeGreaterThan(kg * 3);
+    expect(Math.abs(kg * 3400 / (f.lastYield! * CROP.potato.kcalPerKg) - 1)).toBeLessThan(0.03);
+  });
+});
