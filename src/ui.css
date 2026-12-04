@@ -128,6 +128,12 @@ body.paused .speeds button.on { background: transparent; color: var(--ember); bo
 /* stock */
 .warn { font-size: .9em; color: var(--bad); line-height: 1.4; }
 .warn:empty { display: none; }
+.warn-line { padding: 1px 0 1px 8px; border-left: 2px solid color-mix(in srgb, var(--bad) 55%, transparent); margin: 2px 0; }
+.warn-line.warn-in { animation: warnIn .3s ease-out; }
+.warn-line.warn-out { animation: warnOut .25s ease-in forwards; }
+@keyframes warnIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes warnOut { to { opacity: 0; height: 0; margin: 0; padding: 0; } }
+@media (prefers-reduced-motion: reduce) { .warn-line.warn-in, .warn-line.warn-out { animation: none; } }
 .stock { display: grid; gap: 1px; font-family: var(--mono); font-size: .9em; }
 .srow2 { display: grid; grid-template-columns: 10px minmax(4.5em, 1fr) auto minmax(0, 86px) 42px 22px; min-width: 0; align-items: center; gap: 6px; padding: 3px 2px; border-bottom: 1px solid var(--line); }
 .srow2:hover { background: var(--panel-2); }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.127**, Bedding. Mats of sedge and rushes topped with insect-repelling leaves, as at Sibudu Cave 77,000 years ago. Bare ground draws the heat out of a sleeper; with bedding people sleep 3 °C warmer and wake rested sooner.
+This is **v0.128**, Clearer warnings. Each warning in the Stock panel now gets its own line instead of one run-on paragraph. New ones slide in, cleared ones fade out, and a warning whose numbers change keeps its place instead of flashing.
+
+v0.127 was, Bedding. Mats of sedge and rushes topped with insect-repelling leaves, as at Sibudu Cave 77,000 years ago. Bare ground draws the heat out of a sleeper; with bedding people sleep 3 °C warmer and wake rested sooner.
 
 v0.126 was, Hides rot. A fresh skin starts to spoil in a day or two of warm weather, faster in heat and hardly at all in frost. Hide curing (scrape, stretch, dry and smoke) makes them keep for a year. Also: poor toolstone like quartzite dulls faster than flint or obsidian, so it wears through more stone and knapping time.
 

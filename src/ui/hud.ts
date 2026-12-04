@@ -442,8 +442,8 @@ export class Hud {
     if (w.surface === "earth" && w.riverIce >= ICE.wheelStop) warn.push(`The river is frozen: ${w.riverIce.toFixed(0)} cm of ice${w.riverIce >= ICE.foot ? `, strong enough for ${iceBears(w.riverIce)}: people walk across` : ", too thin to walk on"}. Water wheels stand still and boats are iced in.`);
     if (w.surface === "earth" && w.worstAir > SMOG.threshold) { const bad = w.units.filter((u) => (u.smog ?? 0) > SMOG.threshold).length; warn.push(`${airWord(w.worstAir, 0) === "clean" ? "Smoky" : airWord(w.worstAir, 0)[0].toUpperCase() + airWord(w.worstAir, 0).slice(1)}: ${bad} ${bad === 1 ? "person breathes" : "people breathe"} up to ${num(w.worstAir)} µg/m³ of smoke and SO₂ (WHO guide ${SMOG.whoSmoke}). Bronchitis follows. The wind blows toward the ${compass(w.windDir)}: live upwind of the chimneys${this.g.has("tall_chimneys") ? "" : ", or learn Tall chimneys"}.`); }
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
-    const wt = warn.join(" ");
-    if (this.keys.warn !== wt) { this.keys.warn = wt; $("warn").textContent = wt; }
+    const wt = warn.join("\n");
+    if (this.keys.warn !== wt) { this.keys.warn = wt; syncWarnings($("warn"), warn); }
 
     if (this.colonyP.visible && this.colonyP.tab === "stock") this.renderStock();
     if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); }
@@ -954,4 +954,26 @@ export class Hud {
     $("overlay").hidden = false;
     $("keep").onclick = () => { $("overlay").hidden = true; };
   }
+}
+
+/** v0.127: one line per warning. A warning keeps its line while its numbers change (keyed on the words before
+ *  the first colon or number), new ones slide in, and ones that have cleared fade out. */
+function syncWarnings(box: HTMLElement, lines: string[]) {
+  const keyOf = (t: string) => t.split(/[:\d]/)[0].trim().slice(0, 40);
+  const old = new Map<string, HTMLElement>();
+  for (const el of Array.from(box.children) as HTMLElement[]) if (!el.classList.contains("warn-out")) old.set(el.dataset.k ?? "", el);
+  const keep = new Set<string>();
+  let prev: Element | null = null;
+  for (const t of lines) {
+    let k = keyOf(t);
+    while (keep.has(k)) k += "+";
+    keep.add(k);
+    let el = old.get(k);
+    if (!el) { el = document.createElement("div"); el.className = "warn-line warn-in"; el.dataset.k = k; el.addEventListener("animationend", () => el!.classList.remove("warn-in"), { once: true }); }
+    if (el.textContent !== t) el.textContent = t;
+    const at: Element | null = prev ? prev.nextElementSibling : box.firstElementChild;
+    if (at !== el) box.insertBefore(el, at);
+    prev = el;
+  }
+  for (const [k, el] of old) if (!keep.has(k)) { el.classList.add("warn-out"); setTimeout(() => el.remove(), 260); }
 }
