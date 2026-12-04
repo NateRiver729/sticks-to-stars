@@ -10,6 +10,8 @@ import { BODIES } from "./data/bodies";
 import type { ResourceId } from "./data/types";
 import { Game, freshState, migrate, type GameState } from "./game/game";
 import { Renderer } from "./render/renderer";
+import { Tile } from "./world/map";
+import type { Soundscape } from "./audio/audio";
 import { T } from "./render/sprites";
 import { Hud, type QueueItem } from "./ui/hud";
 import { MissionsView } from "./ui/missions";
@@ -1100,7 +1102,27 @@ addEventListener("pointerdown", unlockAudio);
 (window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { game.s.t = t; colony.refreshEnv(); } });
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
-let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0;
+let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0, scapeT = 9;
+let scape: Soundscape | undefined;
+/** v0.39: what the screen shows, for the ambience: water, woods, fire, game, the unknown, people */
+function soundscape(w: World): Soundscape {
+  const [x0, y0, x1, y1] = renderer.viewTiles();
+  const step = Math.max(1, Math.floor((x1 - x0) / 40));
+  let n = 0, water = 0, shore = 0, forest = 0, wild = 0;
+  for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+    n++;
+    if (!w.isSeen(x, y)) { wild++; continue; }
+    const t = w.tileAt(x, y);
+    if (t === Tile.Water) water++;
+    else { if (t === Tile.Forest) forest++; if (w.tileAt(x + 1, y) === Tile.Water || w.tileAt(x - 1, y) === Tile.Water || w.tileAt(x, y + 1) === Tile.Water || w.tileAt(x, y - 1) === Tile.Water) shore++; }
+  }
+  const inView = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  const fires = w.buildings.filter((b) => (b.kind === "campfire" || b.kind === "kiln" || b.kind === "clamp" || b.kind === "furnace" || b.kind === "limekiln") && inView(b.x, b.y)).length;
+  const game = w.nodes.filter((nd) => (nd.type === "game") && nd.amount > 0 && inView(nd.x, nd.y) && w.isSeen(nd.x, nd.y)).length;
+  const people = w.units.filter((u) => inView(u.x, u.y)).length;
+  const k = Math.max(1, n);
+  return { water: water / k, shore: shore / k, forest: forest / k, wild: wild / k, fire: Math.min(1, fires * 0.6), game: Math.min(1, game * 0.5), people: Math.min(1, people / 4) };
+}
 const SIM_DT = 1 / 60, MAX_STEPS = 14, SIM_BUDGET_MS = 10;
 let simAcc = 0, skyT = 0, snow = 0, moonLit = 0;
 const perf = { fps: 60, frameMs: 16, simMs: 0, steps: 0, behind: 0, drawMs: 0 };
@@ -1212,7 +1234,7 @@ function frame(now: number) {
     if (settings.autosaveMinutes > 0 && saveT > settings.autosaveMinutes * 60) { saveT = 0; autosave(); }
     workQueue();
   }
-  uiT += dt; sampleT += dt;
+  uiT += dt; sampleT += dt; scapeT += dt;
   if (warpTagT > 0) { warpTagT -= dt; if (warpTagT <= 0) $("warpwhy").hidden = true; }
   if (uiT > 0.25 && started) {
     uiT = 0;
@@ -1234,7 +1256,8 @@ function frame(now: number) {
   if (sampleT > 5 && running) { sampleT = 0; hud.sample(); }
   if (started) { listen(); nextHint(dt); }
   setMusicContext({ situation: situation(), era: game.era, season: env.season });
-  setAmbience({ surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom, sinceDawn: (env.timeOfDay - env.sunrise) * 24 });
+  if (scapeT > 1) { scapeT = 0; scape = view === "earth" && started && screens.page !== "main" ? soundscape(colony.earth) : undefined; }
+  setAmbience({ near: scape, surface: screens.page === "main" ? "none" : view === "earth" ? "earth" : view === "moon" ? "moon" : "none", season: env.season, light: env.light, weather: env.weather, intensity: env.intensity, zoom: renderer.cam.zoom, sinceDawn: (env.timeOfDay - env.sunrise) * 24 });
   if (surface) {
     if (running) workSounds(dt);
     const d0 = performance.now();

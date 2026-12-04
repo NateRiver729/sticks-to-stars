@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.38**, the Stone Age larder. The wild world now has food and stone of its own: game trails in the grass and woods (hunters follow them once you know spears, and a bow brings down more but thins the herd), fishing spots on the banks (fishers, once you know fishing), and flint nodules weathering out of limestone country, the best toolstone there is. Hunting is dangerous work. New sprites for all three.
+This is **v0.39**, the land you hear. The ambience now follows what is on screen: water laps at the bank you're looking at, fires crackle and roar softly (louder at night), fish and frogs plop in the shallows, gulls call over open water, deer bark at dusk near their trails, bees go past on summer days, people murmur at their work when you're zoomed in, and on clear nights wolves howl out in the land nobody has seen yet. Ducks paddle near the banks and a heron stands at the water's edge, lifting off when someone comes close. Fishing spots now sit out on the water.
+
+v0.38 was, the Stone Age larder. The wild world now has food and stone of its own: game trails in the grass and woods (hunters follow them once you know spears, and a bow brings down more but thins the herd), fishing spots on the banks (fishers, once you know fishing), and flint nodules weathering out of limestone country, the best toolstone there is. Hunting is dangerous work. New sprites for all three.
 
 v0.37 was, the stone matters. Stones carry the rock they came from, and stone tools are only as good as the best toolstone anyone has brought home: flint and chert nodules from limestone country are excellent, fine basalt and quartzite river cobbles are good, coarse granite and gneiss are poor (hover a rock to see). A new Embers goal, The Flint Seam, asks you to find excellent stone. And until people learn foraging lore and plant lore, some of what they pick makes them sick.
 

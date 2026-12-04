@@ -1067,6 +1067,32 @@ export function drawCritter(c: C, kind: string, x: number, y: number, f: number,
     c.fillStyle = "#2a2420"; c.fillRect(x - 0.4, fy - 1.5, 0.8, 3);
     return;
   }
+  if (kind === "duck") { // a mallard paddling, leaving a little wake, now and then upending to feed
+    const dip = Math.sin(t * 0.5 + seed * 9) > 0.93;
+    c.save(); c.translate(x, y + Math.sin(t * 1.7) * 0.5); c.scale(f, 1);
+    c.strokeStyle = "rgba(220,235,245,.35)"; c.lineWidth = 0.7; c.beginPath(); c.ellipse(-1, 0.5, 6 + (moving ? 2 : 0), 1.6, 0, 0, 7); c.stroke();
+    if (dip) { c.fillStyle = "#6b5a46"; c.beginPath(); c.moveTo(-1, 0); c.lineTo(-4, -4); c.lineTo(1, -1); c.fill(); c.restore(); return; }
+    const male = seed < 0.5;
+    c.fillStyle = male ? "#8b7d6e" : "#9a7b58"; c.beginPath(); c.ellipse(0, -1.6, 4.2, 2, 0, 0, 7); c.fill();
+    c.fillStyle = male ? "#2e6b45" : "#86684a"; c.beginPath(); c.arc(3.4, -4, 1.6, 0, 7); c.fill();
+    if (male) { c.fillStyle = "#eee"; c.fillRect(2.4, -2.7, 2, 0.5); }
+    c.fillStyle = "#e0a22c"; c.fillRect(4.6, -4.2, 1.8, 0.8);
+    c.fillStyle = "#3a3330"; c.beginPath(); c.moveTo(-4, -2); c.lineTo(-5.4, -3); c.lineTo(-3.5, -1); c.fill();
+    c.restore(); return;
+  }
+  if (kind === "heron") { // a grey heron standing at the water's edge, neck drawn in, now and then striking
+    const strike = Math.max(0, Math.sin(t * 0.35 + seed * 5) - 0.96) * 25;
+    c.save(); c.translate(x, y); c.scale(f, 1);
+    c.fillStyle = "rgba(10,14,8,.22)"; c.beginPath(); c.ellipse(0, 0, 4, 1.3, 0, 0, 7); c.fill();
+    c.strokeStyle = "#6e6a5e"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-0.8, 0); c.lineTo(-0.5, -8); c.moveTo(0.8, 0); c.lineTo(0.5, -8); c.stroke();
+    c.fillStyle = "#9aa3a8"; c.beginPath(); c.ellipse(0, -11, 3.4, 4.2, 0.35, 0, 7); c.fill();
+    c.fillStyle = "#56606a"; c.beginPath(); c.ellipse(-1, -11, 2.4, 3.4, 0.4, 0, 7); c.fill();
+    c.strokeStyle = "#d8dcdc"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(1.5, -14); c.quadraticCurveTo(3 + strike * 0.3, -17 + strike * 0.4, 2 + strike * 0.5, -19 + strike); c.stroke();
+    c.fillStyle = "#e6e9ea"; c.beginPath(); c.arc(2.4 + strike * 0.5, -19.5 + strike, 1.3, 0, 7); c.fill();
+    c.fillStyle = "#1e1e1e"; c.fillRect(2 + strike * 0.5, -20.6 + strike, 2.2, 0.5);
+    c.fillStyle = "#d9a83a"; c.beginPath(); c.moveTo(3.4 + strike * 0.5, -19.8 + strike); c.lineTo(7 + strike * 0.5, -19.2 + strike); c.lineTo(3.4 + strike * 0.5, -19 + strike); c.fill();
+    c.restore(); return;
+  }
   const step = moving ? Math.sin(t * (kind === "hare" ? 16 : 11)) : 0;
   c.save(); c.translate(x, y); c.scale(f, 1);
   c.fillStyle = "rgba(10,14,8,.25)"; c.beginPath(); c.ellipse(0, 0, kind === "deer" ? 8 : 4, kind === "deer" ? 2.5 : 1.5, 0, 0, 7); c.fill();

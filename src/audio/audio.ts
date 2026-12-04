@@ -171,13 +171,15 @@ export const musicPlayer = {
 };
 
 // ---------- ambience ----------
-export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number }
+export interface AmbienceState { surface: "earth" | "moon" | "none"; season: number; light: number; weather: string; intensity: number; zoom: number; /** hours from sunrise (negative before) */ sinceDawn?: number; /** v0.39: what is on screen, each 0..1: open water, shoreline, woods, a fire, game, land nobody has seen */ near?: Soundscape }
+export interface Soundscape { water: number; shore: number; forest: number; fire: number; game: number; wild: number; people: number }
 
 const ambience = {
   state: { surface: "none", season: 0, light: 1, weather: "clear", intensity: 0, zoom: 1 } as AmbienceState,
   wind: null as GainNode | null, windF: null as BiquadFilterNode | null,
   rain: null as GainNode | null, hum: null as GainNode | null,
-  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0,
+  nextBird: 0, nextCricket: 0, nextOwl: 0, nextThunder: 0, nextFrog: 0, nextPecker: 0, nextCuckoo: 0, nextRustle: 0, nextCrackle: 0, nextWolf: 0, nextDeer: 0, nextBuzz: 0, nextGull: 0, nextPlop: 0, nextVoice: 0,
+  lap: null as GainNode | null, lapF: null as BiquadFilterNode | null, fireBed: null as GainNode | null,
   loop(freq: number, type: BiquadFilterType, q: number) {
     const s = ctx!.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const f = ctx!.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
@@ -189,6 +191,8 @@ const ambience = {
     const w = this.loop(500, "lowpass", 0.7); this.wind = w.g; this.windF = w.f;
     this.rain = this.loop(5000, "highpass", 0.5).g;
     this.hum = this.loop(90, "lowpass", 4).g;
+    const l = this.loop(420, "lowpass", 1.2); this.lap = l.g; this.lapF = l.f;
+    this.fireBed = this.loop(1400, "bandpass", 0.6).g;
   },
   tick() {
     if (!ctx || !this.wind) return;
@@ -199,7 +203,15 @@ const ambience = {
     const wet = earth && (s.weather === "rain" || s.weather === "storm") ? s.intensity * (s.weather === "storm" ? 0.22 : 0.13) : 0;
     this.rain!.gain.setTargetAtTime(wet, t, 1.2);
     this.hum!.gain.setTargetAtTime(s.surface === "moon" ? 0.12 : 0, t, 1);
+    const nr = s.near, close = Math.min(1.4, Math.max(0.4, s.zoom));
+    // water lapping on the bank, swelling and falling like small waves
+    const lap = earth && nr ? Math.min(1, nr.shore * 6 + nr.water * 0.4) * close : 0;
+    this.lap!.gain.setTargetAtTime(lap * (0.05 + 0.035 * Math.sin(t * 0.9) + 0.02 * Math.sin(t * 2.3)), t, 0.3);
+    this.lapF!.frequency.setTargetAtTime(380 + 160 * Math.sin(t * 0.9), t, 0.3);
+    // a fire's soft roar under its crackle
+    this.fireBed!.gain.setTargetAtTime(earth && nr ? nr.fire * 0.018 * close * (s.light < 0.4 ? 1.4 : 1) : 0, t, 0.6);
     if (!earth) return;
+    if (nr) this.places(t, s, nr, close);
     const quiet = wet > 0.05 || s.season === 3;
     // the dawn chorus: for an hour or so after sunrise the birds sing far more
     const chorus = s.sinceDawn !== undefined && s.sinceDawn > -0.3 && s.sinceDawn < 1.2 && s.season !== 3 && wet < 0.05;
@@ -235,6 +247,72 @@ const ambience = {
       this.nextThunder = t + 8 + Math.random() * 18;
       sfx("thunder", 0.6 + Math.random() * 0.4);
     }
+  },
+  /** sounds that belong to what is on screen: crackling fires, gulls over water, wolves out in the unknown */
+  places(t: number, s: AmbienceState, nr: Soundscape, close: number) {
+    const wet = s.weather === "rain" || s.weather === "storm";
+    if (t > this.nextCrackle) {
+      this.nextCrackle = t + 0.05 + Math.random() * 0.35 / Math.max(0.2, nr.fire);
+      if (nr.fire > 0) this.crackle(t, nr.fire * close);
+    }
+    if (t > this.nextPlop) {
+      this.nextPlop = t + 3 + Math.random() * 9;
+      if (nr.water > 0.05 && s.light > 0.2 && s.season !== 3) this.plop(t, close);
+    }
+    if (t > this.nextGull) {
+      this.nextGull = t + 14 + Math.random() * 30;
+      if (nr.water > 0.25 && s.light > 0.5 && !wet) this.gull(t);
+    }
+    if (t > this.nextWolf) {
+      this.nextWolf = t + 40 + Math.random() * 80;
+      // wolves are heard where nobody has been, on cold clear nights most of all
+      if (nr.wild > 0.25 && s.light < 0.2 && !wet) this.wolf(t, nr.wild * (s.season === 3 ? 1.3 : 1));
+    }
+    if (t > this.nextDeer) {
+      this.nextDeer = t + 20 + Math.random() * 40;
+      if (nr.game > 0 && (s.light < 0.6 || s.season === 2)) this.deer(t, close);
+    }
+    if (t > this.nextBuzz) {
+      this.nextBuzz = t + 2 + Math.random() * 5;
+      if ((s.season === 1 || s.season === 0) && s.light > 0.6 && !wet && nr.forest < 0.6) this.buzz(t, close);
+    }
+    if (t > this.nextVoice) {
+      this.nextVoice = t + 6 + Math.random() * 14;
+      if (nr.people > 0 && s.light > 0.25 && close > 0.9) this.voice(t, nr.people);
+    }
+  },
+  /** a pop and a hiss from the fire */
+  crackle(t: number, k: number) {
+    tone(1800 + Math.random() * 3000, t, 0.006 + Math.random() * 0.01, { type: "square", vol: 0.01 * Math.min(1, k), bus: ambBus });
+    if (Math.random() < 0.15) tone(400 + Math.random() * 300, t + 0.02, 0.02, { type: "triangle", vol: 0.012 * Math.min(1, k), bus: ambBus, slide: 0.6 });
+  },
+  /** something small going into the water: a frog, a fish rising */
+  plop(t: number, k: number) {
+    tone(700 + Math.random() * 400, t, 0.07, { type: "sine", vol: 0.02 * k, bus: ambBus, slide: 2.2, attack: 0.004, wet: true });
+  },
+  gull(t: number) {
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) tone(1300 + Math.random() * 200, t + i * 0.32, 0.22, { type: "sawtooth", vol: 0.006, bus: ambBus, slide: 0.7, attack: 0.03, wet: true });
+  },
+  /** a wolf howling far off, and sometimes another answering */
+  wolf(t: number, k: number) {
+    const f = 420 + Math.random() * 80, v = 0.018 * Math.min(1.2, k);
+    tone(f * 0.8, t, 2.4, { type: "sine", vol: v, bus: ambBus, slide: 1.3, attack: 0.6, wet: true });
+    tone(f * 1.04, t + 2.2, 1.3, { type: "sine", vol: v * 0.8, bus: ambBus, slide: 0.75, attack: 0.1, wet: true });
+    if (Math.random() < 0.5) tone(f * 1.2, t + 3.6, 2, { type: "sine", vol: v * 0.5, bus: ambBus, slide: 1.15, attack: 0.5, wet: true });
+  },
+  /** a deer's bark at dusk, or a stag in the autumn rut */
+  deer(t: number, k: number) {
+    for (let i = 0; i < 2; i++) tone(260 + Math.random() * 60, t + i * 0.6, 0.18, { type: "sawtooth", vol: 0.008 * k, bus: ambBus, slide: 0.7, attack: 0.01, wet: true });
+  },
+  /** a bee or fly going past */
+  buzz(t: number, k: number) {
+    tone(210 + Math.random() * 60, t, 0.8 + Math.random() * 0.8, { type: "sawtooth", vol: 0.0035 * k, bus: ambBus, slide: 0.9 + Math.random() * 0.3, attack: 0.25 });
+  },
+  /** people talking low at their work, too far off to make out */
+  voice(t: number, k: number) {
+    const base = 150 + Math.random() * 90, n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) tone(base * (0.9 + Math.random() * 0.3), t + i * 0.16, 0.12, { type: "triangle", vol: 0.006 * Math.min(1, k), bus: ambBus, slide: 0.9 + Math.random() * 0.25, attack: 0.03 });
   },
   bird(t: number) {
     const base = 2200 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4);

@@ -358,6 +358,12 @@ export class Renderer {
     return { x: (sx - w / 2) / z + this.cam.x, y: (sy - h / 2) / z + this.cam.y };
   }
 
+  /** the tiles on screen now: [x0, y0, x1, y1] */
+  viewTiles() {
+    const r = this.canvas.getBoundingClientRect(), a = this.toWorld(0, 0), b = this.toWorld(r.width, r.height);
+    return [Math.max(0, Math.floor(a.x / T)), Math.max(0, Math.floor(a.y / T)), Math.min(this.world.w - 1, Math.ceil(b.x / T)), Math.min(this.world.h - 1, Math.ceil(b.y / T))];
+  }
+
   clampCamera() {
     this.cam.zoom = Math.max(0.6, Math.min(3, this.cam.zoom));
     this.cam.x = Math.max(0, Math.min(this.world.w * T, this.cam.x));
@@ -747,39 +753,46 @@ export class Renderer {
   }
   private lastSky = 0;
   /** deer, hares and butterflies: they keep their distance from people */
-  critters: { kind: "deer" | "hare" | "butterfly"; x: number; y: number; tx: number; ty: number; f: number; s: number; moving: boolean; t: number }[] = [];
+  critters: { kind: "deer" | "hare" | "butterfly" | "duck" | "heron"; x: number; y: number; tx: number; ty: number; f: number; s: number; moving: boolean; t: number }[] = [];
   private critterT = 0;
   private updateCritters(w: World, x0: number, y0: number, x1: number, y1: number, t: number) {
     const dt = Math.min(0.1, Math.max(0, t - (this.critterT || t))); this.critterT = t;
     const env = this.env, day = (env?.light ?? 1) > 0.35, warm = env ? env.season === 0 || env.season === 1 : true;
-    const want = { deer: 3, hare: 4, butterfly: day && warm && env?.weather !== "rain" && env?.weather !== "storm" ? 8 : 0 };
+    const want = { deer: 3, hare: 4, butterfly: day && warm && env?.weather !== "rain" && env?.weather !== "storm" ? 8 : 0, duck: env?.season === 3 ? 0 : 6, heron: day ? 1 : 0 };
     const count = (k: string) => this.critters.filter((c) => c.kind === k).length;
     const r = Math.random;
-    for (const kind of ["deer", "hare", "butterfly"] as const) {
+    for (const kind of ["deer", "hare", "butterfly", "duck", "heron"] as const) {
       if (count(kind) >= want[kind] || r() > dt * 2) continue;
       // somewhere just in view, on open land, away from the camp
       const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), tile = w.tiles[(y | 0) * w.w + (x | 0)];
-      if (tile !== Tile.Grass && tile !== Tile.Forest) continue;
+      const wet = (a: number, b: number) => w.tiles[(b | 0) * w.w + (a | 0)] === Tile.Water;
+      const bank = (a: number, b: number) => wet(a + 1, b) || wet(a - 1, b) || wet(a, b + 1) || wet(a, b - 1);
+      // v0.39: ducks paddle near the bank; a heron stands at the water's edge
+      if (kind === "duck") { if (!wet(x, y) || (wet(x + 2, y) && wet(x - 2, y) && wet(x, y + 2) && wet(x, y - 2))) continue; }
+      else if (kind === "heron") { if (wet(x, y) || !bank(x, y) || Math.hypot(x - w.camp.x, y - w.camp.y) < 10) continue; }
+      else if (tile !== Tile.Grass && tile !== Tile.Forest) continue;
       if (kind !== "butterfly" && Math.hypot(x - w.camp.x, y - w.camp.y) < 10) continue;
       this.critters.push({ kind, x, y, tx: x, ty: y, f: 1, s: r() * 10, moving: false, t: 0 });
     }
     for (let i = this.critters.length - 1; i >= 0; i--) {
       const k = this.critters[i];
-      if (k.kind === "butterfly" && want.butterfly === 0) { this.critters.splice(i, 1); continue; }
+      if ((k.kind === "butterfly" || k.kind === "heron" || k.kind === "duck") && want[k.kind] === 0) { this.critters.splice(i, 1); continue; }
       if (k.x < x0 - 8 || k.x > x1 + 8 || k.y < y0 - 8 || k.y > y1 + 8) { this.critters.splice(i, 1); continue; }
       k.t -= dt;
       // too close to someone: run
       const near = k.kind === "butterfly" ? undefined : w.units.find((u) => Math.abs(u.x - k.x) < 3.5 && Math.abs(u.y - k.y) < 3.5);
+      if (near && k.kind === "heron") { this.critters.splice(i, 1); continue; } // it lifts off and is gone
       if (near) { const a = Math.atan2(k.y - near.y, k.x - near.x); k.tx = k.x + Math.cos(a) * 6; k.ty = k.y + Math.sin(a) * 6; k.t = 2; }
       else if (k.t <= 0) {
         k.t = k.kind === "butterfly" ? 0.6 + r() : 2 + r() * 5;
+        if (k.kind === "heron") { k.t = 6 + r() * 10; continue; } // herons stand very still
         const reach = k.kind === "butterfly" ? 1.5 : k.kind === "hare" ? 2 : 3;
         if (k.kind === "butterfly" || r() < 0.5) { k.tx = k.x + (r() - 0.5) * reach * 2; k.ty = k.y + (r() - 0.5) * reach * 2; }
       }
       const tile = w.tiles[(k.ty | 0) * w.w + (k.tx | 0)];
-      if (k.kind !== "butterfly" && (tile === Tile.Water || tile === undefined || w.buildingAt(k.tx | 0, k.ty | 0))) { k.tx = k.x; k.ty = k.y; }
+      if (k.kind === "duck" ? tile !== Tile.Water : k.kind !== "butterfly" && (tile === Tile.Water || tile === undefined || w.buildingAt(k.tx | 0, k.ty | 0))) { k.tx = k.x; k.ty = k.y; }
       const dx = k.tx - k.x, dy = k.ty - k.y, d = Math.hypot(dx, dy);
-      const sp = (near ? (k.kind === "hare" ? 6 : 5) : k.kind === "butterfly" ? 1.2 : k.kind === "hare" ? 1.6 : 0.8) * dt;
+      const sp = (k.kind === "duck" ? (near ? 1.6 : 0.4) : near ? (k.kind === "hare" ? 6 : 5) : k.kind === "butterfly" ? 1.2 : k.kind === "hare" ? 1.6 : 0.8) * dt;
       k.moving = d > 0.05;
       if (k.moving) { const m = Math.min(1, sp / d); k.x += dx * m; k.y += dy * m; if (Math.abs(dx) > 0.01) k.f = dx > 0 ? 1 : -1; }
     }
