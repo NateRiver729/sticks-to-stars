@@ -39,3 +39,19 @@ export function absorption(clay: Clay, kiln: number) {
 }
 /** how long a jar lasts against kiln-fired earthenware at 6% absorption */
 export function potLife(clay: Clay, kiln: number) { return Math.max(0.5, Math.min(3, Math.sqrt(6 / absorption(clay, kiln)))); }
+
+// v0.143: firing losses. Pots crack and spall in the fire, most of all in an open bonfire where the heat comes up
+// fast and unevenly and a gust or a shower chills one side. Ethnographic open firings lose roughly 10 to 30% of
+// the load; a closed kiln that heats slowly and evenly loses about 5 to 10% (Rice, Pottery Analysis, 2015, ch. 6;
+// Gosselain, Journal of Field Archaeology 19, 1992). Grit, shell or chopped straw worked into the clay opens its
+// texture so steam escapes and cracks stop at the grains: tempered pots survive the shock far better.
+/** the closed-kiln loss the potter's output was tuned at, so a plain kiln makes what it always did */
+export const REF_FIRING_LOSS = 0.08;
+/** share of fired pots that crack and are thrown away */
+export function firingLoss(has: (t: string) => boolean, wet = false) {
+  const open = !has("kilns");
+  let loss = open ? 0.25 : has("stoneware") ? 0.05 : 0.08;
+  if (open && wet) loss *= 1.5; // fired in the open in the rain
+  if (has("clay_temper")) loss *= open ? 0.55 : 0.75;
+  return loss;
+}

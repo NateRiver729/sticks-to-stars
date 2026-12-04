@@ -1324,3 +1324,15 @@ describe("v0.141 grinding grain", () => {
     expect(TECHS.find((t) => t.id === "rotary_quern")?.era).toBe(1);
   });
 });
+
+import { firingLoss, REF_FIRING_LOSS } from "../src/science/ceramics";
+describe("v0.143 firing losses", () => {
+  it("open firing loses a quarter, worse in rain; kilns 8%; temper cuts both", () => {
+    const h = (...t: string[]) => (x: string) => t.includes(x);
+    expect(firingLoss(h())).toBeCloseTo(0.25);
+    expect(firingLoss(h(), true)).toBeGreaterThan(0.3);
+    expect(firingLoss(h("kilns"))).toBeCloseTo(REF_FIRING_LOSS);
+    expect(firingLoss(h("clay_temper"))).toBeLessThan(0.15);
+    expect(firingLoss(h("kilns", "clay_temper"))).toBeLessThan(REF_FIRING_LOSS);
+  });
+});

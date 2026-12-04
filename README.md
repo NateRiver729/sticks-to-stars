@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.142**, Once you farm, a quern sits at camp: a saddle quern with its rubbing stone, then a two-stone rotary quern with a handle once you learn Rotary querns. It goes when water wheels take over the grinding.
+This is **v0.143**, Pots now crack in the fire. An open bonfire loses about a quarter of each load (more if it rains), a kiln about 8%. The new era-1 tech Tempered clay (grit, shell or straw in the clay) nearly halves open-fire losses.
+
+v0.142 was, Once you farm, a quern sits at camp: a saddle quern with its rubbing stone, then a two-stone rotary quern with a handle once you learn Rotary querns. It goes when water wheels take over the grinding.
 
 v0.141 was, Grain has to be ground at the quern before it is eaten: on a saddle quern that takes about 45 minutes a day per person on an all-grain diet, a third of that with the new Rotary querns tech, and almost nothing once water wheels turn a mill.
 
