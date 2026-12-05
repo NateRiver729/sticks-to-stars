@@ -19,6 +19,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "cord", name: "Twist cord", inputs: { fiber: 0.07 }, outputs: { cord: 0.05 } },
       { id: "baskets", name: "Twine baskets", requires: "baskets", inputs: { fiber: 0.025, sticks: 0.015, cord: 0.004 }, outputs: { baskets: 0.04 } },
+      // v0.191: bow drills: a hardwood spindle, a soft-wood hearth board and a cord bow; boards burn through
+      { id: "firedrills", name: "Make bow drills", requires: "fire_drill", inputs: { sticks: 0.02, cord: 0.002 }, outputs: { firedrills: 0.02 } },
       { id: "snares", name: "Set up snares", requires: "snares", inputs: { cord: 0.025, sticks: 0.012 }, outputs: { snares: 0.035 } },
       { id: "nets", name: "Knot nets", requires: "nets", inputs: { cord: 0.045 }, outputs: { nets: 0.04 } },
     ] },

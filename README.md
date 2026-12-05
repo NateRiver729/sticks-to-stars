@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.191**, Hunters now bring back sinew and fat with every kill. Sinew strings bows and binds darts, shrinking tight as it dries. Fat burns in torches, and torches are no longer a free bonus: each worker out after dark burns a little fat a day, or a bundle of sticks when the fat runs out, and only while they're lit do night predators keep back.
+This is **v0.192**, Fire by friction now needs a bow drill: a cordmaker makes them from a spindle, a hearth board and a cord bow, and scouts burn through them camping out. No drill, no extra tile. Earth-oven stones crack after a few heatings, so the ovens eat a little stone each day; with no stones they go cold and food is just cooked plainly.
+
+v0.191 was, Hunters now bring back sinew and fat with every kill. Sinew strings bows and binds darts, shrinking tight as it dries. Fat burns in torches, and torches are no longer a free bonus: each worker out after dark burns a little fat a day, or a bundle of sticks when the fat runs out, and only while they're lit do night predators keep back.
 
 v0.190 was, Ochre is now a real material. A knapper picks iron-stained lumps from the stone pile, roasts them from yellow to red and grinds them, and most of the rock ends up as waste grit. While there's ochre to grind into the tar, hafts hold 15% better again. Run out and the tar works alone.
 

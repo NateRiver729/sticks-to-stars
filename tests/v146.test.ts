@@ -724,4 +724,18 @@ describe("v0.184 quest goals", () => {
     g.s.r.sticks = 0; (w as any).wearGear();
     expect(w.torchlit).toBe(false);
   });
+  it("v0.192 bow drills wear out on scouts; earth-oven stones crack", () => {
+    const { g, w } = setup();
+    g.s.techs.fire_drill = 1; g.s.techs.earth_ovens = 1; g.s.techs.cooking = 1; g.s.kits = { fire_drill: 1 };
+    w.workers[0].job = "scout"; g.s.r.firedrills = 0; g.s.r.stones = 100;
+    (w as any).wearGear();
+    expect(w.gear.firedrills).toBe(false);
+    const bare = w.scoutKit;
+    g.s.r.firedrills = 1; (w as any).wearGear();
+    expect(w.scoutKit).toBe(bare + 1);
+    expect(g.ovenStones).toBe(true); expect(g.s.r.stones).toBeLessThan(100);
+    const hot = g.appetite;
+    g.s.r.stones = 0; (w as any).wearGear();
+    expect(g.ovenStones).toBe(false); expect(g.appetite).toBeGreaterThan(hot);
+  });
 });

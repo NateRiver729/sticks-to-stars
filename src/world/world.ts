@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -456,7 +456,7 @@ export class World {
   get scoutKit() {
     if (this.surface !== "earth") return 0;
     const g = this.game, gear = this.gear;
-    return (g.has("fire_drill") ? 1 : 0) + (g.has("strike_a_light") && gear.firekits ? 1 : 0) + (g.has("sewn_clothing") && this.clothed ? 1 : 0) + (g.has("water_skins") && gear.waterskins ? 2 : 0) + (g.has("reading_land") ? 1 : 0) + (g.has("sails") && gear.sails ? SAIL_TILES : 0);
+    return (g.has("fire_drill") && gear.firedrills ? 1 : 0) + (g.has("strike_a_light") && gear.firekits ? 1 : 0) + (g.has("sewn_clothing") && this.clothed ? 1 : 0) + (g.has("water_skins") && gear.waterskins ? 2 : 0) + (g.has("reading_land") ? 1 : 0) + (g.has("sails") && gear.sails ? SAIL_TILES : 0);
   }
   private sight(u: Unit) {
     const t = Math.floor(u.y) * this.w + Math.floor(u.x);
@@ -1358,7 +1358,7 @@ export class World {
     return (this.steamed ? STEAM_MINE * (this.game.has("pneumatic_drills") ? ROCK_DRILL : 1) : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1) * (job === "miner" && this.blasting ? BLAST_MINE : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "sails", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "sails", boolean> = { firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
   gearReport() {
     const g = this.game, has = (t: string) => g.has(t), out: { job: string; items: { name: string; ok: boolean; what: string }[] }[] = [];
@@ -1371,7 +1371,7 @@ export class World {
       ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
       ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
-      ["scout", [["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
+      ["scout", [["Bow drill", has("fire_drill"), this.gear.firedrills, "1 tile further"], ["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
       ["smelter", [["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
       ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
       ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Explosive", has("explosives"), this.blasting, "15% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
@@ -1447,6 +1447,9 @@ export class World {
     use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
+    use("firedrills", "fire_drill", n("scout"), FIREDRILL_KG_DAY);
+    // v0.192: earth-oven stones crack and are thrown out; without fresh stones the ovens go cold and food is cooked plainly
+    if (has("earth_ovens")) { const need = this.workers.length * OVEN_STONE_DAY; g.ovenStones = (r.stones ?? 0) >= need; if (g.ovenStones) { r.stones -= need; this.track("stones", -need); } } else g.ovenStones = true;
     use("sails", "sails", n("scout") + n("fisher"), SAIL_KG_DAY, "cloth");
     // v0.191: torches burn fat when there is fat, or a bundle of sticks when there isn't
     this.torchlit = false;

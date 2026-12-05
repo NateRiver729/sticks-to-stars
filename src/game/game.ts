@@ -436,7 +436,9 @@ export class Game {
     return n - this.spoiling;
   }
   /** v0.51: how much of a full ration people need: food slow-cooked in earth ovens gives more of itself up */
-  get appetite() { return this.cooked ? (this.has("cooking") ? COOKED : 1) * (this.has("earth_ovens") ? OVEN_COOKED : 1) : 1; }
+  get appetite() { return this.cooked ? (this.has("cooking") ? COOKED : 1) * (this.has("earth_ovens") && this.ovenStones ? OVEN_COOKED : 1) : 1; }
+  /** v0.192: fresh stones for the earth ovens today */
+  ovenStones = true;
   /** v0.158: whether today's cooking fire had the fuel it needed (set by the colony's hearth) */
   cooked = true;
   /** all food in store, in food units */

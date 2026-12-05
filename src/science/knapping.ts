@@ -86,7 +86,7 @@ export const HARDENED = 1.15, JENNY = 2, BLEACH_KG_DAY = 0.05, BLEACHED = 1.2, P
 export const HARDENED_JOBS = new Set(["miner", "coalminer", "quarrier", "woodcutter"]);
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, birch_tar: { birchtar: 1 }, ochre: { ochre: 0.3 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, birch_tar: { birchtar: 1 }, fire_drill: { firedrills: 0.5 }, ochre: { ochre: 0.3 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
 /** v0.167: kits handed out per worker rather than once */
 export const KIT_PER_WORKER = new Set(["baskets", "metaltools"]);
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
@@ -102,6 +102,10 @@ export const TAR_KG_DAY = 0.002;
 export const OCHRE_KG_DAY = 0.0006;
 /** v0.191: a fat-soaked torch, or a bundle of sticks burned instead, for each worker out after dark */
 export const TORCH_FAT_DAY = 0.01, TORCH_STICKS_DAY = 0.15;
+/** v0.192: a scout camping out burns through hearth boards and spindles */
+export const FIREDRILL_KG_DAY = 0.01;
+/** v0.192: earth-oven stones crack after a few heatings (the great mounds of fire-cracked rock): kg a person a day */
+export const OVEN_STONE_DAY = 0.05;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
  *  grows by about a pup a dog a year when fed, up to two dogs a hunter and a couple about camp; one at each hunter's
  *  heel finds and holds the game. */
