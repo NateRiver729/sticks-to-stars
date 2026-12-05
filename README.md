@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.286**, Thatching: a new Neolithic side tech. Cordmakers tie thatch bundles from straw and cord, and while there is thatch to patch the roofs (about 200 g a wooden building a day) timber buildings rot 30% slower and storms tear them half as much.
+This is **v0.287**, Speculum mirrors: the reflecting telescope used to be a flat bonus. Now smiths cast speculum mirrors of two parts copper to one of tin; they tarnish in months, and stargazers with fresh mirrors see 40% more, wearing through about 20 g each a day.
+
+v0.286 was, Thatching: a new Neolithic side tech. Cordmakers tie thatch bundles from straw and cord, and while there is thatch to patch the roofs (about 200 g a wooden building a day) timber buildings rot 30% slower and storms tear them half as much.
 
 v0.285 was, Fish traps: a new Stone Age side tech. Cordmakers weave wicker fish traps from sticks, fibre and cord, and fishers who have traps set out land a fifth more; the current batters about 200 g of traps a fisher apart each day.
 

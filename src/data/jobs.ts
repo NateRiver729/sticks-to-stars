@@ -208,6 +208,8 @@ export const JOBS: Job[] = [
       // v0.280: a copper body, a glass and a fine iron gauze chimney
       { id: "davylamps", name: "Make safety lamps", requires: "safety_lamp", inputs: { copper: 0.005, metal: 0.003, glass: 0.001 }, outputs: { davylamps: 0.009 } },
       // v0.277: wheels of woven wire, hub motors and silver-zinc cells for the lunar rovers
+      // v0.287: two parts copper to one of tin, cast and polished to a parabola
+      { id: "specula", name: "Cast speculum mirrors", requires: "reflecting_telescope", inputs: { copper: 0.006, tin: 0.003 }, outputs: { specula: 0.008 } },
       { id: "roverparts", name: "Make rover spares", requires: "lunar_rovers", inputs: { aluminium: 0.015, silver: 0.002, copper: 0.003 }, outputs: { roverparts: 0.02 } },
       // v0.274: a coil of copper wire, a galena crystal with a cat's whisker, and headphones
       { id: "radios", name: "Build crystal sets", requires: "radio", inputs: { copper: 0.008, leadore: 0.001, wood: 0.004 }, outputs: { radios: 0.008 } },

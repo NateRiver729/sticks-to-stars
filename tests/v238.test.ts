@@ -533,3 +533,12 @@ describe("v0.286 thatching", () => {
     if (b) { const before = w.wearRate(b); w.thatched = true; expect(w.wearRate(b)).toBeLessThanOrEqual(before); }
   });
 });
+
+describe("v0.287 speculum mirrors", () => {
+  it("the reflecting telescope needs speculum mirrors smiths cast, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "reflecting_telescope")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "specula")!;
+    expect(r.inputs.copper! / r.inputs.tin!).toBeCloseTo(2);
+    expect(r.inputs.copper! + r.inputs.tin!).toBeGreaterThanOrEqual(r.outputs.specula!);
+  });
+});

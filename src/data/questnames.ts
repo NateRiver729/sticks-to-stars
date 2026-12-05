@@ -589,6 +589,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:experiment": "Try It and See",
   "tech:lenses": "Bending Light",
   "tech:reflecting_telescope": "The Mirror Eye",
+  "recipe:smith:specula": "Two of Copper, One of Tin",
+  "make:specula": "Polished to a Parabola",
   "tech:thermodynamics": "Heat Is Work",
   "tech:feedwater_heating": "Nothing Wasted",
   "tech:cooling_towers": "Clouds on Purpose",
