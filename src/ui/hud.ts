@@ -167,7 +167,7 @@ export class Hud {
     this.tableP = P.add({ id: "ptable", title: "Periodic table", initial: { dock: "float", x: 160, y: 90, w: 940, h: 560, open: false }, minW: 620, minH: 380 });
 
     this.colonyP.body.innerHTML = `<div class="tabpane" data-pane="stock"><div class="pane-tools"><input type="search" class="stock-q" placeholder="Filter resources" aria-label="Filter resources"><span class="tag" data-tip="text:Change this in Settings › Interface">per ${settings.rateUnit === "s" ? "second" : settings.rateUnit === "min" ? "minute" : settings.rateUnit === "h" ? "hour" : "day"}</span></div><div class="warn" id="warn"></div><div class="stock" id="res"></div></div>
-      <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="dayband" id="dayband" hidden></div><div class="dayband gearband" id="gearband" hidden></div><div class="people-table"></div></div>
+      <div class="tabpane" data-pane="people"><div class="pane-tools"><button type="button" data-act="nextIdle" data-tip="text:Jump to the next person without a job (${pretty(keyFor("nextIdle"))})">Next idle</button><button type="button" data-act="selectIdle" data-tip="text:Select everyone without a job (${pretty(keyFor("selectIdle"))})">Select idle</button><span class="tag" id="idlecount"></span></div><div class="dayband" id="dayband" hidden></div><div class="dayband gearband" id="gearband" hidden></div><div class="people-table"></div><div class="dayband nextband" id="nextband"></div></div>
       <div class="tabpane" data-pane="build"><div class="pane-tools"><input type="search" class="build-q" placeholder="Filter buildings" aria-label="Filter buildings"></div><p class="hint">Pick a building, then click the map. Shift keeps placing. If you can't afford it yet, it joins the build queue and goes up when the materials arrive. ☆ adds it to the hotbar.</p><div class="list" id="builds"></div></div>`;
     this.people = new VirtualTable<Unit>([
       { key: "name", label: "Name", width: "minmax(0,1fr)", value: (u) => u.name, html: (u) => `<span class="dot" style="background:${u.job ? JOB[u.job].color : "#5d6070"}"></span> ${esc(u.name)}` },
@@ -470,7 +470,7 @@ export class Hud {
     if (this.keys.warn !== wt) { this.keys.warn = wt; syncWarnings($("warn"), warn); }
 
     if (this.colonyP.visible && this.colonyP.tab === "stock") this.renderStock();
-    if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); this.renderDay(); this.renderGear(); }
+    if (this.colonyP.visible && this.colonyP.tab === "people") { this.people.setRowsIfChanged(w.workers); this.people.paint(); this.renderDay(); this.renderGear(); this.renderNextPerson(); }
     if (this.colonyP.visible && this.colonyP.tab === "build") this.renderBuildCosts();
     if (this.selP.visible) this.renderSelected();
     if (this.trackP.visible) this.renderTracker();
@@ -482,6 +482,26 @@ export class Hud {
     if (this.alertsP.visible) this.notes.render(this.alertsP.body.querySelector(".ncenter")!);
     this.renderHotbarState();
     this.renderInfo();
+  }
+
+  /** v0.221: like the concept's "Next person in": how close the next newcomer is, and roughly when they'll come */
+  private xpSeen?: { t: number; xp: number; lvl: number; rate: number };
+  private renderNextPerson() {
+    const g = this.g, need = g.xpFor(g.s.level), have = g.s.xp, k = Math.min(1, have / Math.max(1, need));
+    const o = this.xpSeen;
+    if (!o || o.lvl !== g.s.level || g.s.t - o.t > 240) {
+      // experience per game minute, smoothed; a level-up resets the sample
+      if (o && o.lvl === g.s.level && g.s.t > o.t) o.rate = o.rate ? o.rate * 0.6 + ((have - o.xp) / (g.s.t - o.t)) * 0.4 : (have - o.xp) / (g.s.t - o.t);
+      this.xpSeen = { t: g.s.t, xp: have, lvl: g.s.level, rate: o?.lvl === g.s.level ? o.rate : o?.rate ?? 0 };
+    }
+    const rate = this.xpSeen!.rate, mins = rate > 1e-6 ? (need - have) / rate : Infinity;
+    const eta = !isFinite(mins) ? "bring loads home to earn it" : mins < 90 ? `~${Math.max(1, Math.round(mins))} min` : mins < 2880 ? `~${Math.round(mins / 60)} h` : `~${Math.round(mins / 1440)} days`;
+    const beds = g.population >= g.housing ? `<span class="nb-warn">no free bed: they'll sleep cold</span>` : "";
+    const key = `${Math.round(k * 200)}|${eta}|${beds ? 1 : 0}`;
+    const el = $("nextband");
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.innerHTML = `<div class="row-between"><b>Next person in</b><span class="tag">${eta}</span></div><div class="dayband-bar"><i style="flex:${k};background:var(--good)"></i><i style="flex:${1 - k};background:color-mix(in srgb, var(--line) 70%, transparent)"></i></div><div class="dayband-keys"><span>Level ${g.s.level} → ${g.s.level + 1} · ${Math.floor(k * 100)}%</span>${beds}</div>`;
   }
 
   /** v0.144: where the working day goes before anyone starts their job */
