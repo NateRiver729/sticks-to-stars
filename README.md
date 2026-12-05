@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.179**, Electrolytic refining recovers 10% more copper from the same ore. The contact process doubles acid making. Assembly lines and arc furnaces only help in works that get power. Arc welding cuts repair work on worn machine parts by 30%.
+This is **v0.180**, People are free by default now. Clicking a resource sends the nearest free person for one load: they bring it home and are free again. Click something else and they go there instead, even if they were already out on an errand and nobody else is free. To keep someone at a job, pick it for them in their panel or a building, or press Keep at it (also on the right-click menu). Saves keep chosen jobs, and errands end on load.
+
+v0.179 was, Electrolytic refining recovers 10% more copper from the same ore. The contact process doubles acid making. Assembly lines and arc furnaces only help in works that get power. Arc welding cuts repair work on worn machine parts by 30%.
 
 v0.178 was, Mining in the electric age now uses things up. Dynamite blasting burns 0.6 kg of nitrate explosive a miner a day (miners +15%, shaft miners +10% while it lasts). Rock drills run on compressed air from the steam engines, so they help only while those have coal. Electric lamps make coal mine accidents 30% rarer instead of a speed bonus.
 

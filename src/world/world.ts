@@ -189,6 +189,8 @@ export interface Unit {
   node?: number;
   building?: number;
   orderNode?: number;
+  /** v0.180: sent by a click for one trip; free again once the load is home (a job chosen on purpose sticks) */
+  once?: boolean;
   carry?: { res: ResourceId; amt: number; hauled?: boolean; grade?: number; /** v0.40: a hunter brings the skin home too */ hides?: number; /** v0.159: and the bones */ bone?: number; /** v0.92: % P in iron ore */ p?: number };
   /** the square a prospector is searching */
   survey?: number;
@@ -420,7 +422,7 @@ export class World {
       seed: this.seed,
       amounts: this.nodes.map((n) => Math.round(n.amount * 10) / 10),
       buildings: this.buildings,
-      units: this.units.map(({ id, name, x, y, job, building, hp, rest, warm, injured, sick, disease, fatal, treated, immune, vax }) => ({ id, name, x, y, job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined, sick: sick && sick > 0 ? Math.round(sick) : undefined, disease, fatal, treated, immune, vax })),
+      units: this.units.map(({ id, name, x, y, job, once, building, hp, rest, warm, injured, sick, disease, fatal, treated, immune, vax }) => ({ id, name, x, y, job: once ? null : job, building, hp: Math.round(hp * 10) / 10, rest: Math.round(rest * 1000) / 1000, warm: Math.round(warm * 1000) / 1000, injured: injured && injured > 0 ? Math.round(injured) : undefined, sick: sick && sick > 0 ? Math.round(sick) : undefined, disease, fatal, treated, immune, vax })),
       nextId: this.nextId,
       piles: [...this.piles].filter(([, a]) => pileTotal(a) > 0.01).map(([uid, a]) => [uid, { ...a }]),
       found: this.found.size ? [...this.found] : undefined,
@@ -558,7 +560,7 @@ export class World {
   tileAt(x: number, y: number) { return this.tiles[y * this.w + x]; }
   center(b: PlacedBuilding) { const s = BUILDING[b.kind].size; return { x: b.x + s / 2, y: b.y + s / 2 }; }
   jobCount(jobId: string) { return this.workers.filter((u) => u.job === jobId).length; }
-  get idleWorkers() { return this.workers.filter((u) => !u.job).length; }
+  get idleWorkers() { return this.workers.filter((u) => !u.job || u.once).length; }
   strandedCount(jobId: string) { return this.workers.filter((u) => u.job === jobId && u.stranded).length; }
   jobsHere() { return JOBS.filter((j) => j.surface === this.surface && this.game.has(j.requires)); }
   private storages() { return this.buildings.filter((b) => BUILDING[b.kind].storage); }
@@ -929,10 +931,10 @@ export class World {
   assign(jobId: string, delta: number) {
     const job = JOB[jobId];
     if (!job || job.surface !== this.surface || !this.game.has(job.requires)) return false;
-    const pool = delta > 0 ? this.workers.filter((u) => !u.job) : this.workers.filter((u) => u.job === jobId);
+    const pool = delta > 0 ? this.workers.filter((u) => !u.job || u.once) : this.workers.filter((u) => u.job === jobId && !u.once);
     if (!pool.length) return false;
     const c = this.camp;
-    pool.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+    pool.sort((a, b) => (a.once ? 1000 : 0) + Math.hypot(a.x - c.x, a.y - c.y) - (b.once ? 1000 : 0) - Math.hypot(b.x - c.x, b.y - c.y));
     this.setJob(pool[0], delta > 0 ? jobId : null);
     return true;
   }
@@ -942,6 +944,7 @@ export class World {
     u.job = jobId;
     u.vehicle = undefined; u.shed = undefined; u.railBack = undefined;
     u.orderNode = undefined;
+    u.once = false;
     u.node = undefined;
     u.building = undefined;
     u.haulFrom = undefined;
@@ -971,15 +974,18 @@ export class World {
     if (!node) return "";
     const job = this.jobForNode(node);
     if (!job || !this.canHarvest(node)) return `Needs ${needsName(node)}`;
-    const free = this.units.filter((u) => !u.job);
+    // v0.180: anyone without a chosen job will go; someone already out on a one-off errand is turned round if nobody else is free
+    const free = this.units.filter((u) => !u.job || u.once);
     if (!free.length) return "Nobody is free. Stop someone's work first.";
-    free.sort((a, b) => Math.hypot(a.x - node.x, a.y - node.y) - Math.hypot(b.x - node.x, b.y - node.y));
+    free.sort((a, b) => (a.once ? 1000 : 0) + Math.hypot(a.x - node.x, a.y - node.y) - (b.once ? 1000 : 0) - Math.hypot(b.x - node.x, b.y - node.y));
     const u = free[0];
     this.setJob(u, job.id);
-    u.orderNode = node.id;
+    u.orderNode = node.id; u.once = true;
     return `${u.name}: ${job.verb.toLowerCase()}`;
   }
 
+  /** v0.180: keep someone at the errand they were sent on, as their job */
+  keepAt(u: Unit) { if (!u.once) return false; u.once = false; return true; }
   /** Put someone to work in a particular building. */
   assignTo(u: Unit, b: PlacedBuilding, jobId?: string) {
     const job = jobId ? JOB[jobId] : this.jobsAt(b.kind)[0];
@@ -994,8 +1000,9 @@ export class World {
   sendTo(u: Unit, node: ResourceNode) {
     const job = this.jobForNode(node);
     if (!job || !this.canHarvest(node)) return false;
+    const keep = !!u.job && !u.once && u.job === job.id; // already at this work on purpose: just point them here
     this.setJob(u, job.id);
-    u.orderNode = node.id;
+    u.orderNode = node.id; u.once = !keep;
     return true;
   }
 
@@ -3079,6 +3086,7 @@ export class World {
       if (n && this.canHarvest(n)) return n;
       u.orderNode = undefined;
     }
+    if (u.once) { this.setJob(u, null); return undefined; } // v0.180: the errand's resource is gone: free again
     // v0.57: rare finds far out (fallen stars, salt licks, obsidian) are only fetched when you send someone
     let types = job.nodes!.filter((t) => !RARE_FINDS.has(t));
     if (types.length > 1) {
@@ -3182,6 +3190,7 @@ export class World {
           u.timer = 0;
           if (u.then === "deliver") {
             const self = u.carry?.hauled && !!(u.job && JOB[u.job].stations); this.deliver(u); u.state = "idle"; u.timer = self ? 0 : -(1 + this.game.random() * 2);
+            if (u.once) { this.setJob(u, null); u.timer = -1; } // v0.180: one trip done: free again
             // a train runs back down the line empty
             if (u.railBack?.length) { u.path = u.railBack; u.railBack = undefined; u.state = "walk"; u.then = "idle"; }
           }
@@ -3240,7 +3249,7 @@ export class World {
           u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, bone: n.type === "game" ? take * BONE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
           this.checkZone(n, n.amount + take);
           // v0.175: a pipeline runs the oil from the wellhead to the tanks: the driller stays at the rig
-          if (job.id === "driller" && g.has("pipelines")) { this.deliver(u); u.carry = undefined; u.timer = 0; return; }
+          if (job.id === "driller" && g.has("pipelines")) { this.deliver(u); u.carry = undefined; u.timer = 0; if (u.once) this.setJob(u, null); return; }
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);
           this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");

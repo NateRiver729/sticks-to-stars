@@ -793,8 +793,9 @@ canvas.addEventListener("contextmenu", (e) => {
   const u = w.unitAt(t.px, t.py), b = w.buildingAt(t.x, t.y), node = w.nodeSeenAt(t.x, t.y);
   const many = renderer.multi.size > 1 ? [...renderer.multi] : null;
   if (u) {
-    items.push({ head: `${u.name} · ${u.job ? JOB[u.job].name : "free"}` });
+    items.push({ head: `${u.name} · ${u.job ? (u.once ? `one trip: ${JOB[u.job].verb.toLowerCase()}` : JOB[u.job].name) : "free"}` });
     items.push({ label: "Select", run: () => actions.select(u) }, { label: "Follow with the camera", keys: k("follow"), run: () => actions.follow(u) });
+    if (u.once && u.job) items.push({ label: `Keep ${JOB[u.job].verb.toLowerCase()}`, run: () => { w.keepAt(u); hud.refresh(); } });
     if (u.job) items.push({ label: "Stop work", run: () => actions.setJob(u, null) });
     items.push({ sep: true });
     for (const j of w.jobsHere().filter((j) => j.nodes)) items.push({ label: j.verb, dot: j.color, run: () => actions.setJob(u, j.id), disabled: u.job === j.id });
@@ -803,14 +804,14 @@ canvas.addEventListener("contextmenu", (e) => {
     items.push({ head: `${def.name}${cap && cap < 99 ? ` · ${here}/${cap}` : ""}` });
     items.push({ label: "Open", run: () => actions.openBuilding(b) });
     if (cap && w.jobsAt(b.kind).length) {
-      items.push({ label: "Add the next free person", disabled: here >= cap || !w.workers.some((x) => !x.job), run: () => { const f = w.workers.filter((x) => !x.job).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0]; if (f) actions.assign(f, b); } });
+      items.push({ label: "Add the next free person", disabled: here >= cap || !w.workers.some((x) => !x.job || x.once), run: () => { const f = w.workers.filter((x) => !x.job || x.once).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0]; if (f) actions.assign(f, b); } });
       items.push({ label: `Fill every ${def.name.toLowerCase()}`, run: () => actions.fillAll(b.kind) });
       items.push({ label: "Copy staffing", keys: k("copy"), run: () => actions.copyStaff(b) }, { label: "Paste staffing", keys: k("paste"), disabled: !hud.clipboard?.startsWith(b.kind + ":"), run: () => actions.pasteStaff(b) });
     }
     items.push({ label: "Look it up", keys: k("codex"), run: () => actions.codex(`bld:${b.kind}`) });
     if (def.max !== 0) items.push({ sep: true }, { label: "Demolish", keys: k("demolish"), danger: true, run: () => actions.demolish(b) });
   } else if (node) {
-    const kind = NODE_KIND[node.type], idle = w.workers.filter((x) => !x.job);
+    const kind = NODE_KIND[node.type], idle = w.workers.filter((x) => !x.job || x.once);
     items.push({ head: `${kind.name} · ${Math.floor(node.amount)} left` });
     items.push({ label: "Send the next free person", disabled: !idle.length, run: () => { const n = w.send(t.x, t.y); if (n) { w.popup(t.px, t.py - 0.3, n, "#e6e4dc"); sfx("order"); } } });
     items.push({ label: `Send everyone who's free (${idle.length})`, disabled: idle.length < 1, run: () => sendAll(idle, node, t) });
@@ -839,7 +840,7 @@ canvas.addEventListener("dblclick", (e) => {
   const u = w.unitAt(t.px, t.py);
   if (u) { actions.follow(u); return; }
   const node = w.nodeSeenAt(t.x, t.y);
-  if (node && !renderer.placing) { const idle = w.workers.filter((x) => !x.job); if (idle.length) sendAll(idle, node, t); }
+  if (node && !renderer.placing) { const idle = w.workers.filter((x) => !x.job || x.once); if (idle.length) sendAll(idle, node, t); }
 });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();

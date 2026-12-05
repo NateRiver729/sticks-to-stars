@@ -292,6 +292,7 @@ export class Hud {
     if (d.track) { const [k, id] = d.track.split(":"); if (k === "bld") { const b = w.buildings.find((x) => x.kind === id); if (b) { this.act.openBuilding(b); this.act.lookAt(b.x + 1, b.y + 1); } } else this.act.codex(d.track); return; }
     if (d.u) { const u = w.units.find((x) => x.id === Number(d.u)); if (u) { this.act.select(u); this.act.lookAt(u.x, u.y); } return; }
     const b = this.building;
+    if (d.keep) { const u = this.r.selected; if (u) w.keepAt(u); this.refresh(); return; }
     if (d.work !== undefined) {
       const many = this.r.multi.size ? [...this.r.multi] : this.r.selected ? [this.r.selected] : [];
       for (const u of many) if (w.units.includes(u)) this.act.setJob(u, d.work || null);
@@ -617,12 +618,12 @@ export class Hud {
     if (!u || !w.units.includes(u)) {
       this.selP.el.querySelector(".win-title")!.textContent = "Selected";
       const key = "none";
-      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person goes to work it. Click a building to choose who works there. Click a person to give them a job. Shift + drag selects several people.</div>`; }
+      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person fetches one load, then is free again. To keep someone at a job, pick it for them here or in a building. Click a building to choose who works there. Click a person to give them a job. Shift + drag selects several people.</div>`; }
       return;
     }
     this.selP.el.querySelector(".win-title")!.textContent = u.name;
     const jobs = w.jobsHere();
-    const key = `u${u.id}:${u.job}:${jobs.map((j) => j.id).join(",")}:${Object.values(g.s.builds).join(",")}`;
+    const key = `u${u.id}:${u.job}:${u.once ? 1 : 0}:${jobs.map((j) => j.id).join(",")}:${Object.values(g.s.builds).join(",")}`;
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       const btn = (id: string) => {
@@ -631,12 +632,12 @@ export class Hud {
         const what = j.hauls ? "Carries finished goods to storage" : (j.inputs ? perSec(j.inputs) + " → " : "") + perSec(j.outputs) + " a minute";
         return `<button type="button" class="work ${u.job === id ? "on" : ""}" data-work="${id}" ${noStation ? "disabled" : ""} data-tip="job:${id}"><span class="dot" style="background:${j.color}"></span><span><b>${j.verb}</b><small>${noStation ? `needs a ${BUILDING[j.stations![0]].name.toLowerCase()}` : what}</small></span></button>`;
       };
-      box.innerHTML = `<div class="row-between"><span class="sub" id="seldo"></span><span class="row-gap">${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" class="icon" aria-label="Close">✕</button></span></div>
+      box.innerHTML = `<div class="row-between"><span class="sub" id="seldo"></span><span class="row-gap">${u.once && u.job ? `<button type="button" data-keep="1" data-tip="text:Make this their job: they keep at it until you change it.">Keep at it</button>` : ""}${u.job ? `<button type="button" data-work="">Stop work</button>` : ""}<button type="button" data-close="1" class="icon" aria-label="Close">✕</button></span></div>
         <div class="selneeds" id="selneeds"></div>
         <div class="worklist">${jobs.map((j) => btn(j.id)).join("")}</div>`;
     }
     const job = u.job ? JOB[u.job] : undefined;
-    const sd = document.getElementById("seldo"); if (sd) sd.textContent = (job ? job.name : "Free") + " · " + doing(u);
+    const sd = document.getElementById("seldo"); if (sd) sd.textContent = (job ? (u.once ? "One trip" : job.name) : "Free") + " · " + doing(u);
     const sn = document.getElementById("selneeds");
     if (sn) {
       const bar = (label: string, v: number, col: string) => `<div class="need"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, v))}%;background:${col}"></b></i></div>`;

@@ -638,3 +638,24 @@ describe("v0.179 electrometallurgy", () => {
     expect(recovery(has("electrolytic_refining"), "metal")).toBe(1);
   });
 });
+
+describe("v0.180 free workers", () => {
+  it("a click sends someone for one load; a chosen job sticks", () => {
+    const { g, w } = setup();
+    g.s.level = 2; w.syncUnits();
+    const n = w.nodes.find((x) => x.type === "deadwood" && w.isRevealed(x) && w.canHarvest(x))!;
+    expect(w.send(n.x, n.y)).not.toBe("");
+    const u = w.workers.find((x) => x.once)!;
+    expect(u).toBeTruthy(); expect(u.job).toBe("gatherer");
+    expect(w.idleWorkers).toBe(w.workers.length);
+    for (let t = 0; t < 600 && u.job; t++) w.tick(1);
+    expect(u.job).toBeNull();
+    expect(g.s.r.sticks).toBeGreaterThan(0);
+    // a job picked on purpose keeps going
+    w.setJob(u, "gatherer"); expect(u.once).toBe(false);
+    for (let t = 0; t < 600; t++) w.tick(1);
+    expect(u.job).toBe("gatherer");
+    // and keepAt turns an errand into a job
+    w.send(n.x, n.y); const v = w.workers.find((x) => x.once)!; w.keepAt(v); expect(v.once).toBe(false);
+  });
+});
