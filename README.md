@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.272**, Laboratory glassware: Experiment used to give scholars a flat +20%. Now glassmakers blow flasks, retorts and tubes, and scholars with glassware to experiment with get 20% more done, breaking about 10 g each a day.
+This is **v0.273**, Refrigeration and canning used to be flat spoilage cuts. Now ammonia machines hold the stores at 2 °C only while there is ammonia to top up the leaks (half a kilogram a day), and smiths make tinplate cans: canned food all but stops spoiling, and the cans go out with the food that is eaten.
+
+v0.272 was, Laboratory glassware: Experiment used to give scholars a flat +20%. Now glassmakers blow flasks, retorts and tubes, and scholars with glassware to experiment with get 20% more done, breaking about 10 g each a day.
 
 v0.271 was, Snowshoes: cordmakers lace a bent stick frame with strips of cured skin and tie it on with cord. While the frost holds and everyone at work has a pair, snow slows outdoor work half as much. They wear out, about 15 g a worker a day in the cold months.
 

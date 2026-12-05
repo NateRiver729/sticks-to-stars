@@ -395,3 +395,18 @@ describe("v0.272 laboratory glassware", () => {
     expect(on / w.toolFactor("scholar")).toBeCloseTo(1.2);
   });
 });
+
+describe("v0.273 cold stores and tin cans", () => {
+  it("refrigeration chills the stores only with ammonia, and canned food barely spoils", () => {
+    const g = new Game(freshState(), rng(3));
+    g.s.techs.refrigeration = 1;
+    const env = { kelvin: 273.15 + 25 };
+    g.s.fridged = false; const warm = g.spoilRate(env);
+    g.s.fridged = true; const cold = g.spoilRate(env);
+    expect(cold).toBeLessThan(warm / 4);
+    g.s.techs.canning = 1; g.s.r.food = 1000; g.s.r.cans = 10;
+    expect(g.spoilRate(env)).toBeLessThan(cold * 0.2);
+    expect(TECHS.find((t) => t.id === "refrigeration")!.description).toContain("ammonia");
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "cans")!.inputs.tin).toBeGreaterThan(0);
+  });
+});

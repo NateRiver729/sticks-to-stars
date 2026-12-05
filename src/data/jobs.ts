@@ -197,6 +197,8 @@ export const JOBS: Job[] = [
       // v0.248: type metal: lead hardened with tin (and antimony, later) so the face stays sharp, cast in a hand mould from punched matrices
       { id: "type", name: "Cast type", requires: "printing_press", inputs: { lead: 0.08, tin: 0.015, charcoal: 0.01 }, outputs: { typemetal: 0.093 } },
       // v0.255: high-speed steel (tungsten and chromium in the steel, Taylor and White, 1900) forged, hardened and ground to a cutting edge
+      // v0.273: tinplate: steel sheet hot-dipped in tin, cut and soldered into cans
+      { id: "cans", name: "Make tin cans", requires: "canning", inputs: { metal: 0.02, tin: 0.0005 }, outputs: { cans: 0.02 } },
       { id: "electrodes", name: "Draw and coat welding rods", requires: "arc_welding", inputs: { steel: 0.02, lime: 0.004 }, outputs: { electrodes: 0.022 } },
       { id: "instruments", name: "Make survey instruments", requires: "mine_surveying", inputs: { brass: 0.02, glass: 0.001 }, outputs: { instruments: 0.012 } },
       { id: "toolbits", name: "Grind tool bits", requires: "numerical_control", inputs: { steel: 0.02, charcoal: 0.004 }, outputs: { toolbits: 0.017 } },

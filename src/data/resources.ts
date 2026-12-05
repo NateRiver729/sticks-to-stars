@@ -114,6 +114,7 @@ export const RESOURCES: Resource[] = [
   { id: "composite", name: "Composite panels" },
   { id: "snowshoes", name: "Snowshoes" },
   { id: "glassware", name: "Laboratory glassware" },
+  { id: "cans", name: "Tin cans" },
   { id: "ink", name: "Printing ink" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },

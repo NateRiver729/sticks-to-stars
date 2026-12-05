@@ -27,7 +27,7 @@ import { BUILDING } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { NODE_KIND } from "../data/nodes";
 import type { Job, Recipe, ResourceId, Surface } from "../data/types";
-import { FOOD_PER_PERSON, FOOD_UNITS, gradeFactor, type Game } from "../game/game";
+import { FOOD_PER_PERSON, FOOD_UNITS, gradeFactor, FRIDGE_NH3_DAY, CANS_OPENED_DAY, type Game } from "../game/game";
 import { generateMap, MAP_SIZE, OLD_MAP_SIZE, Tile, type ResourceNode } from "./map";
 import type { Moment } from "../core/calendar";
 import { MINERALS } from "../science/minerals";
@@ -264,7 +264,7 @@ export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1627,6 +1627,10 @@ export class World {
     const weavers = n("weaver");
     this.bleached = has("chlorine_bleach") && weavers > 0 && (r.chlorine ?? 0) >= weavers * BLEACH_KG_DAY;
     if (this.bleached) { r.chlorine -= weavers * BLEACH_KG_DAY; this.track("chlorine", -weavers * BLEACH_KG_DAY); }
+    // v0.273: the cold store's ammonia leaks away; canned food is eaten and the cans go with it
+    g.s.fridged = has("refrigeration") && (r.ammonia ?? 0) >= FRIDGE_NH3_DAY;
+    if (g.s.fridged) { r.ammonia -= FRIDGE_NH3_DAY; this.track("ammonia", -FRIDGE_NH3_DAY); }
+    if (has("canning") && (r.cans ?? 0) > 0) { const open = r.cans * CANS_OPENED_DAY; r.cans -= open; this.track("cans", -open); }
     // v0.267: synthetic dyes for the weavers' cloth
     this.dyed = has("synthetic_dyes") && weavers > 0 && (r.dyes ?? 0) >= weavers * DYE_KG_DAY;
     if (this.dyed) { r.dyes -= weavers * DYE_KG_DAY; this.track("dyes", -weavers * DYE_KG_DAY); }

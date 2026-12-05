@@ -24,6 +24,8 @@ import { CHILL_C } from "../science/ice";
 /** Everything people eat, in eating order: what spoils fastest goes first. */
 /** v0.62: food one sealed storage jar keeps */
 export const POT_HOLDS = 20;
+/** v0.273: food units (10 g) a 1 kg can holds; the cold store's temperature, °C; kg of ammonia it loses a day; share of the cans opened a day */
+export const CAN_HOLDS = 100, FRIDGE_C = 2, FRIDGE_NH3_DAY = 0.5, CANS_OPENED_DAY = 0.03;
 /** v0.63: kg of cloth each person wears out in a year */
 export const CLOTH_PER_PERSON_YEAR = 3;
 /** v0.69: town gas the lamps burn, per person per day */
@@ -93,6 +95,8 @@ export interface GameState {
   lastBurn?: number;
   /** v0.263: regolith heaped over the Moon habitats so far */
   berm?: number;
+  /** v0.273: the cold store has ammonia today */
+  fridged?: boolean;
   /** v0.102: satellites in orbit: years of life left at average solar activity, and the station-keeping factor */
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */
@@ -380,13 +384,14 @@ export class Game {
     let c = env ? env.kelvin - 273.15 : 15;
     if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C
     if ((this.s.iceKg ?? 0) > 1 && (res === "food" || res === "milk")) c = Math.min(c, CHILL_C); // v0.109: the larder kept on ice
+    if (this.has("refrigeration") && this.s.fridged) c = Math.min(c, FRIDGE_C); // v0.273: ammonia machines hold the stores at 2 °C
     // roughly twice as fast per 10 °C warmer (Q10 = 2); nearly stops when frozen
     let k = (Math.LN2 / half) * Math.pow(2, (Math.min(c, 40) - 20) / 10);
     if (c < 0) k *= 0.05;
     if (this.has("preserving")) k *= 0.75; // v0.151: a little dried at home; the real keeping is the smoke rack's dried meat
     if (this.has("storage_pits")) k *= 0.9; // v0.42
-    if (this.has("refrigeration")) k *= 0.85; // v0.47
-    if (this.has("canning")) k *= 0.9;
+    // v0.273: a cold store only while there is ammonia for the machines; tins hold food that all but stops spoiling
+    if (this.has("canning")) { const cans = this.s.r.cans ?? 0; if (cans > 0) { let stock = 0; for (const f of EAT_ORDER) stock += Math.max(0, this.s.r[f]); k *= 1 - 0.9 * Math.min(1, (cans * CAN_HOLDS) / Math.max(1, stock)); } }
     if (this.s.known["min:halite"]) k *= 0.85;
     // v0.62: food in sealed jars rots half as fast; each jar holds 20 food
     const pots = this.s.r.pots ?? 0;
