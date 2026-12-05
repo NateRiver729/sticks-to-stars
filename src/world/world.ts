@@ -2068,7 +2068,7 @@ export class World {
   /** fuel an engine burns a day at full power, kg */
   engineBurn(fuel = this.engineFuel() ?? "coal", b?: PlacedBuilding) { const k = this.engineKind(); return (k.kW * 1000 * 86400) / (this.engineEff(b) * this.fuelMJ(fuel) * 1e6); }
   /** how much of the fuel's heat this engine turns into work */
-  engineEff(b?: PlacedBuilding): number { if (b?.kind === "powerstation") return this.turbineEff(b); return this.engineKind().eff * (b ? this.designMult(b, "eff") * this.coolingFactor(b) : 1) * (this.game.has("thermodynamics") ? 1.1 : 1); }
+  engineEff(b?: PlacedBuilding): number { if (b?.kind === "powerstation") return this.turbineEff(b); return this.engineKind().eff * (b ? this.designMult(b, "eff") * this.coolingFactor(b) : 1) * (this.game.has("thermodynamics") ? 1.1 : 1) * (this.game.has("boring_mill") ? 1.15 : 1); }
   /** cold condenser water: a river or lake, a well or a cooling tower close by */
   coolingWater(b: PlacedBuilding) { return this.distToWater(b.x, b.y) <= 3 || this.buildings.some((o) => (o.kind === "well" || o.kind === "coolingtower") && this.gap(o, b) <= 3); }
   /** the condenser's temperature, K: warm tank water costs efficiency by Carnot */
@@ -2144,7 +2144,8 @@ export class World {
   /** what replacing a worn-out part takes: spare parts if there are enough, otherwise its materials (or a fifth of the building's) and twice the work */
   replaceCost(b: PlacedBuilding, slot: string): { spares: number; cost: Partial<Record<ResourceId, number>> } {
     const o = partOf(b.kind, slot, b.machine!.parts[slot])!;
-    if (o.spares > 0 && this.game.s.r.spares >= o.spares) return { spares: o.spares, cost: {} };
+    const sp = this.game.has("interchangeable_parts") ? Math.max(1, Math.ceil(o.spares * 0.75)) : o.spares; // v0.171: parts made to gauge
+    if (o.spares > 0 && this.game.s.r.spares >= sp) return { spares: sp, cost: {} };
     const raw = Object.keys(o.cost).length ? o.cost : Object.fromEntries(Object.entries(BUILDING[b.kind].cost).map(([k, v]) => [k, Math.ceil(v! * 0.2)]));
     return { spares: 0, cost: raw };
   }

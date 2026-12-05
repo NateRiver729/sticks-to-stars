@@ -501,3 +501,14 @@ describe("v0.170 industry, part one", () => {
     expect(w.toolFactor("miner")).toBe(0.5); expect(w.bleached).toBe(false);
   });
 });
+
+describe("v0.171 industry, part two", () => {
+  it("boring mills save engine fuel and gauged parts save spares, instead of flat bonuses", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["boring_mill", "interchangeable_parts", "newcomen_engine", "barometer", "factory_system", "gas_lighting"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    g.s.techs.steam_power = 1;
+    const e0 = w.engineEff(); g.s.techs.boring_mill = 1;
+    expect(w.engineEff()).toBeCloseTo(e0 * 1.15);
+  });
+});
