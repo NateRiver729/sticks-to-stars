@@ -438,3 +438,12 @@ describe("v0.276 guidance platforms", () => {
     expect(r.inputs.steel! + r.inputs.chips!).toBeGreaterThanOrEqual(r.outputs.gyros!);
   });
 });
+
+describe("v0.277 rover spares", () => {
+  it("lunar rovers need spares, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "lunar_rovers")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "roverparts")!.inputs.silver).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(4)), m = new World(g, "moon", 4);
+    expect(m.roving).toBe(false);
+  });
+});

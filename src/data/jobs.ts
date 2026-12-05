@@ -197,6 +197,8 @@ export const JOBS: Job[] = [
       // v0.248: type metal: lead hardened with tin (and antimony, later) so the face stays sharp, cast in a hand mould from punched matrices
       { id: "type", name: "Cast type", requires: "printing_press", inputs: { lead: 0.08, tin: 0.015, charcoal: 0.01 }, outputs: { typemetal: 0.093 } },
       // v0.255: high-speed steel (tungsten and chromium in the steel, Taylor and White, 1900) forged, hardened and ground to a cutting edge
+      // v0.277: wheels of woven wire, hub motors and silver-zinc cells for the lunar rovers
+      { id: "roverparts", name: "Make rover spares", requires: "lunar_rovers", inputs: { aluminium: 0.015, silver: 0.002, copper: 0.003 }, outputs: { roverparts: 0.02 } },
       // v0.274: a coil of copper wire, a galena crystal with a cat's whisker, and headphones
       { id: "radios", name: "Build crystal sets", requires: "radio", inputs: { copper: 0.008, leadore: 0.001, wood: 0.004 }, outputs: { radios: 0.008 } },
       // v0.273: tinplate: steel sheet hot-dipped in tin, cut and soldered into cans
