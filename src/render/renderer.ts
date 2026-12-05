@@ -1339,10 +1339,12 @@ export class Renderer {
   private motes: { x: number; y: number; s: number }[] = [];
   private mist: { x: number; y: number; r: number; s: number }[] = [];
   private splashes: { x: number; y: number; t: number }[] = [];
+  private petals: { x: number; y: number; s: number }[] = [];
+  private meteor?: { x: number; y: number; vx: number; vy: number; t: number };
   /** v0.197: the air itself. A colour grade that drifts through the day (cool morning, warm afternoon, a violet
    *  blue hour after sunset), shafts of low sun, mist lying in the hollows at dawn, motes turning in summer
    *  light, the sun glinting off water, and rain splashing on the ground. No sprites: all light and air. */
-  private drawAtmos(env: Env, W: number, H: number, z: number, _dark: number, time: number, dt: number, x0: number, y0: number, x1: number, y1: number) {
+  private drawAtmos(env: Env, W: number, H: number, z: number, dark: number, time: number, dt: number, x0: number, y0: number, x1: number, y1: number) {
     if (this.lens || settings.quality === "low") return;
     const c = this.ctx, cam = this.cam, w = this.world, motion = motionOK(), d = W / Math.max(1, this.rect().width);
     const tod = env.timeOfDay ?? 0.5, sr = env.sunrise ?? 0.25, ss = env.sunset ?? 0.75;
@@ -1411,7 +1413,7 @@ export class Renderer {
       c.globalCompositeOperation = "lighter";
       const step = z < 0.6 ? 2 : 1;
       for (let ty = Math.max(0, y0 | 0); ty <= Math.min(w.h - 1, y1 | 0); ty += step) for (let tx = Math.max(0, x0 | 0); tx <= Math.min(w.w - 1, x1 | 0); tx += step) {
-        if (w.tiles[ty * w.w + tx] !== Tile.Water) continue;
+        if (w.tiles[ty * w.w + tx] !== Tile.Water || !w.seen[ty * w.w + tx]) continue;
         const k = hh(tx * 7919 + ty, bucket);
         if (k > (moonlit ? 0.015 : 0.05 * day)) continue;
         const life = (time % 260) / 260, a = Math.sin(life * Math.PI) * (env.weather === "cloudy" ? 0.45 : 0.9);
@@ -1420,6 +1422,64 @@ export class Renderer {
         c.beginPath(); c.moveTo(px - r, py); c.lineTo(px + r, py); c.moveTo(px, py - r * 0.6); c.lineTo(px, py + r * 0.6); c.stroke();
       }
       c.globalCompositeOperation = "source-over";
+    }
+    // v0.201: on a clear dark night the stars show in still water, twinkling, more of them on a moonless night
+    const starry = settings.dayNight && env.weather === "clear" && dark > 0.45 && w.surface === "earth";
+    if (starry) {
+      const hh = (a: number, b: number) => { let h = Math.imul(a ^ 0x5bd1e995, 0x27d4eb2d) ^ Math.imul(b + 0x165667b1, 0x9e3779b9); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+      const n = 0.16 * (1 - 0.6 * (env.moon ?? 0)), step = z < 0.6 ? 2 : 1;
+      c.globalCompositeOperation = "lighter";
+      for (let ty = Math.max(0, y0 | 0); ty <= Math.min(w.h - 1, y1 | 0); ty += step) for (let tx = Math.max(0, x0 | 0); tx <= Math.min(w.w - 1, x1 | 0); tx += step) {
+        if (w.tiles[ty * w.w + tx] !== Tile.Water || !w.seen[ty * w.w + tx]) continue;
+        for (let j = 0; j < 3; j++) {
+          const k = hh(tx * 3 + j, ty);
+          if (k > n) continue;
+          const tw = 0.55 + 0.45 * Math.sin(time / (380 + k * 4000) + k * 90 + j);
+          const px = W / 2 + ((tx + hh(ty, tx * 3 + j)) * T - cam.x) * z, py = H / 2 + ((ty + hh(tx * 3 + j + 7, ty)) * T - cam.y) * z;
+          const big = k < n * 0.15, sz = (big ? 1.8 : 1.2) * d;
+          c.fillStyle = big ? `rgba(255,236,200,${0.85 * tw * dark})` : `rgba(210,225,255,${0.7 * tw * dark})`;
+          c.fillRect(px, py, sz, sz);
+        }
+      }
+      c.globalCompositeOperation = "source-over";
+      // now and then a shooting star draws a thin line across the whole view
+      if (motion && !this.meteor && Math.random() < dt / 24) {
+        const fromL = Math.random() < 0.5;
+        this.meteor = { x: fromL ? Math.random() * W * 0.5 : W * (0.5 + Math.random() * 0.5), y: Math.random() * H * 0.4, vx: (fromL ? 1 : -1) * (700 + Math.random() * 500) * d, vy: (180 + Math.random() * 200) * d, t: 0 };
+      }
+    }
+    if (this.meteor) {
+      const m = this.meteor; m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+      const life = 0.9, a = Math.sin(Math.min(1, m.t / life) * Math.PI) * (starry ? dark : 0.3);
+      if (m.t > life) this.meteor = undefined;
+      else {
+        const g = c.createLinearGradient(m.x, m.y, m.x - m.vx * 0.12, m.y - m.vy * 0.12);
+        g.addColorStop(0, `rgba(240,245,255,${0.85 * a})`); g.addColorStop(1, "rgba(200,215,255,0)");
+        c.strokeStyle = g; c.lineWidth = 1.3 * d; c.lineCap = "round";
+        c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x - m.vx * 0.12, m.y - m.vy * 0.12); c.stroke();
+      }
+    }
+    // v0.201: in a storm, grey curtains of heavier rain sweep across the land with the wind
+    if (settings.weather && env.weather === "storm") {
+      c.save(); c.rotate(-0.25);
+      for (let i = 0; i < 4; i++) {
+        const span = W * 1.8, bw = (180 + i * 70) * d, bx = ((i * 577 + time / (6 + i * 2)) % span) - W * 0.4;
+        const g = c.createLinearGradient(bx, 0, bx + bw, 0), a = 0.11 * env.intensity * (0.6 + 0.4 * Math.sin(time / 3100 + i));
+        g.addColorStop(0, "rgba(70,80,100,0)"); g.addColorStop(0.5, `rgba(70,80,100,${a})`); g.addColorStop(1, "rgba(70,80,100,0)");
+        c.fillStyle = g; c.fillRect(bx, -H * 0.3, bw, H * 1.8);
+      }
+      c.restore();
+    }
+    // v0.201: blossom drifting on spring air, pale pink and white, on fair days
+    const petalN = settings.weather && clear && day > 0.4 && env.season === 0 && w.surface === "earth" ? 16 : 0;
+    while (this.petals.length < petalN) this.petals.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 100 });
+    if (this.petals.length > petalN) this.petals.length = petalN;
+    for (const p of this.petals) {
+      if (motion) { p.x += (14 + Math.sin(time / 1300 + p.s) * 10) * dt * d; p.y += (9 + Math.cos(time / 900 + p.s * 2) * 8) * dt * d; }
+      if (p.x > W + 8) p.x -= W + 16; if (p.y > H + 8) p.y -= H + 16;
+      const rot = time / 600 + p.s, wob = Math.abs(Math.sin(rot));
+      c.fillStyle = (p.s | 0) % 3 ? `rgba(250,214,226,${0.7 * day})` : `rgba(255,248,250,${0.75 * day})`;
+      c.beginPath(); c.ellipse(p.x, p.y, 2.2 * d, (0.6 + 1.2 * wob) * d, rot, 0, 7); c.fill();
     }
     // v0.200: aerial haze when zoomed far out: the distance goes soft and blue toward the top of the view
     if (z < 0.7 && settings.weather) {
