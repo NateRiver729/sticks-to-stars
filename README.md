@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.275**, Memory chips: dynamic memory used to give researchers a flat +10%. Now researchers whose computers get memory chips, 2 g each a day for upgrades and failed parts, work 10% better.
+This is **v0.276**, Guidance platforms: inertial guidance used to be a flat bonus. Now chip engineers assemble gyroscope and accelerometer platforms from steel and chips, and rocket builders with platforms to fit get 10% more done, using 100 g each a day.
+
+v0.275 was, Memory chips: dynamic memory used to give researchers a flat +10%. Now researchers whose computers get memory chips, 2 g each a day for upgrades and failed parts, work 10% better.
 
 v0.274 was, Crystal sets: radio used to give scholars and thinkers a flat +20%. Now smiths build crystal sets from a copper coil, a galena crystal with a cat's whisker and headphones, and listeners get 20% more done while the transmitter has current. Sets wear out, about 5 g a listener a day.
 

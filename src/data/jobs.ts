@@ -360,6 +360,8 @@ export const JOBS: Job[] = [
     ] },
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], outputs: { chips: 0.15 },
     recipes: [
+      // v0.276: gyros and accelerometers on a gimballed platform, with the electronics to integrate them
+      { id: "gyros", name: "Assemble guidance platforms", requires: "inertial_guidance", inputs: { steel: 0.01, chips: 0.004 }, outputs: { gyros: 0.012 } },
       // a 12 mm² die in a 2 g package, written for a clean room (84% of dies work); in an ordinary room
       // (30%) the same work gives far fewer good chips (see science/semiconductors.ts)
       // v0.226: the crystal is pulled and sawn first; 55% of it ends up as polished wafers, the rest is kerf dust and cropped ends

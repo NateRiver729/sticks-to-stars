@@ -430,3 +430,11 @@ describe("v0.275 memory chips", () => {
     expect(w.drammed).toBe(false);
   });
 });
+
+describe("v0.276 guidance platforms", () => {
+  it("inertial guidance is a platform engineers assemble, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "inertial_guidance")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "gyros")!;
+    expect(r.inputs.steel! + r.inputs.chips!).toBeGreaterThanOrEqual(r.outputs.gyros!);
+  });
+});
