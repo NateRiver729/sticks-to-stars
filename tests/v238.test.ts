@@ -479,3 +479,12 @@ describe("v0.280 safety lamps", () => {
     expect(w.firedampRisk(b)).toBeCloseTo(lit * 10);
   });
 });
+
+describe("v0.281 battery plates", () => {
+  it("a battery house holds half its charge when there is no lead and acid to renew its plates", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    w.plated = true; const full = w.batteryKWh;
+    w.plated = false;
+    expect(w.batteryKWh).toBeCloseTo(full / 2);
+  });
+});

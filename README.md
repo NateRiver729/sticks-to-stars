@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.280**, Safety lamps: the Davy lamp used to make firedamp ten times rarer for good. Now smiths make safety lamps from copper, iron gauze and glass, and the shaft miners tear the gauzes (20 g a miner a day). While every miner has a sound lamp, explosions are ten times rarer.
+This is **v0.281**, Battery plates: lead-acid plates shed and sulfate. Each battery house now renews its plates with 0.8 kg of lead and 0.3 kg of sulfuric acid a day, and without them it holds only half its 100 kWh.
+
+v0.280 was, Safety lamps: the Davy lamp used to make firedamp ten times rarer for good. Now smiths make safety lamps from copper, iron gauze and glass, and the shaft miners tear the gauzes (20 g a miner a day). While every miner has a sound lamp, explosions are ten times rarer.
 
 v0.279 was, Crucibles used to be a flat +10% metal recovery. Now potters fire thick, tempered crucibles, and the smelters crack them after a few melts (300 g a smelter a day). While there are crucibles, furnaces get 10% more copper and bronze from the same ore.
 

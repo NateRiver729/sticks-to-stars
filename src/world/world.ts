@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -1479,6 +1479,10 @@ export class World {
   crucibled = true;
   /** v0.280: the shaft miners have sound safety lamps */
   lamped = true;
+  /** v0.281: the battery houses have lead and acid to renew their plates */
+  plated = true;
+  /** kWh a battery house holds: half when its plates are sulfated and shedding */
+  get batteryKWh() { return BATTERY.kWh * (this.plated ? 1 : 0.5); }
   private preyTaken = 0;
   /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
   plastered = false;
@@ -1647,6 +1651,10 @@ export class World {
     const weavers = n("weaver");
     this.bleached = has("chlorine_bleach") && weavers > 0 && (r.chlorine ?? 0) >= weavers * BLEACH_KG_DAY;
     if (this.bleached) { r.chlorine -= weavers * BLEACH_KG_DAY; this.track("chlorine", -weavers * BLEACH_KG_DAY); }
+    // v0.281: lead-acid plates shed and sulfate; the battery houses renew them with lead and acid
+    const banks = this.buildings.filter((b) => b.kind === "batteries").length;
+    this.plated = !has("storage_batteries") || banks === 0 || ((r.lead ?? 0) >= banks * PLATE_LEAD_DAY && (r.acid ?? 0) >= banks * PLATE_ACID_DAY);
+    if (has("storage_batteries") && banks > 0 && this.plated) { r.lead -= banks * PLATE_LEAD_DAY; r.acid -= banks * PLATE_ACID_DAY; this.track("lead", -banks * PLATE_LEAD_DAY); this.track("acid", -banks * PLATE_ACID_DAY); }
     // v0.280: gauzes tear and lamps are replaced
     const shafts2 = n("shaftminer");
     this.lamped = has("safety_lamp") && (shafts2 === 0 || (r.davylamps ?? 0) >= shafts2 * DAVY_KG_DAY);
@@ -2342,14 +2350,14 @@ export class World {
       for (const b of banks) { const kw = Math.min(BATTERY.kW, ((b.charge ?? 0) / h), gap - give); if (kw <= 0) continue; b.charge = (b.charge ?? 0) - kw * h; give += kw; }
       if (give > 0) for (const [c, n] of short) { const add = (give * n) / gap; this.powerIn.set(c.uid, (this.powerIn.get(c.uid) ?? 0) + add); this.wiredIn.set(c.uid, (this.wiredIn.get(c.uid) ?? 0) + add); wiredGot += add; }
       for (const b of banks) {
-        let room = Math.min(BATTERY.kW, (BATTERY.kWh - (b.charge ?? 0)) / (h * BATTERY.eff));
+        let room = Math.min(BATTERY.kW, (this.batteryKWh - (b.charge ?? 0)) / (h * BATTERY.eff));
         for (const s of sources) {
           if (room <= 0) break;
           const left = (this.powerAvail.get(s.uid) ?? 0) - (this.powerUsed.get(s.uid) ?? 0);
           if (left <= 0) continue;
           const take = Math.min(left, room);
           this.powerUsed.set(s.uid, (this.powerUsed.get(s.uid) ?? 0) + take);
-          b.charge = Math.min(BATTERY.kWh, (b.charge ?? 0) + take * h * BATTERY.eff); room -= take;
+          b.charge = Math.min(this.batteryKWh, (b.charge ?? 0) + take * h * BATTERY.eff); room -= take;
         }
       }
       gap = 0;
