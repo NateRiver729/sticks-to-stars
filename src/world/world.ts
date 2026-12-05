@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -264,7 +264,7 @@ export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, roverparts: 5, hurdles: 5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, roverparts: 5, hurdles: 5, crucibles: 3, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1412,7 +1412,7 @@ export class World {
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
       ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
       ["scout", [["Raft", has("rafts"), this.gear.rafts, "1 tile further"], ["Bow drill", has("fire_drill"), this.gear.firedrills, "1 tile further"], ["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Pemmican", has("bone_grease"), this.gear.pemmican, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
-      ["smelter", [["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
+      ["smelter", [["Crucibles", has("crucibles"), this.crucibled, "10% more copper and bronze"], ["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
       ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
       ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Explosive", has("explosives"), this.blasting, "15% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
@@ -1475,6 +1475,8 @@ export class World {
   roving = false;
   /** v0.278: the pastures have hurdles to fold the flock at night */
   hurdled = false;
+  /** v0.279: the smelters have crucibles */
+  crucibled = true;
   private preyTaken = 0;
   /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
   plastered = false;
@@ -1643,6 +1645,10 @@ export class World {
     const weavers = n("weaver");
     this.bleached = has("chlorine_bleach") && weavers > 0 && (r.chlorine ?? 0) >= weavers * BLEACH_KG_DAY;
     if (this.bleached) { r.chlorine -= weavers * BLEACH_KG_DAY; this.track("chlorine", -weavers * BLEACH_KG_DAY); }
+    // v0.279: crucibles crack after a few melts
+    const smelters = n("smelter");
+    this.crucibled = has("crucibles") && (smelters === 0 || (r.crucibles ?? 0) >= smelters * CRUCIBLE_KG_DAY);
+    if (this.crucibled && smelters > 0) { r.crucibles -= smelters * CRUCIBLE_KG_DAY; this.track("crucibles", -smelters * CRUCIBLE_KG_DAY); }
     // v0.278: hurdles rot and are mended
     const pastures = g.s.builds.pasture ?? 0;
     this.hurdled = has("hurdles") && pastures > 0 && (r.hurdles ?? 0) >= pastures * HURDLE_KG_DAY;
@@ -3629,7 +3635,7 @@ export class World {
         this.stackOf = undefined;
         let made = 0;
         // ore quality: richer ore gives more metal for the same work and fuel
-        const hasT = (t: string) => g.has(t);
+        const hasT = (t: string) => t === "crucibles" ? g.has(t) && this.crucibled : g.has(t);
         const richRes = rec?.ore ? Object.keys(rec.outputs)[0] : job.id === "bayerman" ? "alumina" : rec?.id === "planar" ? "chips" : "";
         const crude = rec?.assay ? this.crude() : undefined;
         // v0.86: coke ovens and gasworks get what the coal's rank allows

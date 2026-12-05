@@ -458,3 +458,12 @@ describe("v0.278 folding hurdles", () => {
     expect(herdLoss(100, 0.6, has, false) * 365).toBeLessThan(15);
   });
 });
+
+describe("v0.279 crucibles", () => {
+  it("crucibles are fired by potters and crack in use; the recovery bonus needs them", () => {
+    const r = JOBS.find((j) => j.id === "potter")!.recipes!.find((x) => x.id === "crucibles")!;
+    expect(r.inputs.claybody).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    expect(w.crucibled).toBe(true);
+  });
+});

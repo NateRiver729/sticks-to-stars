@@ -159,6 +159,8 @@ export const JOBS: Job[] = [
   { id: "potter", name: "Potter", verb: "Prepare clay, shape and dry jars, and fire them", surface: "earth", color: "#c07a4a", requires: "pottery", stations: ["potteryard"], outputs: { claybody: 1.6, greenware: 1.5, pots: 0.18, wasters: 0.115 },
     recipes: [
       { id: "fire", name: "Fire the jars", inputs: { greenware: 1.5, wood: 0.36 }, outputs: { pots: 0.18, wasters: 0.115 } },
+      // v0.279: thick, heavily tempered cups for the smelters, fired hard; a few crack in the kiln
+      { id: "crucibles", name: "Make crucibles", requires: "crucibles", inputs: { claybody: 0.4, wood: 0.15 }, outputs: { crucibles: 0.3, wasters: 0.05 } },
       { id: "shape", name: "Shape and dry", inputs: { claybody: 1.6 }, outputs: { greenware: 1.5 } },
       { id: "grog", name: "Temper with grog", requires: "clay_temper", inputs: { clay: 1.4, wasters: 0.25 }, outputs: { claybody: 1.6 } },
       { id: "grit", name: "Temper with crushed flint", requires: "clay_temper", inputs: { clay: 1.4, debitage: 0.25 }, outputs: { claybody: 1.6 } },

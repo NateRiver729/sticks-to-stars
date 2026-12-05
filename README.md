@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.278**, Folding hurdles: predators now raid the pastures at night, taking about 7% of an open flock a year where there are wolves (more where there are lions). Cordmakers weave wattle hurdles, and while each pasture has hurdles to mend its fold, predators take a fifth as many animals. Dogs halve the losses too.
+This is **v0.279**, Crucibles used to be a flat +10% metal recovery. Now potters fire thick, tempered crucibles, and the smelters crack them after a few melts (300 g a smelter a day). While there are crucibles, furnaces get 10% more copper and bronze from the same ore.
+
+v0.278 was, Folding hurdles: predators now raid the pastures at night, taking about 7% of an open flock a year where there are wolves (more where there are lions). Cordmakers weave wattle hurdles, and while each pasture has hurdles to mend its fold, predators take a fifth as many animals. Dogs halve the losses too.
 
 v0.277 was, Rover spares: lunar rovers used to be a flat bonus that never applied (haulers ignore job bonuses). Now smiths make rover spares from aluminium, silver and copper, and while there are spares (200 g a hauler a day, the dust wears them out) lunar haulers drive at nearly twice walking pace.
 

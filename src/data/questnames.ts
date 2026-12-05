@@ -862,6 +862,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:hurdles": "Folded at Night",
   "recipe:cordmaker:hurdles": "Rods and Sails",
   "make:hurdles": "A Fold Against Wolves",
+  "recipe:potter:crucibles": "Cups for Fire",
+  "make:crucibles": "Slag on the Shards",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",
