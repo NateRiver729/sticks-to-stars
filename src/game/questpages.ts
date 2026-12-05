@@ -14,6 +14,7 @@ import type { ResourceId } from "../data/types";
 import { ELEMENTS } from "../science/elements";
 import { NODE_KINDS } from "../data/nodes";
 import { MISSIONS } from "../data/missions";
+import { webLayout } from "./web";
 
 export interface QuestPage {
   id: string;
@@ -30,6 +31,10 @@ export interface QuestPage {
   edges: [string, string][];
   cols: number;
   rows: number;
+  /** v0.210: laid out as a web around the start (Path of Exile style) rather than in a grid */
+  radial?: boolean;
+  /** the chapter's main line, in order */
+  line?: string[];
 }
 
 // the road: each technology, the one gathering quest before it, the first of everything it opens, and
@@ -145,9 +150,29 @@ export const ERA_CHAPTERS: Record<number, { spine: string[]; quests: string[] }[
 export const PAGE_OF: Record<string, string> = Object.fromEntries(QUESTS.map((q) => [q.id, pageFor(q)]));
 for (const [e, chs] of Object.entries(ERA_CHAPTERS)) chs.forEach((c, i) => { for (const id of c.quests) PAGE_OF[id] = `road:${e}:${i}`; });
 
+/** a page cell in pixels, as the quest book draws it */
+const PX_W = 116, PX_H = 112;
+/** v0.210: lay a chapter out as a web (see webLayout); a technology's gathering quest sits one step before it. Writes grid units into `at`. */
+function radialLayout(line: string[], kids: Record<string, string[]>, prepOf: (id: string) => string | null, at: QuestPage["at"], parentOf: Record<string, string>) {
+  const S = 132;
+  const P = webLayout(line, kids, S, (P) => {
+    // a main-line technology's gathering quest sits one step back along the line from it
+    line.forEach((id, i) => {
+      if (!id.startsWith("prep:")) return;
+      const t = P[line[i + 1]], prev = P[line[i - 1]] ?? { x: 0, y: 0 };
+      if (!t) { P[id] = { ...prev }; return; }
+      const dx = prev.x - t.x, dy = prev.y - t.y, d = Math.hypot(dx, dy) || 1;
+      P[id] = { x: t.x + (dx / d) * S, y: t.y + (dy / d) * S };
+    });
+    // and an off-line technology's, one step back toward what it hangs from
+    for (const id of Object.keys(P)) { const pr = prepOf(id); if (pr && !P[pr]) { const par = P[parentOf[id]] ?? { x: 0, y: 0 }; const dx = par.x - P[id].x, dy = par.y - P[id].y, d = Math.hypot(dx, dy) || 1; P[pr] = { x: P[id].x + (dx / d) * S * 0.95, y: P[id].y + (dy / d) * S * 0.95 }; } }
+  }, (id) => id.startsWith("prep:"));
+  for (const k of Object.keys(P)) at[k] = { x: P[k].x / PX_W, y: P[k].y / PX_H };
+}
+
 /** One chapter laid out as a tree: start at the far left, the main line straight along the middle row,
  *  and each main-line technology's own quests hanging above and below it, branching right as they go. */
-function chapterPage(ids: string[], spineTechs: string[]): { at: QuestPage["at"]; labels: NonNullable<QuestPage["labels"]>; links: [string, string][] } {
+function chapterPage(ids: string[], spineTechs: string[]): { at: QuestPage["at"]; labels: NonNullable<QuestPage["labels"]>; links: [string, string][]; line: string[] } {
   const on = new Set(ids), spineSet = new Set(spineTechs);
   const start = ids.find((id) => id.startsWith("start:")) ?? null, goal = ids.find((id) => id.startsWith("era:")) ?? null;
   // the line along the middle: start, then each main-line technology (its gathering quest just before it), then the goal
@@ -224,20 +249,23 @@ function chapterPage(ids: string[], spineTechs: string[]): { at: QuestPage["at"]
     x += Math.max(1, wu, wd) + (id === start || id.startsWith("prep:") ? 0 : 1);
     blocks.push({ id, x0, x1: x, cells: Object.keys(at).filter((k) => !before.has(k)) });
   }
+  // v0.210: the chapter is a web: Start in the middle, the main line spiralling out to the End, and every
+  // main-line quest's own quests in a wheel around it, their branches fanning further out
+  radialLayout(line, kids, prepOf, at, parentOf);
   // v0.186: the line never wraps: a chapter is one straight road from Start to End that you scroll along
   // anything not placed (shouldn't happen) goes in a row under the page
   const maxY = Math.max(0, ...Object.values(at).map((p) => p.y));
   let lx = 0;
   for (const id of ids) if (!at[id]) at[id] = { x: lx++, y: maxY + 2 };
-  const minY = Math.min(...Object.values(at).map((p) => p.y));
-  for (const id of ids) at[id] = { x: at[id].x, y: at[id].y - minY };
+  const minY = Math.min(...Object.values(at).map((p) => p.y)), minX = Math.min(...Object.values(at).map((p) => p.x));
+  for (const id of ids) at[id] = { x: at[id].x - minX + 0.3, y: at[id].y - minY + 0.3 };
   const links: [string, string][] = [];
   for (let i = 1; i < line.length; i++) links.push([line[i - 1], line[i]]);
   for (const [id, p] of Object.entries(parentOf)) links.push([p, prepOf(id) ?? id]);
   for (const id of ids) { const pr = prepOf(id); if (pr) links.push([pr, id]); }
   const first = line[0], last = line.at(-1)!;
   const labels: NonNullable<QuestPage["labels"]> = [{ x: at[first].x, y: at[first].y, text: "Start", of: first }, { x: at[last].x, y: at[last].y, text: "End", of: last }];
-  return { at, labels, links };
+  return { at, labels, links, line };
 }
 
 /** Layered layout: a quest sits one column right of the furthest quest it needs on the same page. Rows
@@ -350,19 +378,19 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
   const edges: [string, string][] = [];
   for (const q of ids) for (const r of [...QUEST[q].req, ...(QUEST[q].links ?? [])]) if (on.has(r) && (hubLines || !r.startsWith("hub:"))) edges.push([r, q]);
   const road = id.startsWith("road:");
-  let pos = at, labels: QuestPage["labels"];
+  let pos = at, labels: QuestPage["labels"], line: string[] | undefined;
   let shown = edges;
   if (road) {
     const [, e, c] = id.split(":");
     const e2 = chapterPage(ids, ERA_CHAPTERS[Number(e)][Number(c)].spine);
-    pos = e2.at; labels = e2.labels;
+    pos = e2.at; labels = e2.labels; line = e2.line;
     // only the tree's own lines: the main line, and each quest from the one it hangs from
     shown = e2.links;
   }
   pos ??= band(ids, id.startsWith("more:") ? stacked(ids, edges) : layered(ids), edges);
   if (id === "first") labels = [{ x: pos["make:sticks:1"].x, y: pos["make:sticks:1"].y, text: "Start", of: "make:sticks:1" }, { x: pos["fs:camp"].x, y: pos["fs:camp"].y, text: "End", of: "fs:camp" }];
   const ps = Object.values(pos);
-  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1, rows: Math.max(0, ...ps.map((p) => p.y)) + 1 };
+  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1.3, rows: Math.max(0, ...ps.map((p) => p.y)) + 1.3, radial: road || undefined, line };
 }
 
 export const PAGES: QuestPage[] = (() => {

@@ -880,3 +880,6 @@ button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
 .toast.in::after { animation: toastLife var(--life, 5500ms) linear forwards; }
 @keyframes toastLife { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .toast.in::after { animation: none; } }
+
+/* polish: the tip card sits top-right of the map, clear of the toasts and the hotbar */
+.hintbox { top: 124px; bottom: auto; }

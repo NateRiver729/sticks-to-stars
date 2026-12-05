@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.209**, Kerosene lamps burn fuel for scholars reading after dark (10% faster while there is oil). Telegraph, telephone, radio, electric light, X-rays, trams and transformers only give their trade bonuses as far as the power supply keeps up.
+This is **v0.210**, Quest chapters are webs now, like a passive skill tree: Start in the middle, the main line spiralling out to the End, every main quest's side quests in a wheel around it, branches fanning outward. The tech tree opens on your current era as a web too: the era's most connected technologies form a spiral road, the rest cluster round what they need, and secondary links stay faint unless selected (All still shows the full atlas). Also: dawn mist no longer washes the map white, and the tip card no longer covers toasts.
+
+v0.209 was, Kerosene lamps burn fuel for scholars reading after dark (10% faster while there is oil). Telegraph, telephone, radio, electric light, X-rays, trams and transformers only give their trade bonuses as far as the power supply keeps up.
 
 v0.208 was, The campfire's +10% to all work only counts while it burns. A library gives 10% knowledge as a quiet room, and the rest of its 25% as scribes fill its shelves (80 texts each). The test player now staffs scribes.
 

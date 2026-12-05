@@ -184,6 +184,12 @@ export class QuestTree {
   fit() {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
     const pw = this.page.cols * CW, ph = this.page.rows * CH;
+    if (this.page.radial) {
+      // the whole web in view, centred, unless that would make it unreadable
+      this.cam.z = Math.max(0.24, Math.min(1, (w - 40) / pw, (h - 40) / ph));
+      this.cam.x = pw / 2; this.cam.y = ph / 2 + ICON / 2;
+      this.draw(); return;
+    }
     // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
     // v0.188: a long road opens readable at its Start and scrolls sideways, rather than shrinking to fit
     const z = Math.max(0.38, Math.min(1.1, Math.max((w - 40) / pw, 0.72), (h - 40) / ph));
@@ -261,14 +267,65 @@ export class QuestTree {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
     x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
-    // a faint grid, like squared paper
-    x.strokeStyle = COL.grid; x.lineWidth = 1 / z;
-    x.beginPath();
-    for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
-    for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
-    x.stroke();
+    const ec = eraColor(p.era);
+    const onLine = new Set(p.line ?? []);
+    if (p.radial && p.line?.length) {
+      // v0.210: a web around the start: a soft glow in the era's colour, faint rings like an orrery, and dust
+      const o = this.cell(p.line[0]), R = Math.max(p.cols * CW, p.rows * CH);
+      const gl = x.createRadialGradient(o.x, o.y, 0, o.x, o.y, R * 0.75);
+      gl.addColorStop(0, hexA(ec, 0.16)); gl.addColorStop(0.5, hexA(ec, 0.05)); gl.addColorStop(1, hexA(ec, 0));
+      x.fillStyle = gl; x.fillRect(o.x - R, o.y - R, R * 2, R * 2);
+      x.strokeStyle = hexA(ec, 0.09); x.lineWidth = 1 / z;
+      for (let r = 160; r < R; r += 160) { x.beginPath(); x.arc(o.x, o.y, r, 0, Math.PI * 2); x.stroke(); }
+      x.fillStyle = "rgba(220,225,255,.25)";
+      for (let i = 0; i < 260; i++) { const a = (i * 2.399963) % (Math.PI * 2), r = Math.sqrt((i * 7919) % 1000 / 1000) * R; x.fillRect(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 1.2 / z, 1.2 / z); }
+      // the wheels: a faint ring through the leaves around each quest that has several
+      const ring: Record<string, number[]> = {};
+      for (const [a, b] of p.edges) if (!onLine.has(b) && !p.edges.some(([c]) => c === b)) { const A = this.cell(a), B = this.cell(b); (ring[a] ??= []).push(Math.hypot(B.x - A.x, B.y - A.y)); }
+      x.lineWidth = 1.5;
+      for (const [a, ds] of Object.entries(ring)) {
+        if (ds.length < 3) continue;
+        const A = this.cell(a), r = Math.min(...ds);
+        x.strokeStyle = hexA(ec, (this.state[a] ?? "locked") === "locked" ? 0.12 : 0.28);
+        x.beginPath(); x.arc(A.x, A.y, r, 0, Math.PI * 2); x.stroke();
+      }
+    } else {
+      // a faint grid, like squared paper
+      x.strokeStyle = COL.grid; x.lineWidth = 1 / z;
+      x.beginPath();
+      for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
+      for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
+      x.stroke();
+    }
+    if (p.radial) {
+      // straight spokes between quests; the main line thick, glowing in the era's colour
+      for (const main of [false, true]) for (const st of ["locked", "open", "done"] as State[]) {
+        x.beginPath();
+        for (const [a, b] of p.edges) {
+          if ((this.state[b] ?? "locked") !== st || (onLine.has(a) && onLine.has(b)) !== main) continue;
+          const A = this.cell(a), B = this.cell(b), d = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+          const ha = SIZE[prestigeOf(a)] / 2 + 4, hb = SIZE[prestigeOf(b)] / 2 + 4;
+          if (d <= ha + hb) continue;
+          const ux = (B.x - A.x) / d, uy = (B.y - A.y) / d;
+          if (main && p.line?.length) {
+            // the main line bows outward, away from the start, so the spiral flows instead of zig-zagging
+            const o = this.cell(p.line[0]), mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+            let nx = -uy, ny = ux; if ((mx - o.x) * nx + (my - o.y) * ny < 0) { nx = -nx; ny = -ny; }
+            const k = d * 0.16, cx = mx + nx * k, cy = my + ny * k;
+            const sa = Math.atan2(cy - A.y, cx - A.x), sb = Math.atan2(cy - B.y, cx - B.x);
+            x.moveTo(A.x + Math.cos(sa) * ha, A.y + Math.sin(sa) * ha); x.quadraticCurveTo(cx, cy, B.x + Math.cos(sb) * hb, B.y + Math.sin(sb) * hb);
+          } else { x.moveTo(A.x + ux * ha, A.y + uy * ha); x.lineTo(B.x - ux * hb, B.y - uy * hb); }
+        }
+        const col = st === "done" ? COL.done : st === "open" ? COL.open : main ? ec : COL.locked;
+        if (main) { x.save(); x.strokeStyle = hexA(col, 0.25); x.lineWidth = 12; x.lineCap = "round"; x.stroke(); x.restore(); }
+        x.strokeStyle = col; x.lineCap = "round";
+        x.lineWidth = main ? 5 : st === "locked" ? 2 : 3; x.globalAlpha = main ? 0.95 : st === "locked" ? 0.6 : 0.9;
+        x.stroke();
+      }
+      x.globalAlpha = 1; x.lineCap = "butt";
+    }
     // lines: from what's needed to what it opens, coloured by the quest they lead to
-    for (const st of ["locked", "open", "done"] as State[]) {
+    if (!p.radial) for (const st of ["locked", "open", "done"] as State[]) {
       x.beginPath();
       for (const [a, b] of p.edges) {
         if ((this.state[b] ?? "locked") !== st) continue;
@@ -294,7 +351,7 @@ export class QuestTree {
       x.stroke();
     }
     x.globalAlpha = 1;
-    const labels = z >= 0.38;
+    const labels = z >= (p.radial ? 0.55 : 0.38);
     for (const id of p.quests) {
       const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
       const rank = prestigeOf(id), I = SIZE[rank], l = cx - I / 2, top = cy - I / 2;
@@ -329,6 +386,7 @@ export class QuestTree {
     if (labels) {
       x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
       for (const id of p.quests) {
+        if (p.radial && z < 0.8 && prestigeOf(id) < 3 && this.sel !== id) continue;
         const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", rank = prestigeOf(id), I = SIZE[rank];
         const y0 = cy + I / 2 + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5);
         lines(x, QUEST[id].title, CW - 14).slice(0, 2).forEach((s, i) => {
@@ -384,4 +442,10 @@ function lines(x: CanvasRenderingContext2D, s: string, w: number) {
   if (cur) out.push(cur);
   if (out.length > 2) { out[1] = out.slice(1).join(" "); while (out[1].length > 1 && x.measureText(out[1] + "…").width > w) out[1] = out[1].slice(0, -1); out[1] += "…"; }
   return out;
+}
+
+/** a #rrggbb colour with an alpha */
+function hexA(hex: string, a: number) {
+  const h = hex.replace("#", ""), n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }

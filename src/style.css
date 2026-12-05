@@ -274,3 +274,36 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .qb-ch .qb-st { min-width: 40px; text-align: right; color: var(--ec, var(--ember)); }
 .qb-ch.done .qb-st { color: var(--good); }
 .qb-ch.locked .qb-st { color: #5a6175; }
+
+/* v0.210 the tech tree as a web, one era at a time: round nodes, names underneath, rings round the middle */
+.tt-canvas.web { background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.015), transparent 70%); }
+.tt-canvas.web .tt-ring { fill: none; stroke: color-mix(in srgb, var(--wec) 14%, transparent); stroke-width: 1; }
+.tt-canvas.web .tt-edges path { stroke-linecap: round; }
+.tt-canvas.web .tt-edges path.main { stroke: var(--wec); stroke-width: 4; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--wec) 70%, transparent)); }
+.tt-node.web, .tt-node.web.main, .tt-node.web.known, .tt-node.web.main.known { position: absolute; padding: 0; border-radius: 50%; justify-content: center; border: 2px solid color-mix(in srgb, var(--ec) 45%, #252b3b); background: radial-gradient(circle at 35% 30%, #1c2232, #0d1018); }
+.tt-node.web .sq { width: 40%; height: 40%; border-radius: 50%; border-width: 2px; outline: none; }
+.tt-node.web b { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+.tt-node.web.main { border-color: var(--ec); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ec) 22%, transparent), 0 0 18px color-mix(in srgb, var(--ec) 35%, transparent); }
+.tt-node.web.main b { font-weight: 700; font-size: 12.5px; color: color-mix(in srgb, var(--ec) 60%, #fff); }
+.tt-node.web.known { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ec) 55%, #1c2232), color-mix(in srgb, var(--ec) 20%, #0d1018)); border-color: var(--ec); }
+.tt-node.web.ready { border-color: var(--ec); box-shadow: 0 0 14px color-mix(in srgb, var(--ec) 45%, transparent); animation: ttPulse 2.4s ease-in-out infinite; }
+@keyframes ttPulse { 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--ec) 65%, transparent); } }
+.tt-node.web.ext { opacity: .55; }
+.tt-node.web.ext b { font-size: 10px; color: var(--muted); }
+.tt-node.web.sel { border-color: #f0a33a; box-shadow: 0 0 0 3px rgba(240,163,58,.35), 0 0 20px rgba(240,163,58,.35); }
+.tt-node.web.chain { border-color: var(--sky); }
+.tt-webtitle { position: absolute; left: 24px; top: 18px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--ec); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .tt-node.web.ready { animation: none; } }
+.tt-node.web { overflow: visible; }
+.tt-canvas.web .tt-edges path.trunk { stroke: var(--wec); stroke-width: 3.2; opacity: .8; }
+.tt-canvas.web .tt-edges path.trunk.known { opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--wec) 60%, transparent)); }
+.tt-canvas.web .tt-road { fill: none; stroke: var(--wec); stroke-width: 9; opacity: .16; stroke-linecap: round; stroke-linejoin: round; }
+.tt-canvas.web .tt-edges path.second { opacity: .35; stroke-dasharray: 3 5; }
+.tt-canvas.web .tt-edges path { stroke: color-mix(in srgb, var(--ec) 30%, #232a3a); stroke-width: 1.6; }
+.tt-canvas.web .tt-edges path.known { stroke: color-mix(in srgb, var(--ec) 75%, #10131c); stroke-width: 2.2; }
+.tt-canvas.web .tt-edges path.open { stroke: color-mix(in srgb, var(--ec) 50%, #1c2130); stroke-width: 1.8; }
+.tt-node.web.notable { border-width: 3px; border-color: color-mix(in srgb, var(--ec) 75%, #252b3b); }
+.tt-node.web.notable b { font-weight: 650; font-size: 12px; color: #e6e8f0; }
+.tt-canvas.web .tt-road { opacity: .32; }
+.tt-canvas.web .tt-edges path.second { opacity: .1; }
+.tt-canvas.web .tt-edges path.second.chain { opacity: .9; stroke-dasharray: none; }

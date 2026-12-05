@@ -23,13 +23,21 @@ describe("v0.34 quest book chapters", () => {
   });
   it("pages stay a sensible shape (no endless strips)", () => {
     // a road chapter is one straight road you scroll along (v0.186: no wrapping lanes), so it may be long but stays low
-    for (const p of PAGES) { if (p.id.startsWith("road:")) expect(p.rows, p.id).toBeLessThanOrEqual(10); else expect(p.cols * 112 / (p.rows * 96), p.id).toBeLessThan(6); expect(p.rows * 96 / (p.cols * 112), p.id).toBeLessThan(3); }
+    // v0.210: a road chapter is a web around its start, so it is roughly as tall as it is wide
+    for (const p of PAGES) { if (p.radial) { const ar = (p.cols * 116) / (p.rows * 112); expect(ar, p.id).toBeGreaterThan(0.5); expect(ar, p.id).toBeLessThan(2); continue; } if (p.id.startsWith("road:")) expect(p.rows, p.id).toBeLessThanOrEqual(10); else expect(p.cols * 112 / (p.rows * 96), p.id).toBeLessThan(6); expect(p.rows * 96 / (p.cols * 112), p.id).toBeLessThan(3); }
   });
   it("v0.186 no quest line jumps across the page", () => {
     for (const p of PAGES) if (p.id !== "elements") for (const [a, b] of p.edges) expect(Math.abs(p.at[a].x - p.at[b].x) + Math.abs(p.at[a].y - p.at[b].y), `${p.id} ${a}→${b}`).toBeLessThanOrEqual(12);
   });
   it("on a page, lines run from what's needed to what it opens, left to right (folded pages may bend a few back)", () => {
     for (const p of PAGES) {
+      if (p.radial) {
+        // v0.210: on a web the main line winds outward: each step on it is further from the start than the one before
+        const o = p.at[p.line![0]], dist = (id: string) => Math.hypot((p.at[id].x - o.x) * 116, (p.at[id].y - o.y) * 112);
+        const line = p.line!.filter((id) => !id.startsWith("prep:"));
+        for (let i = 2; i < line.length; i++) expect(dist(line[i]), `${p.id} ${line[i]}`).toBeGreaterThan(dist(line[i - 1]) - 40);
+        continue;
+      }
       const back = p.edges.filter(([a, b]) => p.at[b].x <= p.at[a].x && !(p.at[b].x === p.at[a].x && p.at[b].y !== p.at[a].y));
       expect(back.length, p.id).toBeLessThanOrEqual(Math.max(0, Math.ceil(p.edges.length * 0.05)));
       if (p.id === "first") expect(back).toEqual([]);
@@ -75,7 +83,7 @@ describe("v0.34 quest book chapters", () => {
       for (const [, b] of p.edges) into[b] = (into[b] ?? 0) + 1;
       for (const id of p.quests) expect(into[id] ?? 0, `${p.id} ${id}`).toBeLessThanOrEqual(1);
       // a gathering quest sits just before its technology
-      for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
+      for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); if (p.radial) expect(Math.hypot(p.at[id].x - t.x, p.at[id].y - t.y), id).toBeLessThan(4); else expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
       // a clear way in and way out, and no page sections: quests carry their own prestige instead
       expect(p.labels?.map((l) => l.text)).toEqual(["Start", "End"]);
       // every quest on a main line has a real name, not just what it asks

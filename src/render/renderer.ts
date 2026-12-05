@@ -1379,14 +1379,14 @@ export class Renderer {
     // mist lying low at dawn, thinning as the sun climbs; thicker in spring and autumn
     const mistA = settings.weather && clear ? Math.max(0, 1 - Math.abs(tod - sr - 0.03) / 0.08) * (env.season === 1 ? 0.5 : 1) : 0;
     if (mistA > 0.02) {
-      while (this.mist.length < 10) this.mist.push({ x: Math.random() * w.w * T, y: Math.random() * w.h * T, r: 260 + Math.random() * 280, s: Math.random() * 6 });
+      while (this.mist.length < 6) this.mist.push({ x: Math.random() * w.w * T, y: Math.random() * w.h * T, r: 260 + Math.random() * 280, s: Math.random() * 6 });
       for (const m of this.mist) {
         if (motion) m.x += 6 * dt;
         let sx = W / 2 + (m.x - cam.x) * z, sy = H / 2 + (m.y - cam.y) * z;
         // keep a few banks always near the view
         if (sx < -m.r * z * 2 || sx > W + m.r * z * 2 || sy < -m.r * z || sy > H + m.r * z) { m.x = cam.x + (Math.random() - 0.5) * W / z; m.y = cam.y + (Math.random() - 0.5) * H / z; sx = W / 2 + (m.x - cam.x) * z; sy = H / 2 + (m.y - cam.y) * z; }
         const r = m.r * z, g = c.createRadialGradient(sx, sy, 0, sx, sy, r);
-        g.addColorStop(0, `rgba(226,232,240,${0.22 * mistA})`); g.addColorStop(1, "rgba(226,232,240,0)");
+        g.addColorStop(0, `rgba(226,232,240,${0.075 * mistA})`); g.addColorStop(0.6, `rgba(226,232,240,${0.03 * mistA})`); g.addColorStop(1, "rgba(226,232,240,0)");
         c.save(); c.translate(sx, sy); c.scale(1.8, 0.6); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2); c.restore();
       }
     }
