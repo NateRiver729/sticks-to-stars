@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.199**, Under everything now there's a soft, slowly breathing chord, the sound of the air itself. It drifts with the day: open and hopeful at dawn, wide and bright at noon, warm at dusk, deep at night, and strange and hollow on the Moon. It sinks under rain and storms. On clear nights a far, soft bell rings now and then, as if the stars were chiming. It plays on the ambience volume.
+This is **v0.200**, Smoother log-space zoom and a gentler camera glide, a soft misty edge to the unknown instead of tile steps (map too), silver moon glints on water at night, and a blue aerial haze when zoomed far out.
+
+v0.199 was, Under everything now there's a soft, slowly breathing chord, the sound of the air itself. It drifts with the day: open and hopeful at dawn, wide and bright at noon, warm at dusk, deep at night, and strange and hollow on the Moon. It sinks under rain and storms. On clear nights a far, soft bell rings now and then, as if the stars were chiming. It plays on the ambience volume.
 
 v0.198 was, The interface is calmer and sleeker. Panels are frosted glass with softer edges and a faint top highlight. Windows open with a gentle rise and focus, switching between the map, tech tree and quests cross-fades, buttons glide instead of snapping, toasts drift up and settle, progress bars fill smoothly, numbers stop jittering as they count, scrollbars are thin and quiet, and keyboard focus is a soft glow. Reduced-motion turns all of it off.
 

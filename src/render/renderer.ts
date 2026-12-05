@@ -133,7 +133,8 @@ export class Renderer {
   private stepZoom(k: number) {
     if (!this.zoomGoal) return;
     const before = this.toWorld(this.zoomAnchor.x, this.zoomAnchor.y);
-    this.cam.zoom += (this.zoomGoal - this.cam.zoom) * k;
+    // v0.200: ease in log space, so zooming in and out feel the same speed
+    this.cam.zoom = Math.exp(Math.log(this.cam.zoom) + (Math.log(this.zoomGoal) - Math.log(this.cam.zoom)) * k);
     if (Math.abs(this.cam.zoom - this.zoomGoal) < 0.002) { this.cam.zoom = this.zoomGoal; this.zoomGoal = 0; }
     const after = this.toWorld(this.zoomAnchor.x, this.zoomAnchor.y);
     this.cam.x += before.x - after.x; this.cam.y += before.y - after.y;
@@ -141,14 +142,14 @@ export class Renderer {
   }
   /** Eased zoom, glide and pan inertia. Call once a frame. */
   update(dt: number, dragging: boolean) {
-    const k = 1 - Math.exp(-dt * 14);
+    const k = 1 - Math.exp(-dt * 10);
     this.stepZoom(k);
     if (this.followUnit) {
       const u = this.followUnit;
       if (!this.world.units.includes(u)) this.followUnit = null;
       else { this.cam.x += (this.ux(u) * T - this.cam.x) * k * 0.6; this.cam.y += (this.uy(u) * T - this.cam.y) * k * 0.6; this.clampCamera(); }
     } else if (this.glide) {
-      this.cam.x += (this.glide.x - this.cam.x) * k * 0.7; this.cam.y += (this.glide.y - this.cam.y) * k * 0.7;
+      this.cam.x += (this.glide.x - this.cam.x) * k * 0.55; this.cam.y += (this.glide.y - this.cam.y) * k * 0.55;
       if (Math.hypot(this.glide.x - this.cam.x, this.glide.y - this.cam.y) < 1) this.glide = null;
       this.clampCamera();
     } else if (!dragging && motionOK() && Math.hypot(this.vel.x, this.vel.y) > 1) {
@@ -465,7 +466,7 @@ export class Renderer {
     if (soft) { c.imageSmoothingEnabled = true; const kx = soft.width / w.w, ky = soft.height / w.h; c.drawImage(soft, ox * kx, oy * ky, box.bw * kx, box.bh * ky, 0, 0, W, H); }
     const snow = this.snowCover();
     if (snow > 0) { c.globalAlpha = snow * 0.6; c.fillStyle = "#eef2f8"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; c.drawImage(this.fogFor(w), ox, oy, box.bw, box.bh, 0, 0, W, H); }
+    if (w.seenCount < w.seen.length) { c.imageSmoothingEnabled = true; const FS = this.fogScale(w); c.drawImage(this.fogFor(w), ox * FS, oy * FS, box.bw * FS, box.bh * FS, 0, 0, W, H); }
     for (const b of w.buildings) { const s = BUILDING[b.kind].size; c.fillStyle = "#e9a23b"; c.fillRect((b.x - ox) * sx, (b.y - oy) * sy, Math.max(2, s * sx), Math.max(2, s * sy)); }
     for (const u of w.units) { c.fillStyle = u.job ? "#ffffff" : "#ff6b5b"; c.fillRect((u.x - ox) * sx - 1, (u.y - oy) * sy - 1, 2.5, 2.5); }
     const r = this.rect(), z = this.cam.zoom;
@@ -924,7 +925,8 @@ export class Renderer {
       c.imageSmoothingEnabled = true;
       // only the part on screen: scaling the whole world's veil every frame was the slowest thing on a big map
       const fx0 = Math.max(0, x0 - 1), fy0 = Math.max(0, y0 - 1), fx1 = Math.min(w.w, x1 + 1), fy1 = Math.min(w.h, y1 + 1);
-      if (fx1 > fx0 && fy1 > fy0) c.drawImage(fog, fx0, fy0, fx1 - fx0, fy1 - fy0, fx0 * T, fy0 * T, (fx1 - fx0) * T, (fy1 - fy0) * T);
+      const FS = this.fogScale(w);
+      if (fx1 > fx0 && fy1 > fy0) c.drawImage(fog, fx0 * FS, fy0 * FS, (fx1 - fx0) * FS, (fy1 - fy0) * FS, fx0 * T, fy0 * T, (fx1 - fx0) * T, (fy1 - fy0) * T);
     }
 
     // floating numbers
@@ -978,10 +980,12 @@ export class Renderer {
     }
   }
 
-  private fog?: { c: OffscreenCanvas | HTMLCanvasElement; v: number; w: World };
+  private fog?: { c: OffscreenCanvas | HTMLCanvasElement; big?: OffscreenCanvas | HTMLCanvasElement; v: number; w: World };
+  /** pixels of veil per tile: fewer on a huge map */
+  private fogScale(w: World) { return w.w * w.h > 250000 ? 2 : 4; }
   /** One pixel per tile: how unknown it is, blurred over two tiles so the edge of the known world is soft. */
   private fogFor(w: World) {
-    if (this.fog && this.fog.v === w.seenVersion && this.fog.w === w) return this.fog.c;
+    if (this.fog && this.fog.v === w.seenVersion && this.fog.w === w && this.fog.big) return this.fog.big;
     const cv = this.fog?.w === w ? this.fog.c : (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w.w, w.h) : Object.assign(document.createElement("canvas"), { width: w.w, height: w.h }));
     const x = cv.getContext("2d") as CanvasRenderingContext2D;
     const img = x.createImageData(w.w, w.h), d = img.data, S = w.seen, W = w.w, H = w.h;
@@ -997,8 +1001,16 @@ export class Renderer {
       d[o] = 8; d[o + 1] = 10; d[o + 2] = 16; d[o + 3] = Math.round(a * 255);
     }
     x.putImageData(img, 0, 0);
-    this.fog = { c: cv, v: w.seenVersion, w };
-    return cv;
+    // v0.200: blown up and blurred, so the edge of the known world is a soft mist, not a staircase of tiles
+    const FS = this.fogScale(w);
+    const big = this.fog?.w === w && this.fog.big ? this.fog.big : (typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W * FS, H * FS) : Object.assign(document.createElement("canvas"), { width: W * FS, height: H * FS }));
+    const bx = big.getContext("2d") as CanvasRenderingContext2D;
+    bx.clearRect(0, 0, W * FS, H * FS); bx.imageSmoothingEnabled = true;
+    try { bx.filter = `blur(${FS * 0.9}px)`; } catch { /* no filters: still smoother than before */ }
+    bx.drawImage(cv, 0, 0, W * FS, H * FS);
+    bx.filter = "none";
+    this.fog = { c: cv, big, v: w.seenVersion, w };
+    return big;
   }
 
   /** Night, weather and falling things, drawn over the whole screen. */
@@ -1391,7 +1403,9 @@ export class Renderer {
       c.globalCompositeOperation = "source-over";
     }
     // the sun glinting off open water: a few short-lived sparkles on water tiles in view
-    if (day > 0.4 && clear && w.surface === "earth") {
+    // v0.200: and by a bright moon, fewer and silver
+    const moonlit = (env.moon ?? 0) > 0.5 && env.light < 0.15 && env.weather === "clear";
+    if ((day > 0.4 && clear || moonlit) && w.surface === "earth") {
       const bucket = Math.floor(time / 260);
       const hh = (a: number, b: number) => { let h = Math.imul(a ^ 0x27d4eb2d, 0x165667b1) ^ Math.imul(b + 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
       c.globalCompositeOperation = "lighter";
@@ -1399,13 +1413,20 @@ export class Renderer {
       for (let ty = Math.max(0, y0 | 0); ty <= Math.min(w.h - 1, y1 | 0); ty += step) for (let tx = Math.max(0, x0 | 0); tx <= Math.min(w.w - 1, x1 | 0); tx += step) {
         if (w.tiles[ty * w.w + tx] !== Tile.Water) continue;
         const k = hh(tx * 7919 + ty, bucket);
-        if (k > 0.05 * day) continue;
+        if (k > (moonlit ? 0.015 : 0.05 * day)) continue;
         const life = (time % 260) / 260, a = Math.sin(life * Math.PI) * (env.weather === "cloudy" ? 0.45 : 0.9);
         const px = W / 2 + ((tx + hh(tx, ty)) * T - cam.x) * z, py = H / 2 + ((ty + hh(ty, tx)) * T - cam.y) * z, r = (2.2 + k * 30) * z;
-        c.strokeStyle = `rgba(255,250,225,${a})`; c.lineWidth = 0.9 * d;
+        c.strokeStyle = moonlit ? `rgba(200,215,255,${a * 0.8})` : `rgba(255,250,225,${a})`; c.lineWidth = 0.9 * d;
         c.beginPath(); c.moveTo(px - r, py); c.lineTo(px + r, py); c.moveTo(px, py - r * 0.6); c.lineTo(px, py + r * 0.6); c.stroke();
       }
       c.globalCompositeOperation = "source-over";
+    }
+    // v0.200: aerial haze when zoomed far out: the distance goes soft and blue toward the top of the view
+    if (z < 0.7 && settings.weather) {
+      const hz = Math.min(1, (0.7 - z) / 0.5) * (0.35 + 0.65 * day);
+      const g = c.createLinearGradient(0, 0, 0, H * 0.6);
+      g.addColorStop(0, `rgba(150,175,210,${0.16 * hz})`); g.addColorStop(1, "rgba(150,175,210,0)");
+      c.fillStyle = g; c.fillRect(0, 0, W, H * 0.6);
     }
     // rain splashing: small rings opening on the ground
     if (settings.weather && motion && (env.weather === "rain" || env.weather === "storm") && env.intensity > 0.1) {
