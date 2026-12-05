@@ -665,7 +665,7 @@ export class Hud {
       }
       this.selP.el.querySelector(".win-title")!.textContent = "Selected";
       const key = "none";
-      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person fetches one load, then is free again. To keep someone at a job, pick it for them here or in a building. Click a building to choose who works there. Click a person to give them a job. Shift + drag selects several people.</div>`; }
+      if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="selhelp"><div><kbd>Click</kbd><span>a resource: the nearest free person fetches one load</span></div><div><kbd>Click</kbd><span>a person to give them a job that sticks</span></div><div><kbd>Click</kbd><span>a building to choose who works there</span></div><div><kbd>Shift</kbd><kbd>Drag</kbd><span>to select several people</span></div><div class="hint">Hover anything on the map to read about it here.</div></div>`; }
       return;
     }
     this.selP.el.querySelector(".win-title")!.textContent = u.name;

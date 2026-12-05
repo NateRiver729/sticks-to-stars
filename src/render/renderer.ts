@@ -1042,6 +1042,11 @@ export class Renderer {
     // cloud cover and fog dim the day
     if (wx && (env.weather === "cloudy" || env.weather === "rain" || env.weather === "storm" || env.weather === "snow")) {
       c.fillStyle = `rgba(60,70,90,${0.12 + env.intensity * 0.12})`; c.fillRect(0, 0, W, H);
+      // v0.224: wet, grey days wash the colour out of the land a little
+      if (env.weather === "rain" || env.weather === "storm") {
+        c.globalCompositeOperation = "saturation"; c.fillStyle = `rgba(128,128,128,${0.1 + env.intensity * 0.18})`; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = "source-over";
+      }
     }
     // v0.215: even by day a burning campfire warms the ground around it, a soft amber pool the camp gathers in
     if (w.surface === "earth" && w.fireLit && dark < 0.6) {
@@ -1220,7 +1225,7 @@ export class Renderer {
       if (p.c !== kind) { ps[i] = this.spawn(kind, W, H, true); continue; }
       if (motion) { p.x += p.vx * dt * d; p.y += p.vy * dt * d; if (kind >= 2) p.x += Math.sin(time / 700 + p.s) * 12 * dt * d; }
       if (p.y > H + 10 || p.x < -20 || p.x > W + 20) { ps[i] = this.spawn(kind, W, H, false); continue; }
-      if (kind === 1) { c.strokeStyle = "rgba(190,210,235,.45)"; c.lineWidth = d; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.02 * d, p.y - p.vy * 0.02 * d); c.stroke(); }
+      if (kind === 1) { c.strokeStyle = `rgba(190,210,235,${0.12 + p.r * 0.36})`; c.lineWidth = d * (0.5 + p.r * 0.8); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.024 * d, p.y - p.vy * 0.024 * d); c.stroke(); }
       else if (kind === 2) { c.fillStyle = "rgba(250,252,255,.85)"; c.beginPath(); c.arc(p.x, p.y, p.r * d, 0, 7); c.fill(); }
       else {
         c.save(); c.translate(p.x, p.y); c.rotate(time / 500 + p.s);
@@ -1541,7 +1546,8 @@ export class Renderer {
   private spawn(kind: number, W: number, H: number, anywhere: boolean): Particle {
     const r = Math.random;
     const y = anywhere ? r() * H : -10;
-    if (kind === 1) return { x: r() * (W + 100), y, vx: -60, vy: 700 + r() * 300, r: 1, s: r(), c: kind };
+    // v0.224: rain falls in depth: near drops are long, fast and bright, far ones short, slow and faint; the wind leans them all
+    if (kind === 1) { const dp = 0.3 + r() * 0.7, wind = this.env?.weather === "storm" ? 2.6 : 1; return { x: r() * (W + 160 * wind), y, vx: -(50 + 40 * dp) * wind, vy: 420 + 620 * dp, r: dp, s: r(), c: kind }; }
     if (kind === 2) return { x: r() * W, y, vx: -8 + r() * 16, vy: 30 + r() * 40, r: 0.8 + r() * 1.8, s: r() * 6, c: kind };
     return { x: r() * W, y, vx: -20 + r() * 50, vy: 25 + r() * 25, r: 2 + r() * 2.5, s: r() * 6, c: kind };
   }
