@@ -149,3 +149,13 @@ describe("v0.249 X-ray plates", () => {
     expect(TECHS.find((t) => t.id === "x_rays")!.jobBoost).toBeUndefined();
   });
 });
+
+describe("v0.250 photoresist", () => {
+  it("photolithography is a recipe that uses phenolic resist, ahead of the plain planar process", () => {
+    expect(TECHS.find((t) => t.id === "photolithography")!.jobBoost).toBeUndefined();
+    const e = JOBS.find((j) => j.id === "engineer")!.recipes!, litho = e.find((r) => r.id === "litho")!, planar = e.find((r) => r.id === "planar")!;
+    expect(litho.inputs!.phenolic).toBeGreaterThan(0);
+    expect(litho.outputs.chips! / litho.inputs!.wafers!).toBeGreaterThan(planar.outputs.chips! / planar.inputs!.wafers!);
+    expect(e.indexOf(litho)).toBeLessThan(e.indexOf(planar));
+  });
+});

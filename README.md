@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.249**, X-rays now work through the clinic: with doctors on shift, the grid holding up and photographic plates to expose, injured people heal 40% sooner because their breaks are seen and set straight.
+This is **v0.250**, Photolithography is now a real step at the chip fab: engineers spin on a phenolic (novolac) photoresist, expose it through a mask and etch. More dies fit on each wafer and the fab turns out 15% more chips while there is phenolic resin for the resist.
+
+v0.249 was, X-rays now work through the clinic: with doctors on shift, the grid holding up and photographic plates to expose, injured people heal 40% sooner because their breaks are seen and set straight.
 
 v0.248 was, The printing press now runs on real supplies: smiths cast type from lead and tin, and smokers grind lampblack into an oil varnish for ink. Scribes with paper, type and ink print three times as many texts; without type or ink they copy by hand.
 
