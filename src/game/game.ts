@@ -129,6 +129,8 @@ export interface GameState {
   herdFed?: number;
   /** pastures the herd has been stocked for */
   herdPens?: number;
+  /** v0.162: the camp dogs */
+  dogs?: number;
   /** v0.149: the first sets of clothes, sewn from the hides spent learning to sew, have been handed out */
   firstClothes?: boolean;
   /** v0.156: starter kits already handed out, by tech */

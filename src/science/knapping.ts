@@ -55,6 +55,12 @@ export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { co
 export const AXE_KG_DAY = 0.05;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
 export const TAR_KEEP = 0.7;
+/** v0.162: ochre ground into the glue makes a tougher compound adhesive (Wadley et al., PNAS 2009, Sibudu): fewer hafts fail again */
+export const OCHRE_KEEP = 0.85;
+/** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
+ *  grows by about a pup a dog a year when fed, up to two dogs a hunter and a couple about camp; one at each hunter's
+ *  heel finds and holds the game. */
+export const DOG_FOOD_DAY = 60, DOG_BONE_DAY = 0.3, DOG_BIRTHS = 1, DOG_HUNT = 1.25, FIRST_DOGS = 2;
 /** v0.147: a woodcutter with only a hand-held edge (before hafting, or out of axes): no leverage */
 export const NO_AXE = 0.8;
 /** v0.147: a hunter with darts or arrows but nothing to tip them with: fire-hardened wood only */

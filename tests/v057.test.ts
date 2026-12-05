@@ -670,9 +670,7 @@ describe("v0.98 seasoning firewood", () => {
 describe("v0.99 dogs and cats", () => {
   it("dogs help hunters and cats keep the mice off the grain", () => {
     const g = new Game(freshState(), rng(9));
-    const before = g.jobMultiplier("hunter");
-    g.s.techs.dogs = 1; g.techVersion++;
-    expect(g.jobMultiplier("hunter")).toBeGreaterThan(before * 1.2);
+    // v0.162: dogs are a fed pack now, not a flat bonus (see v146.test.ts)
     const rot = g.spoilRate(undefined, "grain");
     g.s.techs.cats = 1;
     expect(g.spoilRate(undefined, "grain")).toBeCloseTo(rot / 1.25, 8);

@@ -356,3 +356,19 @@ describe("v0.161 wild plants", () => {
     expect(w.toolFactor("forager")).toBeCloseTo(g.plantFactor);
   });
 });
+
+describe("v0.162 dogs and ochre", () => {
+  it("dogs eat bone and meat, grow when fed and help hunters only when there is one a hunter", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["dogs", "ochre"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    g.s.techs.dogs = 1; g.s.techs.spears = 1; g.s.level = 2; w.syncUnits();
+    w.workers[0].job = "hunter"; w.workers[1].job = "hunter";
+    Object.assign(g.s.r, { food: 1000, bone: 10 });
+    (w as any).tendDogs();
+    expect(g.s.dogs).toBeGreaterThanOrEqual(2); expect(g.s.r.bone).toBeLessThan(10); expect(g.s.r.food).toBeLessThan(1000);
+    expect(w.dogsAtHeel).toBe(true);
+    g.s.r.food = 0; g.s.r.bone = 0; (w as any).tendDogs();
+    expect(w.dogsAtHeel).toBe(false); expect(g.s.dogs).toBeLessThan(2);
+  });
+});
