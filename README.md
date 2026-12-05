@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.265**, Saltpetre and black powder: powder blasting used to be free. Now chemists work nitre beds of dung and lime, run the liquor through potash to get saltpetre, and corn it with charcoal into black powder. Miners burn half a kilogram each a day, and without it they go back to fire-setting.
+This is **v0.266**, Drilling mud: rotary rigs used to get mud for free. Now shaft mines on lead ore keep the heavy barite gangue, chemists stir it with clay into weighted mud, and the drillers lose 3 kg each a day into the rock. While there is mud, rigs drill 15% faster and blowouts are 30% rarer.
+
+v0.265 was, Saltpetre and black powder: powder blasting used to be free. Now chemists work nitre beds of dung and lime, run the liquor through potash to get saltpetre, and corn it with charcoal into black powder. Miners burn half a kilogram each a day, and without it they go back to fire-setting.
 
 v0.264 was, Leaf fodder: before there were mown meadows, herds were wintered on leaves. While the trees are in leaf, woodcutters bring back bundles of leaf hay with their wood, a fifth as much again, and the herd eats it in winter after the hay and before the straw.
 

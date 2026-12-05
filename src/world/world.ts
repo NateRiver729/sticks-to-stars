@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -264,7 +264,7 @@ export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1335,7 +1335,7 @@ export class World {
     const cause = JOB_CAUSE[job.id] ?? "work";
     const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
     // risk comes with the work done, so a slower pace (less done an hour) means fewer accidents an hour
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (job.id === "driller" ? blowoutRisk((t) => this.game.has(t)) : 1) * (job.id === "coalminer" && this.game.has("incandescent_lamp") ? 0.7 : 1) * (at ? this.designMult(at, "risk") : 1);
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (job.id === "driller" ? blowoutRisk(this.rigHas) : 1) * (job.id === "coalminer" && this.game.has("incandescent_lamp") ? 0.7 : 1) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;
@@ -1469,6 +1469,9 @@ export class World {
   creosoted = false;
   /** v0.265: powder in store for the blasters */
   powdered = true;
+  /** v0.266: drilling mud in store for the rigs */
+  mudded = true;
+  rigHas = (t: string) => t === "drilling_mud" ? this.game.has(t) && this.mudded : this.game.has(t);
   /** the techs a mine works with: powder blasting only while there is powder (or dynamite) */
   mineHas = (t: string) => t === "blasting" ? this.game.has("blasting") && (this.game.has("explosives") || this.powdered) : this.game.has(t);
   /** v0.164: oxen to pull an ard: the ard known and two head or more on the pastures */
@@ -1587,6 +1590,10 @@ export class World {
     const pNeedB = blasters * POWDER_KG_DAY;
     this.powdered = has("blasting") && !has("explosives") && (blasters === 0 || (r.powder ?? 0) >= pNeedB);
     if (this.powdered && blasters > 0) { r.powder -= pNeedB; this.track("powder", -pNeedB); }
+    // v0.266: rotary rigs lose mud into the rock
+    const mNeed2 = drillers * MUD_KG_DAY;
+    this.mudded = has("drilling_mud") && (drillers === 0 || (r.mud ?? 0) >= mNeed2);
+    if (this.mudded && drillers > 0) { r.mud -= mNeed2; this.track("mud", -mNeed2); }
     const bNeed = pitmen * BELT_RUBBER_DAY;
     this.belted = has("rubber_belting") && pitmen > 0 && (r.rubber ?? 0) >= bNeed;
     if (this.belted) { r.rubber -= bNeed; this.track("rubber", -bNeed); }
@@ -2116,6 +2123,8 @@ export class World {
     this.track(m.res, amt);
     // v0.258: the weathered top of a lead vein is rich in calamine (zinc carbonate); once brass is known it is kept, not tipped on the spoil heap
     if (m.res === "leadore" && g.has("brass_making")) { const z = amt * CALAMINE_PER_ORE; pile.calamine = (pile.calamine ?? 0) + z; this.track("calamine", z); }
+    // v0.266: and the heavy barite gangue, once drillers want it for their mud
+    if (m.res === "leadore" && g.has("drilling_mud")) { const z = amt * BARITE_PER_ORE; pile.barite = (pile.barite ?? 0) + z; this.track("barite", z); }
     g.gainXP(amt * 0.2);
     if (m.reserve <= 0) g.log(`The mine is worked out at ${Math.round(m.depth)} m.`, "bad");
   }
@@ -3425,7 +3434,7 @@ export class World {
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
-        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : n.type === "oil" ? this.oilFlow(n) * rigSpeed((t) => g.has(t), this.rigPowered) : 1);
+        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : n.type === "oil" ? this.oilFlow(n) * rigSpeed(this.rigHas, this.rigPowered) : 1);
         if (u.timer >= WORK_TIME) {
           this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
           this.maybeSample(u, n);

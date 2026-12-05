@@ -165,7 +165,7 @@ export const JOBS: Job[] = [
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },
   { id: "scribe", name: "Scribe", verb: "Copy what is known onto the local writing medium", surface: "earth", color: "#b8a070", requires: "writing", stations: ["library"], outputs: { texts: 0.05 } },
   { id: "miner", name: "Miner", verb: "Mine ore", surface: "earth", color: "#8a8f99", requires: "mining", nodes: ["ore", "coppervein", "galena", "tinlode", "pitchblende"], outputs: { ore: 1, copperore: 1, leadore: 1, tinore: 0.8, uraniumore: 0.9 } },
-  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9, calamine: 0.27 } },
+  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9, calamine: 0.27, barite: 0.22 } },
   { id: "prospector", name: "Prospector", verb: "Search the land for buried ore", surface: "earth", color: "#c9a14a", requires: "prospecting", prospects: true, outputs: { knowledge: 0.03 } },
   { id: "panner", name: "Panner", verb: "Pan river gravel for tin", surface: "earth", color: "#7fb0c4", requires: "panning", nodes: ["placer"], outputs: { tinore: 0.35 } },
   { id: "collier", name: "Charcoal burner", verb: "Burn charcoal in a clamp", surface: "earth", color: "#3a3330", requires: "charcoal_burning", stations: ["clamp"], inputs: { wood: 0.8 }, outputs: { charcoal: 0.18 }, pollution: 0.004 },
@@ -230,6 +230,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      // v0.266: clay and ground barite stirred into water: weighted mud for the rotary rigs (the water is not counted)
+      { id: "mud", name: "Mix drilling mud", requires: "drilling_mud", inputs: { clay: 0.06, barite: 0.12 }, outputs: { mud: 0.18 } },
       // v0.265: nitre beds of dung, earth and lime turned for a year; the leached calcium nitrate run through wood ash (potash) to saltpetre
       { id: "saltpetre", name: "Work the nitre beds", requires: "blasting", inputs: { manure: 1.0, lime: 0.02, potash: 0.01 }, outputs: { saltpetre: 0.03 } },
       { id: "powder", name: "Corn black powder", requires: "blasting", inputs: { saltpetre: 0.075, charcoal: 0.015 }, outputs: { powder: 0.075 } },

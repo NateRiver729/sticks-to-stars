@@ -327,3 +327,15 @@ describe("v0.265 saltpetre and black powder", () => {
     expect(chem.find((r) => r.id === "powder")!.inputs.saltpetre).toBeGreaterThan(0);
   });
 });
+
+describe("v0.266 drilling mud", () => {
+  it("mud speeds rotary rigs only while there is mud in store", async () => {
+    const { rigSpeed } = await import("../src/science/petroleum");
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    for (const t of ["rotary_drilling", "drilling_mud"]) g.s.techs[t] = 1;
+    w.mudded = true; const wet = rigSpeed(w.rigHas, true);
+    w.mudded = false; const dry = rigSpeed(w.rigHas, true);
+    expect(wet / dry).toBeCloseTo(1.15);
+    expect(JOBS.find((j) => j.id === "chemist")!.recipes!.find((r) => r.id === "mud")!.inputs.barite).toBeGreaterThan(0);
+  });
+});
