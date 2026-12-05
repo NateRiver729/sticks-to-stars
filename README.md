@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.177**, Steam power now works through engines that burn coal: pumping and winding engines at the mines (miners and coal miners +25%) and blowing engines at the furnaces (smelters +20%), each needing 5 kg of coal a worker a day. Rubber belting wears out rubber. Octane-graded fuel cuts what rigs and tractors burn by 15%. Asphalt works only as laid road. The gear panel shows all of it.
+This is **v0.178**, Mining in the electric age now uses things up. Dynamite blasting burns 0.6 kg of nitrate explosive a miner a day (miners +15%, shaft miners +10% while it lasts). Rock drills run on compressed air from the steam engines, so they help only while those have coal. Electric lamps make coal mine accidents 30% rarer instead of a speed bonus.
+
+v0.177 was, Steam power now works through engines that burn coal: pumping and winding engines at the mines (miners and coal miners +25%) and blowing engines at the furnaces (smelters +20%), each needing 5 kg of coal a worker a day. Rubber belting wears out rubber. Octane-graded fuel cuts what rigs and tractors burn by 15%. Asphalt works only as laid road. The gear panel shows all of it.
 
 v0.176 was, Tractors now burn diesel (3 kg a farmer a day) and cut tilling to a quarter and reaping to half; without fuel the farm falls back to oxen and sickles. A refinery without fractionating towers leaves a fifth of the light fuel in the heavy residue. Pipelines let drillers send oil straight to the tanks instead of walking it in. Polyethylene needs the Plastics tech.
 

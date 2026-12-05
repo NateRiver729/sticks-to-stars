@@ -115,6 +115,8 @@ export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
 /** v0.177: coal a day for each worker a steam engine pumps, winds or blows for (kg); what it adds; rubber belting per pit worker a day */
 export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBBER_DAY = 0.05;
+/** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
+export const BLAST_NITRATE_DAY = 0.6, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -1270,7 +1272,7 @@ export class World {
     const cause = JOB_CAUSE[job.id] ?? "work";
     const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
     // risk comes with the work done, so a slower pace (less done an hour) means fewer accidents an hour
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (job.id === "driller" ? blowoutRisk((t) => this.game.has(t)) : 1) * (at ? this.designMult(at, "risk") : 1);
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (job.id === "driller" ? blowoutRisk((t) => this.game.has(t)) : 1) * (job.id === "coalminer" && this.game.has("incandescent_lamp") ? 0.7 : 1) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;
@@ -1328,8 +1330,9 @@ export class World {
   }
   /** v0.177: steam pumping and winding, and rubber belts, at the pits */
   pitFactor(job: string) {
+    if (job === "shaftminer") return this.blasting ? 1.1 : 1;
     if (job !== "miner" && job !== "coalminer") return 1;
-    return (this.steamed ? STEAM_MINE : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1);
+    return (this.steamed ? STEAM_MINE * (this.game.has("pneumatic_drills") ? ROCK_DRILL : 1) : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1) * (job === "miner" && this.blasting ? BLAST_MINE : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
   gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "sails", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
@@ -1348,9 +1351,9 @@ export class World {
       ["scout", [["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
       ["smelter", [["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
       ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
-      ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
+      ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Explosive", has("explosives"), this.blasting, "15% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
-      ["shaftminer", [["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
+      ["shaftminer", [["Explosive", has("explosives"), this.blasting, "10% more"], ["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
       ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
       ["scribe", [["Paper", has("paper"), this.papered, has("printing_press") ? "three times as many texts" : "30% more"]]],
       ["weaver", [["Chlorine bleach", has("chlorine_bleach"), this.bleached, "20% more"]]],
@@ -1365,6 +1368,8 @@ export class World {
   /** v0.177: the steam engines at mines and furnaces have coal today; the pit belts have rubber */
   steamed = false;
   belted = false;
+  /** v0.178: the miners have explosive for today's blasting */
+  blasting = false;
   /** v0.176: the farm's tractors have fuel today (checked daily) */
   tractored = false;
   /** v0.175: the oil rigs have fuel for their engines today (checked daily) */
@@ -1434,6 +1439,9 @@ export class World {
     const pitmen = n("miner") + n("coalminer"), steamUsers = pitmen + n("smelter"), sNeed = steamUsers * STEAM_COAL_DAY;
     this.steamed = has("steam_power") && steamUsers > 0 && (r.coal ?? 0) >= sNeed;
     if (this.steamed) { r.coal -= sNeed; this.track("coal", -sNeed); }
+    const blasters = n("miner") + n("shaftminer"), xNeed = blasters * BLAST_NITRATE_DAY;
+    this.blasting = has("explosives") && blasters > 0 && (r.nitrate ?? 0) >= xNeed;
+    if (this.blasting) { r.nitrate -= xNeed; this.track("nitrate", -xNeed); }
     const bNeed = pitmen * BELT_RUBBER_DAY;
     this.belted = has("rubber_belting") && pitmen > 0 && (r.rubber ?? 0) >= bNeed;
     if (this.belted) { r.rubber -= bNeed; this.track("rubber", -bNeed); }
@@ -1939,7 +1947,7 @@ export class World {
       return;
     }
     const rate = m.res === "tinore" ? 0.7 : 0.9;
-    const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier * this.toolFactor("shaftminer") * (this.leatherBuckets ? BUCKETS : 1));
+    const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier * this.toolFactor("shaftminer") * this.pitFactor("shaftminer") * (this.leatherBuckets ? BUCKETS : 1));
     const dm = amt / MINING.orePerM;
     if (!timberAndFire(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
     m.reserve -= amt; m.depth += dm;

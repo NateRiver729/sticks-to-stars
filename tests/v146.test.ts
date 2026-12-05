@@ -610,3 +610,20 @@ describe("v0.177 steam at the pits, belts and octane", () => {
     expect(w.pitFactor("coalminer")).toBe(1);
   });
 });
+
+describe("v0.178 blasting and rock drills", () => {
+  it("explosive is used up by the day's blasting, and rock drills need the steam compressors", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["explosives", "pneumatic_drills"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
+    expect(TECHS.find((t) => t.id === "incandescent_lamp")!.jobBoost!.coalminer).toBeUndefined();
+    const { BLAST_NITRATE_DAY, BLAST_MINE, STEAM_MINE, ROCK_DRILL } = await import("../src/world/world");
+    const { g, w } = setup();
+    for (const t of ["explosives", "steam_power", "pneumatic_drills"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "miner";
+    g.s.r.nitrate = 5; g.s.r.coal = 50; (w as any).wearGear();
+    expect(w.blasting).toBe(true); expect(g.s.r.nitrate).toBeCloseTo(5 - BLAST_NITRATE_DAY);
+    expect(w.pitFactor("miner")).toBeCloseTo(STEAM_MINE * ROCK_DRILL * BLAST_MINE);
+    g.s.r.nitrate = 0; g.s.r.coal = 0; (w as any).wearGear();
+    expect(w.pitFactor("miner")).toBe(1);
+  });
+});
