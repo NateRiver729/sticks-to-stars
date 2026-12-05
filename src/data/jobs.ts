@@ -33,7 +33,7 @@ export const JOBS: Job[] = [
       { id: "bows", name: "Tiller bows", requires: "bow", inputs: { sticks: 0.04, cord: 0.004 }, outputs: { bows: 0.035 } },
       { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
     ] },
-  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01 },
+  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01, sickles: 0.014 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
@@ -44,6 +44,8 @@ export const JOBS: Job[] = [
       { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
       // v0.160: a flint striker, a pyrite nodule and a pouch of tinder fungus
       { id: "firekit", name: "Make fire kits", requires: "strike_a_light", inputs: { blanks: 0.004, stones: 0.006, fiber: 0.002 }, outputs: { firekits: 0.01 } },
+      // v0.164: flint blades set in a row along a grooved haft with glue
+      { id: "sickles", name: "Set sickle blades", requires: "sickles", inputs: { blanks: 0.008, sticks: 0.006, hideglue: 0.001 }, outputs: { sickles: 0.014 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
@@ -105,7 +107,7 @@ export const JOBS: Job[] = [
       { id: "cement", name: "Portland cement", requires: "concrete", inputs: { limestone: 0.45, clay: 0.15, coal: 0.12 }, outputs: { cement: 0.3 }, fuel: "charcoal", minTemp: 1000, process: ["clinkering"] },
     ] },
   { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },
-  { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05, hay: 0.15 } },
+  { id: "herder", name: "Herder", verb: "Tend the herd on the pasture", surface: "earth", color: "#9c7b54", requires: "animal_husbandry", stations: ["pasture"], outputs: { milk: 0.05, hay: 0.15, manure: 1 } },
   { id: "tanner", name: "Tanner", verb: "Soak hides in oak-bark pits until they turn to leather", surface: "earth", color: "#8a5a34", requires: "bark_tanning", stations: ["tannery"], inputs: { hides: 0.3, wood: 0.15 }, outputs: { leather: 0.12 }, pollution: 0.002 },
   { id: "weaver", name: "Weaver", verb: "Weave cloth at the loom", surface: "earth", color: "#d8cba8", requires: "looms", stations: ["loomhouse", "textilemill"], inputs: { yarn: 0.13 }, outputs: { cloth: 0.12 } },
   // v0.150: the pottery chain. Clay is prepared (with temper once known), shaped and dried to greenware, and fired;

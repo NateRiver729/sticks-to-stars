@@ -568,6 +568,7 @@ export function storageCapFor(res: string, builds: Record<string, number>) {
   if (LIQUIDS.has(res)) for (const b of BUILDINGS) if (b.tank) cap += b.tank * (builds[b.id] ?? 0);
   // v0.153: hay and straw stand in stacks and ricks out in the open, not in the stores: a winter's worth a pasture
   if (res === "hay") cap += 9000 * (builds.pasture ?? 0);
+  if (res === "manure") cap += 20000 * (builds.pasture ?? 0); // v0.164: the muck heap by the pens
   if (res === "straw") cap += 4000 * (builds.threshfloor ?? 0);
   return Math.max(cap, 300);
 }

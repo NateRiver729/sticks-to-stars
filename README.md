@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.163**, Fishing, sky watching, arrow poison and game drives no longer give flat bonuses. Fishers land 10% more while there is cord and bone to replace lost lines and hooks; a calendar halves the forager's lean-season shortfall; poison helps only shot weapons (darts and arrows); a game drive needs three or more hunters out. The Stone Age now has no flat job bonuses left on its making and gathering techs.
+This is **v0.164**, Sickles, domestic einkorn, manuring, the ard and animal husbandry no longer give flat bonuses. Knappers set flint sickle blades, which farmers wear out and which cut reaping time by 40%; the ard needs oxen on the pastures and cuts tilling by 60%; herders' pens fill a manure heap that is dug into fields at sowing for nitrogen, phosphorus and potassium; non-shattering einkorn gives 10% bigger cereal harvests.
+
+v0.163 was, Fishing, sky watching, arrow poison and game drives no longer give flat bonuses. Fishers land 10% more while there is cord and bone to replace lost lines and hooks; a calendar halves the forager's lean-season shortfall; poison helps only shot weapons (darts and arrows); a game drive needs three or more hunters out. The Stone Age now has no flat job bonuses left on its making and gathering techs.
 
 v0.162 was, Dogs and ochre no longer give flat bonuses. Two dogs come to the fire; they eat gnawed bone first and then meat, about 600 g a dog a day, and a fed pack grows to two dogs a hunter while a hungry one strays. Hunters bring in 25% more only when every hunter has a fed dog at heel. Ochre ground into hafting glue makes a harder compound adhesive, so fewer axes, darts and arrows are lost.
 

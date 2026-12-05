@@ -390,3 +390,22 @@ describe("v0.163 the last Stone Age bonuses", () => {
     expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2);
   });
 });
+
+describe("v0.164 farming tools and manure", () => {
+  it("sickles wear out and speed reaping; oxen pull the ard; dung goes on the heap and into the fields", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["sickles", "domestic_einkorn", "manuring", "ard", "animal_husbandry"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["farming", "sickles", "animal_husbandry", "the_wheel", "ard", "manuring"]) g.s.techs[t] = 1;
+    g.s.level = 2; w.syncUnits(); w.workers[0].job = "farmer";
+    g.s.r.sickles = 1; (w as any).wearGear();
+    expect(w.sickled).toBe(true); expect(g.s.r.sickles).toBeLessThan(2); // one set came with learning
+    g.s.r.sickles = 0; (w as any).wearGear(); expect(w.sickled).toBe(false);
+    expect(w.oxPlough).toBe(false);
+    g.s.r.wood = 500; g.s.r.fiber = 500; g.s.r.food = 3000;
+    expect(w.autoPlace("pasture")).toBeTruthy();
+    (w as any).tendHerd();
+    expect(w.oxPlough).toBe(true);
+    expect(g.s.r.manure).toBeGreaterThan(0);
+  });
+});

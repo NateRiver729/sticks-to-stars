@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -227,7 +227,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -579,6 +579,8 @@ export class World {
     s.herdFed = fed;
     const d = herdDay(s.herd, pastures * PASTURE_HEAD, b, fed);
     s.herd = d.head;
+    // v0.164: dung gathered from the pens onto the manure heap
+    if (g.has("manuring") && s.herd > 0) { const kg = s.herd * b.liveKg * DUNG_PER_LIVE_KG * DUNG_GATHERED; this.track("manure", g.add("manure", kg)); }
     if (d.culled > 0.01) {
       const meat = d.culled * b.meatKg * 100, hides = d.culled * b.hideKg; // food units are 10 g
       this.track("food", g.add("food", meat)); this.track("hides", g.add("hides", hides)); this.track("bone", g.add("bone", hides * 1.5)); // v0.159: bone, about one and a half times the hide
@@ -1301,6 +1303,10 @@ export class World {
   dogsAtHeel = false;
   /** v0.163: the fishers have line and hooks to replace what they lose (checked daily) */
   tackle = false;
+  /** v0.164: the farmers have sickles to reap with (checked daily) */
+  sickled = false;
+  /** v0.164: oxen to pull an ard: the ard known and two head or more on the pastures */
+  get oxPlough() { return this.game.has("ard") && (this.game.s.builds.pasture ?? 0) > 0 && (this.game.s.herd ?? 0) >= 2; }
   /** v0.162: the dogs eat gnawed bone first, then meat; fed, the pack grows to two a hunter; hungry, it dwindles */
   private tendDogs() {
     const g = this.game, s = g.s, r = s.r;
@@ -1334,6 +1340,9 @@ export class World {
     use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
+    const farmers = n("farmer");
+    this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
+    if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
     const fishers = n("fisher");
     this.tackle = has("fishing") && fishers > 0 && (r.cord ?? 0) >= fishers * LINE_KG_DAY && (r.bonetools ?? 0) >= fishers * HOOK_KG_DAY;
     if (this.tackle) { r.cord -= fishers * LINE_KG_DAY; r.bonetools -= fishers * HOOK_KG_DAY; this.track("cord", -fishers * LINE_KG_DAY); this.track("bonetools", -fishers * HOOK_KG_DAY); }
@@ -1403,7 +1412,7 @@ export class World {
       u.waiting = undefined; u.timer = 1;
       fd.crop = c.id;
       fd.work += f;
-      if (fd.work < tillWork(g.has("animal_husbandry"))) return;
+      if (fd.work < tillWork(this.oxPlough)) return;
       // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
@@ -1416,6 +1425,8 @@ export class World {
       }
       // v0.148: chaff dug back in: about 0.5% nitrogen, 0.1% phosphorus and 1% potassium, up to 500 kg a field
       if (g.s.r.chaff > 1) { const kg = Math.min(g.s.r.chaff, 500); g.s.r.chaff -= kg; this.track("chaff", -kg); fd.n += (kg * 0.005) / FIELD_HA; fd.p += (kg * 0.001) / FIELD_HA; fd.k += (kg * 0.01) / FIELD_HA; }
+      // v0.164: manure from the heap, dug in at sowing
+      if (g.has("manuring") && (g.s.r.manure ?? 0) > 1) { const kg = Math.min(g.s.r.manure, MANURE_FIELD_KG); g.s.r.manure -= kg; this.track("manure", -kg); fd.n += (kg * 0.006) / FIELD_HA; fd.p += (kg * 0.001) / FIELD_HA; fd.k += (kg * 0.005) / FIELD_HA; }
       fd.stage = "growing"; fd.gdd = 0; fd.birds = 0; fd.weeds = 0; fd.work = 0;
       this.popup(u.x, u.y - 1.3, `Sowed ${c.name.toLowerCase()}`, "#d8c45a");
       return;
@@ -1429,8 +1440,8 @@ export class World {
     }
     u.waiting = undefined; u.timer = 1;
     fd.work += f;
-    if (fd.work < reapWork()) return;
-    const h = harvest(fd), kg = h.kg;
+    if (fd.work < reapWork() * (g.has("sickles") && this.sickled ? SICKLE_REAP : 1)) return;
+    const h = harvest(fd), kg = h.kg * (h.res === "grain" && g.has("domestic_einkorn") ? 1.1 : 1);
     // v0.148: cereals come in as sheaves, to be threshed and winnowed on the threshing floor
     const res: ResourceId = h.res === "grain" ? "sheaves" : h.res, amt = h.res === "grain" ? kg / SHEAF_GRAIN : kg;
     const pile = this.pileOf(b.uid);
@@ -3193,7 +3204,7 @@ export class World {
         if (outputs.claybody && rec) { const amt = outputs.claybody * f, have = Math.max(0, g.s.r.claybody), t = rec.id === "plain" ? 0 : 1; g.s.grade.temper = ((g.s.grade.temper ?? t) * have + t * amt) / (have + amt); }
         if (outputs.pigiron) { const amt = outputs.pigiron * f, have = Math.max(0, g.s.r.pigiron), p = pigP(g.s.grade.oreP ?? 0.2, g.s.grade.ore ?? 0.5); g.s.grade.pigP = ((g.s.grade.pigP ?? p) * have + p * amt) / (have + amt); }
         for (const [k, v] of Object.entries(outputs)) {
-          if (k === "hay" && job.id === "herder") continue; // v0.153: made above, in season only
+          if ((k === "hay" || k === "manure") && job.id === "herder") continue; // v0.153: made above, in season only
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
           const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;

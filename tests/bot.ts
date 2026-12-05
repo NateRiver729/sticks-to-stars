@@ -113,7 +113,7 @@ function rebalance(g: Game, c: Colony) {
   // v0.156: one cordmaker keeps the cord, baskets, snares and nets coming
   if ((g.s.builds.fibreshelter ?? 0) > 0 && left > 5 && g.s.r.fiber > 5 && (g.s.r.cord < 8 || (g.has("baskets") && g.s.r.baskets < 4) || (g.has("snares") && g.s.r.snares < 3) || (g.has("nets") && g.s.r.nets < 4))) { want.cordmaker = 1; left -= 1; }
   // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor
-  if ((g.s.builds.knapfloor ?? 0) > 0 && left > 5 && (g.s.r.stonetools < 10 || (g.has("hafting") && g.s.r.axes < 5) || (g.has("spear_thrower") && g.s.r.points < 4))) { want.knapper = 1; left -= 1; }
+  if ((g.s.builds.knapfloor ?? 0) > 0 && left > 5 && (g.s.r.stonetools < 10 || (g.has("hafting") && g.s.r.axes < 5) || (g.has("spear_thrower") && g.s.r.points < 4) || (g.has("sickles") && g.s.r.sickles < 2))) { want.knapper = 1; left -= 1; }
   // and iron ore for the furnaces, once there are furnaces waiting on it
   if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)

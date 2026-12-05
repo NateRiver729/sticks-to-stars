@@ -52,9 +52,14 @@ export const WATERSKIN_KG_DAY = 0.004, FIREKIT_KG_DAY = 0.005;
 /** v0.163: fishing tackle lost per fisher-day: line (cord) and bone hooks */
 export const LINE_KG_DAY = 0.005, HOOK_KG_DAY = 0.001, TACKLE_FISH = 1.1;
 /** v0.163: poison on a shot weapon; a drive needs at least this many hunters */
+/** v0.164: sickle blades a farmer wears out a day (kg); how much less reaping takes with one */
+export const SICKLE_KG_DAY = 0.01, SICKLE_REAP = 0.6;
+/** v0.164: share of a herd's dung that can be gathered from the pens (the rest falls on the grass), kg of dung per kg of live weight a day,
+ *  and the most dug into one field at sowing */
+export const DUNG_GATHERED = 0.3, DUNG_PER_LIVE_KG = 0.05, MANURE_FIELD_KG = 10000;
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
