@@ -91,6 +91,11 @@ export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { co
 export const KIT_PER_WORKER = new Set(["baskets", "metaltools"]);
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
+/** v0.237: a ground and polished axe has no flake scars to start a break, and its blunter, convex edge crushes less:
+ * felling experiments (Mathieu and Meyer, J. Field Archaeol. 1997; Olausson 1983) find it lasts about three times as long */
+export const GROUND_KG_DAY = 0.017;
+/** v0.237: and with a thinner, smoother bit it sinks deeper per stroke: about a fifth more timber a day than a flaked axe */
+export const GROUND_AXE = 1.2;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
 export const TAR_KEEP = 0.7;
 /** v0.162: ochre ground into the glue makes a tougher compound adhesive (Wadley et al., PNAS 2009, Sibudu): fewer hafts fail again */

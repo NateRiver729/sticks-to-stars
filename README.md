@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.236**, Heat shields and crew capsules now need phenolic resin, made at the refinery from oil and gas (the cumene route) or from coal tar at the chemical works (Bakelite).
+This is **v0.237**, Knappers can now rough out axe blanks from big nodules and grind them smooth on a slab. Woodcutters with ground stone axes fell a fifth more timber and wear their axes out a third as fast as flaked ones.
+
+v0.236 was, Heat shields and crew capsules now need phenolic resin, made at the refinery from oil and gas (the cumene route) or from coal tar at the chemical works (Bakelite).
 
 v0.235 was, Refineries with a Claus unit recover sulfur from sour crude, scaled by the local crude's real sulfur content, and chemical works can burn it into sulfuric acid.
 

@@ -5,7 +5,7 @@ import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
 import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT } from "../science/knapping";
-import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -261,7 +261,7 @@ export const PUTTY_KG_DAY = 0.02;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -590,6 +590,8 @@ export class World {
   clothed = true;
   /** v0.147: out of hafted axes or projectile points (checked daily) */
   noAxes = false;
+  /** v0.237: the woodcutters are felling with ground stone axes today */
+  groundAxes = false;
   noPoints = false;
   /** v0.157: the best weapon the hunters have in hand today */
   huntWith: "bow" | "darts" | "spear" | "none" = "spear";
@@ -644,7 +646,7 @@ export class World {
     if (jobId === "panner" && has("tin_prospecting")) return TIN_GRAVELS;
     if (jobId === "quarrier" && this.rollers) return (has("metal_tools") && !this.metalTooled ? 0.5 : 1) * ROLLERS;
     const metal = has("metal_tools"); // iron holds an edge: no more knapped tools to run short of
-    if (jobId === "woodcutter") return metal ? (has("carpentry") && this.metalTooled ? SAWS : 1) : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
+    if (jobId === "woodcutter") return metal ? (has("carpentry") && this.metalTooled ? SAWS : 1) : !has("hafting") || this.noAxes ? NO_AXE : (1 + EDGE_STEP * methodLevel(has)) * (this.groundAxes ? GROUND_AXE : 1);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
     if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && this.gear.poison && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (this.driving ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
@@ -680,8 +682,14 @@ export class World {
     this.ochred = this.tarred && has("ochre") && (r.ochre ?? 0) >= oNeed;
     if (this.ochred) { r.ochre -= oNeed; this.track("ochre", -oNeed); }
     const tar = this.tarred ? TAR_KEEP * (this.ochred ? OCHRE_KEEP : 1) : 1, axeDay = AXE_KG_DAY * tar;
-    this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * axeDay;
-    if (cutters && !this.noAxes) { r.axes -= cutters * axeDay; this.track("axes", -cutters * axeDay); }
+    // v0.237: ground axes first when there are enough of them; they last three times as long
+    const gDay = GROUND_KG_DAY * tar;
+    this.groundAxes = cutters > 0 && has("ground_axes") && (r.groundaxes ?? 0) >= cutters * gDay;
+    if (this.groundAxes) { r.groundaxes -= cutters * gDay; this.track("groundaxes", -cutters * gDay); this.noAxes = false; }
+    else {
+      this.noAxes = cutters > 0 && (r.axes ?? 0) < cutters * axeDay;
+      if (cutters && !this.noAxes) { r.axes -= cutters * axeDay; this.track("axes", -cutters * axeDay); }
+    }
     // v0.157: hunters take the best weapon there is enough of, and wear it out; tar keeps points on their shafts
     const spend = (k: ResourceId, kg: number) => { r[k] -= kg; this.track(k, -kg); };
     const enough = (k: ResourceId, perDay: number) => (r[k] ?? 0) >= hunters * perDay;
@@ -1379,7 +1387,7 @@ export class World {
     const rows: [string, [string, boolean, boolean, string][]][] = [
       ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Torches after dark (fat or sticks)", has("torches"), this.torchlit, "fewer night attacks"], ["Rain capes", has("rain_capes"), this.gear.raincapes, "dry three times longer"], ["Bedding mats", has("bedding"), this.gear.bedding, "rest sooner"]]],
       ["forager", [["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Snares", has("snares"), this.gear.snares, "10% more"], ["Digging sticks", has("digging_sticks"), this.gear.dig, "10% more"], [`Plants known (${Math.round((g.plantFactor - 1) * 100)}% more)`, true, true, "identify more from samples"]]],
-      ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Birch tar to re-set heads", has("birch_tar") && !metal, this.tarred, "30% fewer axes lost"], ["Ochre in the tar", has("ochre") && !metal, this.ochred, "15% fewer again"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Ground stone axes", has("ground_axes") && !metal, this.groundAxes, "a fifth more, three times the life"], ["Birch tar to re-set heads", has("birch_tar") && !metal, this.tarred, "30% fewer axes lost"], ["Ochre in the tar", has("ochre") && !metal, this.ochred, "15% fewer again"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Arrow poison", has("arrow_poison"), this.gear.poison, "a fifth more with darts or arrows"], ["Drive lines kept up (3+ hunters)", has("game_drives"), this.driving, "15% more"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
       ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],

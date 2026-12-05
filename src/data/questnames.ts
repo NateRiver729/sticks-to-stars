@@ -813,6 +813,11 @@ export const QUEST_NAMES: Record<string, string> = {
   "recipe:knapper:blades_ht": "Glassy Blades",
   "recipe:knapper:levallois_ht": "Truer Flakes",
   "make:heatcores": "Baked in Sand",
+  "tech:ground_axes": "Days on the Grinding Slab",
+  "recipe:knapper:roughout": "The Shape Inside the Nodule",
+  "recipe:knapper:grind": "Grit, Water and Patience",
+  "make:roughouts": "Roughed Out",
+  "make:groundaxes": "The Axe That Cleared the Fields",
   "recipe:o2tech:carbothermal": "Methane Over Melt",
   "staff:synthesist": "At the Converter",
 

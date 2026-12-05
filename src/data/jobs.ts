@@ -63,6 +63,9 @@ export const JOBS: Job[] = [
       { id: "sickles", name: "Set sickle blades", requires: "sickles", inputs: { blanks: 0.008, sticks: 0.006, hideglue: 0.001 }, outputs: { sickles: 0.014 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
+      // v0.237: Neolithic axes: a roughout knapped from a big nodule, then ground for days on a slab; the slab and grit wear away too
+      { id: "roughout", name: "Rough out axe blanks", requires: "ground_axes", inputs: { stones: 0.1 }, outputs: { roughouts: 0.045, debitage: 0.055 } },
+      { id: "grind", name: "Grind and polish axes", requires: "ground_axes", inputs: { roughouts: 0.03, stones: 0.012, sticks: 0.012, fiber: 0.003 }, outputs: { groundaxes: 0.02, debitage: 0.022 } },
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
       { id: "axes_glue", name: "Haft axes with glue", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, hideglue: 0.003 }, outputs: { axes: 0.045, debitage: 0.003 } },
       // v0.155: microliths: a few grams of bladelet each, set in a row with glue, so a blank tips three times the darts
