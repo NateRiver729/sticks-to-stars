@@ -396,10 +396,13 @@ describe("v0.163 the last Stone Age bonuses", () => {
     (w as any).wearGear();
     expect(w.toolFactor("fisher")).toBeCloseTo(1.1);
     for (const u of w.workers.slice(1)) u.job = "hunter";
-    g.s.r.darts = 5; (w as any).knap();
+    // v0.193/v0.194: poison in store, and drive lines built and kept up with stone
+    g.s.r.darts = 5; g.s.r.poison = 1; g.s.r.stones = 50; g.s.builds.drivelane = 1; (w as any).knap(); (w as any).wearGear();
     expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2 * 1.15);
-    w.workers[3].job = null;
+    w.workers[3].job = null; (w as any).wearGear();
     expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2);
+    w.workers[3].job = "hunter"; g.s.builds.drivelane = 0; (w as any).wearGear();
+    expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2); // no lines built, no drive
   });
 });
 

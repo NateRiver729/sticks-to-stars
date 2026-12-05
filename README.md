@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.193**, Four more stone age bonuses are now real materials that wear out. Cordmakers lash rafts from poles and cord (scouts sink them lower each week), lay bedding mats (burned against pests and relaid), and twine rain capes (they fray). Weapon makers brew arrow poison from gathered plants, a little at a time. Each effect only works while there's stock, and the People tab shows who's short.
+This is **v0.194**, Game drives now need Drive lines: long rows of stone cairns and brush you build out on the land, drawn as two converging lines of cairns with a pound of stakes at the end. With the lines up and three or more hunters out, hunting brings in 15% more, and each drive day a little stone goes back onto toppled cairns.
+
+v0.193 was, Four more stone age bonuses are now real materials that wear out. Cordmakers lash rafts from poles and cord (scouts sink them lower each week), lay bedding mats (burned against pests and relaid), and twine rain capes (they fray). Weapon makers brew arrow poison from gathered plants, a little at a time. Each effect only works while there's stock, and the People tab shows who's short.
 
 v0.192 was, Fire by friction now needs a bow drill: a cordmaker makes them from a spindle, a hearth board and a cord bow, and scouts burn through them camping out. No drill, no extra tile. Earth-oven stones crack after a few heatings, so the ovens eat a little stone each day; with no stones they go cold and food is just cooked plainly.
 

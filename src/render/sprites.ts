@@ -1532,6 +1532,19 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#e4dfd0"; c.fillRect(x + 4, by - 6, w - 8, 4); c.fillStyle = "#d4cfc0"; c.fillRect(x + 2, by - 3, w - 4, 2);
       drawTexts(c, x + w - 16, by - 2, Math.min(12, Math.ceil((extra.stock ?? 0) / 10)));
       return;
+    case "drivelane": {
+      // v0.194: two lines of cairns and brush converging on a pound of stakes
+      shadow(c, cx, by - 6, w / 2 - 4, 6);
+      for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+        const k = i / 4, px = x + 6 + k * (w * 0.62), py = by - 8 + side * (14 - k * 11);
+        c.fillStyle = "#8d8778"; c.beginPath(); c.ellipse(px, py, 3.4 - k, 2.2 - k * 0.5, 0, 0, 7); c.fill();
+        c.fillStyle = "#a9a393"; c.beginPath(); c.ellipse(px - 0.6, py - 2, 2.2 - k * 0.6, 1.6 - k * 0.4, 0, 0, 7); c.fill();
+        if (i % 2) { c.strokeStyle = "#6e6a3a"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(px + 3, py); c.lineTo(px + 6, py - 4); c.moveTo(px + 4, py); c.lineTo(px + 4.5, py - 5); c.stroke(); }
+      }
+      c.strokeStyle = "#5e4128"; c.lineWidth = 1.2;
+      for (let a = 0; a < 9; a++) { const ang = (a / 9) * Math.PI * 2, px = x + w - 12 + Math.cos(ang) * 7, py = by - 8 + Math.sin(ang) * 4; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py - 7); c.stroke(); }
+      return;
+    }
     case "huntbench": {
       // v0.157: a log bench by a low fire, spear shafts leaning on a rack to season over it, a strung bow on a peg
       shadow(c, cx, by - 6, 14, 5);

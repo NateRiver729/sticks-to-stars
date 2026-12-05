@@ -301,6 +301,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:knowledge": "A First Idea",
   "build:naturalist": "The Collector's Hut",
   "build:stones": "Stones Against the Sky",
+  "build:drivelane": "Cairns Across the Plain",
   "staff:gatherer": "Hands for the Sticks",
   "staff:forager": "Out Among the Bushes",
   "staff:scout": "Someone to Look Ahead",
