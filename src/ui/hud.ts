@@ -29,6 +29,7 @@ import { aquiferOf } from "../data/water";
 import { oreGradeText, KIND_NAME } from "../science/rocks";
 import { MINERAL } from "../science/minerals";
 import { BUILDING, BUILDINGS } from "../data/buildings";
+import { iconFor } from "./questtree";
 import { NODE_KIND } from "../data/nodes";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
 import { TECHS } from "../data/techs";
@@ -589,7 +590,7 @@ export class Hud {
 
   renderHotbar() {
     const slots = this.hotbarSlots();
-    $("hotbar").innerHTML = slots.map((id, i) => `<button type="button" class="hot" data-hot="${id}" data-tip="bld:${id}"><kbd>${pretty(keyFor(`hot${i + 1}`)).replace("Shift ", "⇧")}</kbd><span>${BUILDING[id].name}</span><i class="hcost"></i></button>`).join("") + `<span class="hot-sep"></span><button type="button" class="hot act" data-hotact="nextIdle" data-tip="text:Next idle worker (${pretty(keyFor("nextIdle"))})">☺<span>Idle</span></button><button type="button" class="hot act" data-hotact="codex" data-tip="text:Encyclopedia (${pretty(keyFor("codex"))})">?<span>Codex</span></button>`;
+    $("hotbar").innerHTML = slots.map((id, i) => `<button type="button" class="hot" data-hot="${id}" data-tip="bld:${id}"><kbd>${pretty(keyFor(`hot${i + 1}`)).replace("Shift ", "⇧")}</kbd><img class="hico" alt="" src="${hotIcon(id)}"><span>${BUILDING[id].name}</span><i class="hcost"></i></button>`).join("") + `<span class="hot-sep"></span><button type="button" class="hot act" data-hotact="nextIdle" data-tip="text:Next idle worker (${pretty(keyFor("nextIdle"))})"><b class="hsym">☺</b><span>Idle</span></button><button type="button" class="hot act" data-hotact="codex" data-tip="text:Encyclopedia (${pretty(keyFor("codex"))})"><b class="hsym">?</b><span>Codex</span></button>`;
     this.keys.hot = "";
   }
   private renderHotbarState() {
@@ -1040,3 +1041,7 @@ function syncWarnings(box: HTMLElement, lines: string[]) {
   }
   for (const [k, el] of old) if (!keep.has(k)) { el.classList.add("warn-out"); setTimeout(() => el.remove(), 260); }
 }
+
+// v0.214: the hotbar shows each building as its own little sprite, like the concept's icon tiles
+const hotIcons = new Map<string, string>();
+function hotIcon(id: string) { let u = hotIcons.get(id); if (!u) { try { u = iconFor(`build:${id}`).toDataURL(); } catch { u = ""; } hotIcons.set(id, u); } return u; }

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.213**, Polish: First steps is a web like the other chapters. The tech tree's era web is tighter, opens zoomed to show the whole era, zooms with the mouse wheel around the pointer, shows each technology's icon, and draws its main road properly. Far out, only the big names are labelled. Hills are a darker upland green instead of grey. Toasts move to a corner on the tech tree and quest book instead of covering the middle.
+This is **v0.214**, Polish toward the concept screens: the hotbar's buildings each show their own little sprite above the name, like the concept's icon tiles; the chosen one glows; Idle and Codex get proper symbols.
+
+v0.213 was, Polish: First steps is a web like the other chapters. The tech tree's era web is tighter, opens zoomed to show the whole era, zooms with the mouse wheel around the pointer, shows each technology's icon, and draws its main road properly. Far out, only the big names are labelled. Hills are a darker upland green instead of grey. Toasts move to a corner on the tech tree and quest book instead of covering the middle.
 
 v0.212 was, Polish: the grey blotches over the camp are gone. Cloud shadows now darken the ground under them instead of laying grey over it, dawn mist is a faint wide veil, hills are grassier, and the campfire panel no longer repeats itself.
 
