@@ -754,4 +754,15 @@ describe("v0.184 quest goals", () => {
     expect(w.sightOf(w.workers[0])).toBe(bare + 1);
     expect(g.s.r.bedding).toBeLessThan(1);
   });
+  it("v0.204 thinkers wear tally sticks; thinkers and scholars reckon on clay", () => {
+    const { g, w } = setup();
+    g.s.techs.counting = 1; g.s.techs.mathematics = 1;
+    w.workers[0].job = "thinker"; g.s.r.sticks = 0; g.s.r.clay = 0;
+    (w as any).wearGear();
+    expect(w.gear.tally).toBe(false); expect(w.toolFactor("thinker")).toBe(1);
+    g.s.r.sticks = 5; g.s.r.clay = 5; (w as any).wearGear();
+    expect(w.toolFactor("thinker")).toBeCloseTo(1.1 * 1.25);
+    expect(g.s.r.sticks).toBeLessThan(5); expect(g.s.r.clay).toBeLessThan(5);
+    expect(g.jobMultiplier("thinker")).toBe(1);
+  });
 });

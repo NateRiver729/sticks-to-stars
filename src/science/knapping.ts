@@ -109,6 +109,9 @@ export const OVEN_STONE_DAY = 0.05;
 /** v0.193: kg a day each: a scout's raft, a sleeper's bedding (burned and relaid), a worker's rain cape, a hunter's poison */
 /** v0.194: stone put back on the drive lines each day they are used */
 export const DRIVE_STONE_DAY = 1.5;
+/** v0.204: tally sticks a thinker notches and loses or burns each day, and the clay a reckoner wets and scores into
+ *  working tablets (most were wiped and reused; the kept ones are the YBC and Plimpton tablets). And what each is worth. */
+export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
  *  grows by about a pup a dog a year when fed, up to two dogs a hunter and a couple about camp; one at each hunter's
