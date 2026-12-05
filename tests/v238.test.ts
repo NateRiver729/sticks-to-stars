@@ -88,3 +88,13 @@ describe("v0.242 bone grease and pemmican", () => {
     expect(w.scoutKit).toBe(before + 2);
   });
 });
+
+describe("v0.243 flint mines", () => {
+  it("floorstone is dug with antler picks and makes more cores with less waste", () => {
+    const k = JOBS.find((j) => j.id === "knapper")!.recipes!, R = (id: string) => k.find((r) => r.id === id)!;
+    expect(R("floorstone").inputs!.bone).toBeGreaterThan(0);
+    const fl = R("cores_floor"), st = R("cores");
+    expect(fl.outputs.cores! / fl.inputs!.floorstone!).toBeGreaterThan(st.outputs.cores! / st.inputs!.stones!);
+    expect(k.indexOf(fl)).toBeLessThan(k.indexOf(st));
+  });
+});

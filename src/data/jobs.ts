@@ -46,7 +46,11 @@ export const JOBS: Job[] = [
     ] },
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01, sickles: 0.014 },
     recipes: [
+      // v0.243: fresh floorstone from the seam is free of frost cracks: more of each nodule becomes a core
+      { id: "cores_floor", name: "Shape cores from floorstone", requires: "flint_mines", inputs: { floorstone: 0.1 }, outputs: { cores: 0.08, debitage: 0.02 } },
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
+      // v0.243: down the shaft to the seam with antler picks, which snap and wear (Grimes Graves left hundreds); most of what comes up is chalk
+      { id: "floorstone", name: "Dig floorstone", requires: "flint_mines", inputs: { stones: 0.06, bone: 0.003, sticks: 0.004 }, outputs: { floorstone: 0.05, debitage: 0.01 } },
       // v0.230: heat treatment: cores baked slowly under sand and a fire; a few crack, the rest knap like glass
       { id: "heattreat", name: "Heat-treat cores", requires: "heat_treated_stone", inputs: { cores: 0.06, wood: 0.012 }, outputs: { heatcores: 0.057, debitage: 0.003 } },
       { id: "blades_ht", name: "Strike blades from treated cores", requires: "blades", inputs: { heatcores: 0.06 }, outputs: { blanks: 0.054, debitage: 0.006 } },

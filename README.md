@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.242**, Smokers can now render grease from smashed bone with hot stones, and pound it with dried meat into pemmican. A scout carrying pemmican ranges two tiles further.
+This is **v0.243**, Knappers can now sink shafts to the floorstone seam with antler picks. Fresh seam flint has no frost cracks, so cores shaped from it give more blanks and less waste.
+
+v0.242 was, Smokers can now render grease from smashed bone with hot stones, and pound it with dried meat into pemmican. A scout carrying pemmican ranges two tiles further.
 
 v0.241 was, Spacesuits are now made by engineers from cloth, plastic, aluminium and rubber. Lunar dust wears them through, so the Moon's miners only work faster in good suits while new ones keep arriving.
 
