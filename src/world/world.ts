@@ -2120,13 +2120,18 @@ export class World {
     const sources = this.buildings.filter((b) => PRIME.has(b.kind));
     const g = this.game, elec = g.has("electricity"), out = g.s.t < this.blackoutUntil;
     const banks = elec ? this.buildings.filter((b) => b.kind === "batteries") : [];
-    if (!sources.length && !banks.length) return;
+    // v0.205: how much of what the colony's machines ask for the grid actually gives; electric light and motors only
+    // help where the current reaches
+    const share = (v: number) => { if (this.surface === "earth") g.gridShare += (v - g.gridShare) * Math.min(1, dt / 30); };
+    if (!sources.length && !banks.length) { share(0); return; }
     for (const s of sources) this.powerAvail.set(s.uid, this.primePower(s));
+    let totalWant = 0;
     const short = new Map<PlacedBuilding, number>();
     let wiredWant = 0, wiredGot = 0;
     for (const c of this.buildings) {
       let need = this.powerDemand(c);
       if (need <= 0) continue;
+      totalWant += need;
       const mech = this.mechReach(c);
       // shafts and belts from anything close by; with electricity, wires from anywhere (nearest first)
       const near = sources.filter((s) => !WIRED.has(s.kind) && this.gap(s, c) <= mech || elec).sort((a, b) => this.gap(a, c) - this.gap(b, c));
@@ -2166,6 +2171,9 @@ export class World {
       }
       gap = 0;
     }
+    let totalGot = 0;
+    for (const v of this.powerIn.values()) totalGot += v;
+    share(out ? 0 : totalWant > 0 ? Math.min(1, totalGot / totalWant) : sources.length ? 1 : 0);
     // when the wires are asked for far more than the generators give, the grid trips
     if (elec && !out && wiredWant > 5 && wiredGot < 0.7 * wiredWant) {
       this.blackoutUntil = g.s.t + BLACKOUT_MIN;

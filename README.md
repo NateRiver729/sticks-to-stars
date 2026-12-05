@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.204**, Counting and Mathematics are made real. Thinkers notch tally sticks as they work (0.05 sticks each a day) and think 10% faster while there are sticks. From Mathematics, thinkers and scholars reckon on wet clay (0.03 each a day) and work a quarter faster while there is clay. Both show in the People tab's tools rows.
+This is **v0.205**, Electricity and the Power grid no longer speed up every worker by a flat 50% and 15%. The bonus now scales with how much of your machines' demand the generators and batteries actually meet: none without power stations, half during shortages, nothing in a blackout.
+
+v0.204 was, Counting and Mathematics are made real. Thinkers notch tally sticks as they work (0.05 sticks each a day) and think 10% faster while there are sticks. From Mathematics, thinkers and scholars reckon on wet clay (0.03 each a day) and work a quarter faster while there is clay. Both show in the People tab's tools rows.
 
 v0.203 was, Toasts look like the concept screens: numbers and amounts are picked out in amber, and a fine line runs down under each toast as it times out.
 

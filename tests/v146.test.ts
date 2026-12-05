@@ -765,4 +765,12 @@ describe("v0.184 quest goals", () => {
     expect(g.s.r.sticks).toBeLessThan(5); expect(g.s.r.clay).toBeLessThan(5);
     expect(g.jobMultiplier("thinker")).toBe(1);
   });
+  it("v0.205 electricity speeds work only by the share of demand the generators meet", () => {
+    const { g } = setup();
+    const base = g.workMultiplier;
+    g.s.techs.electricity = 1; g.techVersion++;
+    g.gridShare = 0; expect(g.workMultiplier).toBeCloseTo(base);
+    g.gridShare = 1; expect(g.workMultiplier).toBeCloseTo(base + 0.5);
+    g.gridShare = 0.5; expect(g.workMultiplier).toBeCloseTo(base + 0.25);
+  });
 });

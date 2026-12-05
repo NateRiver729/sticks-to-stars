@@ -193,6 +193,8 @@ const DISASTERS = [
   "Crops fail across a continent.",
 ];
 
+/** v0.205: techs whose bonus to all work comes through the wires, so it is only as big as the share of demand the power supply meets */
+const GRID_TECHS = new Set(["electricity", "power_grid"]);
 export class Game {
   s: GameState;
   onStructureChange: () => void = () => {};
@@ -219,10 +221,12 @@ export class Game {
   }
   get workMultiplier() {
     let m = 1;
-    for (const t of TECHS) if (this.has(t.id) && t.workBoost) m += t.workBoost;
+    for (const t of TECHS) if (this.has(t.id) && t.workBoost) m += t.workBoost * (GRID_TECHS.has(t.id) ? this.gridShare : 1);
     for (const b of BUILDINGS) if (b.workBoost) m += b.workBoost * (this.s.builds[b.id] ?? 0);
     return m;
   }
+  /** v0.205: the share of the machines' demand the power supply meets on Earth (eased), 0..1 */
+  gridShare = 0;
   /** Extra speed for one job from techs like Irrigation (farmers). */
   private boosts: { n: number; m: Record<string, number> } = { n: -1, m: {} };
   /** goes up whenever a tech is learned, so cached bonuses know to refresh */
