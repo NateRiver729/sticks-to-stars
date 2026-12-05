@@ -117,6 +117,7 @@ export const RESOURCES: Resource[] = [
   { id: "cans", name: "Tin cans" },
   { id: "radios", name: "Crystal sets" },
   { id: "gyros", name: "Guidance platforms" },
+  { id: "liners", name: "Cooled chamber liners" },
   { id: "roverparts", name: "Rover spares" },
   { id: "hurdles", name: "Wattle hurdles" },
   { id: "crucibles", name: "Crucibles" },

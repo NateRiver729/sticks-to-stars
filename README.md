@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.282**, X-ray tubes: X-ray crystallography used to be a flat bonus. Now glassmakers seal X-ray tubes round a copper target, and researchers and pharmacists with tubes and current for them work 10% better, burning out about 10 g of tubes each a day.
+This is **v0.283**, Cooled chamber liners: regenerative cooling used to be a flat bonus. Now engineers mill copper liners with coolant channels and close them in a steel jacket, and rocket builders with liners to fit work 10% better, cracking through about 100 g of liners each a day.
+
+v0.282 was, X-ray tubes: X-ray crystallography used to be a flat bonus. Now glassmakers seal X-ray tubes round a copper target, and researchers and pharmacists with tubes and current for them work 10% better, burning out about 10 g of tubes each a day.
 
 v0.281 was, Battery plates: lead-acid plates shed and sulfate. Each battery house now renews its plates with 0.8 kg of lead and 0.3 kg of sulfuric acid a day, and without them it holds only half its 100 kWh.
 

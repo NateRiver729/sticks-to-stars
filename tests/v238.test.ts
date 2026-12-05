@@ -495,3 +495,11 @@ describe("v0.282 X-ray tubes", () => {
     expect(JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((r) => r.id === "xraytubes")!.inputs.copper).toBeGreaterThan(0);
   });
 });
+
+describe("v0.283 cooled chamber liners", () => {
+  it("regenerative cooling is a liner engineers mill, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "regenerative_cooling")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "liners")!;
+    expect(r.inputs.copper! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.liners!);
+  });
+});
