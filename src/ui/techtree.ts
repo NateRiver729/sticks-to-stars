@@ -8,6 +8,7 @@ import { TECHS } from "../data/techs";
 import type { Game } from "../game/game";
 import { costHTML } from "./hud";
 import { SPINE } from "../game/mainline";
+import { eraColor } from "./eracolors";
 export { SPINE };
 
 const NW = 178, NH = 62, CW = 224, RH = 76, PAD = 30;
@@ -43,17 +44,9 @@ function layout(shown: string[]) {
   const lo = Math.min(0, ...Object.values(row)), hi = Math.max(0, ...Object.values(row));
   const pos: Record<string, Pos> = {};
   for (const id of shown) pos[id] = { x: PAD + colOf[depthOf(id)] * CW, y: PAD + 26 + (row[id] - lo) * RH };
-  return { pos, w: PAD * 2 + Math.max(0, used.length - 1) * CW + NW, h: PAD * 2 + 26 + (hi - lo + 1) * RH, mid: PAD + 26 + -lo * RH };
-}
-
-/** What a tech unlocks, in words. */
-function unlocks(id: string) {
-  const out = [
-    ...JOBS.filter((j) => j.requires === id).map((j) => j.name),
-    ...BUILDINGS.filter((b) => b.requires === id && b.max !== 0).map((b) => b.name),
-    ...MISSIONS.filter((m) => m.requires === id).map((m) => m.name),
-  ];
-  return out.length ? "Unlocks: " + out.join(", ") : "";
+  // which era each column mostly belongs to, so the header can name the era where it begins
+  const colEra = byCol.map((col) => { const n: Record<number, number> = {}; for (const id of col) n[TECH[id].era] = (n[TECH[id].era] ?? 0) + 1; return Number(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0); });
+  return { pos, colEra, w: PAD * 2 + Math.max(0, used.length - 1) * CW + NW, h: PAD * 2 + 26 + (hi - lo + 1) * RH, mid: PAD + 26 + -lo * RH };
 }
 
 export class TechTree {
@@ -145,17 +138,19 @@ export class TechTree {
     return TECHS.map((t) => t.id).filter((id) => out.has(id));
   }
   private build(ids: string[]) {
-    const { pos, w, h, mid } = layout(ids);
+    const { pos, w, h, mid, colEra } = layout(ids);
     const on = new Set(ids);
     const edges = ids.flatMap((id) => (TECH[id].requires ?? []).filter((r) => on.has(r)).map((r) => {
       const a = pos[r], b = pos[id];
       const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = (x1 + x2) / 2;
-      return `<path data-from="${r}" data-to="${id}" ${MAIN.has(r) && MAIN.has(id) ? 'data-main="1"' : ""} d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
+      return `<path style="--ec:${eraColor(TECH[id].era)}" data-from="${r}" data-to="${id}" ${MAIN.has(r) && MAIN.has(id) ? 'data-main="1"' : ""} d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
     })).join("");
     const cv = document.getElementById("ttcanvas")!;
     cv.style.width = `${w}px`; cv.style.height = `${h}px`;
-    cv.innerHTML = `<div class="tt-mainrow" style="top:${mid - 8}px;height:${NH + 16}px"></div><svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
-      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><span class="era">${MAIN.has(id) ? "Main line · " : ""}${ERAS[t.era].name}</span><b>${t.name}</b><span class="tt-cost" id="ttc-${id}"></span></button>`; }).join("")}`;
+    let last = -1;
+    const heads = colEra.map((e, i) => { if (e <= last) return ""; last = e; return `<div class="tt-erahead" style="left:${PAD + i * CW}px;--ec:${eraColor(e)}">${ERAS[e].name}</div>`; }).join("");
+    cv.innerHTML = `${heads}<div class="tt-mainrow" style="top:${mid - 8}px;height:${NH + 16}px"></div><svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
+      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><span class="era">${MAIN.has(id) ? "Main line · " : ""}${ERAS[t.era].name}</span><b>${t.name}</b><span class="tt-cost" id="ttc-${id}"></span></button>`; }).join("")}`;
   }
 
   refresh() {
@@ -181,13 +176,23 @@ export class TechTree {
     const t = TECHS.find((x) => x.id === this.sel);
     const det = document.getElementById("ttdetail")!;
     if (!t) { det.innerHTML = `<div class="hint">Click a technology to see what it does.</div>`; return; }
-    const chainNote = chain.size ? `<div class="hint">${chain.size} ${chain.size === 1 ? "technology" : "technologies"} still to learn on the way (lit in blue).</div>` : "";
     const st = state(t.id);
-    const needs = (t.requires ?? []).filter((x) => !g.has(x)).map((x) => TECHS.find((y) => y.id === x)!.name);
-    det.innerHTML = `<div class="row-between"><h3>${t.name}</h3><span class="era">${ERAS[t.era].name} era</span></div>
-      <p>${t.description}</p><p class="hint">${unlocks(t.id)}</p>
+    const ec = eraColor(t.era);
+    const req = (t.requires ?? []).map((x) => `<li class="${g.has(x) ? "ok" : ""}"><span>${TECH[x].name}</span><i>${g.has(x) ? "✓" : g.techAvailable(x) ? "can research" : "later"}</i></li>`).join("");
+    const un = [
+      ...JOBS.filter((j) => j.requires === t.id).map((j) => [j.name, "job"]),
+      ...BUILDINGS.filter((b) => b.requires === t.id && b.max !== 0).map((b) => [b.name, "building"]),
+      ...MISSIONS.filter((m) => m.requires === t.id).map((m) => [m.name, "mission"]),
+      ...TECHS.filter((x) => x.requires?.includes(t.id)).map((x) => [x.name, "leads to"]),
+    ].slice(0, 10).map(([n, k]) => `<li><span>${n}</span><i>${k}</i></li>`).join("");
+    const left = SPINE.filter((x) => !g.has(x)), at = SPINE.indexOf(t.id);
+    const mainNote = at >= 0 ? `<div class="tt-mainnote">Main line · step ${at + 1} of ${SPINE.length}</div>` : left.length ? `<div class="tt-mainnote off">Main line: ${left.length} ${left.length === 1 ? "step" : "steps"} to go</div>` : "";
+    det.style.setProperty("--ec", ec);
+    det.innerHTML = `<div class="row-between"><h3>${t.name}</h3><span class="era">${ERAS[t.era].name} era</span></div>${mainNote}
+      <div class="tt-sec">What it is</div><p>${t.description}</p>
+      ${req ? `<div class="tt-sec">Needs</div><ul class="tt-list">${req}</ul>` : ""}
+      ${un ? `<div class="tt-sec">Unlocks</div><ul class="tt-list">${un}</ul>` : ""}
       ${st === "known" ? `<div class="good">Discovered in year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}.</div>`
-        : st === "locked" ? `<div class="hint">First research: ${needs.join(", ")}</div>${chainNote}<div class="cost">${costHTML(r, t.cost)}</div>`
-        : `<div class="cost">${costHTML(r, t.cost)}</div><button type="button" class="primary" data-research="${t.id}" ${st === "ready" ? "" : "disabled"}>Research</button>`}`;
+        : `<div class="tt-sec">Costs</div><div class="cost">${costHTML(r, t.cost)}</div>${st === "locked" ? (chain.size ? `<div class="hint">${chain.size} ${chain.size === 1 ? "technology" : "technologies"} still to learn on the way (lit in blue).</div>` : "") : `<button type="button" class="primary" data-research="${t.id}" ${st === "ready" ? "" : "disabled"}>Research</button>`}`}`;
   }
 }

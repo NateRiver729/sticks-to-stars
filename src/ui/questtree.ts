@@ -2,6 +2,7 @@
 // by lines, so you can see at a glance what's done, what's open now and what it leads to. Click a quest
 // for what it asks, why it matters, what it gives and where it goes next.
 import { MS_ICON, START_ICON, TECH_ICON } from "./questicons";
+import { eraColor } from "./eracolors";
 import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
 import { PAGES, PAGE, PAGE_OF, currentPage, prestigeOf, PRESTIGE_NAME, PRESTIGE_WHY, whyOf, goalOf, howOf, type QuestPage } from "../game/questpages";
 import { MAIN_TECHS } from "../game/mainline";
@@ -228,9 +229,9 @@ export class QuestTree {
     const html = PAGES.map((p) => {
       const done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
       const st = done === p.quests.length ? "done" : open ? "open" : "locked";
-      const head = p.id !== "first" && p.era !== era ? `<div class="qb-era">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
+      const head = p.id !== "first" && p.era !== era ? `<div class="qb-era" style="--ec:${eraColor(p.era)}">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
       if (p.id !== "first") era = p.era;
-      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t">${esc(p.title)}</span><small>${done}/${p.quests.length}</small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
+      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" style="--ec:${eraColor(p.era)}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t">${esc(p.title)}</span><small>${done}/${p.quests.length}</small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
     }).join("");
     const el = document.getElementById("qtch")!;
     if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
@@ -271,6 +272,15 @@ export class QuestTree {
         const A = this.cell(a), B = this.cell(b), side = B.x > A.x;
         // two quests in one column (a technology needing one above it): a curve out to the left and back
         const ha = SIZE[prestigeOf(a)] / 2 + 6, hb = SIZE[prestigeOf(b)] / 2 + 6;
+        // the line wrapping onto the next lane: out to the right, along the empty band between the lanes, and in from the left
+        if (B.x < A.x - CW && B.y > A.y) {
+          const ys = [...new Set(p.quests.map((q) => this.cell(q).y))].filter((y) => y >= A.y && y <= B.y).sort((m, n) => m - n);
+          let gy = (A.y + B.y) / 2, gap = 0;
+          for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > gap) { gap = ys[i] - ys[i - 1]; gy = (ys[i] + ys[i - 1]) / 2; }
+          const rx = A.x + ha + 26, lx = B.x - hb - 26, r = 18;
+          x.moveTo(A.x + ha, A.y); x.arcTo(rx, A.y, rx, gy, r); x.arcTo(rx, gy, lx, gy, r); x.arcTo(lx, gy, lx, B.y, r); x.arcTo(lx, B.y, B.x - hb, B.y, r); x.lineTo(B.x - hb, B.y);
+          continue;
+        }
         if (B.x === A.x) { const lx = A.x - ha; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, A.x - hb, B.y); continue; }
         const sx = A.x + (side ? ha : 0), sy = A.y + (side ? 0 : B.y > A.y ? ha : -ha), ex = B.x - (side ? hb : 0), ey = B.y - (side ? 0 : B.y > A.y ? hb : -hb);
         x.moveTo(sx, sy);

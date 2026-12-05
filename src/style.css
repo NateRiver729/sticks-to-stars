@@ -209,3 +209,33 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .palette { grid-template-columns: 1fr 1fr; }
 .palette button { padding: 3px 6px; }
 .palette button b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v0.185: every era has its own colour: filled when known, outlined while ahead */
+.tt-node { border-color: color-mix(in srgb, var(--ec) 35%, #2a3042); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ec) 55%, transparent); }
+.tt-node .era { color: var(--ec); }
+.tt-node.known { border-color: color-mix(in srgb, var(--ec) 75%, #000); background: linear-gradient(180deg, color-mix(in srgb, var(--ec) 24%, #141826), color-mix(in srgb, var(--ec) 12%, #10131c)); box-shadow: inset 3px 0 0 var(--ec); }
+.tt-node.known .tt-cost { color: color-mix(in srgb, var(--ec) 70%, #fff); }
+.tt-node.open { border-color: color-mix(in srgb, var(--ec) 60%, #2a3042); }
+.tt-node.ready { border-color: var(--ec); box-shadow: inset 3px 0 0 var(--ec), 0 0 14px color-mix(in srgb, var(--ec) 35%, transparent); }
+.tt-node.main { border-color: #e2b450; box-shadow: inset 3px 0 0 #f4d27a, 0 0 0 1px rgba(244,210,122,.25); }
+.tt-node.main.known { border-color: color-mix(in srgb, var(--ec) 70%, #f4d27a); }
+.tt-node:hover { border-color: var(--ec); }
+.tt-edges path.open { stroke: color-mix(in srgb, var(--ec) 35%, #2a3042); }
+.tt-edges path.known { stroke: color-mix(in srgb, var(--ec) 70%, #10131c); }
+.tt-erahead { position: absolute; top: 8px; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ec); padding-left: 10px; border-left: 2px solid var(--ec); pointer-events: none; text-shadow: 0 0 10px color-mix(in srgb, var(--ec) 40%, transparent); }
+.tt-detail { border-top: 3px solid var(--ec, var(--line)); overflow-y: auto; }
+.tt-detail h3 { color: var(--ec, var(--ember)); }
+.tt-detail .era { color: var(--ec, var(--sky)); }
+.tt-sec { margin-top: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.tt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.tt-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.tt-list li i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.tt-list li.ok i { color: var(--good); }
+.tt-mainnote { justify-self: start; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; color: #f4d27a; background: rgba(244,210,122,.1); border: 1px solid rgba(244,210,122,.3); }
+.tt-mainnote.off { color: var(--muted); background: none; border-color: var(--line); }
+/* quest chapters wear their era's colour too */
+.qb-ch { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ec, #3a4058) 70%, transparent); }
+.qb-ch.open .qb-dot { background: var(--ec, var(--ember)); box-shadow: 0 0 6px var(--ec, var(--ember)); }
+.qb-bar > i { background: linear-gradient(90deg, color-mix(in srgb, var(--ec, var(--good)) 70%, #000), var(--ec, var(--good))); }
+.qb-chapters .qb-era { color: var(--ec, var(--muted)); font-weight: 700; }
+.tt-legend .k.known { border-color: #8a93a8; background: linear-gradient(90deg, #f0735a, #f39a4a, #e8bf4a, #a8d65a, #46c8e6, #b48cff); }
+.tt-legend .k.ready { box-shadow: 0 0 6px var(--ember); } .tt-legend .k.open { border-color: #6a7080; }

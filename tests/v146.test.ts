@@ -1,5 +1,7 @@
 // v0.146: the stone chain. Stones -> cores -> blanks (flakes or blades) -> retouched tools, with knapping waste.
 import { describe, it, expect } from "vitest";
+import { ERA_COLOR } from "../src/ui/eracolors";
+import { ERAS as ERA_LIST } from "../src/data/resources";
 import { Game, freshState } from "../src/game/game";
 import { Colony } from "../src/world/colony";
 import { rng } from "../src/world/map";
@@ -692,5 +694,9 @@ describe("v0.184 quest goals", () => {
     for (const q of QUESTS) expect(goalOf(q.id).length, q.id).toBeGreaterThan(3);
     for (const q of QUESTS.filter((x) => /^(build|staff|tech):/.test(x.id))) expect(howOf(q.id).length, q.id).toBeGreaterThan(10);
     expect(goalOf("build:kiln:1")).toBe("Build a kiln");
+  });
+  it("v0.185 every era has its own colour", () => {
+    expect(ERA_COLOR.length).toBe(ERA_LIST.length);
+    expect(new Set(ERA_COLOR).size).toBe(ERA_COLOR.length);
   });
 });
