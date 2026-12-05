@@ -86,6 +86,7 @@ export class Colony {
     g.cooked = cook === 0 || cookLeft < cook * 0.05;
     this.fuelUse = (need + cook) / dt;
     this.earth.fireLit = need === 0 || left < need * 0.05;
+    this.game.fireLit = this.earth.fireLit;
   }
 
   /** v0.115: under the career dose limit */

@@ -774,4 +774,13 @@ describe("v0.184 quest goals", () => {
     g.gridShare = 0.5; expect(g.workMultiplier).toBeCloseTo(base + 0.25);
     expect(g.gridBonus.max).toBeCloseTo(0.5); expect(g.gridBonus.got).toBeCloseTo(0.25);
   });
+  it("v0.208 the campfire helps only while lit; a library's bonus grows with its texts", () => {
+    const { g } = setup();
+    g.s.builds.campfire = 1; g.fireLit = true;
+    const lit = g.workMultiplier; g.fireLit = false;
+    expect(g.workMultiplier).toBeCloseTo(lit - 0.1);
+    g.s.builds.library = 1; g.s.r.texts = 0;
+    const empty = g.knowledgeMultiplier; g.s.r.texts = 200;
+    expect(g.knowledgeMultiplier - empty).toBeCloseTo(0.25 * 0.6);
+  });
 });

@@ -195,6 +195,8 @@ const DISASTERS = [
 
 /** v0.205: techs whose bonus to all work comes through the wires, so it is only as big as the share of demand the power supply meets */
 const GRID_TECHS = new Set(["electricity", "power_grid", "robotics", "nuclear_power", "fusion"]);
+/** v0.208: an empty library gives this share of its knowledge bonus; a full shelf (texts per library) gives all of it */
+export const LIB_EMPTY = 0.4, LIB_SHELF = 80;
 export class Game {
   s: GameState;
   onStructureChange: () => void = () => {};
@@ -222,9 +224,12 @@ export class Game {
   get workMultiplier() {
     let m = 1;
     for (const t of TECHS) if (this.has(t.id) && t.workBoost) m += t.workBoost * (GRID_TECHS.has(t.id) ? this.gridShare : 1);
-    for (const b of BUILDINGS) if (b.workBoost) m += b.workBoost * (this.s.builds[b.id] ?? 0);
+    // v0.208: the campfire's warmth and light only help while it burns
+    for (const b of BUILDINGS) if (b.workBoost && (b.id !== "campfire" || this.fireLit)) m += b.workBoost * (this.s.builds[b.id] ?? 0);
     return m;
   }
+  /** v0.208: the camp fire has fuel today (set by the colony) */
+  fireLit = true;
   /** v0.205: the share of the machines' demand the power supply meets on Earth (eased), 0..1 */
   gridShare = 0;
   /** v0.207: the bonus to all work that comes through the wires: all of it at full power, and what you get now */
@@ -245,7 +250,8 @@ export class Game {
   }
   get knowledgeMultiplier() {
     let m = 1;
-    for (const b of BUILDINGS) if (b.knowledgeBoost) m += b.knowledgeBoost * (this.s.builds[b.id] ?? 0);
+    // v0.208: a library is a quiet room at first; its full worth is in the texts on its shelves
+    for (const b of BUILDINGS) if (b.knowledgeBoost) { const n = this.s.builds[b.id] ?? 0; m += b.knowledgeBoost * n * (b.id === "library" && n ? LIB_EMPTY + (1 - LIB_EMPTY) * Math.min(1, (this.s.r.texts ?? 0) / (LIB_SHELF * n)) : 1); }
     return m;
   }
   /** Hunger and crowding slow everyone down. */

@@ -58,7 +58,7 @@ describe("world", () => {
 
 describe("saving", () => {
   it("a colony with a Moon base survives a save and load", () => {
-    const { g, c } = play(3, 30 * 3600, undefined, 1);
+    const { g, c } = play(3, 36 * 3600, undefined, 1);
     expect(c.moon).toBeTruthy();
     const json = JSON.parse(JSON.stringify({ game: g.s, colony: c.serialize() }));
     const g2 = new Game(json.game);

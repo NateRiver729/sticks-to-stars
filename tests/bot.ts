@@ -123,6 +123,8 @@ function rebalance(g: Game, c: Colony) {
   if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)
   if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
+  // v0.208: scribes fill the library shelves, which is where a library's worth is
+  if ((g.s.builds.library ?? 0) > 0 && left > 6 && g.s.r.texts < 80 * (g.s.builds.library ?? 0)) { const n = Math.min(2, g.s.builds.library ?? 0); want.scribe = n; left -= n; }
   if ((g.s.builds.powerstation ?? 0) > 0 && left > 4) { const n = Math.min(left - 2, 2 * (g.s.builds.powerstation ?? 0)); want.engineman = n; left -= n; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;

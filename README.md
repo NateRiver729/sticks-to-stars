@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.207**, When you know electricity and the generators fall short, the Stock warnings say how much of the machines' demand is met and how much of the bonus to all work you are getting (for example +20% of a possible +65%), with what to build next. With no generators at all it says so and points to the power station.
+This is **v0.208**, The campfire's +10% to all work only counts while it burns. A library gives 10% knowledge as a quiet room, and the rest of its 25% as scribes fill its shelves (80 texts each). The test player now staffs scribes.
+
+v0.207 was, When you know electricity and the generators fall short, the Stock warnings say how much of the machines' demand is met and how much of the bonus to all work you are getting (for example +20% of a possible +65%), with what to build next. With no generators at all it says so and points to the power station.
 
 v0.206 was, Robotics, Nuclear power and Helium-3 fusion no longer give every worker a flat +20%: like electricity, their bonus scales with the share of power demand your generators meet, so robots stop when the current does. The test player now builds and staffs a power station once it knows electricity.
 
