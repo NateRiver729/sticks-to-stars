@@ -14,6 +14,7 @@ import { orbitLife, solarDrag, solarPhase } from "../science/orbit";
 import { DEFAULT_LOCATION } from "../data/locations";
 import { MATERIAL } from "../science/materials";
 import { MINERAL, MINERALS } from "../science/minerals";
+import { PLANT, PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { ELEMENTS } from "../science/elements";
 import { parseFormula } from "../science/chem";
 import { REF_GRADE } from "../science/rocks";
@@ -509,10 +510,19 @@ export class Game {
     if (s.study < Game.STUDY_TIME) return null;
     s.study = 0;
     // study the unknown ones first, then the rest just confirm what you know
-    const id = waiting.find((k) => !this.knows(`min:${k}`)) ?? waiting[0];
+    const key = (k: string) => (k.startsWith(PLANT_SAMPLE) ? `plant:${k.slice(PLANT_SAMPLE.length)}` : `min:${k}`);
+    const id = waiting.find((k) => !this.knows(key(k))) ?? waiting[0];
     s.samples[id]--;
     if (s.samples[id] <= 0) delete s.samples[id];
-    if (!this.learn(`min:${id}`)) return null;
+    if (!this.learn(key(id))) return null;
+    // v0.161: a wild food plant
+    if (id.startsWith(PLANT_SAMPLE)) {
+      const p = PLANT[id.slice(PLANT_SAMPLE.length)];
+      this.techVersion++;
+      this.log(`Identified ${p.name} (${p.latin}). ${p.facts}${p.needs && !this.has(p.needs) ? ` Not food until you learn ${p.needs.replace(/_/g, " ")}.` : ""}`, "good");
+      this.gainXP(4);
+      return id;
+    }
     const m = MINERAL[id];
     for (const el of Object.keys(parseFormula(m.formula))) this.learn(`el:${el}`);
     this.techVersion++; // bonuses may have changed
@@ -520,6 +530,10 @@ export class Game {
     this.gainXP(4);
     return id;
   }
+  /** v0.161: a wild plant the colony knows: taught by the elders, or identified from a sample */
+  knowsPlant(id: string) { return (PLANT[id]?.lore && this.has("foraging_lore")) || this.knows(`plant:${id}`); }
+  /** v0.161: how much more foragers find for the plants they know and can prepare */
+  get plantFactor() { let f = 1; for (const p of PLANTS) if (this.knowsPlant(p.id) && (!p.needs || this.has(p.needs))) f += p.share; return f; }
   /** Bonus from identified minerals for a job (e.g. flint for gatherers). */
   discoveryBoost(jobId: string) {
     let b = 0;

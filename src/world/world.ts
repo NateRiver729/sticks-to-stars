@@ -1,5 +1,6 @@
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
+import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
@@ -603,7 +604,7 @@ export class World {
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
     if (jobId === "hunter") return (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
-    if (jobId === "forager") return (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
+    if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
     if (jobId === "fisher") return g.has("nets") && this.gear.nets ? NET_FISH : 1;
     return 1;
   }
@@ -1252,6 +1253,13 @@ export class World {
   /** Field workers who know to look sometimes bring back a rock sample. */
   private maybeSample(u: Unit, node: ResourceNode) {
     const g = this.game;
+    // v0.161: foragers bring back plants nobody can name yet, for a naturalist to work out
+    if (u.job === "forager" && this.surface === "earth") {
+      if (!g.has("natural_history") || g.random() >= SAMPLE_CHANCE) return;
+      const unknown = PLANTS.filter((p) => !p.lore && !g.knowsPlant(p.id));
+      if (unknown.length) g.addSample(PLANT_SAMPLE + unknown[Math.floor(g.random() * unknown.length)].id);
+      return;
+    }
     if (!g.has("natural_history") || g.random() >= SAMPLE_CHANCE) return;
     // loose rocks are whatever the ground is made of; an ore deposit is mostly its ore mineral
     const rock = this.surface === "earth" && (node.type === "rock" || node.type === "placer") ? this.rockAt(node.x, node.y) : undefined;

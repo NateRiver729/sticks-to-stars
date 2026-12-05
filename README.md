@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.160**, Fire by friction, flint and pyrite, sewn clothing, water skins, pathfinding, reading the land and rafts no longer give flat bonuses. Scouts now range further for real reasons: they can camp out once fire is made at will, carry fire kits from the knapping floor and water skins from the hide rack (both wear out), range further in sewn clothes, and read the land.
+This is **v0.161**, Foraging lore, plant lore, grinding stones and wild stands no longer give flat bonuses. Fifteen real wild food plants (hazelnuts, acorns, bulrush roots, wild einkorn, tiger nuts and more) each add to what foragers find once known and prepared. The elders teach the five common ones; foragers bring back samples of the rest for a naturalist to identify. Acorns need leaching (plant lore), grass seed grinding, roots and greens cooking.
+
+v0.160 was, Fire by friction, flint and pyrite, sewn clothing, water skins, pathfinding, reading the land and rafts no longer give flat bonuses. Scouts now range further for real reasons: they can camp out once fire is made at will, carry fire kits from the knapping floor and water skins from the hide rack (both wear out), range further in sewn clothes, and read the land.
 
 v0.159 was, Bone tools and eyed needles no longer give flat bonuses. Hunters and herd culls now bring bone home with the meat; knappers groove and grind it into awls and needles; hide workers sew twice as fast with bone needles as by piercing every stitch with a flint awl, and needles are used up.
 

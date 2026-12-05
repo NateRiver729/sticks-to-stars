@@ -337,3 +337,22 @@ describe("v0.160 scouting kit", () => {
     expect(w.sightOf(u)).toBe(base + 2);
   });
 });
+
+describe("v0.161 wild plants", () => {
+  it("foragers find more for each plant known and prepared; lore teaches the common ones, naturalists the rest", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const { PLANTS } = await import("../src/data/plants");
+    for (const id of ["foraging_lore", "plant_lore", "seed_grinding", "wild_cereals"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    expect(PLANTS.reduce((a, p) => a + p.share, 0)).toBeGreaterThan(0.5);
+    const { g, w } = setup();
+    expect(g.plantFactor).toBe(1);
+    g.s.techs.foraging_lore = 1;
+    const lore = g.plantFactor; expect(lore).toBeGreaterThan(1.1);
+    g.s.techs.cooking = 1; expect(g.plantFactor).toBeGreaterThan(lore); // bulrush roots and nettles want cooking
+    g.s.techs.natural_history = 1;
+    g.addSample("p:acorn"); g.studyWork(200);
+    expect(g.knowsPlant("acorn")).toBe(true);
+    const before = g.plantFactor; g.s.techs.plant_lore = 1; expect(g.plantFactor).toBeCloseTo(before + 0.08);
+    expect(w.toolFactor("forager")).toBeCloseTo(g.plantFactor);
+  });
+});
