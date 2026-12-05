@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.211**, Mastery pages are starbursts now: every long ladder is a spoke out from the middle, staggered so they sit close in, with the single quests in rings round the centre.
+This is **v0.212**, Polish: the grey blotches over the camp are gone. Cloud shadows now darken the ground under them instead of laying grey over it, dawn mist is a faint wide veil, hills are grassier, and the campfire panel no longer repeats itself.
+
+v0.211 was, Mastery pages are starbursts now: every long ladder is a spoke out from the middle, staggered so they sit close in, with the single quests in rings round the centre.
 
 v0.210 was, Quest chapters are webs now, like a passive skill tree: Start in the middle, the main line spiralling out to the End, every main quest's side quests in a wheel around it, branches fanning outward. The tech tree opens on your current era as a web too: the era's most connected technologies form a spiral road, the rest cluster round what they need, and secondary links stay faint unless selected (All still shows the full atlas). Also: dawn mist no longer washes the map white, and the tip card no longer covers toasts.
 

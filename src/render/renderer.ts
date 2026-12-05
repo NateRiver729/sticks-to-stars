@@ -49,7 +49,7 @@ const HAIR = ["#2b1d14", "#5a3a22", "#1c1c1c", "#a0662e", "#d9c08a"];
 
 type RGB = [number, number, number];
 const PALETTE: Record<"earth" | "moon", Record<number, RGB>> = {
-  earth: { [Tile.Water]: [44, 92, 136], [Tile.Sand]: [214, 196, 140], [Tile.Grass]: [104, 150, 72], [Tile.Forest]: [74, 118, 56], [Tile.Hill]: [132, 126, 110] },
+  earth: { [Tile.Water]: [44, 92, 136], [Tile.Sand]: [214, 196, 140], [Tile.Grass]: [104, 150, 72], [Tile.Forest]: [74, 118, 56], [Tile.Hill]: [122, 132, 98] },
   // shadowed crater floor, dark mare, grey highland, bright ejecta, crater rim
   moon: { [Tile.Water]: [52, 54, 62], [Tile.Sand]: [96, 96, 102], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [178, 178, 184], [Tile.Hill]: [124, 122, 126] },
 };
@@ -1290,11 +1290,13 @@ export class Renderer {
       const wt = time / 1000, n = env.weather === "cloudy" ? 9 : 5, ww = this.world.w * T, wh = this.world.h * T;
       for (let i = 0; i < n; i++) {
         const sx = ((i * 7919.3 + wt * 9 * T * 0.12) % ww + ww) % ww, sy = ((i * 3571.7 + wt * 4 * T * 0.12) % wh + wh) % wh;
-        const x = W / 2 + (sx - cam.x) * z, y = H / 2 + (sy - cam.y) * z, r = (220 + (i % 3) * 120) * z;
+        const x = W / 2 + (sx - cam.x) * z, y = H / 2 + (sy - cam.y) * z, r = (480 + (i % 3) * 200) * z;
         if (x < -r || y < -r || x > W + r || y > H + r) continue;
-        const g = c.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(10,20,40,${0.13 * env.light})`); g.addColorStop(1, "rgba(10,20,40,0)");
-        c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+        // v0.212: a shadow darkens what is under it (multiply) instead of laying grey over it, and fades out softly
+        const g = c.createRadialGradient(x, y, 0, x, y, r), k = 0.16 * env.light;
+        const tint = (a: number) => `rgb(${Math.round(255 - 50 * a)},${Math.round(255 - 44 * a)},${Math.round(255 - 30 * a)})`;
+        g.addColorStop(0, tint(k / 0.16)); g.addColorStop(0.5, tint(k / 0.16 * 0.6)); g.addColorStop(1, "rgb(255,255,255)");
+        c.globalCompositeOperation = "multiply"; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = "source-over";
       }
     }
     if (!motion) return;
@@ -1385,8 +1387,9 @@ export class Renderer {
         let sx = W / 2 + (m.x - cam.x) * z, sy = H / 2 + (m.y - cam.y) * z;
         // keep a few banks always near the view
         if (sx < -m.r * z * 2 || sx > W + m.r * z * 2 || sy < -m.r * z || sy > H + m.r * z) { m.x = cam.x + (Math.random() - 0.5) * W / z; m.y = cam.y + (Math.random() - 0.5) * H / z; sx = W / 2 + (m.x - cam.x) * z; sy = H / 2 + (m.y - cam.y) * z; }
-        const r = m.r * z, g = c.createRadialGradient(sx, sy, 0, sx, sy, r);
-        g.addColorStop(0, `rgba(226,232,240,${0.075 * mistA})`); g.addColorStop(0.6, `rgba(226,232,240,${0.03 * mistA})`); g.addColorStop(1, "rgba(226,232,240,0)");
+        // v0.212: fainter and wider, so it reads as air, not as grey blotches on the grass
+        const r = m.r * z * 1.6, g = c.createRadialGradient(sx, sy, 0, sx, sy, r);
+        g.addColorStop(0, `rgba(226,232,240,${0.03 * mistA})`); g.addColorStop(0.5, `rgba(226,232,240,${0.015 * mistA})`); g.addColorStop(1, "rgba(226,232,240,0)");
         c.save(); c.translate(sx, sy); c.scale(1.8, 0.6); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2); c.restore();
       }
     }

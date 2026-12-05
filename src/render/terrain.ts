@@ -19,7 +19,7 @@ export const CHUNK = 16, CPX = 48;
 type RGB = [number, number, number];
 
 const EARTH: Record<number, RGB> = {
-  [Tile.Sand]: [218, 200, 146], [Tile.Grass]: [106, 152, 74], [Tile.Forest]: [70, 112, 54], [Tile.Hill]: [138, 131, 114],
+  [Tile.Sand]: [218, 200, 146], [Tile.Grass]: [106, 152, 74], [Tile.Forest]: [70, 112, 54], [Tile.Hill]: [124, 134, 100],
 };
 const MOON: Record<number, RGB> = {
   [Tile.Water]: [52, 54, 62], [Tile.Sand]: [98, 98, 104], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [176, 176, 182], [Tile.Hill]: [124, 122, 126],
@@ -239,7 +239,7 @@ function decorate(w: GroundSrc, c: OffscreenCanvasRenderingContext2D, cx: number
       for (let i = 0; i < 10; i++) { c.fillStyle = r() < 0.5 ? "rgba(150,130,90,.35)" : "rgba(250,240,210,.4)"; c.fillRect(ox + r() * CPX, oy + r() * CPX, 1, 1); }
       if (r() < 0.08) { c.fillStyle = "rgba(240,232,214,.8)"; c.beginPath(); c.ellipse(ox + r() * CPX, oy + r() * CPX, 2, 1.3, r() * 3, 0, 7); c.fill(); } // a shell
     } else if (t === Tile.Hill) {
-      for (let i = 0; i < 3; i++) { // pebbles with a lit top
+      for (let i = 0; i < 2; i++) { // pebbles with a lit top
         const px = ox + r() * CPX, py = oy + r() * CPX, R = 1.2 + r() * 2.2;
         c.fillStyle = "rgba(70,66,58,.55)"; c.beginPath(); c.ellipse(px, py + 0.8, R, R * 0.7, 0, 0, 7); c.fill();
         c.fillStyle = "rgba(196,190,174,.6)"; c.beginPath(); c.ellipse(px - 0.3, py - 0.2, R * 0.8, R * 0.55, 0, 0, 7); c.fill();
