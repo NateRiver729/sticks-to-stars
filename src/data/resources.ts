@@ -16,6 +16,7 @@ export const RESOURCES: Resource[] = [
   { id: "oil", name: "Crude oil" },
   { id: "fuel", name: "Fuel" },
   { id: "plastic", name: "Plastic" },
+  { id: "phenolic", name: "Phenolic resin" },
   { id: "chips", name: "Chips" },
   { id: "parts", name: "Rocket parts" },
   { id: "regolith", name: "Regolith" },

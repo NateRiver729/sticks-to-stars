@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.235**, Refineries with a Claus unit recover sulfur from sour crude, scaled by the local crude's real sulfur content, and chemical works can burn it into sulfuric acid.
+This is **v0.236**, Heat shields and crew capsules now need phenolic resin, made at the refinery from oil and gas (the cumene route) or from coal tar at the chemical works (Bakelite).
+
+v0.235 was, Refineries with a Claus unit recover sulfur from sour crude, scaled by the local crude's real sulfur content, and chemical works can burn it into sulfuric acid.
 
 v0.234 was, Lime plaster is now a chain: lime burners slake quicklime into putty, and plastered stone and brick only wear slower while there is putty to replaster them.
 
