@@ -447,6 +447,8 @@ export class Codex {
       if (t.closest("[data-back]") && this.history.length) { this.current = null; this.show(this.history.pop()!, false); }
     });
     this.renderIndex();
+    // v0.222: never an empty page: open on the first thing anyone gathers
+    this.show("res:sticks", false);
   }
   show(key: string, push = true) {
     if (push && this.current && this.current !== key) this.history.push(this.current);
@@ -458,6 +460,7 @@ export class Codex {
     if (kind === "res" || kind === "bld" || kind === "tech") nav.insertAdjacentHTML("beforeend", `<button type="button" data-pinkey="${key}" data-tip="text:Pin to the tracker">◇ Pin</button>`);
     this.box.querySelectorAll<HTMLElement>(".cx-index [data-cx]").forEach((x) => x.classList.toggle("on", x.dataset.cx === key));
     this.box.querySelector(".cx-main")!.scrollTop = 0;
+    (nav.querySelector("[data-back]") as HTMLElement).style.visibility = this.history.length ? "visible" : "hidden";
   }
   refresh() { if (this.current) { const [k, id] = this.current.split(":"); this.box.querySelector(".cx-article")!.innerHTML = article(k as EntryKind, id, this.g()); } }
   private renderIndex() {

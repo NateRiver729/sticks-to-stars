@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.221**, Polish toward the concept camp: the People tab shows a Next person in bar, how close the next newcomer is (level and %), roughly how long until they arrive at the current rate, and a warning when there is no free bed for them.
+This is **v0.222**, The encyclopedia opens straight onto an article instead of an empty pane.
+
+v0.221 was, Polish toward the concept camp: the People tab shows a Next person in bar, how close the next newcomer is (level and %), roughly how long until they arrive at the current rate, and a warning when there is no free bed for them.
 
 v0.220 was, Polish: every card in the Build tab shows the building's own sprite beside its name and cost, and the road tools wait at the bottom until you know how to lay a road, so the first thing you see is what you can build.
 

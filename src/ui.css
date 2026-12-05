@@ -910,3 +910,6 @@ body[data-view="tech"] .toasts { right: auto; left: 22px; }
 .card.bcard > :not(.bico) { grid-column: 2; }
 .card.bcard.short > .bico, .card.bcard:disabled > .bico { filter: grayscale(.7) brightness(.8); }
 .nextband .nb-warn { color: var(--bad); margin-left: auto; }
+/* v0.222: the encyclopedia is a page to read, not a glass over the map */
+.win[data-panel="codex"] { background: var(--panel-solid); }
+.cx-main { padding-left: 14px; border-left: 1px solid var(--line); }
