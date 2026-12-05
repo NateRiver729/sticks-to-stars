@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.266**, Drilling mud: rotary rigs used to get mud for free. Now shaft mines on lead ore keep the heavy barite gangue, chemists stir it with clay into weighted mud, and the drillers lose 3 kg each a day into the rock. While there is mud, rigs drill 15% faster and blowouts are 30% rarer.
+This is **v0.267**, Aniline dyes: synthetic dyes used to be a flat bonus. Now chemists turn coal tar and acid into aniline dyes, and weavers with dye to colour their cloth get 10% more done, using 20 g each a day.
+
+v0.266 was, Drilling mud: rotary rigs used to get mud for free. Now shaft mines on lead ore keep the heavy barite gangue, chemists stir it with clay into weighted mud, and the drillers lose 3 kg each a day into the rock. While there is mud, rigs drill 15% faster and blowouts are 30% rarer.
 
 v0.265 was, Saltpetre and black powder: powder blasting used to be free. Now chemists work nitre beds of dung and lime, run the liquor through potash to get saltpetre, and corn it with charcoal into black powder. Miners burn half a kilogram each a day, and without it they go back to fire-setting.
 

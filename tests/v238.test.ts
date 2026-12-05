@@ -339,3 +339,13 @@ describe("v0.266 drilling mud", () => {
     expect(JOBS.find((j) => j.id === "chemist")!.recipes!.find((r) => r.id === "mud")!.inputs.barite).toBeGreaterThan(0);
   });
 });
+
+describe("v0.267 aniline dyes", () => {
+  it("synthetic dyes are made from coal tar and used by weavers, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "synthetic_dyes")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "dyes")!;
+    expect(r.inputs.tar).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    expect(w.dyed).toBe(false);
+  });
+});

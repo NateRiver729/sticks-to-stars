@@ -839,6 +839,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "recipe:chemist:mud": "Heavy Mud",
   "make:mud": "Holding the Well Back",
   "make:barite": "The Heavy Spar",
+  "recipe:chemist:dyes": "Perkin's Mauve",
+  "make:dyes": "Colour from Coal",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",
