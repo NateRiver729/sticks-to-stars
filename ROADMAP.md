@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in seventeen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in nineteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The seventeen parts
+### The nineteen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -920,7 +920,11 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 14. **Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes (v7.13 to v7.29).** See below.
 15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
 16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
-17. **Forever (v7.47 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+17. **Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe (v7.47 to v7.59).** See below.
+18. **Storms, radio quiet and escaping air (v7.60 to v7.62).** See below.
+19. **Forever (v7.63 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+
+After all nineteen parts comes **the finale: After the End of the World (Ω.1 to Ω.7)**. It always stays last. See below.
 
 ### Scale targets after 1.0
 
@@ -1068,9 +1072,78 @@ Every system in this roadmap is generated across the whole universe, not only in
 - **Tiny worlds:** on small asteroids a jump can exceed escape velocity, so everything is anchored.
 - **Giant planet interiors:** metallic hydrogen, helium rain and possible diamond rain, studied with deep probes.
 
+### Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives
+
+Twelve layers of hidden engineering that real industry can't run without. Like everything else, each one appears on worlds across the whole universe wherever the physics applies.
+
+- **Precision as a ladder.** Machine tools build better machine tools, from hand files at about a millimeter to lapping and polishing at nanometers. No part can be made finer than the best tool you own.
+- **Measurement and inspection.** Calibration chains back to reference standards, tolerances on every part, and inspection by gauges, X-ray, ultrasound and CT. Parts that skip inspection fail more often.
+- **Explosives and blasting.** Black powder, nitroglycerin and dynamite, ANFO and shaped charges, for mining, tunneling and demolition, with real chemistry, storage rules and accidents.
+- **Friction, lubrication and bearings.** Oils, greases and dry lubricants, plain and rolling bearings, and wear rates. In vacuum, clean metal surfaces cold-weld, so space machines need their own solutions.
+- **The back end of nuclear fuel.** Spent fuel with real decay heat for centuries, cooling pools, dry casks, reprocessing and deep geological vaults.
+- **Isotope separation in depth.** Calutrons, gaseous diffusion, centrifuge cascades, laser separation and chemical exchange, each isotope with its real separation cost.
+- **Clean rooms and contamination.** Particle counts for chips, sterile manufacturing for medicine, and planetary protection both ways: Earth microbes kept off Europa and Enceladus, and alien samples kept out of Earth.
+- **Big science instruments.** Particle colliders, neutrino detectors and gravitational wave observatories that you build to unlock discoveries, at their real sizes and costs.
+- **Vibration and sound.** Resonance that shakes machines and structures apart, balancing and damping, and noise limits.
+- **Ground that moves.** Landslides, sinkholes in limestone, permafrost thawing under buildings, and land sinking above mines and pumped-out aquifers.
+- **Shelf life and stock.** Chemicals, food, medicine and batteries that degrade at real rates, cryogenic fuel that boils off, stock buffers and delivery lead times.
+- **More launchers and fusion types.** Railguns and coilguns, muon-catalyzed fusion, and proton-boron fusion that gives off almost no neutrons, with honest limits on each.
+
+### One simple art style at every scale
+
+The game keeps its clean, flat look from the first campfire to the cosmic web. It never switches to realistic textures. Detail comes from real data, not from hand-painted art, so the style can hold billions of objects.
+
+- **Each zoom level has its own simple form.** People and tools are outlined shapes; zoom out and buildings become blocks, then towns become glows, roads become lines, planets become spheres, systems become dots on ellipses, stars become points, galaxies become small sprites, and the cosmic web becomes filaments. What's too small to see is grouped into an icon, a glow or a heat map, never drawn one by one.
+- **Colour always means the same thing.** Orange is yours, teal is power and flows, blue is water and cold, purple is exotic or unproven, red is danger. Stars are coloured by their real surface temperature and sized by their real brightness.
+- **Worlds are painted from their chemistry.** Every planet's look is generated from its real composition, oceans, ice, clouds and lights, so millions of worlds look different without anyone drawing them.
+- **A true 3D map of the universe.** Space scales (system, neighbourhood, galaxy, galaxy groups, cosmic web) are real 3D you can orbit, tilt and fly through. Stars are drawn as instanced points on the GPU (millions per frame), with drop lines to a reference plane and a grid so depth is readable. Labels and panels stay flat 2D UI, so text is always sharp.
+- **No jitter at any scale.** A floating origin and nested coordinate frames keep the 40 orders of magnitude from a person to the observable universe precise, and a logarithmic zoom moves smoothly through all of them.
+- **Only what's visible is drawn.** An octree of space, level of detail by distance and on-demand generation mean only nearby and visible objects exist in memory, which keeps an infinite universe fast.
+- **The living universe shows on every map.** Because every object has a birth date and its own clock, scrubbing the year visibly ages the map: stars shift colour, clusters form and dissolve, nebulae fade, and everything drifts.
+- **Click anything to go down to full detail.** Zooming out only changes how things are drawn, never what exists. Click any glow, dot or icon (a town on a planet in another galaxy included) and the camera zooms all the way down to that place at ground level, with every person, machine and item still there and still running.
+- **The colony stays 2D.** Ground-level views (camps, factories, cities, bases) keep the current top-down 2D style. 3D is used for space, where depth matters.
+
+### Showing everything without drowning
+
+The game's information grows to millions of items, recipes and places. The interface follows a few fixed rules so it never becomes a wall of numbers:
+
+- **Four depths for everything.** At a glance, an icon and a colour. Hover, and three key numbers. Click, and a docked panel. Open it fully, and the codex page with graphs, sources and history. You only go deeper when you want to.
+- **Everything links to everything.** Click any item to see what makes it, what uses it, where it's stored and where it's flowing, then jump straight there. Every number with a unit links to how it was worked out.
+- **One search box for the whole game.** Type anything (a mineral, a machine, a colony, a star) and jump to it from any screen.
+- **Lenses on the map, not extra screens.** Power, heat, flows, wear, radiation, pollution, chemistry and light lag are overlays you switch on over the live world.
+- **Chains shown as flows.** Production chains appear as flow diagrams. Solved branches fold away, the planner works out ratios, and the bottleneck finder points at the one thing holding you back.
+- **Only exceptions shout.** Things that run fine stay quiet. Alerts are ranked by how much they cost you, and each one opens the exact place to fix it.
+- **Workspaces you set up once.** Saved panel layouts for factory work, missions, research and colonies, switched with one key.
+- **Tables that never slow down.** Any list, even 2 million colonies, is a fast table you can filter, sort, pin and compare.
+- **Automation hides the busywork.** Blueprints, menu rules and planners take over the repetitive parts, so the screen shows decisions, not chores.
+
+### The universe is alive
+
+This is the core of the space game. The universe is not a picture: everything in it runs on its own clock, the way it does in real life, and every map shows the current state for the current game year.
+
+- **Every star has a birth date.** Each star, real or generated, has an age, mass and composition, and changes as it ages: main sequence, subgiant, red giant, white dwarf, neutron star or black hole, on real timescales. Its color, brightness and size on the map follow from that.
+- **Stars are born.** Gas clouds collapse into new clusters at real rates. Nebulae glow, form stars and blow away over a few million years.
+- **Stars die.** Supernovae, novae, planetary nebulae and kilonovae happen at real rates. A star you settled can swell and swallow its inner planets.
+- **Everything moves.** Stars drift with real proper motions and orbit the galactic center (once every ~230 million years for the Sun), so constellations slowly change shape and neighbors come and go. Galaxies drift and merge; Andromeda really hits the Milky Way.
+- **Planets and small bodies change too.** Orbits evolve, comets break up, moons spiral in or out, atmospheres are lost, and seasons and climates shift.
+- **Light lag is honest.** What you see of a distant place is how it looked when the light left. A star that already exploded can still shine on your map until the news arrives.
+- **Nothing is scripted.** No event is placed for drama. Things happen because the physics says they happen, at real rates, everywhere in the infinite universe.
+
+### Storms, radio quiet and escaping air
+
+- **Storms on every world:** from Earth's hurricanes to Jupiter's Great Red Spot, Neptune's winds and Mars's planet-wide dust storms, all from each world's real atmosphere.
+- **Radio-quiet zones:** shielded sites like the Moon's far side are the best places for radio telescopes, and your own transmitters can ruin them.
+- **Worlds losing their air:** atmospheres leak to space at real rates, so gravity, temperature and magnetic fields decide what a world can keep.
+
+### The finale: After the End of the World
+
+The finale of all finales, and always the last thing in the game: every future update goes in before it. It opens only when every main line is done and your universe has reached heat death. After the last black hole evaporates, the game keeps going into the cold, empty universe. Time warp runs past 10¹⁰⁰ years, your last machines try to keep one record readable on the faintest energy left, and the whole save plays back on one map, from the first stick to the empty dark. It ends with one final quest at the outer edge of the quest web. That quest has its own rank, Finale, which no other quest has, and it gets its own music. There's no story here either: it's built from systems, records and real physics, with anything unproven labeled.
+
 ### Rules that hold after 1.0
 
 - **Go anywhere.** Every map is navigable, and every system appears on worlds across the whole universe, real and generated.
+- **The universe is alive.** Every star, planet, galaxy and cloud ages, moves, forms and dies on its own real clock, and every map shows its state for the current game year.
+- **The finale stays last.** After the End of the World is always the final part, and every new update goes in before it.
 - **No story.** Every addition is a system. Records and statistics take the place of narrative.
 - **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
 - **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.

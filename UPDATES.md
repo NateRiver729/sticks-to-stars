@@ -188,7 +188,9 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | O. Local time, skies, visitors, rings, Trojans, cold industry, lightning and giant telescopes | v7.13 to v7.29 | none | Every world's own clock and sky, interstellar visitors, ring and Trojan colonies, free cold, electric weather, solar-system-sized telescopes |
 | P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
 | Q. Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors | v7.40 to v7.46 | none | Hidden radiation, moving sand, natural fire, ocean planets, super-Earth gravity wells, asteroid microgravity, what lies inside gas giants |
-| R. Forever | v7.47 onward | none | Updates that never stop |
+| R. Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe | v7.47 to v7.59 | none | The hidden engineering under every industry, from tool precision and inspection to blasting, bearings, waste, clean rooms and shelf life |
+| S. Storms, radio quiet and escaping air | v7.60 to v7.62 | none | Weather on every world, protecting radio-quiet sites, atmospheres leaking to space |
+| T. Forever | v7.63 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -813,15 +815,59 @@ Like everything else, each of these appears on worlds across the whole universe 
 | v7.45 | Tiny-world gravity | On small asteroids you can throw a rock, or jump, faster than escape velocity. Everything must be anchored, dust floats for hours, and mining works differently |
 | v7.46 | Inside giant planets | Metallic hydrogen, helium rain in Saturn and possible diamond rain in Uranus and Neptune, studied with deep probes, with unproven parts labeled |
 
-## Phase 42: Forever
+## Phase 42: Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe
+
+Like everything else, each of these appears on worlds across the whole universe wherever the physics applies.
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.47 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.48 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.49 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.50 | Very long research | Experiments that take decades or centuries of game time |
-| v7.51 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.47 | Precision as a ladder | Machine tools that build better machine tools: hand files (about 1 mm), lathes and mills, grinders, then lapping and diamond turning down to nanometers. No part can be made finer than your best tool |
+| v7.48 | Measurement and calibration | Gauges, micrometers, interferometers and reference standards, with calibration chains that drift and must be checked. Every part carries a measured tolerance |
+| v7.49 | Inspection | Visual, gauge, X-ray, ultrasound and CT inspection with real detection limits. Parts that skip inspection fail more often, and failures trace back to the defect |
+| v7.50 | Explosives and blasting | Black powder, nitroglycerin and dynamite, ANFO and shaped charges for mining, tunnels and demolition, with real chemistry, safe storage and accidents |
+| v7.51 | Friction, lubrication and bearings | Oils, greases and dry lubricants, plain, ball and magnetic bearings, and real wear rates. In vacuum, clean metal cold-welds, so space machines need special materials |
+| v7.52 | The back end of nuclear fuel | Spent fuel with real decay heat for centuries, cooling pools, dry casks, reprocessing (PUREX and successors) and deep geological vaults |
+| v7.53 | Isotope separation in depth | Calutrons, gaseous diffusion, centrifuge cascades, laser separation and chemical exchange, with each isotope's real separation work and cost |
+| v7.54 | Clean rooms and contamination | Particle counts from ISO 9 down to ISO 1 for chips, sterile manufacturing for medicine, and planetary protection both ways, on every world |
+| v7.55 | Big science instruments | Particle colliders, neutrino detectors and gravitational wave observatories built at real sizes and costs, each unlocking discoveries |
+| v7.56 | Vibration and sound | Resonance that shakes machines, bridges and rockets apart (pogo oscillation included), balancing and damping, and noise limits |
+| v7.57 | Ground that moves | Landslides, limestone sinkholes, permafrost thawing under buildings, and subsidence above mines and pumped-out aquifers |
+| v7.58 | Shelf life, stock and new drives | Chemicals, food, medicine and batteries that degrade at real rates, boil-off, stock buffers and lead times. Plus railguns, coilguns, muon-catalyzed fusion and proton-boron fusion, with honest limits |
+| v7.59 | The living universe | Every star, planet, galaxy and gas cloud, real or generated, runs on its own clock: stars are born in collapsing clouds, age by their real mass and composition, swell and die as supernovae or white dwarfs; everything drifts and orbits, constellations change shape, galaxies merge. Every map shows the current game year, seen through real light lag. This rule also applies to every earlier update |
+
+## Phase 43: Storms, radio quiet and escaping air
+
+Like everything else, these appear on worlds across the whole universe.
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.60 | Storms on every world | Storms driven by each world's real atmosphere: hurricanes on Earth, Jupiter's Great Red Spot, winds near 2,000 km/h on Neptune, methane storms on Titan, and planet-wide dust storms on Mars, all affecting flights, landings, power and buildings |
+| v7.61 | Radio-quiet zones | Places shielded from radio noise, like the far side of the Moon, are the best sites for radio telescopes. Your own transmitters, satellites and power lines add noise that can ruin them, so quiet zones have to be protected |
+| v7.62 | Worlds losing their air | Atmospheres leak into space at real rates through heat (Jeans escape), the solar wind and impacts. A world's gravity, temperature and magnetic field decide whether it can keep the air it has, or air you give it |
+
+## Phase 44: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.63 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.64 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.65 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.66 | Very long research | Experiments that take decades or centuries of game time |
+| v7.67 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+
+## The finale: After the End of the World
+
+This is always the very last thing in the game. Every future update, Forever included, goes in before it, so it stays the finale of all finales. It opens only when every main line in every part of the quest book is done and your universe has reached heat death (v4.38). Like the rest of the game, it has no story: it's built from systems, records and real physics, with anything unproven labeled.
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| Ω.1 | After the end of the world | A new and final part of the quest book, shown as the outermost ring of the whole web. It opens after heat death, when the last black hole has evaporated (about 10¹⁰⁰ years) and the universe is a cold, almost empty space with a horizon glowing at about 10⁻³⁰ K |
+| Ω.2 | The last warp | Time warp past 10¹⁰⁰ years into the empty universe. Nothing real happens any more, and the game says so. Ideas like vacuum decay or recurrence are shown only as labeled hypotheticals |
+| Ω.3 | The last machines | Whatever you built to last keeps running on the last tiny energy differences, using reversible computing at the Landauer limit for the horizon's temperature. The aim is to keep one record readable for as long as physics allows |
+| Ω.4 | Everything you did | Your whole save played back on one map, from one person picking up a stick to the empty universe, with every record, quest, world and machine you ever had. It is your own history, not a story |
+| Ω.5 | The final quest | One quest, alone at the outer edge of the web, with its own rank above Mythic: **Finale**. No other quest in the game has it. Its tasks draw on every part of the game, from the first stick to the last joule |
+| Ω.6 | Its own sound | A final piece of music and ambience for the empty universe, slow and quiet, made only for this part |
+| Ω.7 | After the after | When it's done, start again with one person and a stick or in a new multiverse seed (labeled hypothetical), carrying records and unlocks only. Never free items |
 
 ## Notes
 
