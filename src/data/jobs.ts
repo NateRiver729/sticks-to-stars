@@ -165,7 +165,7 @@ export const JOBS: Job[] = [
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },
   { id: "scribe", name: "Scribe", verb: "Copy what is known onto the local writing medium", surface: "earth", color: "#b8a070", requires: "writing", stations: ["library"], outputs: { texts: 0.05 } },
   { id: "miner", name: "Miner", verb: "Mine ore", surface: "earth", color: "#8a8f99", requires: "mining", nodes: ["ore", "coppervein", "galena", "tinlode", "pitchblende"], outputs: { ore: 1, copperore: 1, leadore: 1, tinore: 0.8, uraniumore: 0.9 } },
-  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9 } },
+  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9, calamine: 0.27 } },
   { id: "prospector", name: "Prospector", verb: "Search the land for buried ore", surface: "earth", color: "#c9a14a", requires: "prospecting", prospects: true, outputs: { knowledge: 0.03 } },
   { id: "panner", name: "Panner", verb: "Pan river gravel for tin", surface: "earth", color: "#7fb0c4", requires: "panning", nodes: ["placer"], outputs: { tinore: 0.35 } },
   { id: "collier", name: "Charcoal burner", verb: "Burn charcoal in a clamp", surface: "earth", color: "#3a3330", requires: "charcoal_burning", stations: ["clamp"], inputs: { wood: 0.8 }, outputs: { charcoal: 0.18 }, pollution: 0.004 },
@@ -179,6 +179,8 @@ export const JOBS: Job[] = [
       { id: "copper", name: "Copper", inputs: { copperore: 0.6, charcoal: 0.1 }, outputs: { copper: 0.077, slag: 0.45 }, fuel: "charcoal", minTemp: 1100, ore: "copperore", process: ["copper_smelting"] },
       { id: "tin", name: "Tin", inputs: { tinore: 0.4, charcoal: 0.08 }, outputs: { tin: 0.144, slag: 0.22 }, fuel: "charcoal", minTemp: 1000, ore: "tinore", process: ["tin_smelting"] },
       { id: "bronze", name: "Bronze", requires: "bronze_working", inputs: { copper: 0.22, tin: 0.03, charcoal: 0.03 }, outputs: { bronze: 0.25 }, fuel: "charcoal", minTemp: 1050 },
+      // v0.258: zinc cannot be smelted as a metal below 907 °C (it boils off), so it is soaked into copper from roasted calamine in a sealed crucible
+      { id: "brass", name: "Cementation brass", requires: "brass_making", inputs: { copper: 0.2, calamine: 0.12, charcoal: 0.06 }, outputs: { brass: 0.26 }, fuel: "charcoal", minTemp: 1000 },
       { id: "iron", name: "Bloomery iron", requires: "iron_smelting", inputs: { ore: 0.8, charcoal: 0.2 }, outputs: { metal: 0.216, slag: 0.5 }, fuel: "charcoal", minTemp: 1200, ore: "ore", process: ["bloomery", "charcoal"] },
     ] },
   { id: "coalminer", name: "Coal miner", verb: "Mine coal", surface: "earth", color: "#4a4d55", requires: "coal", nodes: ["coal"], outputs: { coal: 1 }, pollution: 0.03 },
@@ -193,6 +195,7 @@ export const JOBS: Job[] = [
       // v0.248: type metal: lead hardened with tin (and antimony, later) so the face stays sharp, cast in a hand mould from punched matrices
       { id: "type", name: "Cast type", requires: "printing_press", inputs: { lead: 0.08, tin: 0.015, charcoal: 0.01 }, outputs: { typemetal: 0.093 } },
       // v0.255: high-speed steel (tungsten and chromium in the steel, Taylor and White, 1900) forged, hardened and ground to a cutting edge
+      { id: "instruments", name: "Make survey instruments", requires: "mine_surveying", inputs: { brass: 0.02, glass: 0.001 }, outputs: { instruments: 0.012 } },
       { id: "toolbits", name: "Grind tool bits", requires: "numerical_control", inputs: { steel: 0.02, charcoal: 0.004 }, outputs: { toolbits: 0.017 } },
       { id: "spares", name: "Make spare parts", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
     ] },

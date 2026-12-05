@@ -228,3 +228,17 @@ describe("v0.257 cool burning", () => {
     expect(Array.from(w.burnt ?? []).some((v) => v > 0)).toBe(true);
   });
 });
+
+describe("v0.258 brass", () => {
+  it("smelters soak calamine into copper; prospectors with brass instruments survey faster", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    const r = JOBS.find((j) => j.id === "smelter")!.recipes!.find((x) => x.id === "brass")!;
+    expect(r.inputs.calamine).toBeGreaterThan(0);
+    expect(r.inputs.copper! + r.inputs.calamine!).toBeGreaterThanOrEqual(r.outputs.brass!);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.mine_surveying = 1; w.gear.instruments = true; w.gear.lenses = false;
+    expect(w.toolFactor("prospector")).toBeCloseTo(1.25);
+    w.gear.instruments = false;
+    expect(w.toolFactor("prospector")).toBe(1);
+  });
+});

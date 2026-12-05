@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, CALAMINE_PER_ORE, INSTR_KG_DAY, INSTRUMENTED, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -261,7 +261,7 @@ export const PUTTY_KG_DAY = 0.02;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -668,7 +668,7 @@ export class World {
     if (jobId === "knapper" || jobId === "hideworker") return g.has("fat_lamps") && this.gear.fatlamps && !g.has("kerosene_lamps") ? LAMPLIT : 1;
     // v0.238: no lenses in store, no telescope bonus
     if (jobId === "stargazer") return (g.has("lenses") && this.gear.lenses ? TELESCOPE : 1) * (g.has("astrophotography") && this.gear.plates ? PLATES : 1);
-    if (jobId === "prospector") return g.has("lenses") && this.gear.lenses ? HAND_LENS : 1;
+    if (jobId === "prospector") return (g.has("lenses") && this.gear.lenses ? HAND_LENS : 1) * (g.has("mine_surveying") && this.gear.instruments ? INSTRUMENTED : 1);
     if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1) * (g.has("sails") && this.gear.sails ? SAIL_FISH : 1);
     return 1;
   }
@@ -1394,7 +1394,7 @@ export class World {
     return (this.steamed ? STEAM_MINE * (this.game.has("pneumatic_drills") ? ROCK_DRILL : 1) : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1) * (job === "miner" && this.blasting ? BLAST_MINE : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "sails" | "tally" | "reckon" | "lamps" | "lenses" | "plates" | "pemmican" | "belting" | "containers" | "fatlamps" | "soap" | "bulbs" | "toolbits", boolean> = { toolbits: true, bulbs: true, soap: true, fatlamps: true, containers: true, belting: true, pemmican: true, plates: true, lenses: true, lamps: true, tally: true, reckon: true, rafts: true, bedding: true, raincapes: true, poison: true, firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "sails" | "tally" | "reckon" | "lamps" | "lenses" | "plates" | "pemmican" | "belting" | "containers" | "fatlamps" | "soap" | "bulbs" | "toolbits" | "instruments", boolean> = { instruments: true, toolbits: true, bulbs: true, soap: true, fatlamps: true, containers: true, belting: true, pemmican: true, plates: true, lenses: true, lamps: true, tally: true, reckon: true, rafts: true, bedding: true, raincapes: true, poison: true, firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
   gearReport() {
     const g = this.game, has = (t: string) => g.has(t), out: { job: string; items: { name: string; ok: boolean; what: string }[] }[] = [];
@@ -1416,7 +1416,7 @@ export class World {
       ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
       ["thinker", [["Tally sticks", has("counting"), this.gear.tally, "10% more"], ["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"]]],
       ["stargazer", [["Telescope lenses", has("lenses"), this.gear.lenses, "half as much again"], ["Photographic plates", has("astrophotography"), this.gear.plates, "30% more"]]],
-      ["prospector", [["Hand lenses", has("lenses"), this.gear.lenses, "10% faster"]]],
+      ["prospector", [["Hand lenses", has("lenses"), this.gear.lenses, "10% faster"], ["Brass dial and compass", has("mine_surveying"), this.gear.instruments, "25% faster"]]],
       ["scholar", [["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"], ["Lamp oil to read by", has("kerosene_lamps"), this.gear.lamps, "10% more"], ["Light bulbs and current", has("incandescent_lamp"), this.gear.bulbs && g.gridShare > 0.5, "10% more"], ["Current for wires, lamps and radio", has("electricity"), g.gridShare > 0.95, `${Math.round(g.gridShare * 100)}% of the bonus`]]],
       ["smith", [["Tool bits for the NC machines", has("numerical_control"), this.gear.toolbits, "20% more"]]],
       ["knapper", [["Stone lamps after dark", has("fat_lamps"), this.gear.fatlamps, "15% more"]]],
@@ -1522,6 +1522,7 @@ export class World {
     use("soap", "soap_making", this.workers.length, SOAP_KG_DAY);
     use("bulbs", "incandescent_lamp", n("scholar"), BULB_KG_DAY);
     use("toolbits", "numerical_control", n("smith"), TOOLBIT_KG_DAY);
+    use("instruments", "mine_surveying", n("prospector"), INSTR_KG_DAY);
     use("fatlamps", "fat_lamps", n("knapper") + n("hideworker"), LAMP_FAT_DAY, "fat");
     use("belting", "vulcanization", n("engineman"), BELT_KG_DAY);
     use("containers", "containerization", this.units.filter((u) => u.vehicle).length, CONTAINER_KG_DAY);
@@ -2086,6 +2087,8 @@ export class World {
     const pile = this.pileOf(b.uid);
     pile[m.res] = (pile[m.res] ?? 0) + amt;
     this.track(m.res, amt);
+    // v0.258: the weathered top of a lead vein is rich in calamine (zinc carbonate); once brass is known it is kept, not tipped on the spoil heap
+    if (m.res === "leadore" && g.has("brass_making")) { const z = amt * CALAMINE_PER_ORE; pile.calamine = (pile.calamine ?? 0) + z; this.track("calamine", z); }
     g.gainXP(amt * 0.2);
     if (m.reserve <= 0) g.log(`The mine is worked out at ${Math.round(m.depth)} m.`, "bad");
   }
