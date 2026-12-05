@@ -113,6 +113,10 @@ export const SURVEY_RANGE = 44;
 /** v0.173: jobs below ground, where a surveyed plan keeps shafts off old flooded workings */
 export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
+/** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
+export const TRACTOR_FUEL_DAY = 3, TRACTOR_TILL = 0.25, TRACTOR_REAP = 0.5;
+/** v0.176: a batch pipe still without a fractionating tower: share of the light fuel it separates (the rest stays in the residue) */
+export const STILL_LIGHT = 0.8;
 /** v0.175: how far round a surveyed square seismic shots see, in squares */
 export const SEISMIC_CELLS = 2.5;
 /** v0.174: machine parts designed to their loads (engineering) last this much longer */
@@ -1331,7 +1335,7 @@ export class World {
       ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"]]],
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
-      ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
       ["scout", [["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
       ["miner", [["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
@@ -1347,6 +1351,8 @@ export class World {
     }
     return out;
   }
+  /** v0.176: the farm's tractors have fuel today (checked daily) */
+  tractored = false;
   /** v0.175: the oil rigs have fuel for their engines today (checked daily) */
   rigPowered = false;
   /** v0.162: every hunter has a fed dog at heel (checked daily) */
@@ -1411,6 +1417,10 @@ export class World {
       if ((r[res] ?? 0) >= need) { r[res] -= need; this.track(res, -need); this.rigPowered = true; }
     }
     const farmers = n("farmer");
+    // v0.176: tractors run on diesel (or petrol); without it the farm goes back to oxen and sickles
+    const tNeed = farmers * TRACTOR_FUEL_DAY, tRes: ResourceId = (r.diesel ?? 0) >= tNeed ? "diesel" : "fuel";
+    this.tractored = has("tractors") && farmers > 0 && (r[tRes] ?? 0) >= tNeed;
+    if (this.tractored) { r[tRes] -= tNeed; this.track(tRes, -tNeed); }
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
     if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
     const shafts = n("shaftminer"), scribes = n("scribe"), prospectors = n("prospector");
@@ -1494,7 +1504,7 @@ export class World {
       u.waiting = undefined; u.timer = 1;
       fd.crop = c.id;
       fd.work += f;
-      if (fd.work < tillWork(this.oxPlough) * (g.has("iron_ploughshare") && this.metalTooled ? PLOUGHSHARE_TILL : 1) * (this.oxPlough && g.has("horse_harness") ? 0.9 : 1)) return;
+      if (fd.work < tillWork(this.oxPlough) * (g.has("iron_ploughshare") && this.metalTooled ? PLOUGHSHARE_TILL : 1) * (this.oxPlough && g.has("horse_harness") ? 0.9 : 1) * (this.tractored ? TRACTOR_TILL : 1)) return;
       // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;
@@ -1522,7 +1532,7 @@ export class World {
     }
     u.waiting = undefined; u.timer = 1;
     fd.work += f;
-    if (fd.work < reapWork() * (g.has("sickles") && this.sickled ? SICKLE_REAP : 1)) return;
+    if (fd.work < reapWork() * (g.has("sickles") && this.sickled ? SICKLE_REAP : 1) * (this.tractored ? TRACTOR_REAP : 1)) return;
     const h = harvest(fd), kg = h.kg * (h.res === "grain" && g.has("domestic_einkorn") ? 1.1 : 1);
     // v0.148: cereals come in as sheaves, to be threshed and winnowed on the threshing floor
     const res: ResourceId = h.res === "grain" ? "sheaves" : h.res, amt = h.res === "grain" ? kg / SHEAF_GRAIN : kg;
@@ -3198,6 +3208,8 @@ export class World {
           if (n.type === "game" && this.huntWith === "bow") n.amount = Math.max(0, n.amount - take * 0.1); // a bow brings down more, and thins the herd
           u.carry = { res, amt: take, grade: n.type === "coal" ? this.coalMJ(n) : n.type === "tree" && this.surface === "earth" ? this.woodOf(n).mj : n.grade != null ? this.gradeNow(n) : n.type === "ilmenite" ? 0.3 : undefined, hides: n.type === "game" ? take * HIDE_PER_FOOD : undefined, bone: n.type === "game" ? take * BONE_PER_FOOD : undefined, p: res === "ore" && this.surface === "earth" ? this.oreP(n) : undefined };
           this.checkZone(n, n.amount + take);
+          // v0.175: a pipeline runs the oil from the wellhead to the tanks: the driller stays at the rig
+          if (job.id === "driller" && g.has("pipelines")) { this.deliver(u); u.carry = undefined; u.timer = 0; return; }
           u.node = undefined;
           const s = this.nearestStorage(u), c = this.center(s);
           this.walk(u, c.x + (this.game.random() - 0.5) * 1.2, c.y + BUILDING[s.kind].size / 2 + 0.1, "deliver");
@@ -3327,7 +3339,7 @@ export class World {
         for (const [k, v] of Object.entries(outputs)) {
           if ((k === "hay" || k === "manure") && job.id === "herder") continue; // v0.153: made above, in season only
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" || job.id === "steelworker" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1) * (job.id === "tanner" && k === "leather" && g.has("curriers_knife") ? CURRIED : 1) * (k === "spares" && g.has("screw_lathe") ? LATHE_SPARES : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" || job.id === "steelworker" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1) * (job.id === "tanner" && k === "leather" && g.has("curriers_knife") ? CURRIED : 1) * (k === "spares" && g.has("screw_lathe") ? LATHE_SPARES : 1) * (rec?.id === "distill" && !g.has("fractionating_tower") ? (k === "fuel" ? STILL_LIGHT : k === "fueloil" ? 1 + (1 - STILL_LIGHT) * rec.outputs.fuel! / rec.outputs.fueloil! : 1) : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

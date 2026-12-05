@@ -577,3 +577,20 @@ describe("v0.175 oil rigs", () => {
     expect(w.rigPowered).toBe(false);
   });
 });
+
+describe("v0.176 refineries, pipelines and tractors", () => {
+  it("tractors burn diesel, towers separate the light fuel, and plastics are a recipe not a bonus", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["tractors", "fractionating_tower", "pipelines", "plastics"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
+    const { JOBS } = await import("../src/data/jobs");
+    expect(JOBS.find((j) => j.id === "refiner")!.recipes!.find((r) => r.id === "petrochem")!.requires).toBe("plastics");
+    const { TRACTOR_FUEL_DAY } = await import("../src/world/world");
+    const { g, w } = setup();
+    g.s.techs.tractors = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "farmer";
+    g.s.r.diesel = 10; (w as any).wearGear();
+    expect(w.tractored).toBe(true); expect(g.s.r.diesel).toBeCloseTo(10 - TRACTOR_FUEL_DAY);
+    g.s.r.diesel = 0; g.s.r.fuel = 0; (w as any).wearGear();
+    expect(w.tractored).toBe(false);
+  });
+});

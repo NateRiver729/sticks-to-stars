@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.175**, Drilling is a method ladder now instead of nine flat driller bonuses. The first wells are kicked down by hand with a spring pole; a cable-tool rig brings oil in 40% faster and a rotary rig twice as fast (more with drilling mud and roller-cone bits), but only while the rig's engine has coal, or refined fuel once there are combustion engines. Mud and blowout preventers make blowouts rarer, and seismic surveys spot oil traps around each square searched. The gear panel shows whether the rigs have fuel.
+This is **v0.176**, Tractors now burn diesel (3 kg a farmer a day) and cut tilling to a quarter and reaping to half; without fuel the farm falls back to oxen and sickles. A refinery without fractionating towers leaves a fifth of the light fuel in the heavy residue. Pipelines let drillers send oil straight to the tanks instead of walking it in. Polyethylene needs the Plastics tech.
+
+v0.175 was, Drilling is a method ladder now instead of nine flat driller bonuses. The first wells are kicked down by hand with a spring pole; a cable-tool rig brings oil in 40% faster and a rotary rig twice as fast (more with drilling mud and roller-cone bits), but only while the rig's engine has coal, or refined fuel once there are combustion engines. Mud and blowout preventers make blowouts rarer, and seismic surveys spot oil traps around each square searched. The gear panel shows whether the rigs have fuel.
 
 v0.174 was, The wheel, engineering and railways no longer speed up everyone by a flat amount. The wheel works through handcarts and the potter's wheel; engineering makes machine parts last a quarter longer; railways work only where rails are laid and engines run. Late-game pace is a little slower.
 

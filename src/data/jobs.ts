@@ -242,7 +242,7 @@ export const JOBS: Job[] = [
       { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1375, gas: 0.0125 }, assay: true },
       // vinyl chloride C2H3Cl is 57% chlorine by mass
       { id: "pvc", name: "PVC", requires: "pvc", inputs: { gas: 0.05, chlorine: 0.06 }, outputs: { plastic: 0.105 }, process: ["vinyl_chloride"], pollution: 0.01 },
-      { id: "petrochem", name: "Polyethylene", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },
+      { id: "petrochem", name: "Polyethylene", requires: "plastics", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },
     ] },
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], outputs: { chips: 0.15 },
     recipes: [
