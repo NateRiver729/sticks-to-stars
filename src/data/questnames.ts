@@ -843,6 +843,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:dyes": "Colour from Coal",
   "recipe:glassmaker:fibre": "Glass Clearer Than Air",
   "make:fibre": "Light in a Hair",
+  "recipe:chemist:composite": "Glass Cloth and Resin",
+  "make:composite": "Lighter Than Metal",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

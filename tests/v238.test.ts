@@ -357,3 +357,11 @@ describe("v0.268 optical fibre", () => {
     expect(r.inputs.silicon! + r.inputs.oxygen!).toBeGreaterThanOrEqual(r.outputs.fibre!);
   });
 });
+
+describe("v0.269 composites", () => {
+  it("composite panels are laid up from glass and resin, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "composites")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "composite")!;
+    expect(r.inputs.glass! + r.inputs.plastic!).toBeGreaterThanOrEqual(r.outputs.composite!);
+  });
+});

@@ -232,6 +232,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      // v0.269: glass cloth wetted with resin in a mould and cured
+      { id: "composite", name: "Lay up composite panels", requires: "composites", inputs: { glass: 0.024, plastic: 0.016 }, outputs: { composite: 0.04 } },
       // v0.267: benzene cut from coal tar, nitrated in mixed acid, reduced with iron to aniline and oxidized to colour
       { id: "dyes", name: "Aniline dyes from coal tar", requires: "synthetic_dyes", inputs: { tar: 0.05, acid: 0.01 }, outputs: { dyes: 0.008 } },
       // v0.266: clay and ground barite stirred into water: weighted mud for the rotary rigs (the water is not counted)
