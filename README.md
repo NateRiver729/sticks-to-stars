@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.254**, Light bulbs: glassmakers blow bulbs round a carbon filament and pump them empty. Scholars reading under electric light do 10% more while the grid holds and there are bulbs to replace the burnt-out ones.
+This is **v0.255**, Numerical control now runs on tool bits: smiths grind high-speed steel bits, and a smith at the NC machines does 20% more while there are bits to replace the blunted and chipped ones.
+
+v0.254 was, Light bulbs: glassmakers blow bulbs round a carbon filament and pump them empty. Scholars reading under electric light do 10% more while the grid holds and there are bulbs to replace the burnt-out ones.
 
 v0.253 was, Soap: hide workers boil fat with potash lye sharpened by lime. With soap to wash with, people catch dirty-water sickness 40% less often.
 

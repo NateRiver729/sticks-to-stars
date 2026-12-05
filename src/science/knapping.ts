@@ -145,6 +145,8 @@ export const LAMP_FAT_DAY = 0.03, LAMPLIT = 1.15;
 export const SOAP_KG_DAY = 0.005, SOAPED = 0.6;
 /** v0.254: bulbs a scholar burns out a day (a 30 g bulb lasts about 1,000 hours), and the extra hours of reading */
 export const BULB_KG_DAY = 0.01, BULBLIT = 1.1;
+/** v0.255: tool bits a smith at the NC machines blunts or chips a day, and what the machines add */
+export const TOOLBIT_KG_DAY = 0.05, NC_SMITH = 1.2;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

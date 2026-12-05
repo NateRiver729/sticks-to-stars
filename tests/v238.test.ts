@@ -196,3 +196,14 @@ describe("v0.254 light bulbs", () => {
     expect(JOBS.find((j) => j.id === "glassmaker")!.recipes!.some((r) => r.outputs.bulbs)).toBe(true);
   });
 });
+
+describe("v0.255 tool bits", () => {
+  it("NC smiths need tool bits instead of a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "numerical_control")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.numerical_control = 1; w.gear.toolbits = true;
+    expect(w.toolFactor("smith")).toBeCloseTo(1.2);
+    w.gear.toolbits = false;
+    expect(w.toolFactor("smith")).toBe(1);
+  });
+});
