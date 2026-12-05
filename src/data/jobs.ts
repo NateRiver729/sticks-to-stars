@@ -51,6 +51,10 @@ export const JOBS: Job[] = [
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
       { id: "axes_glue", name: "Haft axes with glue", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, hideglue: 0.003 }, outputs: { axes: 0.045, debitage: 0.003 } },
       // v0.155: microliths: a few grams of bladelet each, set in a row with glue, so a blank tips three times the darts
+      // v0.189: birch bark peeled from saplings, rolled and cooked without air under a fire of wood; about a tenth comes out as glue
+      { id: "tar", name: "Cook birch tar", requires: "birch_tar", inputs: { sticks: 0.04, wood: 0.01 }, outputs: { birchtar: 0.004 } },
+      { id: "axes_tar", name: "Haft axes with birch tar", requires: "birch_tar", inputs: { blanks: 0.025, sticks: 0.02, birchtar: 0.002 }, outputs: { axes: 0.045, debitage: 0.002 } },
+      { id: "microliths_tar", name: "Set microliths in birch tar", requires: "microliths", inputs: { blanks: 0.008, sticks: 0.014, birchtar: 0.003 }, outputs: { points: 0.025 } },
       { id: "microliths", name: "Set microlith barbs", requires: "microliths", inputs: { blanks: 0.008, sticks: 0.014, hideglue: 0.003 }, outputs: { points: 0.025 } },
       { id: "points", name: "Make points", requires: "spear_thrower", inputs: { blanks: 0.02, sticks: 0.01 }, outputs: { points: 0.025, debitage: 0.005 } },
     ] },

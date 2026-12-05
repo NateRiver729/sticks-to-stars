@@ -86,7 +86,7 @@ export const HARDENED = 1.15, JENNY = 2, BLEACH_KG_DAY = 0.05, BLEACHED = 1.2, P
 export const HARDENED_JOBS = new Set(["miner", "coalminer", "quarrier", "woodcutter"]);
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, birch_tar: { birchtar: 1 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
 /** v0.167: kits handed out per worker rather than once */
 export const KIT_PER_WORKER = new Set(["baskets", "metaltools"]);
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
@@ -95,6 +95,9 @@ export const AXE_KG_DAY = 0.05;
 export const TAR_KEEP = 0.7;
 /** v0.162: ochre ground into the glue makes a tougher compound adhesive (Wadley et al., PNAS 2009, Sibudu): fewer hafts fail again */
 export const OCHRE_KEEP = 0.85;
+/** v0.189: birch tar is made, not known: a knapper cooks it from bark (a kilo gives some tens of grams), and every
+ *  hafted worker uses a few grams a day re-setting heads that work loose. Without tar in store, hafts fail as before. */
+export const TAR_KG_DAY = 0.002;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
  *  grows by about a pup a dog a year when fed, up to two dogs a hunter and a couple about camp; one at each hunter's
  *  heel finds and holds the game. */

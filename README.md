@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.188**, Quest chapters now open at a readable size at their Start and scroll sideways along the road, instead of shrinking to fit. The chapter list is numbered and shows each chapter's state at a glance: open, a percentage, ✓ or locked.
+This is **v0.189**, Birch tar is now a real material instead of a flat bonus. A knapper cooks it from birch bark peeled off saplings, under a wood fire, and only about a tenth comes out as glue. Axes and microlith barbs can be set in it, and while there's tar in store, woodcutters and hunters use a few grams a day re-setting loose heads and lose 30% fewer axes and points. Run out and the hafts fail as before. The People tab shows who has tar.
+
+v0.188 was, Quest chapters now open at a readable size at their Start and scroll sideways along the road, instead of shrinking to fit. The chapter list is numbered and shows each chapter's state at a glance: open, a percentage, ✓ or locked.
 
 v0.187 was, The tech tree now looks like the concept atlas: no gold strip. Each technology is a small chip with an era-coloured square that fills in once known, lines are thin and take the colour of where they lead, and the main line is one orange thread with ringed dots. Hover a chip for its cost.
 

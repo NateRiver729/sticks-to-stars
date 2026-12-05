@@ -222,8 +222,12 @@ describe("v0.155 stone methods inside the chain", () => {
     expect(w.toolFactor("woodcutter")).toBeCloseTo(1.3);
     expect(w.toolFactor("gatherer")).toBeCloseTo(1.3); // supplied from the floor
     const used = 5 - g.s.r.axes;
-    g.s.techs.birch_tar = 1; g.s.r.axes = 5; (w as any).knap();
+    g.s.techs.birch_tar = 1; g.s.r.axes = 5; g.s.r.birchtar = 1; (w as any).knap();
     expect(5 - g.s.r.axes).toBeCloseTo(used * 0.7);
+    expect(g.s.r.birchtar).toBeLessThan(1); // v0.189: re-setting the heads used some tar
+    g.s.r.axes = 5; g.s.r.birchtar = 0; (w as any).knap();
+    expect(5 - g.s.r.axes).toBeCloseTo(used); // no tar in store: hafts fail as before
+    expect(w.tarred).toBe(false);
     g.s.r.stonetools = 0; (w as any).knap();
     expect(w.toolFactor("gatherer")).toBe(1); // making do: knapping their own
   });
