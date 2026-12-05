@@ -28,6 +28,12 @@ export const DARK_RISK = 3, TORCH_CUT = 0.7;
 export const WILD_TILES = 6;
 /** share of the danger left with each defence */
 export const DOGS = 0.5, SPEARS = 0.7;
+/** v0.278: share of an open flock a predator of danger 1 takes a day (about 7% a year to wolves, danger 0.6), and the share
+ *  still lost behind wattle hurdles folded at night */
+export const HERD_TAKE = 0.0003, HURDLED = 0.2;
+export function herdLoss(head: number, danger: number, has: (t: string) => boolean, hurdled: boolean) {
+  return head * HERD_TAKE * danger * (has("dogs") ? DOGS : 1) * (hurdled ? HURDLED : 1);
+}
 /** hourly weight of the danger at a darkness from 0 (noon) to 1 (night) */
 export function exposure(dark: number, torches: boolean) { return 1 + DARK_RISK * dark * (torches ? 1 - TORCH_CUT : 1); }
 /** chance someone with this many weighted hours out in the wild is attacked today */

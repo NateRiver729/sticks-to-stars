@@ -447,3 +447,14 @@ describe("v0.277 rover spares", () => {
     expect(m.roving).toBe(false);
   });
 });
+
+describe("v0.278 folding hurdles", () => {
+  it("predators take a fifth as many animals from a flock folded in hurdles", async () => {
+    const { herdLoss } = await import("../src/science/predators");
+    const has = () => false;
+    expect(herdLoss(100, 0.6, has, true) / herdLoss(100, 0.6, has, false)).toBeCloseTo(0.2);
+    // about 7% of an open flock a year to wolves
+    expect(herdLoss(100, 0.6, has, false) * 365).toBeGreaterThan(5);
+    expect(herdLoss(100, 0.6, has, false) * 365).toBeLessThan(15);
+  });
+});

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.277**, Rover spares: lunar rovers used to be a flat bonus that never applied (haulers ignore job bonuses). Now smiths make rover spares from aluminium, silver and copper, and while there are spares (200 g a hauler a day, the dust wears them out) lunar haulers drive at nearly twice walking pace.
+This is **v0.278**, Folding hurdles: predators now raid the pastures at night, taking about 7% of an open flock a year where there are wolves (more where there are lions). Cordmakers weave wattle hurdles, and while each pasture has hurdles to mend its fold, predators take a fifth as many animals. Dogs halve the losses too.
+
+v0.277 was, Rover spares: lunar rovers used to be a flat bonus that never applied (haulers ignore job bonuses). Now smiths make rover spares from aluminium, silver and copper, and while there are spares (200 g a hauler a day, the dust wears them out) lunar haulers drive at nearly twice walking pace.
 
 v0.276 was, Guidance platforms: inertial guidance used to be a flat bonus. Now chip engineers assemble gyroscope and accelerometer platforms from steel and chips, and rocket builders with platforms to fit get 10% more done, using 100 g each a day.
 
