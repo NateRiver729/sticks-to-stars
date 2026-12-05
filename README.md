@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.165**, Goats and sheep, dairying, flax, spinning, looms and sails no longer give flat bonuses. Tame breeding stock has more young than wild-caught animals; before dairying, milk is only taken in the grass season; flax, spinning and looms open their stations in the linen chain; sails wear out linen and, while patched, let scouts range two tiles further and fishers land 10% more.
+This is **v0.166**, Mudbrick, lime plaster, the potter's wheel, measures and geometry no longer give flat job bonuses. Mudbrick walls make huts wear out half as fast; plaster slows wear on stone and brick by a quarter; measures and geometry cut the material repairs take, and geometry halves settling on soft ground; on the wheel a potter forms pots 30% faster.
+
+v0.165 was, Goats and sheep, dairying, flax, spinning, looms and sails no longer give flat bonuses. Tame breeding stock has more young than wild-caught animals; before dairying, milk is only taken in the grass season; flax, spinning and looms open their stations in the linen chain; sails wear out linen and, while patched, let scouts range two tiles further and fishers land 10% more.
 
 v0.164 was, Sickles, domestic einkorn, manuring, the ard and animal husbandry no longer give flat bonuses. Knappers set flint sickle blades, which farmers wear out and which cut reaping time by 40%; the ard needs oxen on the pastures and cuts tilling by 60%; herders' pens fill a manure heap that is dug into fields at sowing for nitrogen, phosphorus and potassium; non-shattering einkorn gives 10% bigger cereal harvests.
 

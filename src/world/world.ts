@@ -141,6 +141,8 @@ export const DANGER: Record<string, number> = { hunter: 0.01, fisher: 0.003, fur
 export const HIDE_PER_FOOD = 0.15;
 /** v0.159: bone that comes home with the meat (a carcass is about a tenth bone, nearly twice its hide) */
 export const BONE_PER_FOOD = 0.2;
+/** v0.166: how much faster a potter forms pots on the wheel than by coiling */
+export const WHEEL_THROW = 1.3;
 /** v0.57: volcanic glass, the sharpest edge there is (an obsidian flake edge is a few nanometres across), and as good as flint for tools */
 const OBSIDIAN = { q: 1, stone: "obsidian, volcanic glass" };
 /** v0.127: °C a bedding mat adds to a sleeper (bare ground conducts the heat away), and how much faster they rest */
@@ -2207,10 +2209,13 @@ export class World {
     if (!st || this.surface !== "earth") return 0;
     let r = 1 / (st.life * 365);
     if (b.mortar) r /= 3;
+    // v0.166: mudbrick walls for houses; lime plaster over stone and brick
+    if (st.kind === "timber" && BUILDING[b.kind]?.housing && this.game.has("mudbrick")) r *= 0.5;
+    if (st.kind !== "timber" && this.game.has("plaster")) r *= 0.75;
     // damp rots timber: wetter places wear wooden buildings faster
     if (st.kind === "timber") { const wet = locationOf(this.game.s.loc).wetDays.reduce((a, d) => a + d, 0); r *= (0.5 + wet / 120) * localRot(this.game.s.loc); } // v0.89: and some woods resist rot
     const over = this.loadRatio(b);
-    if (over > 1) r += 0.01 * (over - 1); // settlement cracks
+    if (over > 1) r += 0.01 * (over - 1) * (this.game.has("geometry") ? 0.5 : 1); // settlement cracks
     const e = this.env;
     if (e?.weather === "storm" && st.kind === "timber") r += 0.01 * e.intensity;
     if (this.flooded.size && this.flooded.has(b.y * this.w + b.x) && st.kind !== "steel") r += 0.05;
@@ -2498,12 +2503,13 @@ export class World {
   private repairWork(_u: Unit, b: PlacedBuilding, f: number) {
     const def = BUILDING[b.kind], g = this.game;
     const fix = Math.min(b.wear ?? 0, (f * 0.1) / (60 * def.size * def.size));
-    // materials: a fifth of the building's cost for a full repair
+    // materials: a fifth of the building's cost for a full repair; v0.166: less when cut to measure and laid out true
+    const share = 0.2 * (g.has("measures") ? 0.85 : 1) * (g.has("geometry") ? 0.9 : 1);
     for (const [k, v] of Object.entries(def.cost)) {
       if (k === "knowledge" || k === "food") continue;
-      if (g.s.r[k as ResourceId] < v! * 0.2 * fix) return false;
+      if (g.s.r[k as ResourceId] < v! * share * fix) return false;
     }
-    for (const [k, v] of Object.entries(def.cost)) { if (k === "knowledge" || k === "food") continue; g.s.r[k as ResourceId] -= v! * 0.2 * fix; }
+    for (const [k, v] of Object.entries(def.cost)) { if (k === "knowledge" || k === "food") continue; g.s.r[k as ResourceId] -= v! * share * fix; }
     b.wear = (b.wear ?? 0) - fix;
     g.gainXP(fix * 5);
     return true;
@@ -3180,6 +3186,7 @@ export class World {
         // furnaces: one recipe at a time, picked by the player or by what's shortest
         const rec = job.recipes ? this.recipeFor(b, job) : undefined;
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
+        if (rec && job.id === "potter" && rec.id === "shape" && g.has("the_wheel")) f *= WHEEL_THROW; // v0.166: the potter's wheel
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
         const fm = b.machine ? this.designMult(b, "fuel") : 1;
         const need = (k: string, v: number) => v * (fm !== 1 && FUEL_RES.has(k) ? fm : 1);

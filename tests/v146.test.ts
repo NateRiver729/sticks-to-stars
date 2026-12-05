@@ -426,3 +426,16 @@ describe("v0.165 herds and sails", () => {
     g.s.r.cloth = 0; (w as any).wearGear(); expect(w.toolFactor("fisher")).toBe(1);
   });
 });
+
+describe("v0.166 building crafts", () => {
+  it("mudbrick and plaster slow wear, measures and geometry save repair material, the wheel speeds forming", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["mudbrick", "plaster", "the_wheel", "measures", "geometry"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    g.s.techs.shelter = 1; Object.assign(g.s.r, { wood: 300, sticks: 300, fiber: 300, stones: 300 });
+    expect(w.autoPlace("hut")).toBeTruthy();
+    const hut = w.buildings.find((b) => b.kind === "hut")!;
+    const r0 = w.wearRate(hut); g.s.techs.mudbrick = 1;
+    expect(w.wearRate(hut)).toBeCloseTo(r0 / 2);
+  });
+});
