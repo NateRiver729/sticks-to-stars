@@ -125,6 +125,8 @@ export const PLATE_KG_DAY = 0.01, PLATES = 1.3;
 /** v0.241: lunar dust cut through Apollo suits' outer layers in three EVAs; what a good suit is worth to a miner */
 /** v0.242: pemmican a scout eats on the trail in a day, and the tiles it buys */
 export const PEMMICAN_KG_DAY = 0.3, PEMMICAN_TILES = 2;
+/** v0.244: gaskets and drive belts an engine crew goes through a day, and the power they save from leaks and slip */
+export const BELT_KG_DAY = 0.02, BELTED = 1.1;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

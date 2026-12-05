@@ -214,6 +214,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      // v0.244: rubber milled with 3% sulfur, calendered onto cotton duck and cured in a heated press: belting, gaskets and hose
+      { id: "vulcanize", name: "Vulcanize belting and gaskets", requires: "vulcanization", inputs: { rubber: 0.05, sulfur: 0.0015, cloth: 0.01 }, outputs: { belting: 0.06 } },
       { id: "sulfuracid", name: "Sulfuric acid from sulfur", requires: "contact_process", inputs: { sulfur: 0.05 }, air: 0.103, outputs: { acid: 0.153 }, process: ["sulfur_burning"] },
       // v0.236: Baekeland's Bakelite (1907): phenol distilled from coal tar, cooked with formaldehyde under pressure
       { id: "bakelite", name: "Phenolic resin from coal tar", requires: "plastics", inputs: { tar: 0.06, gas: 0.012 }, outputs: { phenolic: 0.05 }, process: ["phenol_formaldehyde"] },

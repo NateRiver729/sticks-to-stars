@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.243**, Knappers can now sink shafts to the floorstone seam with antler picks. Fresh seam flint has no frost cracks, so cores shaped from it give more blanks and less waste.
+This is **v0.244**, Chemists now vulcanize rubber with sulfur and cotton duck into belting and gaskets. Steam engines and power stations with fresh belts and gaskets make 10% more power. Also fixed: telescope lenses and photographic plates now really speed up stargazers, and hand lenses speed up prospectors' surveys.
+
+v0.243 was, Knappers can now sink shafts to the floorstone seam with antler picks. Fresh seam flint has no frost cracks, so cores shaped from it give more blanks and less waste.
 
 v0.242 was, Smokers can now render grease from smashed bone with hot stones, and pound it with dried meat into pemmican. A scout carrying pemmican ranges two tiles further.
 

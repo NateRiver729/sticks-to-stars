@@ -813,6 +813,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "recipe:knapper:blades_ht": "Glassy Blades",
   "recipe:knapper:levallois_ht": "Truer Flakes",
   "make:heatcores": "Baked in Sand",
+  "recipe:chemist:vulcanize": "Cured With Sulfur",
+  "make:belting": "Belts and Gaskets",
   "tech:flint_mines": "Down to the Black Seam",
   "recipe:knapper:floorstone": "Antler Picks in the Chalk",
   "recipe:knapper:cores_floor": "Never Frozen, Never Cracked",

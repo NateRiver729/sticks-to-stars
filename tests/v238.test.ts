@@ -98,3 +98,12 @@ describe("v0.243 flint mines", () => {
     expect(k.indexOf(fl)).toBeLessThan(k.indexOf(st));
   });
 });
+
+describe("v0.244 vulcanized belting", () => {
+  it("chemists cure belting; it is the engine bonus now, not a flat job boost", () => {
+    expect(TECHS.find((t) => t.id === "vulcanization")!.jobBoost).toBeUndefined();
+    const v = JOBS.find((j) => j.id === "chemist")!.recipes!.find((r) => r.id === "vulcanize")!;
+    expect(v.inputs!.sulfur).toBeGreaterThan(0);
+    expect(v.outputs.belting).toBeGreaterThan(0);
+  });
+});
