@@ -184,6 +184,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "bronzetools", name: "Cast and hammer bronze tools", requires: "bronze_working", inputs: { bronze: 0.02, wood: 0.02, charcoal: 0.01 }, outputs: { metaltools: 0.018 } },
       { id: "irontools", name: "Forge iron tools", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.02, charcoal: 0.02 }, outputs: { metaltools: 0.027 } },
+      // v0.245: corrugated Corten panels welded to a frame with corner castings (ISO 668: 2.3 t of steel for a 20-foot box)
+      { id: "containers", name: "Weld shipping containers", requires: "containerization", inputs: { steel: 0.1 }, outputs: { containers: 0.095 } },
       { id: "spares", name: "Make spare parts", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
     ] },
   { id: "uraniummiller", name: "Uranium miller", verb: "Crush and leach uranium ore", surface: "earth", color: "#e8c020", requires: "uranium_milling", stations: ["uraniummill"], inputs: { uraniumore: 0.4, acid: 0.01 }, outputs: { yellowcake: 0.002 } },

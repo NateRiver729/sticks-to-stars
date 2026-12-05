@@ -107,3 +107,10 @@ describe("v0.244 vulcanized belting", () => {
     expect(v.outputs.belting).toBeGreaterThan(0);
   });
 });
+
+describe("v0.245 shipping containers", () => {
+  it("smiths weld containers; boxed vehicles carry a quarter more", () => {
+    expect(TECHS.find((t) => t.id === "containerization")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.some((r) => r.outputs.containers)).toBe(true);
+  });
+});

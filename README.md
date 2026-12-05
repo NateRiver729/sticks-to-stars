@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.244**, Chemists now vulcanize rubber with sulfur and cotton duck into belting and gaskets. Steam engines and power stations with fresh belts and gaskets make 10% more power. Also fixed: telescope lenses and photographic plates now really speed up stargazers, and hand lenses speed up prospectors' surveys.
+This is **v0.245**, Smiths now weld steel shipping containers. Lorries and trains loaded with boxed freight carry a quarter more a trip, while there are boxes in store to replace the dented and rusted ones.
+
+v0.244 was, Chemists now vulcanize rubber with sulfur and cotton duck into belting and gaskets. Steam engines and power stations with fresh belts and gaskets make 10% more power. Also fixed: telescope lenses and photographic plates now really speed up stargazers, and hand lenses speed up prospectors' surveys.
 
 v0.243 was, Knappers can now sink shafts to the floorstone seam with antler picks. Fresh seam flint has no frost cracks, so cores shaped from it give more blanks and less waste.
 

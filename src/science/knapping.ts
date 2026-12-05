@@ -127,6 +127,8 @@ export const PLATE_KG_DAY = 0.01, PLATES = 1.3;
 export const PEMMICAN_KG_DAY = 0.3, PEMMICAN_TILES = 2;
 /** v0.244: gaskets and drive belts an engine crew goes through a day, and the power they save from leaks and slip */
 export const BELT_KG_DAY = 0.02, BELTED = 1.1;
+/** v0.245: boxes dented, rusted and lost per vehicle a day, and how much more a boxed load carries */
+export const CONTAINER_KG_DAY = 0.5, BOXED = 1.25;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;
