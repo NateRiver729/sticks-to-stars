@@ -794,6 +794,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:cupellation": "The Blick",
   "tech:coal_washing": "Jigs and Spoil Heaps",
   "recipe:coker:wash": "Shale Sinks",
+  "recipe:limeburner:slake": "A Pit of White Butter",
+  "make:limeputty": "Putty for the Walls",
   "recipe:cellman:electrorefine": "Silver in the Slime",
   "recipe:coker:byproduct_washed": "Clean Coke, Full Recovery",
   "recipe:coker:beehive_washed": "Cleaner Beehives",

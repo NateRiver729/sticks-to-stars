@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.233**, Electrochemistry now lets the cell house electrorefine copper, recovering silver from the anode slime, instead of a flat bonus.
+This is **v0.234**, Lime plaster is now a chain: lime burners slake quicklime into putty, and plastered stone and brick only wear slower while there is putty to replaster them.
+
+v0.233 was, Electrochemistry now lets the cell house electrorefine copper, recovering silver from the anode slime, instead of a flat bonus.
 
 v0.232 was, Coal can be jigged clean of shale before coking; the cleaner coke works make stronger coke with less smoke. Cupellation no longer waits on bone tools.
 

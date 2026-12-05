@@ -125,6 +125,9 @@ export const JOBS: Job[] = [
     // CaCO3 -> CaO + CO2 loses 44% of the mass; Portland clinker is about 3 parts limestone to 1 of clay
     recipes: [
       { id: "lime", name: "Quicklime", inputs: { limestone: 0.5, wood: 0.4 }, outputs: { lime: 0.28 }, fuel: "wood", minTemp: 800, process: ["lime_burning"] },
+      // v0.234: quicklime dropped into water boils and swells to slaked lime (CaO + H2O -> Ca(OH)2, 1.32 kg per kg), then is kept
+      // wet in a pit as putty for months; it sets again in the air by taking back CO2
+      { id: "slake", name: "Slake lime to putty", requires: "plaster", inputs: { lime: 0.2 }, air: 0.065, outputs: { limeputty: 0.264 }, process: ["slaking"] },
       { id: "cement", name: "Portland cement", requires: "concrete", inputs: { limestone: 0.45, clay: 0.15, coal: 0.12 }, outputs: { cement: 0.3 }, fuel: "charcoal", minTemp: 1000, process: ["clinkering"] },
     ] },
   { id: "builder", name: "Builder", verb: "Mend worn buildings and bridges", surface: "earth", color: "#c9a56a", requires: "masonry", repairs: true, outputs: { knowledge: 0.01 } },

@@ -255,7 +255,9 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+/** v0.234: kg of lime putty a plastered stone or brick building takes a day (a thin coat a year, patching between) */
+export const PUTTY_KG_DAY = 0.02;
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1420,6 +1422,8 @@ export class World {
   papered = false;
   /** v0.170: chlorine for the weavers' bleaching (checked daily) */
   bleached = false;
+  /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
+  plastered = false;
   /** v0.164: oxen to pull an ard: the ard known and two head or more on the pastures */
   get oxPlough() { return this.game.has("ard") && (this.game.s.builds.pasture ?? 0) > 0 && (this.game.s.herd ?? 0) >= 2; }
   /** v0.162: the dogs eat gnawed bone first, then meat; fed, the pack grows to two a hunter; hungry, it dwindles */
@@ -1512,6 +1516,10 @@ export class World {
     const weavers = n("weaver");
     this.bleached = has("chlorine_bleach") && weavers > 0 && (r.chlorine ?? 0) >= weavers * BLEACH_KG_DAY;
     if (this.bleached) { r.chlorine -= weavers * BLEACH_KG_DAY; this.track("chlorine", -weavers * BLEACH_KG_DAY); }
+    // v0.234: every plastered stone or brick building takes a thin new coat now and then
+    const walls = this.buildings.filter((b) => STRUCTURE[b.kind] && STRUCTURE[b.kind].kind !== "timber").length, pNeed = walls * PUTTY_KG_DAY;
+    this.plastered = has("plaster") && walls > 0 && (r.limeputty ?? 0) >= pNeed;
+    if (this.plastered) { r.limeputty -= pNeed; this.track("limeputty", -pNeed); }
     const quarriers = n("quarrier");
     this.rollers = has("megaliths") && quarriers > 0 && (r.wood ?? 0) >= quarriers * ROLLER_KG_DAY;
     if (this.rollers) { r.wood -= quarriers * ROLLER_KG_DAY; this.track("wood", -quarriers * ROLLER_KG_DAY); }
@@ -2389,7 +2397,7 @@ export class World {
     if (b.mortar) r /= 3;
     // v0.166: mudbrick walls for houses; lime plaster over stone and brick
     if (st.kind === "timber" && BUILDING[b.kind]?.housing && this.game.has("mudbrick")) r *= 0.5;
-    if (st.kind !== "timber" && this.game.has("plaster")) r *= 0.75;
+    if (st.kind !== "timber" && this.game.has("plaster") && this.plastered) r *= 0.75; // v0.234: only while there is putty to replaster with
     // damp rots timber: wetter places wear wooden buildings faster
     if (st.kind === "timber") { const wet = locationOf(this.game.s.loc).wetDays.reduce((a, d) => a + d, 0); r *= (0.5 + wet / 120) * localRot(this.game.s.loc); } // v0.89: and some woods resist rot
     const over = this.loadRatio(b);
