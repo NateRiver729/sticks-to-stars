@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.197**, The light now changes all day: a cool, clear morning, a warm afternoon, a longer golden hour (rosy at dawn, deep orange at dusk) and a violet blue hour after sunset. Soft shafts of low sun slant across the land at sunrise and sunset. Mist lies low at dawn and burns off. Dust motes turn in summer sunlight, the sun glints off open water, and rain throws up little splash rings on the ground.
+This is **v0.198**, The interface is calmer and sleeker. Panels are frosted glass with softer edges and a faint top highlight. Windows open with a gentle rise and focus, switching between the map, tech tree and quests cross-fades, buttons glide instead of snapping, toasts drift up and settle, progress bars fill smoothly, numbers stop jittering as they count, scrollbars are thin and quiet, and keyboard focus is a soft glow. Reduced-motion turns all of it off.
+
+v0.197 was, The light now changes all day: a cool, clear morning, a warm afternoon, a longer golden hour (rosy at dawn, deep orange at dusk) and a violet blue hour after sunset. Soft shafts of low sun slant across the land at sunrise and sunset. Mist lies low at dawn and burns off. Dust motes turn in summer sunlight, the sun glints off open water, and rain throws up little splash rings on the ground.
 
 v0.196 was, Wild roots and tubers now grow on damp grassland near water: a new thing for foragers to dig once they have digging sticks. Roots are full of starch in autumn and winter, just when the berries run out, so they carry the camp through the lean months. A leafy clump over a patch of dug earth marks them on the map, and it changes with the seasons.
 
