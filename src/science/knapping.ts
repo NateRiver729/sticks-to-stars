@@ -100,6 +100,8 @@ export const OCHRE_KEEP = 0.85;
 export const TAR_KG_DAY = 0.002;
 /** v0.190: ochre is dug and roasted, not known: a little is ground into each day's tar */
 export const OCHRE_KG_DAY = 0.0006;
+/** v0.191: a fat-soaked torch, or a bundle of sticks burned instead, for each worker out after dark */
+export const TORCH_FAT_DAY = 0.01, TORCH_STICKS_DAY = 0.15;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
  *  grows by about a pup a dog a year when fed, up to two dogs a hunter and a couple about camp; one at each hunter's
  *  heel finds and holds the game. */

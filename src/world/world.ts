@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -647,6 +647,8 @@ export class World {
   }
   /** v0.189: hafts re-set with birch tar today */
   tarred = false;
+  /** v0.191: torches lit today, burning fat or sticks */
+  torchlit = false;
   /** v0.190: ochre ground into today's tar */
   ochred = false;
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
@@ -1169,7 +1171,7 @@ export class World {
     const night = this.night, beds = this.beds, air = this.airC, outdoors = this.outdoorFactor;
     const dying: [Unit, string][] = [];
     // v0.121: hours worked out in the wild today, weighted for the dark
-    const wildW = this.surface === "earth" && this.env ? exposure(Math.max(0, Math.min(1, 1 - this.env.light)), this.game.has("torches")) : 0;
+    const wildW = this.surface === "earth" && this.env ? exposure(Math.max(0, Math.min(1, 1 - this.env.light)), this.torchlit) : 0;
     for (let i = 0; i < this.units.length; i++) {
       const u = this.units[i];
       u.anim += dt;
@@ -1363,7 +1365,7 @@ export class World {
     if (this.surface !== "earth") return out;
     const metal = has("metal_tools");
     const rows: [string, [string, boolean, boolean, string][]][] = [
-      ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Torches after dark (fat or sticks)", has("torches"), this.torchlit, "fewer night attacks"]]],
       ["forager", [["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Snares", has("snares"), this.gear.snares, "10% more"], ["Digging sticks", has("digging_sticks"), this.gear.dig, "10% more"], [`Plants known (${Math.round((g.plantFactor - 1) * 100)}% more)`, true, true, "identify more from samples"]]],
       ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Birch tar to re-set heads", has("birch_tar") && !metal, this.tarred, "30% fewer axes lost"], ["Ochre in the tar", has("ochre") && !metal, this.ochred, "15% fewer again"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
@@ -1446,6 +1448,14 @@ export class World {
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
     use("sails", "sails", n("scout") + n("fisher"), SAIL_KG_DAY, "cloth");
+    // v0.191: torches burn fat when there is fat, or a bundle of sticks when there isn't
+    this.torchlit = false;
+    if (has("torches")) {
+      const out = this.workers.filter((u) => u.job && !u.job.startsWith("research")).length;
+      const fat = out * TORCH_FAT_DAY, sticks = out * TORCH_STICKS_DAY;
+      if ((r.fat ?? 0) >= fat) { r.fat -= fat; this.track("fat", -fat); this.torchlit = true; }
+      else if ((r.sticks ?? 0) >= sticks) { r.sticks -= sticks; this.track("sticks", -sticks); this.torchlit = true; }
+    }
     const metalUsers = this.workers.filter((u) => u.job && METAL_JOBS.has(u.job)).length, mNeed = metalUsers * METALTOOL_KG_DAY * metalWear(has);
     this.metalTooled = has("bronze_working") && metalUsers > 0 && (r.metaltools ?? 0) >= mNeed;
     if (this.metalTooled) { r.metaltools -= mNeed; this.track("metaltools", -mNeed); }

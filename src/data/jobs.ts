@@ -4,7 +4,7 @@ import type { Job } from "./types";
 export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass", "flint", "obsidian", "saltlick", "meteorite"], outputs: { sticks: 1, stones: 1, fiber: 1 }, finds: { salt: 0.25, metal: 0.15 } },
   { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry", "nut", "hive"], outputs: { food: 1.6, nuts: 0.006, honey: 0.03 } },
-  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33, bone: 0.44 } },
+  { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33, bone: 0.44, sinew: 0.03, fat: 0.05 } },
   { id: "fisher", name: "Fisher", verb: "Fish from the bank", surface: "earth", color: "#4f8fb0", requires: "fishing", nodes: ["fish"], outputs: { food: 1.8 } },
   { id: "scout", name: "Scout", verb: "Walk into the unknown and see what's there", surface: "earth", color: "#d9c27a", explores: true, outputs: {} },
   { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },
@@ -31,6 +31,9 @@ export const JOBS: Job[] = [
       { id: "darts", name: "Shaft darts", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, hideglue: 0.002 }, outputs: { darts: 0.025 } },
       { id: "darts_cord", name: "Bind darts with cord", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, cord: 0.003 }, outputs: { darts: 0.025 } },
       { id: "bows", name: "Tiller bows", requires: "bow", inputs: { sticks: 0.04, cord: 0.004 }, outputs: { bows: 0.035 } },
+      // v0.191: sinew from the hunters' kills: a bowstring and a binding that shrinks tight as it dries
+      { id: "bows_sinew", name: "String bows with sinew", requires: "bow", inputs: { sticks: 0.04, sinew: 0.003 }, outputs: { bows: 0.035 } },
+      { id: "darts_sinew", name: "Bind darts with sinew", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, sinew: 0.002 }, outputs: { darts: 0.025 } },
       { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
     ] },
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01, sickles: 0.014 },

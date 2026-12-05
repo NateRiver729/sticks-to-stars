@@ -709,4 +709,19 @@ describe("v0.184 quest goals", () => {
     expect(ERA_COLOR.length).toBe(ERA_LIST.length);
     expect(new Set(ERA_COLOR).size).toBe(ERA_COLOR.length);
   });
+  it("v0.191 sinew and fat from the kill; torches burn fat, then sticks", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    const hunter = JOBS.find((j) => j.id === "hunter")!;
+    expect(hunter.outputs.sinew).toBeGreaterThan(0); expect(hunter.outputs.fat).toBeGreaterThan(0);
+    const wm = JOBS.find((j) => j.id === "weaponmaker")!;
+    expect(wm.recipes!.find((r) => r.id === "bows_sinew")!.inputs.sinew).toBeGreaterThan(0);
+    const { g, w } = setup();
+    g.s.techs.torches = 1; w.workers[0].job = "gatherer"; g.s.r.fat = 1; g.s.r.sticks = 0;
+    (w as any).wearGear();
+    expect(w.torchlit).toBe(true); expect(g.s.r.fat).toBeLessThan(1);
+    g.s.r.fat = 0; g.s.r.sticks = 5; (w as any).wearGear();
+    expect(w.torchlit).toBe(true); expect(g.s.r.sticks).toBeLessThan(5);
+    g.s.r.sticks = 0; (w as any).wearGear();
+    expect(w.torchlit).toBe(false);
+  });
 });
