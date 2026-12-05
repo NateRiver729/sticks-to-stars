@@ -377,6 +377,9 @@ export const JOBS: Job[] = [
   // leaves iron and silicon at the cathode. What's left is glassy slag.
   { id: "o2tech", name: "Oxygen technician", verb: "Bake oxygen from regolith", surface: "moon", color: "#7cc9d8", requires: "regolith_processing", stations: ["o2plant"], outputs: { oxygen: 0.4 },
     recipes: [
+      // v0.270: FeTiO3 + H2 -> Fe + TiO2 + H2O at about 1,000 °C; the water is split and the hydrogen goes round again. Per kg of
+      // ilmenite concentrate: 368 g iron, 526 g titania, 105 g oxygen
+      { id: "ilmenite", name: "Hydrogen-reduce ilmenite", requires: "ilmenite_reduction", inputs: { ore: 1.0 }, outputs: { metal: 0.368, oxygen: 0.105, slag: 0.526 } },
       { id: "mre", name: "Molten regolith electrolysis", requires: "molten_regolith_electrolysis", inputs: { regolith: 1.0 }, outputs: { oxygen: 0.4, metal: 0.12, silicon: 0.08 } },
       { id: "carbothermal", name: "Carbothermal reduction", inputs: { regolith: 1.2 }, outputs: { oxygen: 0.4, slag: 0.8 } },
     ] },

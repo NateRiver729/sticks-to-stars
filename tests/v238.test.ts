@@ -365,3 +365,13 @@ describe("v0.269 composites", () => {
     expect(r.inputs.glass! + r.inputs.plastic!).toBeGreaterThanOrEqual(r.outputs.composite!);
   });
 });
+
+describe("v0.270 ilmenite reduction", () => {
+  it("o2 technicians reduce ilmenite to iron, oxygen and titania by the real stoichiometry", () => {
+    expect(TECHS.find((t) => t.id === "ilmenite_reduction")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "o2tech")!.recipes!.find((x) => x.id === "ilmenite")!;
+    // FeTiO3 151.7 g/mol: Fe 55.85, one O 16.0 freed by hydrogen
+    expect(r.outputs.metal!).toBeCloseTo(55.85 / 151.7, 2);
+    expect(r.outputs.oxygen!).toBeCloseTo(16 / 151.7, 2);
+  });
+});

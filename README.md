@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.269**, Composites: composites used to be a flat bonus. Now chemists lay up glass cloth in resin into composite panels, and rocket builders with panels for fairings and interstages get 10% more done, using 200 g each a day.
+This is **v0.270**, Ilmenite reduction: it used to be a flat bonus. Now oxygen technicians on the Moon can pass hydrogen over the lunar miners' ilmenite: per kilogram it gives 368 g of iron, 105 g of oxygen and 526 g of titania slag, the hydrogen going round again.
+
+v0.269 was, Composites: composites used to be a flat bonus. Now chemists lay up glass cloth in resin into composite panels, and rocket builders with panels for fairings and interstages get 10% more done, using 200 g each a day.
 
 v0.268 was, Optical fibre: fibre optics used to be a flat bonus. Now glassmakers burn silicon tetrachloride (silicon and chlorine) in oxygen inside a silica tube and draw fibre, and computer operators get 15% more done while there is fibre to lay and splice.
 
