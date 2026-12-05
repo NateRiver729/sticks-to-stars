@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.178**, Mining in the electric age now uses things up. Dynamite blasting burns 0.6 kg of nitrate explosive a miner a day (miners +15%, shaft miners +10% while it lasts). Rock drills run on compressed air from the steam engines, so they help only while those have coal. Electric lamps make coal mine accidents 30% rarer instead of a speed bonus.
+This is **v0.179**, Electrolytic refining recovers 10% more copper from the same ore. The contact process doubles acid making. Assembly lines and arc furnaces only help in works that get power. Arc welding cuts repair work on worn machine parts by 30%.
+
+v0.178 was, Mining in the electric age now uses things up. Dynamite blasting burns 0.6 kg of nitrate explosive a miner a day (miners +15%, shaft miners +10% while it lasts). Rock drills run on compressed air from the steam engines, so they help only while those have coal. Electric lamps make coal mine accidents 30% rarer instead of a speed bonus.
 
 v0.177 was, Steam power now works through engines that burn coal: pumping and winding engines at the mines (miners and coal miners +25%) and blowing engines at the furnaces (smelters +20%), each needing 5 kg of coal a worker a day. Rubber belting wears out rubber. Octane-graded fuel cuts what rigs and tractors burn by 15%. Asphalt works only as laid road. The gear panel shows all of it.
 

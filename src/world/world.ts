@@ -115,6 +115,8 @@ export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
 /** v0.177: coal a day for each worker a steam engine pumps, winds or blows for (kg); what it adds; rubber belting per pit worker a day */
 export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBBER_DAY = 0.05;
+/** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
+export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
 export const BLAST_NITRATE_DAY = 0.6, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
@@ -2241,13 +2243,13 @@ export class World {
     if (!m.fit) {
       const slot = this.brokenSlot(b);
       if (!slot) return;
-      m.fit = { slot, option: m.parts[slot], work: 0, need: FIT_WORK, paid: false };
+      m.fit = { slot, option: m.parts[slot], work: 0, need: FIT_WORK * (g.has("arc_welding") ? WELDED : 1), paid: false };
     }
     const fit = m.fit;
     if (!fit.paid) {
       const c = this.replaceCost(b, fit.slot);
       if (c.spares) { g.s.r.spares -= c.spares; this.track("spares", -c.spares); }
-      else if (g.canAfford(c.cost)) { g.pay(c.cost); fit.need = FIT_WORK * 2; }
+      else if (g.canAfford(c.cost)) { g.pay(c.cost); fit.need = FIT_WORK * 2 * (g.has("arc_welding") ? WELDED : 1); }
       else { if (u) { u.timer = 0; u.waiting = "inputs"; } return; }
       fit.paid = true;
     }
@@ -3338,6 +3340,8 @@ export class World {
         if (job.id === "scribe" && this.papered) f *= g.has("printing_press") ? PRESS : PAPER;
         if (job.id === "spinner" && g.has("spinning_jenny")) f *= JENNY; // v0.170
         if (job.id === "smelter" && this.steamed) f *= STEAM_BLAST; // v0.177: a blowing engine
+        if (rec?.id === "acid" && g.has("contact_process")) f *= CONTACT; // v0.179: a catalyst bed instead of lead chambers
+        if (use && (job.id === "brickmaker" || job.id === "smelter" || job.id === "steelworker")) f *= 1 + (g.has("assembly_line") ? LINE : 0) * this.powerShare(b) + (job.id === "steelworker" && g.has("electric_arc_furnace") ? ARC_STEEL : 0) * this.powerShare(b);
         if (job.id === "weaver" && this.bleached) f *= BLEACHED;
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
         const fm = b.machine ? this.designMult(b, "fuel") : 1;

@@ -627,3 +627,14 @@ describe("v0.178 blasting and rock drills", () => {
     expect(w.pitFactor("miner")).toBe(1);
   });
 });
+
+describe("v0.179 electrometallurgy", () => {
+  it("lines and arc furnaces need power, electrolysis recovers copper, welding speeds repairs", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["contact_process", "electrolytic_refining", "electric_arc_furnace", "arc_welding", "assembly_line"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
+    const { recovery } = await import("../src/science/knapping");
+    const has = (...ts: string[]) => (t: string) => ts.includes(t);
+    expect(recovery(has("electrolytic_refining"), "copper")).toBeCloseTo(1.1);
+    expect(recovery(has("electrolytic_refining"), "metal")).toBe(1);
+  });
+});

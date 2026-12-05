@@ -70,7 +70,7 @@ export function metalWear(has: (t: string) => boolean) {
 }
 /** v0.168: metal recovered in the furnace (output per ore) with each smelting craft */
 export function recovery(has: (t: string) => boolean, k: string) {
-  if (k === "copper" || k === "bronze") return (has("chemistry") ? 1.1 : 1) * (k === "copper" ? (has("arsenical_copper") ? 1.05 : 1) : 1) * (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("fire_assay") ? 1.1 : 1);
+  if (k === "copper" || k === "bronze") return (has("chemistry") ? 1.1 : 1) * (k === "copper" ? (has("arsenical_copper") ? 1.05 : 1) : 1) * (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("fire_assay") ? 1.1 : 1) * (k === "copper" && has("electrolytic_refining") ? 1.1 : 1);
   if (k === "metal") return (has("bloomery_craft") ? 1.15 : 1) * (has("fire_assay") ? 1.1 : 1) * (has("chemistry") ? 1.1 : 1);
   if (k === "steel") return (has("crucible_steel") ? 1.05 : 1) * (has("rolling_mill") ? 1.1 : 1) * (has("chemistry") ? 1.1 : 1);
   return 1;
