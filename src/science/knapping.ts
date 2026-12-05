@@ -66,13 +66,13 @@ export const METALTOOL_KG_DAY = 0.01, METAL_PICK = 1.25, PLOUGHSHARE_TILL = 0.7,
 export const METAL_JOBS = new Set(["woodcutter", "miner", "gatherer", "digger", "quarrier", "farmer", "shaftminer"]);
 /** v0.167: how much slower metal tools wear with each smithing craft */
 export function metalWear(has: (t: string) => boolean) {
-  return (has("annealing") && !has("metal_tools") ? 0.85 : 1) * (has("carburizing") ? 0.85 : 1) * (has("quenching") ? 0.8 : 1) * (has("tempering") ? 0.85 : 1) * (has("pattern_welding") ? 0.9 : 1);
+  return (has("annealing") && !has("metal_tools") ? 0.85 : 1) * (has("carburizing") ? 0.85 : 1) * (has("quenching") ? 0.8 : 1) * (has("tempering") ? 0.85 : 1) * (has("pattern_welding") ? 0.9 : 1) * (has("heat_treatment") ? 0.85 : 1);
 }
 /** v0.168: metal recovered in the furnace (output per ore) with each smelting craft */
 export function recovery(has: (t: string) => boolean, k: string) {
-  if (k === "copper") return (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("arsenical_copper") ? 1.05 : 1) * (has("fire_assay") ? 1.1 : 1);
-  if (k === "bronze") return (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("fire_assay") ? 1.1 : 1);
-  if (k === "metal") return (has("bloomery_craft") ? 1.15 : 1) * (has("fire_assay") ? 1.1 : 1);
+  if (k === "copper" || k === "bronze") return (has("chemistry") ? 1.1 : 1) * (k === "copper" ? (has("arsenical_copper") ? 1.05 : 1) : 1) * (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("fire_assay") ? 1.1 : 1);
+  if (k === "metal") return (has("bloomery_craft") ? 1.15 : 1) * (has("fire_assay") ? 1.1 : 1) * (has("chemistry") ? 1.1 : 1);
+  if (k === "steel") return (has("crucible_steel") ? 1.05 : 1) * (has("rolling_mill") ? 1.1 : 1) * (has("chemistry") ? 1.1 : 1);
   return 1;
 }
 /** v0.168: what draught animals' tack does for a cart's load */
@@ -81,6 +81,9 @@ export const LOST_WAX = 1.08, ROLLER_KG_DAY = 0.1, ROLLERS = 1.15, CAULDRON_FUEL
 /** v0.169: leather buckets per shaft miner, native copper picked up per prospector, paper pulp per scribe (kg a day) */
 export const BUCKET_KG_DAY = 0.005, NUGGET_KG_DAY = 0.05, PAPER_FIBRE_DAY = 0.3;
 export const BUCKETS = 1.1, CURRIED = 1.15, SAWS = 1.3, MOULDS = 1.2, TIN_GRAVELS = 1.2, PAPER = 1.3;
+/** v0.170: hardened tools, the spinning jenny, chlorine bleach, the printing press */
+export const HARDENED = 1.15, JENNY = 2, BLEACH_KG_DAY = 0.05, BLEACHED = 1.2, PRESS = 3;
+export const HARDENED_JOBS = new Set(["miner", "coalminer", "quarrier", "woodcutter"]);
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
 export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };

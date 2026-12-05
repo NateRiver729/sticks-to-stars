@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.169**, Glazes, leather buckets, the currier's knife, carpentry, tin prospecting, native copper and paper no longer give flat job bonuses. Shaft miners wear out leather buckets; curried leather wastes less of the hide; woodcutters with iron saws in hand cut more, and brickmakers work faster with wooden moulds; panners know the tin gravels; prospectors pick up native copper nuggets; scribes use up fibre for paper and copy more on it.
+This is **v0.170**, Heat treatment, the spinning jenny, the power loom, chlorine bleach, the printing press, crucible steel, the rolling mill, chemistry and Portland cement no longer give flat job bonuses. Hardened tools help only while there are metal tools in hand, and wear slower; the jenny doubles what spinners make; weavers bleach with chlorine they use up; printing triples texts only with paper to print on; steel mills and furnaces recover more metal from each charge.
+
+v0.169 was, Glazes, leather buckets, the currier's knife, carpentry, tin prospecting, native copper and paper no longer give flat job bonuses. Shaft miners wear out leather buckets; curried leather wastes less of the hide; woodcutters with iron saws in hand cut more, and brickmakers work faster with wooden moulds; panners know the tin gravels; prospectors pick up native copper nuggets; scribes use up fibre for paper and copy more on it.
 
 v0.168 was, Crucibles, casting moulds, arsenical copper, lost wax, bloomery craft, fire assay, sheet metal, saddlery, horse harness, horseshoes and megaliths no longer give flat job bonuses. Smelting crafts now recover more metal from the same ore (up to a third more copper and a quarter more iron); lost-wax casting gets more tools from the bronze; bronze cauldrons cut cooking fuel; pack saddles, padded collars and horseshoes let carts carry more; quarriers move more stone with timber rollers they wear out.
 

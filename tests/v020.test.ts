@@ -161,10 +161,11 @@ describe("v0.20 the ironworks", () => {
   });
 
   it("heat treatment speeds up everyone with an edge tool", () => {
+    // v0.170: only while there are metal tools in hand (see v146.test.ts); the job multiplier no longer moves
     const { g } = setup();
     const before = g.jobMultiplier("miner");
     g.s.techs.heat_treatment = 1; g.techVersion++;
-    expect(g.jobMultiplier("miner")).toBeGreaterThan(before);
+    expect(g.jobMultiplier("miner")).toBe(before);
     expect(DAY).toBe(1440);
   });
 });

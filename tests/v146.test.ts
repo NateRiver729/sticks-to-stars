@@ -463,7 +463,7 @@ describe("v0.168 metallurgy and draught animals", () => {
     for (const id of ["crucibles", "casting_moulds", "arsenical_copper", "lost_wax", "bloomery_craft", "fire_assay", "sheet_metal", "saddlery", "horse_harness", "horseshoes"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
     const all = () => true, none = () => false;
     expect(recovery(all, "copper")).toBeGreaterThan(1.3); expect(recovery(none, "copper")).toBe(1);
-    expect(recovery(all, "metal")).toBeCloseTo(1.265);
+    expect(recovery(all, "metal")).toBeCloseTo(1.265 * 1.1);
     expect(cartTack(all)).toBeCloseTo(1.573);
     const { g, w } = setup();
     g.s.techs.megaliths = 1; g.s.level = 2; w.syncUnits(); w.workers[0].job = "quarrier"; g.s.r.wood = 5;
@@ -484,5 +484,20 @@ describe("v0.169 the rest of the Bronze and Iron Age", () => {
     expect(g.s.r.copper).toBeGreaterThan(cu);
     expect(w.papered).toBe(true); expect(g.s.r.fiber).toBeLessThan(1);
     g.s.r.fiber = 0; (w as any).wearGear(); expect(w.papered).toBe(false);
+  });
+});
+
+describe("v0.170 industry, part one", () => {
+  it("hardened tools need tools in hand, bleach needs chlorine, and steel recovery replaces flat bonuses", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["heat_treatment", "spinning_jenny", "power_loom", "chlorine_bleach", "crucible_steel", "rolling_mill", "chemistry", "portland_cement"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["bronze_working", "metal_tools", "heat_treatment", "chlorine_bleach", "looms"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "miner"; w.workers[1].job = "weaver";
+    g.s.r.chlorine = 1; (w as any).wearGear();
+    expect(w.toolFactor("miner")).toBeCloseTo(1.25 * 1.15);
+    expect(w.bleached).toBe(true);
+    g.s.r.metaltools = 0; g.s.r.chlorine = 0; (w as any).wearGear();
+    expect(w.toolFactor("miner")).toBe(0.5); expect(w.bleached).toBe(false);
   });
 });
