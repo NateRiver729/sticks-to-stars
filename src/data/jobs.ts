@@ -286,7 +286,14 @@ export const JOBS: Job[] = [
   { id: "regolithminer", name: "Regolith miner", verb: "Scoop regolith", surface: "moon", color: "#c9c9cf", requires: "lunar_landing", nodes: ["regolith"], outputs: { regolith: 1.4 } },
   { id: "moonminer", name: "Lunar miner", verb: "Mine ilmenite", surface: "moon", color: "#8a8f99", requires: "lunar_landing", nodes: ["ilmenite"], outputs: { ore: 0.8 } },
   { id: "iceminer", name: "Ice miner", verb: "Cut shadowed ice", surface: "moon", color: "#9fd3e8", requires: "ice_mining", nodes: ["ice"], outputs: { ice: 1.6 } },
-  { id: "o2tech", name: "Oxygen technician", verb: "Bake oxygen from regolith", surface: "moon", color: "#7cc9d8", requires: "regolith_processing", stations: ["o2plant"], inputs: { regolith: 0.3 }, outputs: { oxygen: 0.4 } },
+  // v0.229: moon dust is 43% oxygen by mass, all of it bound in silicates and oxides. Carbothermal reduction (methane over
+  // molten regolith, the carbon recycled) frees about a third; molten regolith electrolysis frees nearly all of it and
+  // leaves iron and silicon at the cathode. What's left is glassy slag.
+  { id: "o2tech", name: "Oxygen technician", verb: "Bake oxygen from regolith", surface: "moon", color: "#7cc9d8", requires: "regolith_processing", stations: ["o2plant"], outputs: { oxygen: 0.4 },
+    recipes: [
+      { id: "mre", name: "Molten regolith electrolysis", requires: "molten_regolith_electrolysis", inputs: { regolith: 1.0 }, outputs: { oxygen: 0.4, metal: 0.12, silicon: 0.08 } },
+      { id: "carbothermal", name: "Carbothermal reduction", inputs: { regolith: 1.2 }, outputs: { oxygen: 0.4, slag: 0.8 } },
+    ] },
   { id: "watertech", name: "Water technician", verb: "Melt ice into water", surface: "moon", color: "#5a9de0", requires: "ice_mining", stations: ["waterplant"], inputs: { ice: 0.3 }, outputs: { water: 0.4 } },
   { id: "he3miner", name: "Helium-3 harvester", verb: "Harvest helium-3", surface: "moon", color: "#d9b8ff", requires: "helium3", nodes: ["helium3"], outputs: { helium3: 0.6 } },
   { id: "lunarscientist", name: "Lunar scientist", verb: "Do science at the base", surface: "moon", color: "#e8e8f0", requires: "lunar_landing", stations: ["lander", "moonlab"], outputs: { knowledge: 3 } },

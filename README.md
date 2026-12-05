@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.228**, Rocket tanks now hold fuel and liquid oxygen at real mixture ratios, so every launch draws on the air separation plant.
+This is **v0.229**, Lunar oxygen plants now work by real methods: carbothermal reduction first, then molten regolith electrolysis, each with its own by-products.
+
+v0.228 was, Rocket tanks now hold fuel and liquid oxygen at real mixture ratios, so every launch draws on the air separation plant.
 
 v0.227 was, A new air separation plant liquefies air and boils it apart: its oxygen now feeds basic oxygen steelmaking, and its argon blankets titanium.
 

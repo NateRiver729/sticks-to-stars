@@ -139,7 +139,7 @@ function rebalance(g: Game, c: Colony) {
 function rebalanceMoon(g: Game, m: World) {
   // air and water first, whichever is shorter; then everything else in turn
   const open = MOON_JOBS.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
-  const water = ["iceminer", "watertech"], air = ["regolithminer", "o2tech"];
+  const water = ["iceminer", "watertech"], air = ["regolithminer", "o2tech", "regolithminer"]; // v0.229: an oxygen plant eats more than one miner scoops
   const first = g.s.r.water < g.s.r.oxygen ? [...water, ...air] : [...air, ...water];
   const order = [...first.filter((id) => open.includes(id)), ...open.filter((id) => !first.includes(id))];
   const want: Record<string, number> = {};

@@ -788,6 +788,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "staff:siliconsmelter": "The Arc Tender",
   "staff:cellman": "Watching the Cells",
   "staff:airman": "Minus 183 Degrees",
+  "recipe:o2tech:mre": "Iron at the Cathode",
+  "recipe:o2tech:carbothermal": "Methane Over Melt",
   "staff:synthesist": "At the Converter",
 
   // ---- Thinking Machines (Information) ----
