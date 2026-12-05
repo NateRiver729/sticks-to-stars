@@ -738,4 +738,17 @@ describe("v0.184 quest goals", () => {
     g.s.r.stones = 0; (w as any).wearGear();
     expect(g.ovenStones).toBe(false); expect(g.appetite).toBeGreaterThan(hot);
   });
+  it("v0.193 rafts, bedding, rain capes and poison are made and worn out", () => {
+    const { g, w } = setup();
+    for (const t of ["rafts", "bedding", "rain_capes"]) g.s.techs[t] = 1;
+    g.s.kits = { rafts: 1, bedding: 1, rain_capes: 1 };
+    w.workers[0].job = "scout"; g.s.r.rafts = 0; g.s.r.bedding = 0; g.s.r.raincapes = 0;
+    (w as any).wearGear();
+    expect(w.gear.rafts).toBe(false); expect(w.gear.bedding).toBe(false); expect(w.gear.raincapes).toBe(false);
+    const bare = w.sightOf(w.workers[0]);
+    g.s.r.rafts = 1; g.s.r.bedding = 1; g.s.r.raincapes = 1; (w as any).wearGear();
+    expect(w.gear.rafts && w.gear.bedding && w.gear.raincapes).toBe(true);
+    expect(w.sightOf(w.workers[0])).toBe(bare + 1);
+    expect(g.s.r.bedding).toBeLessThan(1);
+  });
 });

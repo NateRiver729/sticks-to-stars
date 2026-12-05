@@ -111,7 +111,7 @@ function rebalance(g: Game, c: Colony) {
   // v0.149: one hide worker keeps everyone in clothes
   if ((g.s.builds.hiderack ?? 0) > 0 && left > 4 && g.has("sewn_clothing") && g.s.r.clothing < 3 * Math.max(1, g.population / 10) && g.s.r.hides > 1) { want.hideworker = 1; left -= 1; }
   // v0.156: one cordmaker keeps the cord, baskets, snares and nets coming
-  if ((g.s.builds.fibreshelter ?? 0) > 0 && left > 5 && g.s.r.fiber > 5 && (g.s.r.cord < 8 || (g.has("baskets") && g.s.r.baskets < 4) || (g.has("snares") && g.s.r.snares < 3) || (g.has("nets") && g.s.r.nets < 4) || (g.has("fire_drill") && g.s.r.firedrills < 0.3))) { want.cordmaker = 1; left -= 1; }
+  if ((g.s.builds.fibreshelter ?? 0) > 0 && left > 5 && g.s.r.fiber > 5 && (g.s.r.cord < 8 || (g.has("baskets") && g.s.r.baskets < 4) || (g.has("snares") && g.s.r.snares < 3) || (g.has("nets") && g.s.r.nets < 4) || (g.has("fire_drill") && g.s.r.firedrills < 0.3) || (g.has("bedding") && g.s.r.bedding < 1))) { want.cordmaker = 1; left -= 1; }
   // v0.167: a smith keeps the metal tools coming once there is a workshop
   if ((g.s.builds.workshop ?? 0) > 0 && left > 5 && g.s.r.metaltools < Math.max(3, g.population * 0.4) && (g.s.r.bronze > 2 || g.s.r.metal > 3)) { want.smith = 1; left -= 1; }
   // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor

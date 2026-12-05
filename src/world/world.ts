@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -451,7 +451,7 @@ export class World {
   /** share of the map seen, 0..1 */
   get explored() { return this.seenCount / this.seen.length; }
   /** how far a person can see: further from high ground, and for scouts */
-  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout")) + this.scoutKit) : 3) + (this.game.has("pathfinding") ? 1 : 0) + (u.job === "scout" && this.game.has("rafts") ? 1 : 0); }
+  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout")) + this.scoutKit) : 3) + (this.game.has("pathfinding") ? 1 : 0) + (u.job === "scout" && this.game.has("rafts") && this.gear.rafts ? 1 : 0); }
   /** v0.160: tiles a scout's skills and kit add: camping out with fire, a fire kit, warm clothes, water to carry, reading the land */
   get scoutKit() {
     if (this.surface !== "earth") return 0;
@@ -640,7 +640,7 @@ export class World {
     if (jobId === "woodcutter") return metal ? (has("carpentry") && this.metalTooled ? SAWS : 1) : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
-    if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (g.has("game_drives") && this.jobCount("hunter") >= DRIVE_HANDS ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
+    if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && this.gear.poison && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (g.has("game_drives") && this.jobCount("hunter") >= DRIVE_HANDS ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
     if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
     if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1) * (g.has("sails") && this.gear.sails ? SAIL_FISH : 1);
     return 1;
@@ -1211,7 +1211,7 @@ export class World {
     const g = this.game, N = NEEDS;
     const asleep = u.state === "sleep";
     // v0.127: a bedding mat means a sounder night
-    const bedded = asleep && g.has("bedding");
+    const bedded = asleep && g.has("bedding") && this.gear.bedding;
     u.rest = Math.max(0, Math.min(1, u.rest + (asleep ? (dt / (N.sleepHours * 60)) * (bedded ? BEDDING_REST : 1) : -dt / (N.awakeHours * 60))));
     let hurt = 0, cause = "";
     u.ailing = undefined;
@@ -1219,7 +1219,7 @@ export class World {
       const c = this.camp, e = this.env;
       const byFire = this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9), roofed = asleep && hasBed;
       // v0.123: soaked by rain and snow, dried by the fire; wind chills anyone out in it
-      u.wet = wetten(u.wet ?? 0, dt, e?.weather ?? "clear", true, byFire, roofed, g.has("rain_capes"));
+      u.wet = wetten(u.wet ?? 0, dt, e?.weather ?? "clear", true, byFire, roofed, g.has("rain_capes") && this.gear.raincapes);
       const outAir = roofed || byFire ? air : windChill(air, e?.wind ?? 0);
       let felt = outAir + (N.clothes + this.clothesWarmth) * (1 - WET_LOSS * u.wet); // v0.44: sewn furs and woven cloth keep people warm
       if (byFire) felt += N.fire;
@@ -1358,20 +1358,20 @@ export class World {
     return (this.steamed ? STEAM_MINE * (this.game.has("pneumatic_drills") ? ROCK_DRILL : 1) : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1) * (job === "miner" && this.blasting ? BLAST_MINE : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "sails", boolean> = { firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "sails", boolean> = { rafts: true, bedding: true, raincapes: true, poison: true, firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
   gearReport() {
     const g = this.game, has = (t: string) => g.has(t), out: { job: string; items: { name: string; ok: boolean; what: string }[] }[] = [];
     if (this.surface !== "earth") return out;
     const metal = has("metal_tools");
     const rows: [string, [string, boolean, boolean, string][]][] = [
-      ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Torches after dark (fat or sticks)", has("torches"), this.torchlit, "fewer night attacks"]]],
+      ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Torches after dark (fat or sticks)", has("torches"), this.torchlit, "fewer night attacks"], ["Rain capes", has("rain_capes"), this.gear.raincapes, "dry three times longer"], ["Bedding mats", has("bedding"), this.gear.bedding, "rest sooner"]]],
       ["forager", [["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Snares", has("snares"), this.gear.snares, "10% more"], ["Digging sticks", has("digging_sticks"), this.gear.dig, "10% more"], [`Plants known (${Math.round((g.plantFactor - 1) * 100)}% more)`, true, true, "identify more from samples"]]],
       ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Birch tar to re-set heads", has("birch_tar") && !metal, this.tarred, "30% fewer axes lost"], ["Ochre in the tar", has("ochre") && !metal, this.ochred, "15% fewer again"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
-      ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
+      ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Arrow poison", has("arrow_poison"), this.gear.poison, "a fifth more with darts or arrows"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
       ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
-      ["scout", [["Bow drill", has("fire_drill"), this.gear.firedrills, "1 tile further"], ["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
+      ["scout", [["Raft", has("rafts"), this.gear.rafts, "1 tile further"], ["Bow drill", has("fire_drill"), this.gear.firedrills, "1 tile further"], ["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
       ["smelter", [["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
       ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
       ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Explosive", has("explosives"), this.blasting, "15% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
@@ -1448,6 +1448,10 @@ export class World {
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
     use("firedrills", "fire_drill", n("scout"), FIREDRILL_KG_DAY);
+    use("rafts", "rafts", n("scout"), RAFT_KG_DAY);
+    use("bedding", "bedding", this.workers.length, BEDDING_KG_DAY);
+    use("raincapes", "rain_capes", this.workers.filter((u) => u.job).length, CAPE_KG_DAY);
+    use("poison", "arrow_poison", this.huntWith === "bow" || this.huntWith === "darts" ? n("hunter") : 0, POISON_KG_DAY);
     // v0.192: earth-oven stones crack and are thrown out; without fresh stones the ovens go cold and food is cooked plainly
     if (has("earth_ovens")) { const need = this.workers.length * OVEN_STONE_DAY; g.ovenStones = (r.stones ?? 0) >= need; if (g.ovenStones) { r.stones -= need; this.track("stones", -need); } } else g.ovenStones = true;
     use("sails", "sails", n("scout") + n("fisher"), SAIL_KG_DAY, "cloth");

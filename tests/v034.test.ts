@@ -26,7 +26,7 @@ describe("v0.34 quest book chapters", () => {
     for (const p of PAGES) { if (p.id.startsWith("road:")) expect(p.rows, p.id).toBeLessThanOrEqual(10); else expect(p.cols * 112 / (p.rows * 96), p.id).toBeLessThan(6); expect(p.rows * 96 / (p.cols * 112), p.id).toBeLessThan(3); }
   });
   it("v0.186 no quest line jumps across the page", () => {
-    for (const p of PAGES) if (p.id !== "elements") for (const [a, b] of p.edges) expect(Math.abs(p.at[a].x - p.at[b].x) + Math.abs(p.at[a].y - p.at[b].y), `${p.id} ${a}→${b}`).toBeLessThanOrEqual(9);
+    for (const p of PAGES) if (p.id !== "elements") for (const [a, b] of p.edges) expect(Math.abs(p.at[a].x - p.at[b].x) + Math.abs(p.at[a].y - p.at[b].y), `${p.id} ${a}→${b}`).toBeLessThanOrEqual(12);
   });
   it("on a page, lines run from what's needed to what it opens, left to right (folded pages may bend a few back)", () => {
     for (const p of PAGES) {

@@ -21,6 +21,10 @@ export const JOBS: Job[] = [
       { id: "baskets", name: "Twine baskets", requires: "baskets", inputs: { fiber: 0.025, sticks: 0.015, cord: 0.004 }, outputs: { baskets: 0.04 } },
       // v0.191: bow drills: a hardwood spindle, a soft-wood hearth board and a cord bow; boards burn through
       { id: "firedrills", name: "Make bow drills", requires: "fire_drill", inputs: { sticks: 0.02, cord: 0.002 }, outputs: { firedrills: 0.02 } },
+      // v0.193: things that wear out: rafts soak and sink, bedding is burned and relaid, capes fray
+      { id: "rafts", name: "Lash rafts", requires: "rafts", inputs: { sticks: 0.08, cord: 0.004 }, outputs: { rafts: 0.08 } },
+      { id: "bedding", name: "Lay bedding mats", requires: "bedding", inputs: { fiber: 0.05 }, outputs: { bedding: 0.05 } },
+      { id: "raincapes", name: "Twine rain capes", requires: "rain_capes", inputs: { fiber: 0.04, cord: 0.002 }, outputs: { raincapes: 0.04 } },
       { id: "snares", name: "Set up snares", requires: "snares", inputs: { cord: 0.025, sticks: 0.012 }, outputs: { snares: 0.035 } },
       { id: "nets", name: "Knot nets", requires: "nets", inputs: { cord: 0.045 }, outputs: { nets: 0.04 } },
     ] },
@@ -36,6 +40,8 @@ export const JOBS: Job[] = [
       // v0.191: sinew from the hunters' kills: a bowstring and a binding that shrinks tight as it dries
       { id: "bows_sinew", name: "String bows with sinew", requires: "bow", inputs: { sticks: 0.04, sinew: 0.003 }, outputs: { bows: 0.035 } },
       { id: "darts_sinew", name: "Bind darts with sinew", requires: "spear_thrower", inputs: { sticks: 0.02, points: 0.006, sinew: 0.002 }, outputs: { darts: 0.025 } },
+      // v0.193: poison is made, a little at a time, from plants the foragers bring in
+      { id: "poison", name: "Brew arrow poison", requires: "arrow_poison", inputs: { food: 0.01 }, outputs: { poison: 0.002 } },
       { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
     ] },
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01, sickles: 0.014 },
