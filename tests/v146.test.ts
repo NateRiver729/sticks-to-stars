@@ -788,9 +788,9 @@ describe("v0.184 quest goals", () => {
     g.s.techs.kerosene_lamps = 1; w.workers[0].job = "scholar"; g.s.r.fuel = 0;
     (w as any).wearGear(); expect(w.toolFactor("scholar")).toBe(1);
     g.s.r.fuel = 5; (w as any).wearGear(); expect(w.toolFactor("scholar")).toBeCloseTo(1.1);
-    // v0.274: radio works through crystal sets now (v238); the telegraph is still a wired bonus
-    g.s.techs.telegraph = 1; g.techVersion++;
-    g.gridShare = 0; const off = g.jobMultiplier("scholar");
-    g.gridShare = 1; expect(g.jobMultiplier("scholar")).toBeCloseTo(off + 0.1);
+    // v0.274: radio works through crystal sets now; v0.290: the telegraph runs on its own cells. The telephone is still a wired bonus
+    g.s.techs.telephone = 1; g.techVersion++;
+    g.gridShare = 0; const off = g.jobMultiplier("operator");
+    g.gridShare = 1; expect(g.jobMultiplier("operator")).toBeCloseTo(off + 0.1);
   });
 });

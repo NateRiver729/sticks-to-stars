@@ -269,6 +269,8 @@ export const JOBS: Job[] = [
       // v0.265: nitre beds of dung, earth and lime turned for a year; the leached calcium nitrate run through wood ash (potash) to saltpetre
       { id: "saltpetre", name: "Work the nitre beds", requires: "blasting", inputs: { manure: 1.0, lime: 0.02, potash: 0.01 }, outputs: { saltpetre: 0.03 } },
       { id: "powder", name: "Corn black powder", requires: "blasting", inputs: { saltpetre: 0.075, charcoal: 0.015 }, outputs: { powder: 0.075 } },
+      // v0.290: copper in bluestone at the bottom, zinc at the top
+      { id: "cells", name: "Charge telegraph cells", requires: "telegraph", inputs: { copper: 0.003, acid: 0.004, metal: 0.002 }, outputs: { cells: 0.008 } },
       // v0.262: Raschig: ammonia oxidized by hypochlorite (chlorine in caustic) to hydrazine, about 70% of theory; salt and water left
       { id: "hydrazine", name: "Raschig hydrazine", requires: "station_keeping", inputs: { ammonia: 0.02, chlorine: 0.021, caustic: 0.024 }, outputs: { hydrazine: 0.013, salt: 0.017 } },
       // v0.261: wood cooked to pulp in acid bisulfite liquor, a little rag for strength, rolled to stiff card stock and cut to size

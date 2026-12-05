@@ -563,3 +563,11 @@ describe("v0.289 roller-cone bits", () => {
     expect(rigSpeed(w.rigHas, true)).toBeLessThan(rigSpeed(all, true));
   });
 });
+
+describe("v0.290 telegraph cells", () => {
+  it("the telegraph runs on cells chemists set up, not on the grid", () => {
+    expect(TECHS.find((t) => t.id === "telegraph")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "cells")!;
+    expect(r.inputs.copper! + r.inputs.acid! + r.inputs.metal!).toBeGreaterThanOrEqual(r.outputs.cells!);
+  });
+});

@@ -142,6 +142,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:kerosene_lamps": "Lamp Oil",
   "tech:cable_tool_drilling": "Pounding Down",
   "tech:tricone_bit": "Three Cones",
+  "recipe:chemist:cells": "Bluestone and Crowfoot",
+  "make:cells": "One Volt a Jar",
   "recipe:smith:conebits": "Teeth on Bearings",
   "make:conebits": "A Round Trip for a New Bit",
   "tech:drilling_mud": "Holding the Well",

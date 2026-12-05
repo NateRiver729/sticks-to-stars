@@ -118,6 +118,7 @@ export const RESOURCES: Resource[] = [
   { id: "specula", name: "Speculum mirrors" },
   { id: "thermometers", name: "Dial thermometers" },
   { id: "conebits", name: "Roller-cone bits" },
+  { id: "cells", name: "Telegraph cells" },
   { id: "glassware", name: "Laboratory glassware" },
   { id: "cans", name: "Tin cans" },
   { id: "radios", name: "Crystal sets" },
