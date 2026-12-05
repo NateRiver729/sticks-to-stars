@@ -189,7 +189,8 @@ Numbering: updates run v1.01, v1.02 and so on. Each big part ends in a milestone
 | P. Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map | v7.30 to v7.39 | none | Plus every system generated on worlds across the whole universe |
 | Q. Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors | v7.40 to v7.46 | none | Hidden radiation, moving sand, natural fire, ocean planets, super-Earth gravity wells, asteroid microgravity, what lies inside gas giants |
 | R. Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe | v7.47 to v7.59 | none | The hidden engineering under every industry, from tool precision and inspection to blasting, bearings, waste, clean rooms and shelf life |
-| S. Forever | v7.60 onward | none | Updates that never stop |
+| S. Storms, radio quiet and escaping air | v7.60 to v7.62 | none | Weather on every world, protecting radio-quiet sites, atmospheres leaking to space |
+| T. Forever | v7.63 onward | none | Updates that never stop |
 
 ## Phase 7: Every rock and mineral
 
@@ -834,15 +835,25 @@ Like everything else, each of these appears on worlds across the whole universe 
 | v7.58 | Shelf life, stock and new drives | Chemicals, food, medicine and batteries that degrade at real rates, boil-off, stock buffers and lead times. Plus railguns, coilguns, muon-catalyzed fusion and proton-boron fusion, with honest limits |
 | v7.59 | The living universe | Every star, planet, galaxy and gas cloud, real or generated, runs on its own clock: stars are born in collapsing clouds, age by their real mass and composition, swell and die as supernovae or white dwarfs; everything drifts and orbits, constellations change shape, galaxies merge. Every map shows the current game year, seen through real light lag. This rule also applies to every earlier update |
 
-## Phase 43: Forever
+## Phase 43: Storms, radio quiet and escaping air
+
+Like everything else, these appear on worlds across the whole universe.
 
 | Update | Name | What it adds |
 | --- | --- | --- |
-| v7.60 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
-| v7.61 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
-| v7.62 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
-| v7.63 | Very long research | Experiments that take decades or centuries of game time |
-| v7.64 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
+| v7.60 | Storms on every world | Storms driven by each world's real atmosphere: hurricanes on Earth, Jupiter's Great Red Spot, winds near 2,000 km/h on Neptune, methane storms on Titan, and planet-wide dust storms on Mars, all affecting flights, landings, power and buildings |
+| v7.61 | Radio-quiet zones | Places shielded from radio noise, like the far side of the Moon, are the best sites for radio telescopes. Your own transmitters, satellites and power lines add noise that can ruin them, so quiet zones have to be protected |
+| v7.62 | Worlds losing their air | Atmospheres leak into space at real rates through heat (Jeans escape), the solar wind and impacts. A world's gravity, temperature and magnetic field decide whether it can keep the air it has, or air you give it |
+
+## Phase 44: Forever
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| v7.63 | Live real data | New JPL, Gaia, exoplanet and mineral data pulled in as real science publishes it. Newly discovered real objects replace the generated ones at those spots |
+| v7.64 | Science that changes | When real measurements change, the game changes with them, and old saves get a migration |
+| v7.65 | New starts | Begin as a colony ship, a dying world or an empty galaxy anywhere in the infinite universe, using every system above |
+| v7.66 | Very long research | Experiments that take decades or centuries of game time |
+| v7.67 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
 ## Notes
 

@@ -900,9 +900,9 @@ Time slows way down, and time warp is in your hands.
 
 ## Beyond 1.0
 
-v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in eighteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
+v1.0 is the whole arc, from sticks to the end of the universe, with every system working once. That's about one thousandth of the full game. After v1.0, every system is taken to full real-world breadth, one domain at a time, and then the scale goes up until nothing real is left out. The numbered list (v1.01 onward, in nineteen parts with milestones at v2.0, v3.0, v4.0, v5.0, v6.0 and v7.0) is in UPDATES.md.
 
-### The eighteen parts
+### The nineteen parts
 
 1. **The complete Earth (v1.01 to v2.0).** Plate tectonics and 40+ real ore deposit types, all approved minerals, every element and nuclide with a real production route, a full thermodynamic chemistry engine, materials from microstructure up, engineering systems at professional detail (real power flow, structures, instruments and automatic control), biology from biochemistry to whole ecosystems, a global climate and ocean model, and civilization at the scale of millions of people.
 2. **The complete solar system (v2.01 to v3.0).** Rocket engines designed down to turbopumps and combustion chemistry, n-body orbits tested against JPL, every known body settled with its own industry and real terrain, solar system logistics and economy, self-copying factories and the first full Dyson swarm.
@@ -921,7 +921,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 15. **Meteorites, caves, naked-eye astronomy, impacts, magnetic fields, seasons, reserves, tidal heat and the go-anywhere map (v7.30 to v7.39).** See below.
 16. **Radon, dunes, wildfires, water worlds, heavy planets, tiny worlds and giant planet interiors (v7.40 to v7.46).** See below.
 17. **Precision, measurement, blasting, bearings, nuclear waste, isotopes, clean rooms, big instruments, vibration, moving ground, shelf life and new drives, and the living universe (v7.47 to v7.59).** See below.
-18. **Forever (v7.60 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
+18. **Storms, radio quiet and escaping air (v7.60 to v7.62).** See below.
+19. **Forever (v7.63 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
 ### Scale targets after 1.0
 
@@ -1125,6 +1126,12 @@ This is the core of the space game. The universe is not a picture: everything in
 - **Planets and small bodies change too.** Orbits evolve, comets break up, moons spiral in or out, atmospheres are lost, and seasons and climates shift.
 - **Light lag is honest.** What you see of a distant place is how it looked when the light left. A star that already exploded can still shine on your map until the news arrives.
 - **Nothing is scripted.** No event is placed for drama. Things happen because the physics says they happen, at real rates, everywhere in the infinite universe.
+
+### Storms, radio quiet and escaping air
+
+- **Storms on every world:** from Earth's hurricanes to Jupiter's Great Red Spot, Neptune's winds and Mars's planet-wide dust storms, all from each world's real atmosphere.
+- **Radio-quiet zones:** shielded sites like the Moon's far side are the best places for radio telescopes, and your own transmitters can ruin them.
+- **Worlds losing their air:** atmospheres leak to space at real rates, so gravity, temperature and magnetic fields decide what a world can keep.
 
 ### Rules that hold after 1.0
 
