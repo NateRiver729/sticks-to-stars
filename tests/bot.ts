@@ -122,9 +122,11 @@ function rebalance(g: Game, c: Colony) {
   // and iron ore for the furnaces, once there are furnaces waiting on it
   if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)
-  if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
+  if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < (g.has("rocketry") ? 500 : 150) && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; } // v0.235: a space programme keeps a fuel reserve
   // v0.208: scribes fill the library shelves, which is where a library's worth is
   if ((g.s.builds.library ?? 0) > 0 && left > 6 && g.s.r.texts < 80 * (g.s.builds.library ?? 0)) { const n = Math.min(2, g.s.builds.library ?? 0); want.scribe = n; left -= n; }
+  // v0.235: chips are cut from wafers now, a slower line: keep the fab staffed once rockets need them
+  if ((g.s.builds.chipfab ?? 0) > 0 && g.has("rocketry") && g.s.r.chips < 40 && left > 8) { want.engineer = 3; left -= 3; }
   // v0.228: a player waiting on a launch puts people on the pad to build the parts
   if ((g.s.builds.launchpad ?? 0) > 0 && g.s.r.parts < 40 && g.s.r.steel > 20 && g.s.r.chips > 5 && left > 8) { want.rocketeer = 4; left -= 4; }
   // v0.228: rockets fly on liquid oxygen as well as fuel

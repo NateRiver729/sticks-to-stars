@@ -197,6 +197,8 @@ export const JOBS: Job[] = [
     // galena about 86% PbS: 0.4 kg gives about 0.14 kg H2SO4 and 0.2 kg lead; 2 NaCl (117 g) -> Na2CO3 (106 g)
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
+      // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      { id: "sulfuracid", name: "Sulfuric acid from sulfur", requires: "contact_process", inputs: { sulfur: 0.05 }, air: 0.103, outputs: { acid: 0.153 }, process: ["sulfur_burning"] },
       { id: "leblanc", name: "Leblanc soda", requires: "leblanc_process", inputs: { salt: 0.23, acid: 0.19, limestone: 0.2, coal: 0.06 }, outputs: { sodaash: 0.17 }, fuel: "charcoal", minTemp: 900, process: ["leblanc_saltcake", "leblanc_black_ash"], pollution: 0.06 },
       // 2 NH3 (34 g) + H2SO4 (98 g) -> (NH4)2SO4 (132 g); 2 NH3 -> NH4NO3 (80 g), one through nitric acid
       { id: "sulfate", name: "Ammonium sulfate", requires: "fertilizer", inputs: { ammonia: 0.068, acid: 0.196 }, outputs: { fertilizer: 0.25 }, process: ["ammonium_sulfate"] },
@@ -283,7 +285,7 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "catcrack", name: "Catalytic cracking", requires: "catalytic_cracking", inputs: { diesel: 0.3 }, outputs: { fuel: 0.17, gas: 0.04, fueloil: 0.07 }, process: ["cracking"], pollution: 0.01 },
       { id: "crack", name: "Thermal cracking", requires: "thermal_cracking", inputs: { diesel: 0.3, fueloil: 0.02 }, outputs: { fuel: 0.1, gas: 0.03, fueloil: 0.17 }, process: ["cracking"], pollution: 0.03 },
-      { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1375, gas: 0.0125 }, assay: true },
+      { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1362, gas: 0.0125, sulfur: 0.0013 }, assay: true }, // v0.235: sulfur only with a Claus unit, scaled by the crude
       // vinyl chloride C2H3Cl is 57% chlorine by mass
       { id: "pvc", name: "PVC", requires: "pvc", inputs: { gas: 0.05, chlorine: 0.06 }, outputs: { plastic: 0.105 }, process: ["vinyl_chloride"], pollution: 0.01 },
       { id: "petrochem", name: "Polyethylene", requires: "plastics", inputs: { oil: 0.5 }, outputs: { plastic: 0.25, fuel: 0.15, gas: 0.05 }, process: ["polymerisation"], pollution: 0.02 },

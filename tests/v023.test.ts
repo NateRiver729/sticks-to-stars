@@ -36,7 +36,8 @@ describe("v0.23 petroleum data", () => {
       if (!r.assay) { expect(Object.values(r.outputs).reduce((a, b) => a + b!, 0), r.id).toBeLessThanOrEqual(inp + 1e-9); continue; }
       for (const c of Object.values(CRUDES)) {
         let out = 0;
-        for (const [k, v] of Object.entries(r.outputs)) out += v! * (c.cuts[k as keyof typeof c.cuts] / REF_CRUDE.cuts[k as keyof typeof c.cuts]);
+        // v0.235: the sulfur Claus recovers was part of the cuts' mass, so it is checked against the crude's sulfur instead
+        for (const [k, v] of Object.entries(r.outputs)) if (k === "sulfur") expect(v! * (c.sulfur / 0.37), `${r.id} ${c.id} sulfur`).toBeLessThanOrEqual(inp * c.sulfur / 100); else out += v! * (c.cuts[k as keyof typeof c.cuts] / REF_CRUDE.cuts[k as keyof typeof c.cuts]);
         expect(out, `${r.id} ${c.id}`).toBeLessThanOrEqual(inp + 1e-9);
       }
     }
