@@ -746,6 +746,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:brine": "Clean Enough for a Membrane",
   "make:hydrogen": "The Third Product",
   "make:wafers": "Mirror Discs",
+  "make:argon": "The Lazy Gas",
+  "build:airsep": "Boiling the Air",
   "make:tubes": "The First Valve",
   "make:bauxite": "Red Earth Again",
   "make:alumina": "White Powder",
@@ -785,6 +787,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "staff:potman": "Tending the Pots",
   "staff:siliconsmelter": "The Arc Tender",
   "staff:cellman": "Watching the Cells",
+  "staff:airman": "Minus 183 Degrees",
   "staff:synthesist": "At the Converter",
 
   // ---- Thinking Machines (Information) ----

@@ -1370,6 +1370,17 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#4a6a8a"; c.fillRect(x + w - 14, by - 46, 10, 8); c.fillStyle = "#3a3a3a"; c.fillRect(x + w - 13, by - 38, 2, 8); c.fillRect(x + w - 7, by - 38, 2, 8); // water tank
       if (busy) for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(200,200,205,${0.4 * (1 - k)})`; c.beginPath(); c.arc(cx - 6 + k * 4, by - 42 - k * 14, 3 + k * 5, 0, 7); c.fill(); }
       return;
+    case "airsep": {
+      // v0.227: the compressor house, the tall frosted cold box with its column, and the liquid oxygen tank
+      shadow(c, cx, by - 3, w / 2 - 4);
+      c.fillStyle = "#7c828c"; c.fillRect(x + 4, by - 18, w * 0.42, 14); c.fillStyle = "#5e646e"; c.fillRect(x + 4, by - 20, w * 0.42, 3); // compressor house
+      c.fillStyle = "#c8ccd4"; c.fillRect(x + w * 0.5, by - 56, 12, 52); c.fillStyle = "#e4e8ee"; c.fillRect(x + w * 0.5 + 2, by - 56, 3, 52); // cold box
+      c.fillStyle = "#9aa2ae"; c.fillRect(x + w * 0.5 - 1, by - 58, 14, 3);
+      c.fillStyle = "#dfe6f0"; c.beginPath(); c.ellipse(x + w - 9, by - 12, 7, 9, 0, 0, 7); c.fill(); c.fillStyle = "#b8c4d4"; c.fillRect(x + w - 16, by - 12, 14, 2); // LOX tank
+      c.strokeStyle = "#6a707a"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 4 + w * 0.42, by - 12); c.lineTo(x + w * 0.5, by - 12); c.moveTo(x + w * 0.5 + 12, by - 22); c.lineTo(x + w - 9, by - 22); c.lineTo(x + w - 9, by - 20); c.stroke();
+      if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.25 + i / 3) % 1; c.fillStyle = `rgba(235,245,255,${0.45 * (1 - k)})`; c.beginPath(); c.arc(x + w - 9 + Math.sin(k * 6 + i) * 3, by - 4 + k * 2, 3 + k * 6, 0, 7); c.fill(); } // cold vapour rolling off the tank
+      return;
+    }
     case "cellhouse":
       shadow(c, cx, by - 3, w / 2 - 4);
       c.fillStyle = "#8a6a58"; c.fillRect(x + 4, by - 26, w - 8, 22); // the long hall
@@ -2063,7 +2074,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
-  brine: "#cfe4ea", hydrogen: "#e6f0ff", wafers: "#9aa6c8",
+  argon: "#b4a0e6", brine: "#cfe4ea", hydrogen: "#e6f0ff", wafers: "#9aa6c8",
   honey: "#e0a020", nuts: "#9a6a3a", wax: "#efd27a", cane: "#9ab84a", sugar: "#f4f0e6", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",

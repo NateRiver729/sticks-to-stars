@@ -127,6 +127,7 @@ describe("v0.29 in the colony", () => {
     const p = spot(w, "krollplant")!; expect(w.place("krollplant", p.x, p.y)).toBe(true);
     const kp = placed(w, "krollplant");
     w.assignTo(w.workers[0], kp, "krollman");
+    g.s.r.argon = 5; // v0.227: the sponge is made under an argon blanket
     const cl = g.s.r.chlorine;
     run(s, 800);
     const ti = g.s.r.titanium + (w.piles.get(kp.uid)?.titanium ?? 0);

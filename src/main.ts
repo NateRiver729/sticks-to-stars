@@ -1141,7 +1141,7 @@ addEventListener("pointerdown", unlockAudio);
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0, scapeT = 9;
 let scape: Soundscape | undefined;
-const INDUSTRY = new Set(["uraniummill", "furnace", "steelmill", "blastfurnace", "cokeoven", "steamengine", "workshop", "powerstation", "refinery", "chipfab", "cellhouse", "ammoniaplant", "potline", "arcfurnace", "aluminaworks", "valveworks", "pharmacy"]);
+const INDUSTRY = new Set(["uraniummill", "furnace", "steelmill", "blastfurnace", "cokeoven", "steamengine", "workshop", "powerstation", "refinery", "chipfab", "cellhouse", "airsep", "ammoniaplant", "potline", "arcfurnace", "aluminaworks", "valveworks", "pharmacy"]);
 /** v0.39: what the screen shows, for the ambience: water, woods, fire, game, the unknown, people */
 function soundscape(w: World): Soundscape {
   const [x0, y0, x1, y1] = renderer.viewTiles();

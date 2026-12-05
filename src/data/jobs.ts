@@ -210,7 +210,7 @@ export const JOBS: Job[] = [
   // the best method known goes first; crucible steel from wrought iron needs nothing but the mill
   { id: "steelworker", name: "Steelworker", verb: "Make steel at the mill", surface: "earth", color: "#9aa6b8", requires: "steel", stations: ["steelmill"], inputs: { metal: 0.24, coal: 0.3 }, outputs: { steel: 0.22 }, pollution: 0.05,
     recipes: [
-      { id: "oxygen", name: "Basic oxygen", requires: "oxygen_steelmaking", inputs: { pigiron: 0.7, metal: 0.2 }, outputs: { steel: 0.82, slag: 0.06 }, process: ["charcoal", "bessemer"], pollution: 0.01 },
+      { id: "oxygen", name: "Basic oxygen", requires: "oxygen_steelmaking", inputs: { pigiron: 0.7, metal: 0.2, oxygen: 0.065 }, outputs: { steel: 0.82, slag: 0.06 }, process: ["charcoal", "bessemer"], pollution: 0.01 },
       { id: "openhearth", name: "Open hearth", requires: "open_hearth", inputs: { pigiron: 0.4, metal: 0.2, coal: 0.15 }, outputs: { steel: 0.56, slag: 0.04 }, process: ["iron_carbon", "charcoal"] },
       { id: "thomas", name: "Thomas steel", requires: "thomas_process", inputs: { pigiron: 0.6, limestone: 0.08 }, outputs: { steel: 0.54, thomasmeal: 0.11 }, process: ["bessemer", "charcoal"], pollution: 0.03 },
       { id: "bessemer", name: "Bessemer steel", requires: "bessemer", inputs: { pigiron: 0.6 }, outputs: { steel: 0.54, slag: 0.06 }, process: ["bessemer", "charcoal"], pollution: 0.03 },
@@ -232,10 +232,13 @@ export const JOBS: Job[] = [
   { id: "bauxiteminer", name: "Bauxite digger", verb: "Dig bauxite", surface: "earth", color: "#c06a40", requires: "bayer_process", stations: ["bauxitepit"], outputs: { bauxite: 0.8 } },
   { id: "bayerman", name: "Alumina worker", verb: "Digest bauxite into alumina", surface: "earth", color: "#f0ece0", requires: "bayer_process", stations: ["aluminaworks"], inputs: { bauxite: 0.5, caustic: 0.018, coal: 0.079 }, outputs: { alumina: 0.225 } },
   { id: "potman", name: "Pot tender", verb: "Tend the aluminium cells", surface: "earth", color: "#c9d1d9", requires: "hall_heroult", stations: ["potline"], inputs: { alumina: 0.1287, coke: 0.03 }, outputs: { aluminium: 0.0667 } },
-  { id: "krollman", name: "Titanium maker", verb: "Make titanium sponge", surface: "earth", color: "#8f99a6", requires: "kroll_process", stations: ["krollplant"], inputs: { sand: 0.596, coke: 0.01, chlorine: 0.0037 }, outputs: { titanium: 0.0148 } },
+  { id: "krollman", name: "Titanium maker", verb: "Make titanium sponge", surface: "earth", color: "#8f99a6", requires: "kroll_process", stations: ["krollplant"], inputs: { sand: 0.596, coke: 0.01, chlorine: 0.0037, argon: 0.0006 }, outputs: { titanium: 0.0148 } },
   // silicon: 36 kW arc furnace at 12 kWh/kg; 60 kW Siemens plant at 120 kWh/kg
   { id: "siliconsmelter", name: "Silicon furnaceman", verb: "Smelt quartz into silicon", surface: "earth", color: "#6a7380", requires: "silicon_smelting", stations: ["arcfurnace"], inputs: { sand: 0.145, coke: 0.065 }, outputs: { silicon: 0.05 } },
   { id: "polyman", name: "Polysilicon operator", verb: "Purify silicon", surface: "earth", color: "#9aa8c0", requires: "siemens_process", stations: ["siemensreactor"], inputs: { silicon: 0.00955, chlorine: 0.0021 }, outputs: { polysilicon: 0.0083 } },
+  // v0.227: air is 23.1% oxygen, 75.5% nitrogen and 1.29% argon by mass; a Linde double column takes about
+  // 1 kWh for each kg of liquid oxygen and recovers some 70% of the argon, 0.04 kg for each kg of oxygen
+  { id: "airman", name: "Air separation operator", verb: "Run the air separation columns", surface: "earth", color: "#9fd8f0", requires: "oxygen_steelmaking", stations: ["airsep"], outputs: { oxygen: 0.25, argon: 0.01 } },
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [

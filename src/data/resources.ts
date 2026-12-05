@@ -57,6 +57,7 @@ export const RESOURCES: Resource[] = [
   { id: "brine", name: "Purified brine" },
   { id: "hydrogen", name: "Hydrogen" },
   { id: "wafers", name: "Silicon wafers" },
+  { id: "argon", name: "Argon" },
   { id: "fertilizer", name: "Ammonium sulfate" },
   { id: "nitrate", name: "Ammonium nitrate" },
   { id: "medicine", name: "Medicine" },
