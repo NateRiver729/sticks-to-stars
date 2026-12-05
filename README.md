@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.245**, Smiths now weld steel shipping containers. Lorries and trains loaded with boxed freight carry a quarter more a trip, while there are boxes in store to replace the dented and rusted ones.
+This is **v0.246**, Fuel cells now really burn stored hydrogen and oxygen through the two-week lunar night, keeping a base without a reactor at 80% power and giving back drinking water. With no reactants in store the cells stand idle and the night drops to 60%.
+
+v0.245 was, Smiths now weld steel shipping containers. Lorries and trains loaded with boxed freight carry a quarter more a trip, while there are boxes in store to replace the dented and rusted ones.
 
 v0.244 was, Chemists now vulcanize rubber with sulfur and cotton duck into belting and gaskets. Steam engines and power stations with fresh belts and gaskets make 10% more power. Also fixed: telescope lenses and photographic plates now really speed up stargazers, and hand lenses speed up prospectors' surveys.
 

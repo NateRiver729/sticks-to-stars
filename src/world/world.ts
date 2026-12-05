@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -593,6 +593,8 @@ export class World {
   /** v0.241: the Moon's miners have whole suits today */
   suited = true;
   private suitDay = -1;
+  /** v0.246: the base's fuel cells had hydrogen and oxygen to burn today */
+  fuelCelled = true;
   /** v0.237: the woodcutters are felling with ground stone axes today */
   groundAxes = false;
   noPoints = false;
@@ -722,7 +724,7 @@ export class World {
   /** v0.66: how the base's power holds up: solar arrays by day; the two-week night is cold and dark unless there's a reactor or stored reactants */
   get lunarPower() {
     const sun = this.lunarSun, arrays = this.buildings.filter((b) => b.kind === "solarfarm").length, reactor = this.buildings.some((b) => b.kind === "moonreactor");
-    const night = reactor ? 1 : this.game.has("fuel_cells") ? 0.8 : 0.6;
+    const night = reactor ? 1 : this.game.has("fuel_cells") && this.fuelCelled ? 0.8 : 0.6;
     return sun * (1 + 0.2 * arrays) + (1 - sun) * night + (reactor ? 0.1 : 0);
   }
 
@@ -1464,8 +1466,19 @@ export class World {
     this.dogsAtHeel = hunters > 0 && fed >= 0.99 && Math.floor(s.dogs) >= hunters;
   }
   /** v0.156: wear out cord, baskets, snares and nets; hand out the first few when a craft is learned */
+  /** v0.246: at night, with no reactor, the fuel cells burn stored hydrogen and oxygen and make water */
+  private runFuelCells() {
+    const g = this.game, r = g.s.r;
+    if (!g.has("fuel_cells") || this.buildings.some((b) => b.kind === "moonreactor") || this.lunarSun > 0.5) return;
+    this.fuelCelled = (r.hydrogen ?? 0) >= FC_H2_DAY && (r.oxygen ?? 0) >= FC_O2_DAY;
+    if (!this.fuelCelled) return;
+    r.hydrogen -= FC_H2_DAY; this.track("hydrogen", -FC_H2_DAY);
+    r.oxygen -= FC_O2_DAY; this.track("oxygen", -FC_O2_DAY);
+    r.water = (r.water ?? 0) + FC_WATER_DAY; this.track("water", FC_WATER_DAY);
+  }
   /** v0.241: the dust wears through the outer layers; miners go out in worn suits (no bonus) when the store runs dry */
   private wearSuits() {
+    this.runFuelCells();
     const r = this.game.s.r, n = this.workers.filter((u) => u.job === "moonminer" || u.job === "regolithminer").length, need = n * SUIT_KG_DAY;
     this.suited = this.game.has("spacesuits") && n > 0 && (r.suits ?? 0) >= need;
     if (this.suited) { r.suits -= need; this.track("suits", -need); }

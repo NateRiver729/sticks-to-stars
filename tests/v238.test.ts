@@ -114,3 +114,15 @@ describe("v0.245 shipping containers", () => {
     expect(JOBS.find((j) => j.id === "smith")!.recipes!.some((r) => r.outputs.containers)).toBe(true);
   });
 });
+
+describe("v0.246 fuel cells", () => {
+  it("lunar night power comes from stored hydrogen and oxygen", () => {
+    expect(TECHS.find((t) => t.id === "fuel_cells")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), m = new World(g, "moon", 4);
+    g.s.techs.fuel_cells = 1;
+    Object.defineProperty(m, "lunarSun", { get: () => 0 });
+    m.fuelCelled = true; const on = m.lunarPower;
+    m.fuelCelled = false; const off = m.lunarPower;
+    expect(on).toBeCloseTo(0.8); expect(off).toBeCloseTo(0.6);
+  });
+});
