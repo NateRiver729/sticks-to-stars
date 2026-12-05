@@ -96,6 +96,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "cure", name: "Cure skins", inputs: { hides: 0.012, stonetools: 0.0002 }, outputs: { skins: 0.006, hideglue: 0.0015 } },
       // v0.159: an eyed bone needle draws the thread through in one movement; with only a flint awl every stitch is pierced first, then threaded: half the pace
+      // v0.253: lye from ash made caustic with slaked lime, boiled with fat until it saponifies, then salted out
+      { id: "soap", name: "Boil soap", requires: "soap_making", inputs: { fat: 0.02, potash: 0.003, lime: 0.002, wood: 0.1 }, outputs: { soap: 0.022 } },
       { id: "sew", name: "Sew clothing with bone needles", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002, bonetools: 0.00004 }, outputs: { clothing: 0.0025 } },
       // v0.160: a whole skin, legs tied off and seams sealed with glue
       { id: "waterskin", name: "Sew water skins", requires: "water_skins", inputs: { skins: 0.003, hideglue: 0.0004 }, outputs: { waterskins: 0.003 } },

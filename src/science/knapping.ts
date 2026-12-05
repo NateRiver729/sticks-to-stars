@@ -141,6 +141,8 @@ export const XRAY_PLATE_DAY = 0.05, XRAY_HEAL = 1.4;
 export const PV_KG_DAY = 0.05, ARRAY_BASE = 0.2, ARRAY_PV = 0.3;
 /** v0.252: fat a crafter's lamp burns a night, and what the extra evening hours give */
 export const LAMP_FAT_DAY = 0.03, LAMPLIT = 1.15;
+/** v0.253: soap a person washes with a day, and how much less often they catch dirty-water sickness (handwashing trials: about 40%) */
+export const SOAP_KG_DAY = 0.005, SOAPED = 0.6;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

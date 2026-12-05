@@ -182,3 +182,10 @@ describe("v0.252 stone lamps", () => {
     expect(w.toolFactor("knapper")).toBe(1);
   });
 });
+
+describe("v0.253 soap", () => {
+  it("hide workers boil soap from fat and lye", () => {
+    const r = JOBS.find((j) => j.id === "hideworker")!.recipes!.find((x) => x.id === "soap")!;
+    expect(r.inputs!.fat).toBeGreaterThan(0); expect(r.inputs!.potash).toBeGreaterThan(0);
+  });
+});

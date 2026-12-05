@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.252**, Stone lamps: a hollowed stone dish with fat and a juniper wick. Knappers and hide workers carry on after dark and do 15% more while there is fat to burn.
+This is **v0.253**, Soap: hide workers boil fat with potash lye sharpened by lime. With soap to wash with, people catch dirty-water sickness 40% less often.
+
+v0.252 was, Stone lamps: a hollowed stone dish with fat and a juniper wick. Knappers and hide workers carry on after dark and do 15% more while there is fat to burn.
 
 v0.251 was, Engineers now make solar cells from wafers, glass, copper and aluminium. The Moon's solar arrays, re-panelled with fresh cells as radiation and dust wear the old ones down, give half as much again by day.
 
