@@ -269,9 +269,9 @@ export class QuestTree {
     x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
     const ec = eraColor(p.era);
     const onLine = new Set(p.line ?? []);
-    if (p.radial && p.line?.length) {
+    if (p.radial) {
       // v0.210: a web around the start: a soft glow in the era's colour, faint rings like an orrery, and dust
-      const o = this.cell(p.line[0]), R = Math.max(p.cols * CW, p.rows * CH);
+      const o = p.line?.length ? this.cell(p.line[0]) : { x: (p.cols * CW) / 2, y: (p.rows * CH) / 2 }, R = Math.max(p.cols * CW, p.rows * CH);
       const gl = x.createRadialGradient(o.x, o.y, 0, o.x, o.y, R * 0.75);
       gl.addColorStop(0, hexA(ec, 0.16)); gl.addColorStop(0.5, hexA(ec, 0.05)); gl.addColorStop(1, hexA(ec, 0));
       x.fillStyle = gl; x.fillRect(o.x - R, o.y - R, R * 2, R * 2);

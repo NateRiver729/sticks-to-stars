@@ -31,6 +31,7 @@ describe("v0.34 quest book chapters", () => {
   });
   it("on a page, lines run from what's needed to what it opens, left to right (folded pages may bend a few back)", () => {
     for (const p of PAGES) {
+      if (p.radial && !p.line) continue;
       if (p.radial) {
         // v0.210: on a web the main line winds outward: each step on it is further from the start than the one before
         const o = p.at[p.line![0]], dist = (id: string) => Math.hypot((p.at[id].x - o.x) * 116, (p.at[id].y - o.y) * 112);

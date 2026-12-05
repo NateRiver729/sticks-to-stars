@@ -305,9 +305,10 @@ function layered(ids: string[]): QuestPage["at"] {
   return Object.fromEntries(ids.map((id) => [id, { x: col[id], y: row[id] }]));
 }
 
-/** v0.186: a mastery page is many short ladders (make, then a day's worth, then hold). Each ladder is laid out
- *  on its own, left to right, and the ladders stack one under the next, so every line stays short. */
-function stacked(ids: string[], edges: [string, string][]): QuestPage["at"] {
+
+/** v0.210: a mastery page as a starburst: every ladder a spoke out from the middle, the loose quests in rings
+ *  round the centre. Grid units, like the rest. */
+function starburst(ids: string[], edges: [string, string][]): QuestPage["at"] {
   const up: Record<string, string> = Object.fromEntries(ids.map((id) => [id, id]));
   const find = (x: string): string => (up[x] === x ? x : (up[x] = find(up[x])));
   for (const [a, b] of edges) up[find(a)] = find(b);
@@ -315,17 +316,32 @@ function stacked(ids: string[], edges: [string, string][]): QuestPage["at"] {
   for (const id of ids) (groups[find(id)] ??= []).push(id);
   const order = (id: string) => ids.indexOf(id);
   const comps = Object.values(groups).sort((a, b) => Math.min(...a.map(order)) - Math.min(...b.map(order)));
-  // single quests with no ladder share rows, several to a row
   const loose = comps.filter((c) => c.length === 1).flat(), ladders = comps.filter((c) => c.length > 1);
-  const out: QuestPage["at"] = {};
-  let y = 0;
-  for (const c of ladders) {
-    const p = layered(c);
-    for (const id of c) out[id] = { x: p[id].x, y: p[id].y + y };
-    y += Math.max(...c.map((id) => p[id].y)) + 1;
+  const S = 132, P: Record<string, { x: number; y: number }> = {};
+  // loose quests fill rings from the middle out
+  let ring = loose.length ? S * 1.1 : 0, placed = 0;
+  while (placed < loose.length) {
+    const cap = Math.max(1, Math.floor((2 * Math.PI * ring) / (S * 0.95))), here = loose.slice(placed, placed + cap);
+    here.forEach((id, j) => { const a = -Math.PI / 2 + (2 * Math.PI * j) / here.length + (ring / S) * 0.4; P[id] = { x: Math.cos(a) * ring, y: Math.sin(a) * ring }; });
+    placed += here.length; if (placed < loose.length) ring += S * 0.95;
   }
-  const per = Math.max(3, Math.max(0, ...Object.values(out).map((p) => p.x)) + 1);
-  loose.forEach((id, i) => (out[id] = { x: i % per, y: y + Math.floor(i / per) }));
+  // the ladders as spokes, each starting on a circle wide enough to hold them all side by side
+  const lanes = ladders.map((c) => { const p = layered(c); return { c, p, w: Math.max(...c.map((id) => p[id].y)) + 1 }; });
+  const totalW = lanes.reduce((a, l) => a + l.w, 0);
+  // close in round the middle; when the circle can't hold every ladder side by side, alternate ladders start further out
+  const r0 = ring + S * 1.4, cap = Math.max(1, Math.floor((2 * Math.PI * r0) / (S * 0.95))), m = Math.max(1, Math.ceil(totalW / cap));
+  let acc = 0, li = 0;
+  for (const l of lanes) {
+    const stag = (li++ % m) * S * 1.6;
+    const th = -Math.PI / 2 + (2 * Math.PI * (acc + l.w / 2)) / Math.max(1, totalW);
+    acc += l.w;
+    const ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux;
+    for (const id of l.c) { const r = r0 + stag + l.p[id].x * S, off = (l.p[id].y - (l.w - 1) / 2) * S * 0.85; P[id] = { x: ux * r + vx * off, y: uy * r + vy * off }; }
+  }
+  const out: QuestPage["at"] = {};
+  for (const id of ids) out[id] = { x: P[id].x / PX_W, y: P[id].y / PX_H };
+  const minX = Math.min(...Object.values(out).map((p) => p.x)), minY = Math.min(...Object.values(out).map((p) => p.y));
+  for (const id of ids) out[id] = { x: out[id].x - minX + 0.3, y: out[id].y - minY + 0.3 };
   return out;
 }
 
@@ -387,10 +403,11 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
     // only the tree's own lines: the main line, and each quest from the one it hangs from
     shown = e2.links;
   }
-  pos ??= band(ids, id.startsWith("more:") ? stacked(ids, edges) : layered(ids), edges);
+  const burst = !pos && id.startsWith("more:");
+  pos ??= burst ? starburst(ids, edges) : band(ids, layered(ids), edges);
   if (id === "first") labels = [{ x: pos["make:sticks:1"].x, y: pos["make:sticks:1"].y, text: "Start", of: "make:sticks:1" }, { x: pos["fs:camp"].x, y: pos["fs:camp"].y, text: "End", of: "fs:camp" }];
   const ps = Object.values(pos);
-  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1.3, rows: Math.max(0, ...ps.map((p) => p.y)) + 1.3, radial: road || undefined, line };
+  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1.3, rows: Math.max(0, ...ps.map((p) => p.y)) + 1.3, radial: road || burst || undefined, line };
 }
 
 export const PAGES: QuestPage[] = (() => {
