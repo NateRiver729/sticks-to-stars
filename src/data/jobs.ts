@@ -258,6 +258,9 @@ export const JOBS: Job[] = [
       // soda ash drops the calcium as chalk, caustic the magnesium as hydroxide, and the mud is filtered off
       { id: "purify", name: "Purify brine", requires: "membrane_cells", inputs: { salt: 0.33, sodaash: 0.004, caustic: 0.003 }, outputs: { brine: 0.32 }, process: ["brine_purification"] },
       { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { brine: 0.32 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21, hydrogen: 0.0055 }, process: ["chlor_alkali"] },
+      // v0.233: copper electrorefining: 0.2–0.4 V across tanks of acid copper sulfate; the anode's silver (about 0.06%) does not
+      // dissolve and sinks as slime with the gold and selenium; a little copper is lost to the bleed
+      { id: "electrorefine", name: "Electrorefine copper", requires: "electrochemistry", inputs: { copper: 0.5, acid: 0.002 }, outputs: { copper: 0.497, silver: 0.0003 }, process: ["copper_electrorefining"] },
       // mercury cells shrug off dirty brine, at the price of mercury in the river
       { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155, hydrogen: 0.0041 }, process: ["chlor_alkali"], pollution: 0.01 },
     ] },
