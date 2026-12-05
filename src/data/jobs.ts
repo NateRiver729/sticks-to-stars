@@ -33,7 +33,7 @@ export const JOBS: Job[] = [
       { id: "bows", name: "Tiller bows", requires: "bow", inputs: { sticks: 0.04, cord: 0.004 }, outputs: { bows: 0.035 } },
       { id: "arrows", name: "Fletch arrows", requires: "bow", inputs: { sticks: 0.012, points: 0.004, cord: 0.002 }, outputs: { arrows: 0.016 } },
     ] },
-  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012 },
+  { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
@@ -42,6 +42,8 @@ export const JOBS: Job[] = [
       { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
       // v0.159: groove-and-splinter: long bones grooved with a burin, snapped and ground into awls and needles
       { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
+      // v0.160: a flint striker, a pyrite nodule and a pouch of tinder fungus
+      { id: "firekit", name: "Make fire kits", requires: "strike_a_light", inputs: { blanks: 0.004, stones: 0.006, fiber: 0.002 }, outputs: { firekits: 0.01 } },
       { id: "retouch", name: "Retouch tools", inputs: { blanks: 0.04 }, outputs: { stonetools: 0.03, debitage: 0.01 } },
       // v0.147: tools for particular trades, made from the same blanks
       { id: "axes", name: "Haft axes", requires: "hafting", inputs: { blanks: 0.025, sticks: 0.02, fiber: 0.006 }, outputs: { axes: 0.045, debitage: 0.006 } },
@@ -60,11 +62,13 @@ export const JOBS: Job[] = [
     ] },
   // v0.149: the hide chain. Fleshing, braining and smoking a deer hide is a day or two of work for 2 to 3 kg of
   // buckskin; the scrapings boil down to glue. A set of sewn clothes is about 3 kg and 20 hours of sewing.
-  { id: "hideworker", name: "Hide worker", verb: "Flesh, brain-tan and smoke hides; sew clothing", surface: "earth", color: "#c9a27a", requires: "hide_curing", stations: ["hiderack"], outputs: { skins: 0.006, hideglue: 0.0015, clothing: 0.0025 },
+  { id: "hideworker", name: "Hide worker", verb: "Flesh, brain-tan and smoke hides; sew clothing", surface: "earth", color: "#c9a27a", requires: "hide_curing", stations: ["hiderack"], outputs: { skins: 0.006, hideglue: 0.0015, clothing: 0.0025, waterskins: 0.003 },
     recipes: [
       { id: "cure", name: "Cure skins", inputs: { hides: 0.012, stonetools: 0.0002 }, outputs: { skins: 0.006, hideglue: 0.0015 } },
       // v0.159: an eyed bone needle draws the thread through in one movement; with only a flint awl every stitch is pierced first, then threaded: half the pace
       { id: "sew", name: "Sew clothing with bone needles", requires: "sewn_clothing", inputs: { skins: 0.0025, fiber: 0.0002, bonetools: 0.00004 }, outputs: { clothing: 0.0025 } },
+      // v0.160: a whole skin, legs tied off and seams sealed with glue
+      { id: "waterskin", name: "Sew water skins", requires: "water_skins", inputs: { skins: 0.003, hideglue: 0.0004 }, outputs: { waterskins: 0.003 } },
       { id: "sew_awl", name: "Sew clothing with a flint awl", requires: "sewn_clothing", inputs: { skins: 0.00125, fiber: 0.0001, stonetools: 0.0001 }, outputs: { clothing: 0.00125 } },
     ] },
   // v0.151: preserving. A smoker dries about 20 kg of fresh food a day (2 food units a minute; one unit is 10 g)

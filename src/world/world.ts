@@ -3,7 +3,7 @@
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -226,7 +226,7 @@ export interface MachineState { parts: Record<string, string>; cond: Record<stri
 /** stock levels automatic furnaces aim for, so they make whatever is shortest */
 /** inputs that are burned: machines that save fuel use less of these */
 const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -423,7 +423,13 @@ export class World {
   /** share of the map seen, 0..1 */
   get explored() { return this.seenCount / this.seen.length; }
   /** how far a person can see: further from high ground, and for scouts */
-  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout"))) : 3) + (this.game.has("pathfinding") ? 1 : 0) + (u.job === "scout" && this.game.has("rafts") ? 1 : 0); }
+  sightOf(u: Unit) { return (u.job === "scout" ? Math.min(12, Math.round(5 * this.game.jobMultiplier("scout")) + this.scoutKit) : 3) + (this.game.has("pathfinding") ? 1 : 0) + (u.job === "scout" && this.game.has("rafts") ? 1 : 0); }
+  /** v0.160: tiles a scout's skills and kit add: camping out with fire, a fire kit, warm clothes, water to carry, reading the land */
+  get scoutKit() {
+    if (this.surface !== "earth") return 0;
+    const g = this.game, gear = this.gear;
+    return (g.has("fire_drill") ? 1 : 0) + (g.has("strike_a_light") && gear.firekits ? 1 : 0) + (g.has("sewn_clothing") && this.clothed ? 1 : 0) + (g.has("water_skins") && gear.waterskins ? 2 : 0) + (g.has("reading_land") ? 1 : 0);
+  }
   private sight(u: Unit) {
     const t = Math.floor(u.y) * this.w + Math.floor(u.x);
     if (this.lastTile.get(u.id) === t) return;
@@ -1282,13 +1288,13 @@ export class World {
     return (job === "gatherer" && g.has("cordage") && this.gear.cord ? TIED_LOAD : 1) * (g.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true };
   /** v0.156: wear out cord, baskets, snares and nets; hand out the first few when a craft is learned */
   private wearGear() {
     const g = this.game, r = g.s.r, has = (t: string) => g.has(t), n = (j: string) => this.workers.filter((u) => u.job === j).length;
     const kits = (g.s.kits ??= {});
     for (const [t, kit] of Object.entries(STARTER_KIT)) if (has(t) && !kits[t]) { kits[t] = 1; for (const [k, v] of Object.entries(kit)) r[k as ResourceId] = (r[k as ResourceId] ?? 0) + v! * (k === "baskets" ? Math.max(1, this.workers.length / 2) : 1); }
-    const use = (k: "cord" | "baskets" | "snares" | "nets" | "dig", tech: string, users: number, perDay: number, res: ResourceId = k as ResourceId) => {
+    const use = (k: keyof World["gear"], tech: string, users: number, perDay: number, res: ResourceId = k as ResourceId) => {
       if (!has(tech) || users <= 0) { this.gear[k] = true; return; }
       const need = users * perDay;
       this.gear[k] = (r[res] ?? 0) >= need;
@@ -1299,6 +1305,8 @@ export class World {
     use("snares", "snares", n("hunter") + n("forager"), SNARE_KG_DAY);
     use("nets", "nets", n("fisher"), NET_KG_DAY);
     use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
+    use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
+    use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
   }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   /** v0.63: woven layers only count while there is linen to replace what wears out */

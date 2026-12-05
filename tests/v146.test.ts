@@ -322,3 +322,18 @@ describe("v0.159 bone", () => {
     expect(g.s.r.bone).toBeLessThan(50);
   });
 });
+
+describe("v0.160 scouting kit", () => {
+  it("scouts range further with fire, a fire kit, clothes, water skins and land lore; the kit wears out", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["fire_keeping", "fire_drill", "strike_a_light", "sewn_clothing", "water_skins", "pathfinding", "reading_land", "rafts"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    g.s.level = 2; w.syncUnits(); w.workers[0].job = "scout";
+    const u = w.workers[0], base = w.sightOf(u);
+    for (const t of ["fire_drill", "strike_a_light", "water_skins", "reading_land"]) g.s.techs[t] = 1;
+    (w as any).wearGear(); // the first kits
+    expect(w.sightOf(u)).toBe(base + 5);
+    Object.assign(g.s.r, { waterskins: 0, firekits: 0 }); (w as any).wearGear();
+    expect(w.sightOf(u)).toBe(base + 2);
+  });
+});

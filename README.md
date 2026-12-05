@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.159**, Bone tools and eyed needles no longer give flat bonuses. Hunters and herd culls now bring bone home with the meat; knappers groove and grind it into awls and needles; hide workers sew twice as fast with bone needles as by piercing every stitch with a flint awl, and needles are used up.
+This is **v0.160**, Fire by friction, flint and pyrite, sewn clothing, water skins, pathfinding, reading the land and rafts no longer give flat bonuses. Scouts now range further for real reasons: they can camp out once fire is made at will, carry fire kits from the knapping floor and water skins from the hide rack (both wear out), range further in sewn clothes, and read the land.
+
+v0.159 was, Bone tools and eyed needles no longer give flat bonuses. Hunters and herd culls now bring bone home with the meat; knappers groove and grind it into awls and needles; hide workers sew twice as fast with bone needles as by piercing every stitch with a flint awl, and needles are used up.
 
 v0.158 was, Cooking, earth ovens and digging sticks no longer give flat bonuses. The cooking fire burns about 3 kg of sticks a person a day all year, and while it has fuel people need 13% less food; earth ovens save 5% more food and 40% of the fuel. Foragers wear through digging sticks and bring in 10% more while there are sticks to make them. Moon landings and crew rotations now bring two days of air and water for their crew.
 

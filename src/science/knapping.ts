@@ -47,8 +47,10 @@ export const SPEAR_KG_DAY = 0.03, DART_KG_DAY = 0.05, BOW_KG_DAY = 0.004, ARROW_
 export const DART_HUNT = 1.3, BOW_HUNT = 1.8;
 /** v0.158: fire-hardened digging sticks a forager wears through (kg of sticks a day), and what they add */
 export const DIGSTICK_KG_DAY = 0.05, DIGSTICK_FORAGE = 1.1;
+/** v0.160: a scout's kit worn out a day (kg) */
+export const WATERSKIN_KG_DAY = 0.004, FIREKIT_KG_DAY = 0.005;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */
