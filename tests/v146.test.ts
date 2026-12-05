@@ -409,3 +409,20 @@ describe("v0.164 farming tools and manure", () => {
     expect(g.s.r.manure).toBeGreaterThan(0);
   });
 });
+
+describe("v0.165 herds and sails", () => {
+  it("winter milk needs dairying, herds need breeding, sails wear out linen", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["goats", "dairying", "flax", "spindle_whorls", "looms", "sails"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["farming", "animal_husbandry"]) g.s.techs[t] = 1;
+    Object.assign(g.s.r, { wood: 500, fiber: 500, food: 3000 });
+    expect(w.autoPlace("pasture")).toBeTruthy();
+    (w as any).tendHerd();
+    expect(g.s.herd).toBeGreaterThan(0);
+    g.s.techs.sails = 1; g.s.level = 2; w.syncUnits(); w.workers[0].job = "fisher";
+    g.s.r.cloth = 1; (w as any).wearGear();
+    expect(w.toolFactor("fisher")).toBeCloseTo(1.1); expect(g.s.r.cloth).toBeLessThan(1);
+    g.s.r.cloth = 0; (w as any).wearGear(); expect(w.toolFactor("fisher")).toBe(1);
+  });
+});

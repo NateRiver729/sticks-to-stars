@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.164**, Sickles, domestic einkorn, manuring, the ard and animal husbandry no longer give flat bonuses. Knappers set flint sickle blades, which farmers wear out and which cut reaping time by 40%; the ard needs oxen on the pastures and cuts tilling by 60%; herders' pens fill a manure heap that is dug into fields at sowing for nitrogen, phosphorus and potassium; non-shattering einkorn gives 10% bigger cereal harvests.
+This is **v0.165**, Goats and sheep, dairying, flax, spinning, looms and sails no longer give flat bonuses. Tame breeding stock has more young than wild-caught animals; before dairying, milk is only taken in the grass season; flax, spinning and looms open their stations in the linen chain; sails wear out linen and, while patched, let scouts range two tiles further and fishers land 10% more.
+
+v0.164 was, Sickles, domestic einkorn, manuring, the ard and animal husbandry no longer give flat bonuses. Knappers set flint sickle blades, which farmers wear out and which cut reaping time by 40%; the ard needs oxen on the pastures and cuts tilling by 60%; herders' pens fill a manure heap that is dug into fields at sowing for nitrogen, phosphorus and potassium; non-shattering einkorn gives 10% bigger cereal harvests.
 
 v0.163 was, Fishing, sky watching, arrow poison and game drives no longer give flat bonuses. Fishers land 10% more while there is cord and bone to replace lost lines and hooks; a calendar halves the forager's lean-season shortfall; poison helps only shot weapons (darts and arrows); a game drive needs three or more hunters out. The Stone Age now has no flat job bonuses left on its making and gathering techs.
 

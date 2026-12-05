@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -429,7 +429,7 @@ export class World {
   get scoutKit() {
     if (this.surface !== "earth") return 0;
     const g = this.game, gear = this.gear;
-    return (g.has("fire_drill") ? 1 : 0) + (g.has("strike_a_light") && gear.firekits ? 1 : 0) + (g.has("sewn_clothing") && this.clothed ? 1 : 0) + (g.has("water_skins") && gear.waterskins ? 2 : 0) + (g.has("reading_land") ? 1 : 0);
+    return (g.has("fire_drill") ? 1 : 0) + (g.has("strike_a_light") && gear.firekits ? 1 : 0) + (g.has("sewn_clothing") && this.clothed ? 1 : 0) + (g.has("water_skins") && gear.waterskins ? 2 : 0) + (g.has("reading_land") ? 1 : 0) + (g.has("sails") && gear.sails ? SAIL_TILES : 0);
   }
   private sight(u: Unit) {
     const t = Math.floor(u.y) * this.w + Math.floor(u.x);
@@ -577,7 +577,7 @@ export class World {
       fed = need > 0 ? (hay + straw) / need : 1;
     }
     s.herdFed = fed;
-    const d = herdDay(s.herd, pastures * PASTURE_HEAD, b, fed);
+    const d = herdDay(s.herd, pastures * PASTURE_HEAD, g.has("goats") ? b : { ...b, births: b.births * WILD_BIRTHS }, fed);
     s.herd = d.head;
     // v0.164: dung gathered from the pens onto the manure heap
     if (g.has("manuring") && s.herd > 0) { const kg = s.herd * b.liveKg * DUNG_PER_LIVE_KG * DUNG_GATHERED; this.track("manure", g.add("manure", kg)); }
@@ -607,7 +607,7 @@ export class World {
     const snare = g.has("snares") && this.gear.snares;
     if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (g.has("game_drives") && this.jobCount("hunter") >= DRIVE_HANDS ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
     if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
-    if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1);
+    if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1) * (g.has("sails") && this.gear.sails ? SAIL_FISH : 1);
     return 1;
   }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
@@ -1298,7 +1298,7 @@ export class World {
     return (job === "gatherer" && g.has("cordage") && this.gear.cord ? TIED_LOAD : 1) * (g.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "sails", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.162: every hunter has a fed dog at heel (checked daily) */
   dogsAtHeel = false;
   /** v0.163: the fishers have line and hooks to replace what they lose (checked daily) */
@@ -1340,6 +1340,7 @@ export class World {
     use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
+    use("sails", "sails", n("scout") + n("fisher"), SAIL_KG_DAY, "cloth");
     const farmers = n("farmer");
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
     if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
@@ -3168,6 +3169,8 @@ export class World {
           // v0.153: in the growing season herders cut and stack hay for the winter
           if ((this.env?.growth ?? 0) >= 0.5) { const hay = (job.outputs.hay ?? 0) * f; pile.hay = (pile.hay ?? 0) + hay; this.track("hay", hay); }
           if (herd.wool) { u.timer = 1; u.waiting = undefined; const amt = herd.wool * f; pile.fiber = (pile.fiber ?? 0) + amt; this.track("fiber", amt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
+          // v0.165: before dairying, milk is only taken while the young are suckling in the grass season; milking every day keeps the herd in milk all year
+          if (!g.has("dairying") && (this.env?.growth ?? 1) < 0.5) { u.timer = 0; u.waiting = "season"; return; }
           f *= herd.milk;
           // v0.153: milk comes from a well-fed herd, in proportion to the head on the pastures
           f *= Math.min(1, (g.s.herd ?? FOUNDING_HEAD) / ((g.s.builds.pasture ?? 1) * PASTURE_HEAD)) * (g.s.herdFed ?? 1);
