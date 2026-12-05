@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.172**, The People tab now shows a Tools and gear panel: for every trade at work, what it has in hand (cord, baskets, snares, nets, weapons, dogs, sickles, metal tools, paper...) and what has run out, with what each item is worth.
+This is **v0.173**, More flat bonuses become real mechanics. Canals before puddled clay need a brick-and-mortar trough (30 bricks, 6 lime a tile); puddled clay brings it down to clay. Mine surveying makes accidents below ground 40% rarer. With geological maps a prospector follows the same rock into the neighbouring squares. The screw-cutting lathe gets 30% more spare parts from the same iron.
+
+v0.172 was, The People tab now shows a Tools and gear panel: for every trade at work, what it has in hand (cord, baskets, snares, nets, weapons, dogs, sickles, metal tools, paper...) and what has run out, with what each item is worth.
 
 v0.171 was, The boring mill, interchangeable parts, the Newcomen engine, the barometer, the factory system and gas lighting no longer give flat job bonuses. Engines with bored cylinders burn 15% less fuel; parts made to gauge mean a worn machine part takes a quarter fewer spares; the others keep their real effects (pumped shafts, two-day forecasts, warmer factory clothing, work after dark).
 

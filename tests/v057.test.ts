@@ -335,7 +335,7 @@ describe("v0.84 canals", () => {
     const g = new Game(freshState(), rng(2));
     const c = new Colony(g, 2);
     const w = c.earth;
-    g.s.techs.canals = 1; g.s.techs.wagonways = 1;
+    g.s.techs.canals = 1; g.s.techs.puddled_clay = 1; g.s.techs.wagonways = 1;
     Object.assign(g.s.r, { clay: 5000, bricks: 5000, stones: 5000, wood: 9000 });
     // find a land tile beside water, and one far from any
     let wet: [number, number] | undefined, dry: [number, number] | undefined;

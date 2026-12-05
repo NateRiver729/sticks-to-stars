@@ -110,6 +110,13 @@ export const SURVEY_CELL = 6;
 export const SURVEY_TIME = 120;
 /** how far from camp prospectors go, in tiles */
 export const SURVEY_RANGE = 44;
+/** v0.173: jobs below ground, where a surveyed plan keeps shafts off old flooded workings */
+export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
+export const SURVEYED_MINE_RISK = 0.6;
+/** v0.173: threads cut on a lead-screw lathe instead of filed to fit: more spare parts from the same iron */
+export const LATHE_SPARES = 1.3;
+/** v0.173: a canal before puddled clay: a trough of brick laid in lime mortar, per tile */
+export const UNPUDDLED_CANAL = { bricks: 30, lime: 6 };
 
 /** Survival tuning, in game minutes (one simulated second is one game minute). */
 export const NEEDS = {
@@ -1251,7 +1258,7 @@ export class World {
     const cause = JOB_CAUSE[job.id] ?? "work";
     const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
     // risk comes with the work done, so a slower pace (less done an hour) means fewer accidents an hour
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (at ? this.designMult(at, "risk") : 1);
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;
@@ -2662,14 +2669,19 @@ export class World {
     else if (this.blocks(this.tileAt(x, y))) return false;
     if (this.roads[y * this.w + x] === r.id || this.buildingAt(x, y)) return false;
     if (this.nodes.some((n) => n.x === x && n.y === y && n.amount >= 1 && this.isRevealed(n))) return false;
-    return this.game.canAfford(r.cost);
+    return this.game.canAfford(this.roadPrice(r));
+  }
+  /** v0.173: what a tile of road costs here. Before puddled clay a canal holds water only in a brick and mortar trough */
+  roadPrice(r: (typeof ROADS)[number]): Partial<Record<ResourceId, number>> {
+    if (r.rail === "canal" && !this.game.has("puddled_clay")) return { bricks: UNPUDDLED_CANAL.bricks, lime: UNPUDDLED_CANAL.lime, stones: r.cost.stones ?? 0 };
+    return r.cost;
   }
   /** Lay a road on one tile (paid for straight away). */
   buildRoad(key: string, x: number, y: number) {
     if (!this.canRoad(key, x, y)) return false;
     const r = ROAD_BY_KEY[key];
     // slag does the job of stone in a road bed
-    const cost = { ...r.cost };
+    const cost = { ...this.roadPrice(r) };
     if (cost.stones && this.game.s.r.slag >= cost.stones) { this.game.s.r.slag -= cost.stones; delete cost.stones; }
     if (cost.stones && this.game.s.r.debitage >= cost.stones) { this.game.s.r.debitage -= cost.stones; delete cost.stones; } // v0.146: knapping waste packs a road bed too
     this.game.pay(cost);
@@ -2805,7 +2817,7 @@ export class World {
   removeRoad(x: number, y: number) {
     const i = y * this.w + x, r = ROADS[this.roads[i]];
     if (!r || !r.id) return false;
-    for (const [k, v] of Object.entries(r.cost)) this.game.s.r[k as ResourceId] += v! * 0.5;
+    for (const [k, v] of Object.entries(this.roadPrice(r))) this.game.s.r[k as ResourceId] += v! * 0.5;
     this.roads[i] = 0; this.wear[i] = 0;
     this.roadVersion++;
     return true;
@@ -2893,7 +2905,7 @@ export class World {
     return best;
   }
   /** Finish searching a square: any buried deposit in it is found. */
-  finishSurvey(u: Unit, cell: number) {
+  finishSurvey(u: Unit, cell: number, follow = true) {
     const g = this.game;
     this.surveyed.add(cell);
     const c = this.cellCenter(cell);
@@ -2910,6 +2922,20 @@ export class World {
       g.log(`${u.name} found a buried ${NODE_KIND[n.type].name.toLowerCase()} in the ${rock.name.toLowerCase()}.`, "good");
       this.onFind(u, n);
     }
+    // v0.173: with a geological map the prospector follows the same rock into the next squares, as Smith followed his strata
+    if (follow && g.has("geological_maps")) {
+      const cx = cell % this.cellsW, cy = Math.floor(cell / this.cellsW);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, nc = ny * this.cellsW + nx;
+        if (nx < 0 || ny < 0 || nx >= this.cellsW || ny >= Math.ceil(this.h / SURVEY_CELL) || this.surveyed.has(nc)) continue;
+        const d = this.cellCenter(nc);
+        if (this.rockAt(d.x, d.y) !== rock || Math.hypot(d.x - this.camp.x, d.y - this.camp.y) > SURVEY_RANGE * 1.5) continue;
+        const before = this.found.size;
+        this.finishSurvey(u, nc, false);
+        found += this.found.size - before;
+      }
+    }
+    if (!follow) return;
     if (!found) this.popup(u.x, u.y - 1, `Nothing in the ${rock.name.toLowerCase()}`, "#a9a69c");
     // a prospector who knows natural history brings back a rock sample
     if (g.has("natural_history") && g.random() < 0.5) {
@@ -3281,7 +3307,7 @@ export class World {
         for (const [k, v] of Object.entries(outputs)) {
           if ((k === "hay" || k === "manure") && job.id === "herder") continue; // v0.153: made above, in season only
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" || job.id === "steelworker" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1) * (job.id === "tanner" && k === "leather" && g.has("curriers_knife") ? CURRIED : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" || job.id === "steelworker" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1) * (job.id === "tanner" && k === "leather" && g.has("curriers_knife") ? CURRIED : 1) * (k === "spares" && g.has("screw_lathe") ? LATHE_SPARES : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

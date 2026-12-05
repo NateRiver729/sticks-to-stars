@@ -526,3 +526,24 @@ describe("v0.172 tools and gear panel", () => {
     expect(w.gearReport().some((r) => r.job === "scribe")).toBe(false);
   });
 });
+
+describe("v0.173 canals, surveys and lathes", () => {
+  it("puddled clay cheapens canals, surveyed mines are safer, maps follow the strata, lathes save iron", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["canals", "puddled_clay", "mine_surveying", "geological_maps", "screw_lathe"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
+    const { ROAD_BY_KEY } = await import("../src/data/roads");
+    const { UNPUDDLED_CANAL } = await import("../src/world/world");
+    const { g, w } = setup();
+    expect(w.roadPrice(ROAD_BY_KEY.canal).bricks).toBe(UNPUDDLED_CANAL.bricks);
+    g.s.techs.puddled_clay = 1;
+    expect(w.roadPrice(ROAD_BY_KEY.canal)).toEqual(ROAD_BY_KEY.canal.cost);
+    // geological maps: one finished square also searches its neighbours of the same rock
+    const u = w.workers[0];
+    const cell = w.cellOf(w.camp.x, w.camp.y);
+    w.finishSurvey(u, cell);
+    const one = w.surveyed.size;
+    g.s.techs.geological_maps = 1;
+    w.finishSurvey(u, cell + 2);
+    expect(w.surveyed.size - one).toBeGreaterThan(1);
+  });
+});

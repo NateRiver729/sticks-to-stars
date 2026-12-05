@@ -367,7 +367,7 @@ export class Hud {
       ${g.has("concrete") ? btn("concrete", "Concrete road", "3 cement, 2 stones a tile · 60% faster", true, ROAD_BY_KEY.concrete.description) : ""}
       ${g.has("wagonways") ? btn("wagonway", "Wagonway", "300 wood a tile · horse wagons, 2.5 t", true, ROAD_BY_KEY.wagonway.description) : ""}
       ${g.has("railways") ? btn("rail", "Railway", "300 steel, 100 wood, 50 stones a tile · locomotives", true, ROAD_BY_KEY.rail.description) : ""}
-      ${g.has("canals") ? btn("canal", "Canal", "30 clay, 6 bricks, 4 stones a tile · from the river · 25 t boats", true, ROAD_BY_KEY.canal.description) : ""}
+      ${g.has("canals") ? btn("canal", "Canal", g.has("puddled_clay") ? "30 clay, 6 bricks, 4 stones a tile · from the river · 25 t boats" : "30 bricks, 6 lime, 4 stones a tile (puddled clay: 30 clay) · from the river · 25 t boats", true, ROAD_BY_KEY.canal.description) : ""}
       ${btn("bridge_timber", "Timber bridge", g.has("timber_bridges") ? "12 wood a tile · 3 tiles from a bank" : "needs timber bridges", g.has("timber_bridges"), ROAD_BY_KEY.bridge_timber.description)}
       ${btn("bridge_stone", "Stone arch", g.has("stone_arches") ? "12 stones, 3 lime a tile · 6 from a bank" : "needs stone arches", g.has("stone_arches"), ROAD_BY_KEY.bridge_stone.description)}
       ${btn("bridge_steel", "Steel bridge", g.has("steel_bridges") ? "5 steel a tile · any length" : "needs steel bridges", g.has("steel_bridges"), ROAD_BY_KEY.bridge_steel.description)}
