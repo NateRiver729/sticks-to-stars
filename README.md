@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.196**, Wild roots and tubers now grow on damp grassland near water: a new thing for foragers to dig once they have digging sticks. Roots are full of starch in autumn and winter, just when the berries run out, so they carry the camp through the lean months. A leafy clump over a patch of dug earth marks them on the map, and it changes with the seasons.
+This is **v0.197**, The light now changes all day: a cool, clear morning, a warm afternoon, a longer golden hour (rosy at dawn, deep orange at dusk) and a violet blue hour after sunset. Soft shafts of low sun slant across the land at sunrise and sunset. Mist lies low at dawn and burns off. Dust motes turn in summer sunlight, the sun glints off open water, and rain throws up little splash rings on the ground.
+
+v0.196 was, Wild roots and tubers now grow on damp grassland near water: a new thing for foragers to dig once they have digging sticks. Roots are full of starch in autumn and winter, just when the berries run out, so they carry the camp through the lean months. A leafy clump over a patch of dug earth marks them on the map, and it changes with the seasons.
 
 v0.195 was, Quests for things made by a recipe now sit after the technology that opens the recipe, so you're never asked for birch tar before you know how to cook it. Each making quest now names where and how: the station, the trade and the recipe ("At a knapping floor, knappers make it with Cook birch tar"). Plural buildings read right ("Build the drive lines"), and drive lines are capped at three.
 

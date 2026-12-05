@@ -1154,6 +1154,7 @@ export class Renderer {
       }
     }
     this.drawAmbience(env, W, H, z, dark, time, dt);
+    this.drawAtmos(env, W, H, z, dark, time, dt, x0, y0, x1, y1);
     if (!wx) return;
     if (env.weather === "fog" && env.intensity > 0.02) { c.fillStyle = `rgba(200,205,215,${env.intensity * 0.42})`; c.fillRect(0, 0, W, H); }
     // particles live in screen space
@@ -1263,10 +1264,13 @@ export class Renderer {
     }
     const tod = env.timeOfDay ?? 0.5;
     // warm light around sunrise and sunset
-    const golden = env.sunrise === undefined || env.sunset === undefined ? 0 : Math.max(0, 1 - Math.abs(tod - env.sunrise) / 0.05) + Math.max(0, 1 - Math.abs(tod - env.sunset) / 0.05);
-    if (golden > 0.01 && settings.dayNight) {
+    // v0.197: a wider golden hour, rosier at dawn and deeper orange at dusk
+    const dawnG = env.sunrise === undefined ? 0 : Math.max(0, 1 - Math.abs(tod - env.sunrise - 0.02) / 0.075);
+    const duskG = env.sunset === undefined ? 0 : Math.max(0, 1 - Math.abs(tod - env.sunset + 0.02) / 0.075);
+    if ((dawnG > 0.01 || duskG > 0.01) && settings.dayNight) {
       c.globalCompositeOperation = "soft-light";
-      c.fillStyle = `rgba(255,150,60,${Math.min(1, golden) * 0.45})`; c.fillRect(0, 0, W, H);
+      if (dawnG > 0.01) { c.fillStyle = `rgba(255,150,140,${dawnG * 0.42})`; c.fillRect(0, 0, W, H); }
+      if (duskG > 0.01) { c.fillStyle = `rgba(255,140,50,${duskG * 0.5})`; c.fillRect(0, 0, W, H); }
       c.globalCompositeOperation = "source-over";
     }
     // cloud shadows drift across the land in world space
@@ -1319,6 +1323,103 @@ export class Renderer {
       }
       c.globalCompositeOperation = "source-over";
     }
+  }
+  private motes: { x: number; y: number; s: number }[] = [];
+  private mist: { x: number; y: number; r: number; s: number }[] = [];
+  private splashes: { x: number; y: number; t: number }[] = [];
+  /** v0.197: the air itself. A colour grade that drifts through the day (cool morning, warm afternoon, a violet
+   *  blue hour after sunset), shafts of low sun, mist lying in the hollows at dawn, motes turning in summer
+   *  light, the sun glinting off water, and rain splashing on the ground. No sprites: all light and air. */
+  private drawAtmos(env: Env, W: number, H: number, z: number, _dark: number, time: number, dt: number, x0: number, y0: number, x1: number, y1: number) {
+    if (this.lens || settings.quality === "low") return;
+    const c = this.ctx, cam = this.cam, w = this.world, motion = motionOK(), d = W / Math.max(1, this.rect().width);
+    const tod = env.timeOfDay ?? 0.5, sr = env.sunrise ?? 0.25, ss = env.sunset ?? 0.75;
+    const clear = env.weather === "clear" || env.weather === "cloudy";
+    const day = Math.max(0, Math.min(1, (env.light - 0.3) / 0.5));
+    // the grade: before noon a touch cool and clear, after noon a touch warm, and after sunset a violet blue hour
+    if (settings.dayNight) {
+      const noon = (sr + ss) / 2, am = Math.max(0, Math.min(1, (noon - tod) / Math.max(0.05, noon - sr))), pm = Math.max(0, Math.min(1, (tod - noon) / Math.max(0.05, ss - noon)));
+      c.globalCompositeOperation = "soft-light";
+      if (am > 0.02) { c.fillStyle = `rgba(150,190,255,${0.14 * am * day})`; c.fillRect(0, 0, W, H); }
+      if (pm > 0.02) { c.fillStyle = `rgba(255,205,140,${0.16 * pm * day})`; c.fillRect(0, 0, W, H); }
+      const blue = Math.max(0, 1 - Math.abs(tod - ss - 0.035) / 0.035) + Math.max(0, 1 - Math.abs(tod - sr + 0.035) / 0.035);
+      if (blue > 0.02) { c.fillStyle = `rgba(110,90,200,${0.4 * Math.min(1, blue)})`; c.fillRect(0, 0, W, H); }
+      c.globalCompositeOperation = "source-over";
+    }
+    // shafts of low sun, slanting in from the sun's side and drifting slowly
+    const low = Math.max(0, 1 - Math.abs(tod - sr - 0.04) / 0.07) + Math.max(0, 1 - Math.abs(tod - ss + 0.04) / 0.07);
+    if (settings.dayNight && clear && low > 0.02) {
+      const fromLeft = tod < 0.5, a = Math.min(1, low) * (env.weather === "cloudy" ? 0.5 : 1);
+      c.save(); c.globalCompositeOperation = "lighter";
+      c.translate(fromLeft ? 0 : W, -H * 0.1); c.rotate(fromLeft ? 0.55 : -0.55);
+      for (let i = 0; i < 6; i++) {
+        const off = ((i * 263 + time / 90) % (W * 1.4)) - W * 0.2, bw = (60 + (i % 3) * 50) * d;
+        // soft on both edges, so a shaft is a glow in the air, not a stripe
+        const bx = (fromLeft ? 1 : -1) * off - bw / 2, g = c.createLinearGradient(bx, 0, bx + bw, 0);
+        const al = 0.05 * a * (0.6 + 0.4 * Math.sin(time / 2700 + i * 1.7));
+        g.addColorStop(0, "rgba(255,214,150,0)"); g.addColorStop(0.5, `rgba(255,214,150,${al})`); g.addColorStop(1, "rgba(255,214,150,0)");
+        c.fillStyle = g; c.fillRect(bx, 0, bw, H * 1.6);
+      }
+      c.restore();
+    }
+    // mist lying low at dawn, thinning as the sun climbs; thicker in spring and autumn
+    const mistA = settings.weather && clear ? Math.max(0, 1 - Math.abs(tod - sr - 0.03) / 0.08) * (env.season === 1 ? 0.5 : 1) : 0;
+    if (mistA > 0.02) {
+      while (this.mist.length < 10) this.mist.push({ x: Math.random() * w.w * T, y: Math.random() * w.h * T, r: 260 + Math.random() * 280, s: Math.random() * 6 });
+      for (const m of this.mist) {
+        if (motion) m.x += 6 * dt;
+        let sx = W / 2 + (m.x - cam.x) * z, sy = H / 2 + (m.y - cam.y) * z;
+        // keep a few banks always near the view
+        if (sx < -m.r * z * 2 || sx > W + m.r * z * 2 || sy < -m.r * z || sy > H + m.r * z) { m.x = cam.x + (Math.random() - 0.5) * W / z; m.y = cam.y + (Math.random() - 0.5) * H / z; sx = W / 2 + (m.x - cam.x) * z; sy = H / 2 + (m.y - cam.y) * z; }
+        const r = m.r * z, g = c.createRadialGradient(sx, sy, 0, sx, sy, r);
+        g.addColorStop(0, `rgba(226,232,240,${0.22 * mistA})`); g.addColorStop(1, "rgba(226,232,240,0)");
+        c.save(); c.translate(sx, sy); c.scale(1.8, 0.6); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2); c.restore();
+      }
+    }
+    // motes turning in warm sunlight
+    const moteN = settings.weather && clear && day > 0.5 && (env.season === 1 || env.season === 0) ? 28 : 0;
+    while (this.motes.length < moteN) this.motes.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 100 });
+    if (this.motes.length > moteN) this.motes.length = moteN;
+    if (this.motes.length) {
+      c.globalCompositeOperation = "lighter";
+      for (const m of this.motes) {
+        if (motion) { m.x += (Math.sin(time / 1900 + m.s) * 6 + 3) * dt * d; m.y += Math.cos(time / 2300 + m.s * 1.7) * 5 * dt * d; }
+        if (m.x > W) m.x -= W; if (m.y < 0) m.y += H; if (m.y > H) m.y -= H;
+        const tw = 0.5 + 0.5 * Math.sin(time / 500 + m.s * 3);
+        c.fillStyle = `rgba(255,240,200,${0.35 * tw * day})`; c.beginPath(); c.arc(m.x, m.y, (0.8 + (m.s % 1)) * d, 0, 7); c.fill();
+      }
+      c.globalCompositeOperation = "source-over";
+    }
+    // the sun glinting off open water: a few short-lived sparkles on water tiles in view
+    if (day > 0.4 && clear && w.surface === "earth") {
+      const bucket = Math.floor(time / 260);
+      const hh = (a: number, b: number) => { let h = Math.imul(a ^ 0x27d4eb2d, 0x165667b1) ^ Math.imul(b + 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+      c.globalCompositeOperation = "lighter";
+      const step = z < 0.6 ? 2 : 1;
+      for (let ty = Math.max(0, y0 | 0); ty <= Math.min(w.h - 1, y1 | 0); ty += step) for (let tx = Math.max(0, x0 | 0); tx <= Math.min(w.w - 1, x1 | 0); tx += step) {
+        if (w.tiles[ty * w.w + tx] !== Tile.Water) continue;
+        const k = hh(tx * 7919 + ty, bucket);
+        if (k > 0.05 * day) continue;
+        const life = (time % 260) / 260, a = Math.sin(life * Math.PI) * (env.weather === "cloudy" ? 0.45 : 0.9);
+        const px = W / 2 + ((tx + hh(tx, ty)) * T - cam.x) * z, py = H / 2 + ((ty + hh(ty, tx)) * T - cam.y) * z, r = (2.2 + k * 30) * z;
+        c.strokeStyle = `rgba(255,250,225,${a})`; c.lineWidth = 0.9 * d;
+        c.beginPath(); c.moveTo(px - r, py); c.lineTo(px + r, py); c.moveTo(px, py - r * 0.6); c.lineTo(px, py + r * 0.6); c.stroke();
+      }
+      c.globalCompositeOperation = "source-over";
+    }
+    // rain splashing: small rings opening on the ground
+    if (settings.weather && motion && (env.weather === "rain" || env.weather === "storm") && env.intensity > 0.1) {
+      const rate = (env.weather === "storm" ? 90 : 50) * env.intensity;
+      for (let n = rate * dt; n > 0; n--) if (n >= 1 || Math.random() < n) this.splashes.push({ x: Math.random() * W, y: Math.random() * H, t: 0 });
+      c.strokeStyle = "rgba(200,215,235,.5)"; c.lineWidth = 0.8 * d;
+      for (let i = this.splashes.length - 1; i >= 0; i--) {
+        const sp = this.splashes[i]; sp.t += dt;
+        if (sp.t > 0.35) { this.splashes.splice(i, 1); continue; }
+        const r = (1 + sp.t * 18) * d;
+        c.globalAlpha = 1 - sp.t / 0.35; c.beginPath(); c.ellipse(sp.x, sp.y, r, r * 0.4, 0, 0, 7); c.stroke();
+      }
+      c.globalAlpha = 1;
+    } else this.splashes.length = 0;
   }
   private spawn(kind: number, W: number, H: number, anywhere: boolean): Particle {
     const r = Math.random;
