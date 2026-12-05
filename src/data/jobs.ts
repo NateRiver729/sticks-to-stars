@@ -271,7 +271,9 @@ export const JOBS: Job[] = [
     recipes: [
       // a 12 mm² die in a 2 g package, written for a clean room (84% of dies work); in an ordinary room
       // (30%) the same work gives far fewer good chips (see science/semiconductors.ts)
-      { id: "planar", name: "Integrated circuits", requires: "planar_process", inputs: { polysilicon: 0.0091, copper: 0.16, plastic: 0.42, acid: 0.02 }, outputs: { chips: 0.6 }, process: ["oxidation"] },
+      // v0.226: the crystal is pulled and sawn first; 55% of it ends up as polished wafers, the rest is kerf dust and cropped ends
+      { id: "wafers", name: "Pull and saw wafers", requires: "planar_process", inputs: { polysilicon: 0.02 }, outputs: { wafers: 0.011 } },
+      { id: "planar", name: "Integrated circuits", requires: "planar_process", inputs: { wafers: 0.005, copper: 0.16, plastic: 0.42, acid: 0.02 }, outputs: { chips: 0.6 }, process: ["oxidation"] },
       { id: "discrete", name: "Discrete circuits", inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
     ] },
   { id: "researcher", name: "Researcher", verb: "Research at the lab", surface: "earth", color: "#e8e8f0", requires: "computers", stations: ["lab"], outputs: { knowledge: 3.5 } },

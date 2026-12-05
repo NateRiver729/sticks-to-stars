@@ -10,7 +10,7 @@ import { POWER_USE } from "../src/data/power";
 import { molarMass } from "../src/science/chem";
 import { dG } from "../src/science/thermo";
 import { PROCESS } from "../src/science/processes";
-import { ARC, CHIP_HISTORY, DEFECTS, SIEMENS, SI_IN_QUARTZ, chipYield, doublingYears, nines, polyPerKgChips } from "../src/science/semiconductors";
+import { ARC, CHIP_HISTORY, DEFECTS, SIEMENS, SI_IN_QUARTZ, WAFER_YIELD, chipYield, doublingYears, nines, polyPerKgChips } from "../src/science/semiconductors";
 
 const job = (id: string) => JOBS.find((j) => j.id === id)!;
 const recipe = (j: string, id: string) => job(j).recipes!.find((r) => r.id === id)!;
@@ -56,7 +56,7 @@ describe("v0.30 the science", () => {
     expect(chipYield(DEFECTS.clean, 1)).toBeLessThan(chipYield(DEFECTS.clean, 0.12));
     // the recipe's silicon is what the dies, the saw and the failures use
     const r = recipe("engineer", "planar");
-    expect(r.inputs.polysilicon! / r.outputs.chips!).toBeCloseTo(polyPerKgChips(chipYield(DEFECTS.clean)), 3);
+    expect(r.inputs.wafers! / WAFER_YIELD / r.outputs.chips!).toBeCloseTo(polyPerKgChips(chipYield(DEFECTS.clean)), 3);
     // even in a dusty room it beats discrete circuits; in a clean room by about four times
     expect(r.outputs.chips! * chipYield(DEFECTS.room) / chipYield(DEFECTS.clean)).toBeGreaterThan(recipe("engineer", "discrete").outputs.chips!);
     // the old way still works without any silicon, so nothing earlier breaks
@@ -111,7 +111,7 @@ describe("v0.30 in the colony", () => {
       w.assignTo(w.workers[2], fab, "engineer");
       const p0 = g.s.r.polysilicon;
       run(s, 600);
-      const used = p0 - g.s.r.polysilicon, chips = g.s.r.chips + (w.piles.get(fab.uid)?.chips ?? 0);
+      const used = p0 - g.s.r.polysilicon - (g.s.r.wafers + (w.piles.get(fab.uid)?.wafers ?? 0)) / WAFER_YIELD, chips = g.s.r.chips + (w.piles.get(fab.uid)?.chips ?? 0);
       expect(used).toBeGreaterThan(0.1);
       return chips / used;
     };

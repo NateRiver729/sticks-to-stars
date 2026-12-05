@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.225**, Membrane cells now need purified brine, and every cell house gives off hydrogen that the ammonia plant can use instead of burning gas or coal.
+This is **v0.226**, Chip fabs now pull a single crystal and saw it into polished wafers before printing chips on them; nearly half the silicon is lost as kerf.
+
+v0.225 was, Membrane cells now need purified brine, and every cell house gives off hydrogen that the ammonia plant can use instead of burning gas or coal.
 
 v0.224 was, Rain now falls in layers and leans with the wind; wet days look grey and washed out.
 
