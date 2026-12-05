@@ -172,3 +172,13 @@ describe("v0.251 solar cells", () => {
     expect(on).toBeCloseTo(1.3); expect(off).toBeCloseTo(1.2);
   });
 });
+
+describe("v0.252 stone lamps", () => {
+  it("knappers and hide workers do more while lamps burn fat", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.fat_lamps = 1; w.gear.fatlamps = true;
+    expect(w.toolFactor("knapper")).toBeCloseTo(1.15);
+    w.gear.fatlamps = false;
+    expect(w.toolFactor("knapper")).toBe(1);
+  });
+});

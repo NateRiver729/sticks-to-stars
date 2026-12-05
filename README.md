@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.251**, Engineers now make solar cells from wafers, glass, copper and aluminium. The Moon's solar arrays, re-panelled with fresh cells as radiation and dust wear the old ones down, give half as much again by day.
+This is **v0.252**, Stone lamps: a hollowed stone dish with fat and a juniper wick. Knappers and hide workers carry on after dark and do 15% more while there is fat to burn.
+
+v0.251 was, Engineers now make solar cells from wafers, glass, copper and aluminium. The Moon's solar arrays, re-panelled with fresh cells as radiation and dust wear the old ones down, give half as much again by day.
 
 v0.250 was, Photolithography is now a real step at the chip fab: engineers spin on a phenolic (novolac) photoresist, expose it through a mask and etch. More dies fit on each wafer and the fab turns out 15% more chips while there is phenolic resin for the resist.
 

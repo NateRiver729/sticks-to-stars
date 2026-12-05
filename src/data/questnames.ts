@@ -825,6 +825,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:containers": "One Box, Every Mode",
   "recipe:chemist:vulcanize": "Cured With Sulfur",
   "make:belting": "Belts and Gaskets",
+  "tech:fat_lamps": "A Wick of Juniper",
   "tech:flint_mines": "Down to the Black Seam",
   "recipe:knapper:floorstone": "Antler Picks in the Chalk",
   "recipe:knapper:cores_floor": "Never Frozen, Never Cracked",
