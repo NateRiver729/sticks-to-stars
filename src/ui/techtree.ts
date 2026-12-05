@@ -73,7 +73,7 @@ export class TechTree {
       if (el.dataset.era) { this.eraPicked = true; this.era = Number(el.dataset.era); root.querySelectorAll<HTMLElement>("[data-era]").forEach((b) => b.classList.toggle("on", b === el)); this.key = ""; this.refresh(); if (this.era >= 0) { const mid = document.querySelector<HTMLElement>(".tt-canvas.web .tt-node.trunk0") ?? null; const first = TECHS.find((t) => t.era === this.era); if (mid) this.scrollTo(mid.dataset.tech!); else if (first) this.scrollTo(first.id); } }
       if (el.dataset.zoom) {
         this.zoom = Math.max(0.4, Math.min(1.3, this.zoom + Number(el.dataset.zoom) * 0.15));
-        (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom); root.querySelector(".tt-canvas")!.classList.toggle("far", this.zoom < 0.62);
+        (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom); root.querySelector(".tt-canvas")!.classList.toggle("far", this.zoom < 0.62); (root.querySelector(".tt-canvas") as HTMLElement).style.setProperty("--iz", String(1 / this.zoom));
       }
       if (el.dataset.research) { this.game.research(el.dataset.research); this.key = ""; this.refresh(); }
       if (el.dataset.all) { this.all = !this.all; el.textContent = this.all ? "Show only what's near" : "Show the whole tree"; this.key = ""; this.refresh(); }
@@ -105,7 +105,7 @@ export class TechTree {
         const cv = document.getElementById("ttcanvas")!, r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
         const cx = (sc.scrollLeft + mx) / this.zoom, cy = (sc.scrollTop + my) / this.zoom;
         this.zoom = Math.max(0.35, Math.min(1.4, this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-        cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
+        cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
         sc.scrollLeft = cx * this.zoom - mx; sc.scrollTop = cy * this.zoom - my;
         return;
       } if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -208,7 +208,7 @@ export class TechTree {
     cv.innerHTML = `<svg class="tt-edges" width="${w}" height="${h}"><defs><radialGradient id="ttglow"><stop offset="0" stop-color="${ec}" stop-opacity=".18"/><stop offset=".6" stop-color="${ec}" stop-opacity=".04"/><stop offset="1" stop-color="${ec}" stop-opacity="0"/></radialGradient></defs><circle cx="${c0.x}" cy="${c0.y}" r="${Math.max(w, h) * 0.6}" fill="url(#ttglow)"/>${rings}<path class="tt-road" d="${line.map((id, i) => { const p = at(id); if (!i) return `M${p.x} ${p.y}`; const q = at(line[i - 1]), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, d = Math.hypot(p.x - q.x, p.y - q.y) || 1; let nx = -(p.y - q.y) / d, ny = (p.x - q.x) / d; if ((mx - c0.x) * nx + (my - c0.y) * ny < 0) { nx = -nx; ny = -ny; } return `Q${mx + nx * d * 0.16} ${my + ny * d * 0.16} ${p.x} ${p.y}`; }).join(" ")}"/>${edges}</svg>
       <div class="tt-webtitle" style="--ec:${ec}">${ERAS[era].name}</div>
       ${ids.map((id) => { const t = TECH[id], r = R(id), p = at(id); return `<button type="button" class="tt-node web ${MAIN.has(id) ? "main" : ""} ${t.era !== era ? "ext" : ""} ${id === line[0] ? "trunk0" : ""} ${lineSet.has(id) ? "notable" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${p.x - r}px;top:${p.y - r}px;width:${r * 2}px;height:${r * 2}px;--ir:${r}px">${TECH_ICON[id] ? `<i class="ti" aria-hidden="true">${TECH_ICON[id]}</i>` : '<i class="sq"></i>'}<b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
-    cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
+    cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
   }
   private fitEra = -2;
   private build(ids: string[]) {
@@ -228,7 +228,7 @@ export class TechTree {
     cv.innerHTML = `${heads}<svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
       ${ids.map((id) => { const t = TECH[id]; const hh = [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7); return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--jx:${(hh % 41) - 20}px;--jy:${((hh >> 8) % 13) - 6}px;--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
     // v0.217: zoomed far out, the whole tree reads like the concept atlas: a field of era-coloured dots with the main line through it
-    cv.classList.remove("web"); cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
+    cv.classList.remove("web"); cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
   }
 
   refresh() {

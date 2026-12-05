@@ -56,11 +56,11 @@ export function webLayout(line: string[], kids: Record<string, string[]>, S: num
   beforeRelax?.(P);
   // relax: push apart anything closer than one spacing, gently pulled back to where it was put; the main line holds
   const ids = Object.keys(P), home = Object.fromEntries(ids.map((k) => [k, { ...P[k] }]));
-  const minD = S * 0.92;
-  for (let it = 0; it < 90; it++) {
+  const minD = S * 1.05;
+  for (let it = 0; it < 140; it++) {
     for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
       const A = P[ids[a]], B = P[ids[b]];
-      let dx = B.x - A.x, dy = (B.y - A.y) * 1.15;
+      let dx = B.x - A.x, dy = (B.y - A.y) * 0.72; // labels hang below each node: rows need more room than columns
       let d = Math.hypot(dx, dy);
       if (d >= minD) continue;
       if (d < 0.01) { dx = 1; dy = 0; d = 1; }
@@ -68,7 +68,7 @@ export function webLayout(line: string[], kids: Record<string, string[]>, S: num
       const fa = lineSet.has(ids[a]) ? 0.25 : 1, fb = lineSet.has(ids[b]) ? 0.25 : 1;
       A.x -= ux * push * fa; A.y -= uy * push * fa; B.x += ux * push * fb; B.y += uy * push * fb;
     }
-    for (const k of ids) { P[k].x += (home[k].x - P[k].x) * 0.02; P[k].y += (home[k].y - P[k].y) * 0.02; }
+    for (const k of ids) { P[k].x += (home[k].x - P[k].x) * 0.008; P[k].y += (home[k].y - P[k].y) * 0.008; }
   }
   return P;
 }

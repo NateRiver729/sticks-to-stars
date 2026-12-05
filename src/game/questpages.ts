@@ -153,8 +153,7 @@ for (const [e, chs] of Object.entries(ERA_CHAPTERS)) chs.forEach((c, i) => { for
 /** a page cell in pixels, as the quest book draws it */
 const PX_W = 116, PX_H = 112;
 /** v0.210: lay a chapter out as a web (see webLayout); a technology's gathering quest sits one step before it. Writes grid units into `at`. */
-function radialLayout(line: string[], kids: Record<string, string[]>, prepOf: (id: string) => string | null, at: QuestPage["at"], parentOf: Record<string, string>) {
-  const S = 132;
+function radialLayout(line: string[], kids: Record<string, string[]>, prepOf: (id: string) => string | null, at: QuestPage["at"], parentOf: Record<string, string>, S = 132) {
   const P = webLayout(line, kids, S, (P) => {
     // a main-line technology's gathering quest sits one step back along the line from it
     line.forEach((id, i) => {
@@ -417,7 +416,7 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
       const pr = ups.find((r) => !onLine.has(r)) ?? ups.sort((a, b) => line!.indexOf(b) - line!.indexOf(a))[0] ?? line[0];
       parent[q] = pr; (kids[pr] ??= []).push(q);
     }
-    pos = {}; radialLayout(line, kids, () => null, pos, parent);
+    pos = {}; radialLayout(line, kids, () => null, pos, parent, 165);
     const ps0 = Object.values(pos), mx = Math.min(...ps0.map((p) => p.x)), my = Math.min(...ps0.map((p) => p.y));
     for (const k of Object.keys(pos)) pos[k] = { x: pos[k].x - mx + 0.3, y: pos[k].y - my + 0.3 };
     shown = Object.entries(parent).map(([q, pr]) => [pr, q] as [string, string]).concat(line.slice(1).map((q, i) => [line![i], q] as [string, string]));

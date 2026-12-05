@@ -328,3 +328,5 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-canvas.far:not(.web) .tt-edges path:not([data-main]) { opacity: .25; }
 .tt-canvas.far:not(.web) .tt-node:not(.main) .sq { width: 17px; height: 17px; background: color-mix(in srgb, var(--ec) 58%, #0b0e15); transform: translate(var(--jx, 0), var(--jy, 0)); }
 .tt-canvas.far:not(.web) .tt-node.main { transform: scale(1.5); z-index: 2; }
+/* v0.218: the era's name stays readable at any zoom, like the concept's big chapter heading */
+.tt-webtitle { font-size: calc(22px * var(--iz, 1)); top: calc(18px * var(--iz, 1)); left: calc(24px * var(--iz, 1)); letter-spacing: .18em; text-shadow: 0 0 18px color-mix(in srgb, var(--ec) 45%, transparent); }
