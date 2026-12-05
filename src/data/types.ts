@@ -12,7 +12,7 @@ export type ResourceId =
   | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid"
   | "coke" | "pigiron" | "tar"
   | "gas" | "diesel" | "fueloil"
-  | "ammonia" | "chlorine" | "caustic" | "brine" | "hydrogen" | "wafers" | "argon" | "heatcores" | "silver" | "litharge" | "washedcoal" | "limeputty" | "sulfur" | "phenolic" | "roughouts" | "lenses" | "plates" | "anodes" | "suits" | "pemmican" | "floorstone" | "belting" | "containers" | "typemetal" | "ink" | "groundaxes" | "fertilizer" | "nitrate"
+  | "ammonia" | "chlorine" | "caustic" | "brine" | "hydrogen" | "wafers" | "argon" | "heatcores" | "silver" | "litharge" | "washedcoal" | "limeputty" | "sulfur" | "phenolic" | "roughouts" | "lenses" | "plates" | "anodes" | "suits" | "pemmican" | "floorstone" | "belting" | "containers" | "typemetal" | "pvcells" | "ink" | "groundaxes" | "fertilizer" | "nitrate"
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
   | "silicon" | "polysilicon"

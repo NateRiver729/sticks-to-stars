@@ -159,3 +159,16 @@ describe("v0.250 photoresist", () => {
     expect(e.indexOf(litho)).toBeLessThan(e.indexOf(planar));
   });
 });
+
+describe("v0.251 solar cells", () => {
+  it("engineers make cells; lunar arrays give more by day while re-panelled", () => {
+    expect(TECHS.find((t) => t.id === "solar_cells")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), m = new World(g, "moon", 4);
+    g.s.techs.solar_cells = 1;
+    Object.defineProperty(m, "lunarSun", { get: () => 1 });
+    m.buildings.push({ uid: 1, kind: "solarfarm", x: 0, y: 0, built: 1 } as any);
+    m.panelled = true; const on = m.lunarPower;
+    m.panelled = false; const off = m.lunarPower;
+    expect(on).toBeCloseTo(1.3); expect(off).toBeCloseTo(1.2);
+  });
+});

@@ -137,6 +137,8 @@ export const HENGE = 1.1;
 export const TYPE_KG_DAY = 0.05, INK_KG_DAY = 0.02;
 /** v0.249: X-ray plates a clinic doctor exposes a day, and how much sooner a set break heals */
 export const XRAY_PLATE_DAY = 0.05, XRAY_HEAL = 1.4;
+/** v0.251: cells an array goes through a day as radiation and dust wear its panels, and what fresh crystalline cells give by day */
+export const PV_KG_DAY = 0.05, ARRAY_BASE = 0.2, ARRAY_PV = 0.3;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

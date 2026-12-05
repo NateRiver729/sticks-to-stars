@@ -330,6 +330,8 @@ export const JOBS: Job[] = [
       // v0.226: the crystal is pulled and sawn first; 55% of it ends up as polished wafers, the rest is kerf dust and cropped ends
       { id: "wafers", name: "Pull and saw wafers", requires: "planar_process", inputs: { polysilicon: 0.02 }, outputs: { wafers: 0.011 } },
       // v0.250: novolac resist (a phenol-formaldehyde resin with a light-sensitive diazo compound) spun on, exposed through a mask, developed and etched
+      // v0.251: phosphorus diffused into a boron-doped wafer for the junction, silver fingers printed on, laid under glass on an aluminium frame
+      { id: "pvcells", name: "Make solar cells", requires: "solar_cells", inputs: { wafers: 0.004, copper: 0.002, glass: 0.006, aluminium: 0.001 }, outputs: { pvcells: 0.012 } },
       { id: "litho", name: "Integrated circuits by photolithography", requires: "photolithography", inputs: { wafers: 0.005, copper: 0.184, plastic: 0.483, acid: 0.023, phenolic: 0.002 }, outputs: { chips: 0.69 }, process: ["oxidation"] },
       { id: "planar", name: "Integrated circuits", requires: "planar_process", inputs: { wafers: 0.005, copper: 0.16, plastic: 0.42, acid: 0.02 }, outputs: { chips: 0.6 }, process: ["oxidation"] },
       { id: "discrete", name: "Discrete circuits", inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
