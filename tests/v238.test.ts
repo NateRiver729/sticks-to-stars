@@ -1,0 +1,37 @@
+// v0.237 ground stone axes and v0.238 ground lenses: both work only while there is stock to wear out
+import { describe, it, expect } from "vitest";
+import { Game, freshState } from "../src/game/game";
+import { Colony } from "../src/world/colony";
+import { rng } from "../src/world/map";
+import { TECHS } from "../src/data/techs";
+import { JOBS } from "../src/data/jobs";
+import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE } from "../src/science/knapping";
+
+describe("v0.237 ground stone axes", () => {
+  it("knappers rough out and grind axes, which last longer and fell more", () => {
+    const knap = JOBS.find((j) => j.id === "knapper")!;
+    expect(knap.recipes!.some((r) => r.id === "roughout")).toBe(true);
+    expect(knap.recipes!.find((r) => r.id === "grind")!.inputs!.roughouts).toBeGreaterThan(0);
+    expect(GROUND_KG_DAY * 2.5).toBeLessThan(AXE_KG_DAY);
+    expect(GROUND_AXE).toBeGreaterThan(1);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    for (const t of ["fire", "language", "stone_tools", "hand_axes", "cordage", "hafting"]) g.s.techs[t] = 1;
+    w.groundAxes = false; w.noAxes = false;
+    const flaked = w.toolFactor("woodcutter");
+    g.s.techs.ground_axes = 1; w.groundAxes = true;
+    expect(w.toolFactor("woodcutter")).toBeCloseTo(flaked * GROUND_AXE);
+  });
+});
+
+describe("v0.238 lenses", () => {
+  it("lenses are ground at the glassworks and telescopes need them in store", () => {
+    expect(TECHS.find((t) => t.id === "lenses")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "glassmaker")!.recipes!.some((r) => r.outputs.lenses)).toBe(true);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.lenses = 1;
+    w.gear.lenses = true;
+    expect(w.toolFactor("stargazer")).toBe(TELESCOPE);
+    w.gear.lenses = false;
+    expect(w.toolFactor("stargazer")).toBe(1);
+  });
+});

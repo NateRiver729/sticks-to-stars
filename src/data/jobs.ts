@@ -195,6 +195,9 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "forest", name: "Forest glass", inputs: { sand: 0.1, potash: 0.025, lime: 0.01, wood: 0.3 }, outputs: { glass: 0.13 }, fuel: "wood", minTemp: 800, process: ["glass_potash"] },
       { id: "soda", name: "Soda glass", requires: "leblanc_process", inputs: { sand: 0.36, sodaash: 0.11, lime: 0.05, charcoal: 0.15 }, outputs: { glass: 0.48 }, fuel: "charcoal", minTemp: 1100, process: ["glass_soda"] },
+      // v0.238: a blank pressed from good glass, ground to a curve on an iron lap with wet sand, finer and finer, then polished
+      // on pitch with tin oxide; two-thirds of the glass is ground away as sludge
+      { id: "lenses", name: "Grind and polish lenses", requires: "lenses", inputs: { glass: 0.03, sand: 0.006 }, outputs: { lenses: 0.01 } },
     ] },
   { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17, fertilizer: 0.25, nitrate: 0.15 }, pollution: 0.01,
     // galena about 86% PbS: 0.4 kg gives about 0.14 kg H2SO4 and 0.2 kg lead; 2 NaCl (117 g) -> Na2CO3 (106 g)
