@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.198**, The interface is calmer and sleeker. Panels are frosted glass with softer edges and a faint top highlight. Windows open with a gentle rise and focus, switching between the map, tech tree and quests cross-fades, buttons glide instead of snapping, toasts drift up and settle, progress bars fill smoothly, numbers stop jittering as they count, scrollbars are thin and quiet, and keyboard focus is a soft glow. Reduced-motion turns all of it off.
+This is **v0.199**, Under everything now there's a soft, slowly breathing chord, the sound of the air itself. It drifts with the day: open and hopeful at dawn, wide and bright at noon, warm at dusk, deep at night, and strange and hollow on the Moon. It sinks under rain and storms. On clear nights a far, soft bell rings now and then, as if the stars were chiming. It plays on the ambience volume.
+
+v0.198 was, The interface is calmer and sleeker. Panels are frosted glass with softer edges and a faint top highlight. Windows open with a gentle rise and focus, switching between the map, tech tree and quests cross-fades, buttons glide instead of snapping, toasts drift up and settle, progress bars fill smoothly, numbers stop jittering as they count, scrollbars are thin and quiet, and keyboard focus is a soft glow. Reduced-motion turns all of it off.
 
 v0.197 was, The light now changes all day: a cool, clear morning, a warm afternoon, a longer golden hour (rosy at dawn, deep orange at dusk) and a violet blue hour after sunset. Soft shafts of low sun slant across the land at sunrise and sunset. Mist lies low at dawn and burns off. Dust motes turn in summer sunlight, the sun glints off open water, and rain throws up little splash rings on the ground.
 

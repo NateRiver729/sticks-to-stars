@@ -201,6 +201,36 @@ const ambience = {
     const l = this.loop(420, "lowpass", 1.2); this.lap = l.g; this.lapF = l.f;
     this.fireBed = this.loop(1400, "bandpass", 0.6).g;
     this.machine = this.loop(120, "bandpass", 3).g;
+    // v0.199: the air's own chord. Four soft voices under everything, through a slowly breathing filter and the
+    // reverb; the chord drifts with the day: open and hopeful at dawn, wide and bright by day, warm at dusk, deep at night
+    const pf = ctx!.createBiquadFilter(); pf.type = "lowpass"; pf.frequency.value = 700; pf.Q.value = 0.4;
+    const pg = ctx!.createGain(); pg.gain.value = 0; pf.connect(pg); pg.connect(ambBus); pg.connect(reverb);
+    this.pad = pg; this.padF = pf;
+    this.padV = [0, 1, 2, 3].map((i) => {
+      const o = ctx!.createOscillator(); o.type = i % 2 ? "triangle" : "sine"; o.frequency.value = 220;
+      const o2 = ctx!.createOscillator(); o2.type = "sine"; o2.frequency.value = 220; o2.detune.value = 7 + i * 2; // a slow chorus beat
+      const g = ctx!.createGain(); g.gain.value = 0.25; o.connect(g); o2.connect(g); g.connect(pf); o.start(); o2.start();
+      return [o, o2];
+    });
+  },
+  pad: null as GainNode | null, padF: null as BiquadFilterNode | null, padV: [] as OscillatorNode[][], padChord: "", nextChime: 0,
+  /** v0.199: which chord the air holds now */
+  padTune(t: number, s: AmbienceState) {
+    const since = s.sinceDawn ?? 6, dusk = s.light > 0.15 && s.light < 0.75 && since > 6;
+    const key = s.surface === "moon" ? "moon" : s.light < 0.15 ? "night" : since < 2 ? "dawn" : dusk ? "dusk" : "day";
+    if (key === this.padChord) return;
+    this.padChord = key;
+    // A2 = 110 Hz; each chord as semitones above it
+    const CH: Record<string, number[]> = { dawn: [-4, 3, 7, 12], day: [5, 12, 14, 19], dusk: [3, 10, 14, 19], night: [0, 7, 14, 15], moon: [-5, 2, 7, 14] };
+    CH[key].forEach((st, i) => { const f = 110 * Math.pow(2, st / 12); for (const o of this.padV[i] ?? []) o.frequency.setTargetAtTime(f, t, 6); });
+  },
+  /** v0.199: a far, soft bell now and then on a clear night, as if the stars rang */
+  chime(t: number) {
+    const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+    const base = 880 * Math.pow(2, (PENTA[Math.floor(Math.random() * PENTA.length)] - 12) / 12);
+    tone(base, t, 2.6, { type: "sine", vol: 0.012, bus: ambBus, attack: 0.02, wet: true });
+    tone(base * 2.01, t, 1.6, { type: "sine", vol: 0.004, bus: ambBus, attack: 0.02, wet: true });
+    if (Math.random() < 0.5) tone(base * 1.5, t + 0.45, 2.2, { type: "sine", vol: 0.008, bus: ambBus, attack: 0.02, wet: true });
   },
   tick() {
     if (!ctx || !this.wind) return;
@@ -220,6 +250,17 @@ const ambience = {
     this.fireBed!.gain.setTargetAtTime(earth && nr ? nr.fire * 0.018 * close * (s.light < 0.4 ? 1.4 : 1) : 0, t, 0.6);
     // the low hum of a works: engines, blowers and line shafts
     this.machine!.gain.setTargetAtTime(earth && nr?.industry ? Math.min(1, nr.industry) * 0.05 * close : 0, t, 0.8);
+    // v0.199: the air's chord, quieter in rain and storm, its filter breathing slowly
+    if (this.pad && s.surface !== "none") {
+      this.padTune(t, s);
+      const storm = s.weather === "storm" ? 0.4 : s.weather === "rain" ? 0.7 : 1;
+      this.pad.gain.setTargetAtTime(0.022 * storm * (s.light < 0.15 ? 1.2 : 1), t, 3);
+      this.padF!.frequency.setTargetAtTime((s.light < 0.15 ? 480 : 820) + Math.sin(t * 0.07) * 220 + Math.sin(t * 0.023) * 140, t, 2);
+    } else this.pad?.gain.setTargetAtTime(0, t, 1);
+    if (t > this.nextChime) {
+      this.nextChime = t + 7 + Math.random() * 14;
+      if ((s.surface === "earth" && s.light < 0.12 && s.weather === "clear") || s.surface === "moon") this.chime(t);
+    }
     if (!earth) return;
     if (nr) this.places(t, s, nr, close);
     const quiet = wet > 0.05 || s.season === 3;
