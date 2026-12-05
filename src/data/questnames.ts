@@ -58,6 +58,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "build:reprocessingplant": "Behind Lead Glass",
   "staff:reprocessor": "Hands in the Hot Cell",
   "build:uraniummill": "The Leach Tanks",
+  "build:henge": "On the Solstice Axis",
   "build:enrichmentplant": "The Cascade",
   "build:fissionplant": "A Town Lit by Atoms",
   "staff:uraniummiller": "Acid and Ore",

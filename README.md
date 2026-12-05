@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.246**, Fuel cells now really burn stored hydrogen and oxygen through the two-week lunar night, keeping a base without a reactor at 80% power and giving back drinking water. With no reactants in store the cells stand idle and the night drops to 60%.
+This is **v0.247**, Megaliths now let you raise a henge: a great ring of sarsens with lintels and a sightline to the solstice sunrise. Up to three stargazers work there, each 10% better than at a ring of standing stones.
+
+v0.246 was, Fuel cells now really burn stored hydrogen and oxygen through the two-week lunar night, keeping a base without a reactor at 80% power and giving back drinking water. With no reactants in store the cells stand idle and the night drops to 60%.
 
 v0.245 was, Smiths now weld steel shipping containers. Lorries and trains loaded with boxed freight carry a quarter more a trip, while there are boxes in store to replace the dented and rusted ones.
 

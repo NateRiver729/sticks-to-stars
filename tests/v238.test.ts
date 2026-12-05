@@ -126,3 +126,12 @@ describe("v0.246 fuel cells", () => {
     expect(on).toBeCloseTo(0.8); expect(off).toBeCloseTo(0.6);
   });
 });
+
+describe("v0.247 the henge", () => {
+  it("megaliths raise a henge for stargazers instead of a flat bonus", async () => {
+    const { BUILDINGS } = await import("../src/data/buildings");
+    expect(TECHS.find((t) => t.id === "megaliths")!.jobBoost).toBeUndefined();
+    expect(BUILDINGS.find((b) => b.id === "henge")!.requires).toBe("megaliths");
+    expect(JOBS.find((j) => j.id === "stargazer")!.stations).toContain("henge");
+  });
+});

@@ -8,7 +8,7 @@ export const JOBS: Job[] = [
   { id: "fisher", name: "Fisher", verb: "Fish from the bank", surface: "earth", color: "#4f8fb0", requires: "fishing", nodes: ["fish"], outputs: { food: 1.8 } },
   { id: "scout", name: "Scout", verb: "Walk into the unknown and see what's there", surface: "earth", color: "#d9c27a", explores: true, outputs: {} },
   { id: "hauler", name: "Hauler", verb: "Haul goods to storage", surface: "earth", color: "#b9a27a", hauls: true, outputs: {} },
-  { id: "stargazer", name: "Stargazer", verb: "Watch the sky and keep the calendar", surface: "earth", color: "#9fb0e8", requires: "sky_watching", stations: ["stones"], outputs: { knowledge: 0.15 } },
+  { id: "stargazer", name: "Stargazer", verb: "Watch the sky and keep the calendar", surface: "earth", color: "#9fb0e8", requires: "sky_watching", stations: ["stones", "henge"], outputs: { knowledge: 0.15 } },
   { id: "thinker", name: "Thinker", verb: "Think by the fire", surface: "earth", color: "#7f8fd1", requires: "language", stations: ["campfire", "camp"], outputs: { knowledge: 0.25 } },
   { id: "naturalist", name: "Naturalist", verb: "Study samples at the hut", surface: "earth", color: "#6fb58a", requires: "natural_history", stations: ["naturalist"], outputs: { knowledge: 0.12 } },
   // v0.146: the stone chain. Per worker per game minute: a nodule shaped into a core sheds about 40% as chips;

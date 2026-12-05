@@ -1236,6 +1236,17 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       if (busy) { c.fillStyle = "rgba(255,170,60,0.9)"; c.fillRect(x + 6, by - 4, cx - x - 6, 2); } // iron running to the pig beds
       if (busy) for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; c.fillStyle = `rgba(160,150,140,${0.45 * (1 - k)})`; c.beginPath(); c.arc(cx + k * 6, by - 58 - k * 18, 3 + k * 6, 0, 7); c.fill(); }
       return;
+    case "henge": {
+      c.fillStyle = "rgba(220,215,190,.35)"; c.beginPath(); c.ellipse(cx, by - 14, w / 2 - 2, 13, 0, 0, 7); c.fill(); // chalk bank
+      c.fillStyle = "rgba(60,50,30,.22)"; c.beginPath(); c.ellipse(cx, by - 14, w / 2 - 7, 10, 0, 0, 7); c.fill(); // ditch
+      const n = 10, R = w / 2 - 12;
+      const ring = Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2).map((a) => ({ a, x: cx + Math.cos(a) * R, y: by - 14 + Math.sin(a) * 7 })).sort((p, q) => p.y - q.y);
+      for (const p of ring) { c.fillStyle = "#8d8f88"; c.fillRect(p.x - 2.5, p.y - 13, 5, 13); c.fillStyle = "#a8aaa2"; c.fillRect(p.x - 2.5, p.y - 13, 2, 13); c.fillStyle = "#73756f"; c.fillRect(p.x - 4, p.y - 15, 8, 2.5); } // sarsens with lintels
+      c.fillStyle = "#7c7e78"; c.fillRect(cx - 8, by - 32, 16, 3.5); c.fillRect(cx - 7, by - 29, 3.5, 13); c.fillRect(cx + 3.5, by - 29, 3.5, 13); // the great trilithon
+      c.fillStyle = "#9a9c94"; c.fillRect(x + w - 12, by - 24, 3, 10); // the heel stone on the sunrise axis
+      if (busy) { c.fillStyle = `rgba(255,236,170,${0.45 + 0.3 * Math.sin(t * 2)})`; c.beginPath(); c.arc(cx, by - 22, 2, 0, 7); c.fill(); }
+      return;
+    }
     case "stones": {
       c.fillStyle = "rgba(60,50,30,.18)"; c.beginPath(); c.ellipse(cx, by - 12, 14, 8, 0, 0, 7); c.fill(); // trodden ring
       const ring = [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4];
