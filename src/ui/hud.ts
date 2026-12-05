@@ -346,9 +346,9 @@ export class Hud {
   rebuild() {
     const g = this.g, w = this.w, q = this.buildQ.toLowerCase();
     $("builds").innerHTML = BUILDINGS.filter((b) => b.max !== 0 && b.surface === w.surface && g.has(b.requires) && (!q || b.name.toLowerCase().includes(q) || b.description.toLowerCase().includes(q)))
-      .map((b) => `<button type="button" class="card" data-b="${b.id}" id="b-${b.id}"><div class="row"><b data-tip="bld:${b.id}">${b.name}</b><span class="row-gap"><span class="owned" id="bo-${b.id}"></span><span class="star ${this.favorites.includes(b.id) ? "on" : ""}" role="button" data-fav="${b.id}" data-tip="text:${this.favorites.includes(b.id) ? "Remove from" : "Add to"} the hotbar">${this.favorites.includes(b.id) ? "★" : "☆"}</span></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
+      .map((b) => `<button type="button" class="card bcard" data-b="${b.id}" id="b-${b.id}"><img class="bico" alt="" src="${hotIcon(b.id)}"><div class="row"><b data-tip="bld:${b.id}">${b.name}</b><span class="row-gap"><span class="owned" id="bo-${b.id}"></span><span class="star ${this.favorites.includes(b.id) ? "on" : ""}" role="button" data-fav="${b.id}" data-tip="text:${this.favorites.includes(b.id) ? "Remove from" : "Add to"} the hotbar">${this.favorites.includes(b.id) ? "★" : "☆"}</span></span></div><div class="desc">${b.description}</div><div class="cost" id="bc-${b.id}"></div></button>`)
       .join("") || `<div class="hint">Nothing to build here yet.</div>`;
-    if (w.surface === "earth" && (!q || "road".includes(q) || q.includes("road"))) $("builds").insertAdjacentHTML("afterbegin", this.roadsHTML());
+    if (w.surface === "earth" && (!q || "road".includes(q) || q.includes("road"))) $("builds").insertAdjacentHTML(this.g.has("timber_trackways") ? "afterbegin" : "beforeend", this.roadsHTML()); // v0.220: roads wait at the bottom until you can lay one
     $("vt-moon").hidden = !this.c.moon;
     $("vt-missions").hidden = !g.has("rocketry");
     this.keys = {};

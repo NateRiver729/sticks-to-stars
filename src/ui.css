@@ -904,3 +904,8 @@ body[data-view="tech"] .toasts { right: auto; left: 22px; }
 .selected .nfacts td:first-child { color: var(--muted); }
 .win-title .sel-what { margin-left: 8px; color: var(--ember); border-bottom: 2px solid var(--ember); padding-bottom: 1px; }
 #selected { width: 100%; box-sizing: border-box; }
+/* v0.220: each building card shows the building itself, like the hotbar */
+.card.bcard { display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: start; }
+.card.bcard > .bico { grid-row: 1 / span 3; width: 38px; height: 38px; margin-top: 2px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.card.bcard > :not(.bico) { grid-column: 2; }
+.card.bcard.short > .bico, .card.bcard:disabled > .bico { filter: grayscale(.7) brightness(.8); }
