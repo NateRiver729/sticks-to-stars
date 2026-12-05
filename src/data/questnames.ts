@@ -866,6 +866,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:crucibles": "Slag on the Shards",
   "recipe:smith:davylamps": "The Gauze Chimney",
   "make:davylamps": "A Blue Cap on the Flame",
+  "recipe:glassmaker:xraytubes": "Copper K-Alpha",
+  "make:xraytubes": "Light Through Crystals",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

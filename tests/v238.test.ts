@@ -488,3 +488,10 @@ describe("v0.281 battery plates", () => {
     expect(w.batteryKWh).toBeCloseTo(full / 2);
   });
 });
+
+describe("v0.282 X-ray tubes", () => {
+  it("X-ray crystallography needs sealed tubes, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "xray_crystallography")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((r) => r.id === "xraytubes")!.inputs.copper).toBeGreaterThan(0);
+  });
+});
