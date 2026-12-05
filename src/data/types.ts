@@ -4,7 +4,19 @@
 export type ResourceId =
   | "sticks" | "stones" | "fiber" | "food" | "knowledge" | "wood" | "clay" | "bricks"
   | "ore" | "metal" | "coal" | "steel" | "oil" | "fuel" | "plastic" | "chips" | "parts"
-  | "regolith" | "ice" | "oxygen" | "water" | "helium3";
+  | "regolith" | "ice" | "oxygen" | "water" | "helium3"
+  | "copperore" | "tinore" | "leadore"
+  | "charcoal" | "copper" | "tin" | "bronze" | "lead" | "slag"
+  | "grain" | "pulses" | "milk"
+  | "limestone" | "lime" | "cement" | "spares"
+  | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid"
+  | "coke" | "pigiron" | "tar"
+  | "gas" | "diesel" | "fueloil"
+  | "ammonia" | "chlorine" | "caustic" | "brine" | "hydrogen" | "wafers" | "argon" | "heatcores" | "silver" | "litharge" | "washedcoal" | "limeputty" | "sulfur" | "phenolic" | "roughouts" | "lenses" | "plates" | "anodes" | "suits" | "pemmican" | "floorstone" | "belting" | "containers" | "typemetal" | "pvcells" | "soap" | "bulbs" | "toolbits" | "calamine" | "brass" | "instruments" | "creosote" | "electrodes" | "cards" | "hydrazine" | "leafhay" | "saltpetre" | "powder" | "barite" | "mud" | "dyes" | "fibre" | "composite" | "snowshoes" | "glassware" | "cans" | "radios" | "ink" | "groundaxes" | "fertilizer" | "nitrate"
+  | "medicine" | "tubes"
+  | "bauxite" | "alumina" | "aluminium" | "titanium"
+  | "silicon" | "polysilicon"
+  | "birchtar" | "ochre" | "sinew" | "fat" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "hides" | "cloth" | "leather" | "rubber" | "pots" | "texts" | "thomasmeal" | "honey" | "nuts" | "wax" | "cane" | "sugar" | "uraniumore" | "yellowcake" | "fuelrods" | "spentfuel" | "cores" | "blanks" | "stonetools" | "debitage" | "axes" | "points" | "sheaves" | "straw" | "chaff" | "skins" | "hideglue" | "clothing" | "claybody" | "greenware" | "wasters" | "drymeat" | "cheese" | "hay" | "flaxstraw" | "line" | "tow" | "shives" | "yarn" | "cord" | "baskets" | "snares" | "nets" | "spears" | "darts" | "bows" | "arrows" | "bone" | "bonetools" | "waterskins" | "firekits" | "sickles" | "manure" | "metaltools";
 
 export type Amounts = Partial<Record<ResourceId, number>>;
 
@@ -17,13 +29,14 @@ export interface Resource {
 
 export interface Era {
   name: string;
-  /** Game years that pass per real second while this is your most advanced era. */
-  yearsPerSecond: number;
 }
 
 export type NodeType =
-  | "deadwood" | "rock" | "grass" | "berry" | "tree" | "clay" | "ore" | "coal" | "oil"
-  | "regolith" | "ice" | "ilmenite" | "helium3";
+  | "deadwood" | "rock" | "grass" | "berry" | "nut" | "roots" | "hive" | "tree" | "clay" | "ore" | "coal" | "oil"
+  | "regolith" | "ice" | "ilmenite" | "helium3"
+  | "coppervein" | "galena" | "tinlode" | "placer"
+  | "game" | "fish" | "flint"
+  | "obsidian" | "saltlick" | "meteorite" | "pitchblende";
 
 export interface NodeKind {
   id: NodeType;
@@ -41,6 +54,30 @@ export interface NodeKind {
   regrow?: number;
 }
 
+/** One thing a station job can make, chosen per building (or automatically). */
+export interface Recipe {
+  id: string;
+  name: string;
+  requires?: string;
+  /** per worker per game minute */
+  inputs: Amounts;
+  outputs: Amounts;
+  /** what the furnace burns, which sets how hot it gets */
+  fuel?: "wood" | "charcoal" | "coke";
+  /** °C the furnace must reach */
+  minTemp?: number;
+  /** the ore whose grade scales the first output */
+  ore?: ResourceId;
+  /** the real chemistry, ids in science/processes */
+  process?: string[];
+  /** fumes given off while it runs (added to the job's own) */
+  pollution?: number;
+  /** kg a minute taken free from the air and water (nitrogen, oxygen, steam): counts in the mass balance */
+  air?: number;
+  /** outputs scale with the local crude's distillation yields */
+  assay?: boolean;
+}
+
 export interface Job {
   id: string;
   name: string;
@@ -52,12 +89,28 @@ export interface Job {
   nodes?: NodeType[];
   /** Station jobs work inside one of these buildings. */
   stations?: string[];
+  /** Haulers carry finished goods from buildings to storage. */
+  hauls?: boolean;
+  /** Field jobs that take something other than the node's usual resource (quarriers cut limestone from rock outcrops). */
+  takes?: ResourceId;
+  /** Only nodes standing on these rocks. */
+  rocks?: string[];
+  /** Builders walk round mending worn buildings and bridges. */
+  repairs?: boolean;
+  /** Prospectors walk the land searching for buried ore. */
+  prospects?: boolean;
+  /** walks out to the edge of the known land and looks */
+  explores?: boolean;
   /** Shirt color for workers with this job. */
   color: string;
   /** Consumed per worker per second. */
   inputs?: Amounts;
   /** Produced per worker per second. */
   outputs: Amounts;
+  /** rare side finds fetched on order (not counted as this job's products) */
+  finds?: Amounts;
+  /** Station jobs with several products: each building makes one at a time. */
+  recipes?: Recipe[];
   /** Earth damage per worker. */
   pollution?: number;
 }
@@ -75,6 +128,10 @@ export interface Building {
   capacity?: number;
   /** Workers drop loads here. */
   storage?: boolean;
+  /** How much of each physical resource this building can hold (storage buildings). */
+  store?: number;
+  /** How much of each liquid (water, acid, tar, oil, fuel) this building can hold. */
+  tank?: number;
   /** Needs this building to exist (launches). */
   needsBuilding?: string;
   /** 0 = can't be built by hand (placed by the game). */
@@ -124,7 +181,7 @@ export interface MissionDef {
   once?: boolean;
   reward: { knowledge?: number; xp?: number; resources?: Amounts };
   /** Special results handled by the game. */
-  effect?: "moonSurvey" | "moonLanding" | "moonCrew" | "win";
+  effect?: "moonSurvey" | "moonLanding" | "moonCrew" | "win" | "stationCore" | "stationCrew" | "stationCargo" | "stationModule";
 }
 
 export interface Body {
