@@ -122,6 +122,8 @@ export const LAMP_FUEL_DAY = 0.05, LAMPLIGHT = 1.1;
 export const LENS_KG_DAY = 0.001, TELESCOPE = 1.5, HAND_LENS = 1.1;
 /** v0.239: glass plates exposed (and broken) by each stargazer a night, and what a blink comparator finds on them */
 export const PLATE_KG_DAY = 0.01, PLATES = 1.3;
+/** v0.241: lunar dust cut through Apollo suits' outer layers in three EVAs; what a good suit is worth to a miner */
+export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack

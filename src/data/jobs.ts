@@ -315,6 +315,8 @@ export const JOBS: Job[] = [
       { id: "wafers", name: "Pull and saw wafers", requires: "planar_process", inputs: { polysilicon: 0.02 }, outputs: { wafers: 0.011 } },
       { id: "planar", name: "Integrated circuits", requires: "planar_process", inputs: { wafers: 0.005, copper: 0.16, plastic: 0.42, acid: 0.02 }, outputs: { chips: 0.6 }, process: ["oxidation"] },
       { id: "discrete", name: "Discrete circuits", inputs: { copper: 0.1, plastic: 0.15 }, outputs: { chips: 0.15 } },
+      // v0.241: 21 layers: nylon liner, neoprene-coated bladder, restraint, aluminised Mylar, Beta cloth, aluminium neck and wrist rings
+      { id: "suits", name: "Lay up spacesuits", requires: "spacesuits", inputs: { cloth: 0.012, plastic: 0.01, aluminium: 0.004, rubber: 0.004 }, outputs: { suits: 0.025 } },
     ] },
   { id: "researcher", name: "Researcher", verb: "Research at the lab", surface: "earth", color: "#e8e8f0", requires: "computers", stations: ["lab"], outputs: { knowledge: 3.5 } },
   { id: "rocketeer", name: "Rocket builder", verb: "Build rocket parts at the pad", surface: "earth", color: "#e9a23b", requires: "rocketry", stations: ["launchpad"], inputs: { steel: 0.15, fuel: 0.3, chips: 0.08 }, outputs: { parts: 0.1 } },

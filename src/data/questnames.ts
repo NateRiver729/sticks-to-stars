@@ -813,6 +813,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "recipe:knapper:blades_ht": "Glassy Blades",
   "recipe:knapper:levallois_ht": "Truer Flakes",
   "make:heatcores": "Baked in Sand",
+  "recipe:engineer:suits": "Twenty-One Layers",
+  "make:suits": "Worn Through by Dust",
   "recipe:cellman:anodes": "Baked for Weeks",
   "recipe:cellman:membrane_dsa": "Ruthenium on Titanium",
   "recipe:cellman:mercury_dsa": "Anodes That Never Burn",

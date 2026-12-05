@@ -2,10 +2,11 @@
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
 import { Colony } from "../src/world/colony";
+import { World } from "../src/world/world";
 import { rng } from "../src/world/map";
 import { TECHS } from "../src/data/techs";
 import { JOBS } from "../src/data/jobs";
-import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE, PLATES } from "../src/science/knapping";
+import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE, PLATES, SUITED } from "../src/science/knapping";
 
 describe("v0.237 ground stone axes", () => {
   it("knappers rough out and grind axes, which last longer and fell more", () => {
@@ -60,5 +61,17 @@ describe("v0.240 carbon and titanium anodes", () => {
     expect(R("membrane_dsa").outputs.chlorine! / R("membrane").outputs.chlorine!).toBeCloseTo(1.15, 2);
     expect(cm.indexOf(R("mercury_dsa"))).toBeLessThan(cm.indexOf(R("mercury")));
     expect(TECHS.find((t) => t.id === "dsa_anodes")!.jobBoost).toBeUndefined();
+  });
+});
+
+describe("v0.241 spacesuits", () => {
+  it("engineers make suits and the Moon's miners wear them out", () => {
+    expect(TECHS.find((t) => t.id === "spacesuits")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "engineer")!.recipes!.some((r) => r.outputs.suits)).toBe(true);
+    const g = new Game(freshState(), rng(3)), m = new World(g, "moon", 4);
+    g.s.techs.spacesuits = 1; m.suited = true;
+    expect(m.toolFactor("regolithminer")).toBe(SUITED);
+    m.suited = false;
+    expect(m.toolFactor("regolithminer")).toBe(1);
   });
 });

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.240**, Chlorine cells now burn away carbon anodes, which cell operators bake from coke and tar. Titanium anodes coated with ruthenium oxide end that: no anodes to bake and 15% more out of each cell.
+This is **v0.241**, Spacesuits are now made by engineers from cloth, plastic, aluminium and rubber. Lunar dust wears them through, so the Moon's miners only work faster in good suits while new ones keep arriving.
+
+v0.240 was, Chlorine cells now burn away carbon anodes, which cell operators bake from coke and tar. Titanium anodes coated with ruthenium oxide end that: no anodes to bake and 15% more out of each cell.
 
 v0.239 was, Astrophotography now runs on photographic plates, coated at the glassworks from glass, a little silver, salt and gelatin boiled from hide glue. Stargazers only find their 30% more while there are plates to expose.
 
