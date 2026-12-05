@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.263**, Radiation shielding on the Moon is now real work: each habitat and lander needs 200 of regolith heaped over it, piled 20 a day from the stockpile. The crew's dose and the lunar scientists' bonus scale with how much of the base is covered.
+This is **v0.264**, Leaf fodder: before there were mown meadows, herds were wintered on leaves. While the trees are in leaf, woodcutters bring back bundles of leaf hay with their wood, a fifth as much again, and the herd eats it in winter after the hay and before the straw.
+
+v0.263 was, Radiation shielding on the Moon is now real work: each habitat and lander needs 200 of regolith heaped over it, piled 20 a day from the stockpile. The crew's dose and the lunar scientists' bonus scale with how much of the base is covered.
 
 v0.262 was, Hydrazine: station keeping used to be a flat bonus. Now chemists make hydrazine from ammonia, chlorine and caustic soda (Raschig process), and a satellite only holds its orbit four times as long if it leaves the pad with 40 kg in its tanks.
 

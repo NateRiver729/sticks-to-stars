@@ -132,7 +132,7 @@ export const JOBS: Job[] = [
       { id: "tow", name: "Spin tow", inputs: { tow: 0.013 }, outputs: { yarn: 0.011 } },
       { id: "wild", name: "Spin wild fibre and wool", inputs: { fiber: 0.016 }, outputs: { yarn: 0.011 } },
     ] },
-  { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5 } },
+  { id: "woodcutter", name: "Woodcutter", verb: "Chop trees", surface: "earth", color: "#a8743f", requires: "stone_tools", nodes: ["tree"], outputs: { wood: 1.5, leafhay: 0.3 } },
   { id: "digger", name: "Clay digger", verb: "Dig clay", surface: "earth", color: "#c98a5a", requires: "pottery", nodes: ["clay"], outputs: { clay: 1.4 } },
   { id: "farmer", name: "Farmer", verb: "Farm a field", surface: "earth", color: "#d8c45a", requires: "farming", stations: ["farm"], outputs: { sheaves: 0.8, pulses: 0.25, cane: 0.5, flaxstraw: 0.5 } },
   { id: "quarrier", name: "Quarrier", verb: "Cut limestone from outcrops", surface: "earth", color: "#d8d1b8", requires: "lime_burning", nodes: ["rock"], rocks: ["limestone", "marble"], takes: "limestone", outputs: { limestone: 1 } },

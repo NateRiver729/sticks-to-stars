@@ -303,3 +303,13 @@ describe("v0.263 regolith over the habitats", () => {
     expect(m.bermShare).toBeCloseTo(0.5);
   });
 });
+
+describe("v0.264 leaf fodder", () => {
+  it("leaf hay is real fodder: elm leaves dried for winter", async () => {
+    const { MATERIAL } = await import("../src/science/materials") as any;
+    expect(TECHS.find((t) => t.id === "leaf_fodder")!.requires).toContain("goats");
+    const { LEAF_PER_WOOD } = await import("../src/science/knapping");
+    expect(LEAF_PER_WOOD).toBeCloseTo(0.2);
+    void MATERIAL;
+  });
+});

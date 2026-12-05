@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, CALAMINE_PER_ORE, CARD_KG_DAY, CARDED, INSTR_KG_DAY, INSTRUMENTED, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, CALAMINE_PER_ORE, CARD_KG_DAY, CARDED, LEAF_PER_WOOD, INSTR_KG_DAY, INSTRUMENTED, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -617,10 +617,10 @@ export class World {
     let fed = 1;
     if (e.growth < WINTER_GROWTH) {
       const need = s.herd * fodderKgDay(b) * (1 - e.growth / WINTER_GROWTH);
-      // hay first, then straw from the threshing floor
-      const hay = Math.min(s.r.hay ?? 0, need), straw = Math.min(s.r.straw ?? 0, need - hay);
-      s.r.hay -= hay; this.track("hay", -hay); s.r.straw -= straw; this.track("straw", -straw);
-      fed = need > 0 ? (hay + straw) / need : 1;
+      // hay first, then leaf hay, then straw from the threshing floor
+      const hay = Math.min(s.r.hay ?? 0, need), leaf = Math.min(s.r.leafhay ?? 0, need - hay), straw = Math.min(s.r.straw ?? 0, need - hay - leaf);
+      s.r.hay -= hay; this.track("hay", -hay); if (leaf > 0) { s.r.leafhay -= leaf; this.track("leafhay", -leaf); } s.r.straw -= straw; this.track("straw", -straw);
+      fed = need > 0 ? (hay + leaf + straw) / need : 1;
     }
     s.herdFed = fed;
     const d = herdDay(s.herd, pastures * PASTURE_HEAD, g.has("goats") ? b : { ...b, births: b.births * WILD_BIRTHS }, fed);
@@ -3259,6 +3259,8 @@ export class World {
     if (!u.carry.hauled) { this.track(u.carry.res, got); this.game.gainXP(got * 0.2); }
     if (u.carry.hides) this.track("hides", this.game.add("hides", u.carry.hides));
     if (u.carry.bone) this.track("bone", this.game.add("bone", u.carry.bone));
+    // v0.264: in summer woodcutters lop leafy branches too, dried in bundles for the herd's winter
+    if (u.carry.res === "wood" && !u.carry.hauled && u.job === "woodcutter" && this.game.has("leaf_fodder") && (this.env?.growth ?? 0) >= 0.5) this.track("leafhay", this.game.add("leafhay", got * LEAF_PER_WOOD));
     if (got + 0.01 < u.carry.amt && u.carry.res === "slag" as ResourceId) { /* slag that doesn't fit is dumped */ }
     else if (got + 0.01 < u.carry.amt) this.popup(u.x, u.y - 0.9, `Storage full: ${u.carry.res}`, "#e2675c");
     else this.popup(u.x, u.y - 0.9, `+${fmtAmt(got)} ${u.carry.res}`, "#e9a23b");
