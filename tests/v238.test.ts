@@ -313,3 +313,17 @@ describe("v0.264 leaf fodder", () => {
     void MATERIAL;
   });
 });
+
+describe("v0.265 saltpetre and black powder", () => {
+  it("powder blasting works only while there is powder", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.blasting = 1;
+    w.powdered = false;
+    expect(w.mineHas("blasting")).toBe(false);
+    w.powdered = true;
+    expect(w.mineHas("blasting")).toBe(true);
+    const chem = JOBS.find((j) => j.id === "chemist")!.recipes!;
+    expect(chem.find((r) => r.id === "saltpetre")!.inputs.manure).toBeGreaterThan(0);
+    expect(chem.find((r) => r.id === "powder")!.inputs.saltpetre).toBeGreaterThan(0);
+  });
+});

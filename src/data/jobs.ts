@@ -230,6 +230,9 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      // v0.265: nitre beds of dung, earth and lime turned for a year; the leached calcium nitrate run through wood ash (potash) to saltpetre
+      { id: "saltpetre", name: "Work the nitre beds", requires: "blasting", inputs: { manure: 1.0, lime: 0.02, potash: 0.01 }, outputs: { saltpetre: 0.03 } },
+      { id: "powder", name: "Corn black powder", requires: "blasting", inputs: { saltpetre: 0.075, charcoal: 0.015 }, outputs: { powder: 0.075 } },
       // v0.262: Raschig: ammonia oxidized by hypochlorite (chlorine in caustic) to hydrazine, about 70% of theory; salt and water left
       { id: "hydrazine", name: "Raschig hydrazine", requires: "station_keeping", inputs: { ammonia: 0.02, chlorine: 0.021, caustic: 0.024 }, outputs: { hydrazine: 0.013, salt: 0.017 } },
       // v0.261: wood cooked to pulp in acid bisulfite liquor, a little rag for strength, rolled to stiff card stock and cut to size

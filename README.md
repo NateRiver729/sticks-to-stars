@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.264**, Leaf fodder: before there were mown meadows, herds were wintered on leaves. While the trees are in leaf, woodcutters bring back bundles of leaf hay with their wood, a fifth as much again, and the herd eats it in winter after the hay and before the straw.
+This is **v0.265**, Saltpetre and black powder: powder blasting used to be free. Now chemists work nitre beds of dung and lime, run the liquor through potash to get saltpetre, and corn it with charcoal into black powder. Miners burn half a kilogram each a day, and without it they go back to fire-setting.
+
+v0.264 was, Leaf fodder: before there were mown meadows, herds were wintered on leaves. While the trees are in leaf, woodcutters bring back bundles of leaf hay with their wood, a fifth as much again, and the herd eats it in winter after the hay and before the straw.
 
 v0.263 was, Radiation shielding on the Moon is now real work: each habitat and lander needs 200 of regolith heaped over it, piled 20 a day from the stockpile. The crew's dose and the lunar scientists' bonus scale with how much of the base is covered.
 
