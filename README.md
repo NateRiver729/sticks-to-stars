@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.284**, Dust screens: dust mitigation used to be a flat bonus. Now engineers lay tin-oxide electrodes on glass for electrodynamic dust screens, and moon and regolith miners with screens work 10% better, scouring through about 50 g each a day.
+This is **v0.285**, Fish traps: a new Stone Age side tech. Cordmakers weave wicker fish traps from sticks, fibre and cord, and fishers who have traps set out land a fifth more; the current batters about 200 g of traps a fisher apart each day.
+
+v0.284 was, Dust screens: dust mitigation used to be a flat bonus. Now engineers lay tin-oxide electrodes on glass for electrodynamic dust screens, and moon and regolith miners with screens work 10% better, scouring through about 50 g each a day.
 
 v0.283 was, Cooled chamber liners: regenerative cooling used to be a flat bonus. Now engineers mill copper liners with coolant channels and close them in a steel jacket, and rocket builders with liners to fit work 10% better, cracking through about 100 g of liners each a day.
 

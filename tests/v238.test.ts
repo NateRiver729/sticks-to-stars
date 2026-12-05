@@ -513,3 +513,12 @@ describe("v0.284 dust screens", () => {
     expect(m.screened).toBe(false);
   });
 });
+
+describe("v0.285 fish traps", () => {
+  it("cordmakers weave fish traps that fishers wear out", () => {
+    const t = TECHS.find((x) => x.id === "fish_traps")!;
+    expect(t.era).toBe(0);
+    const r = JOBS.find((j) => j.id === "cordmaker")!.recipes!.find((x) => x.id === "fishtraps")!;
+    expect(r.inputs.sticks! + r.inputs.fiber! + r.inputs.cord!).toBeGreaterThanOrEqual(r.outputs.fishtraps!);
+  });
+});
