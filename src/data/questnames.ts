@@ -855,6 +855,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:cans": "Sealed and Boiled",
   "recipe:smith:radios": "The Cat's Whisker",
   "make:radios": "Voices From the Air",
+  "recipe:engineer:dustscreens": "The Travelling Wave",
+  "make:dustscreens": "Grit Walked Off Glass",
   "recipe:engineer:liners": "Channels in Copper",
   "make:liners": "Cold Copper, Hot Gas",
   "recipe:engineer:gyros": "Knowing Where You Are",

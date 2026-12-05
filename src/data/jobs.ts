@@ -371,6 +371,8 @@ export const JOBS: Job[] = [
   { id: "engineer", name: "Chip engineer", verb: "Make chips at the fab", surface: "earth", color: "#5ac4b5", requires: "electronics", stations: ["chipfab"], outputs: { chips: 0.15 },
     recipes: [
       // v0.276: gyros and accelerometers on a gimballed platform, with the electronics to integrate them
+      // v0.284: indium tin oxide electrodes laid on glass, with a copper driver
+      { id: "dustscreens", name: "Lay dust screens", requires: "dust_mitigation", inputs: { glass: 0.006, tin: 0.001, copper: 0.002 }, outputs: { dustscreens: 0.009 } },
       // v0.283: copper liners milled with coolant channels and closed with a steel jacket
       { id: "liners", name: "Mill cooled chamber liners", requires: "regenerative_cooling", inputs: { copper: 0.008, steel: 0.004 }, outputs: { liners: 0.011 } },
       { id: "gyros", name: "Assemble guidance platforms", requires: "inertial_guidance", inputs: { steel: 0.01, chips: 0.004 }, outputs: { gyros: 0.012 } },

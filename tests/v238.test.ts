@@ -503,3 +503,13 @@ describe("v0.283 cooled chamber liners", () => {
     expect(r.inputs.copper! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.liners!);
   });
 });
+
+describe("v0.284 dust screens", () => {
+  it("dust mitigation is a screen engineers lay, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "dust_mitigation")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "dustscreens")!;
+    expect(r.inputs.glass! + r.inputs.tin! + r.inputs.copper!).toBeGreaterThanOrEqual(r.outputs.dustscreens!);
+    const g = new Game(freshState(), rng(4)), m = new World(g, "moon", 4);
+    expect(m.screened).toBe(false);
+  });
+});
