@@ -431,6 +431,17 @@ export function drawNode(c: C, type: string, x: number, y: number, scale: number
       if (se === 1 || se === 2) { c.fillStyle = "#2a2014"; for (let i = 0; i < 5; i++) { const a = t * (1.8 + i * 0.37) + i * 1.9, r = (3 + (i % 3) * 2) * s; c.fillRect(x + 0.5 * s + Math.cos(a) * r, y - 11 * s + Math.sin(a * 1.3) * r * 0.6, 0.9 * s, 0.9 * s); } }
       return;
     }
+    case "roots": { // v0.196: a clump of tall leaves over a dug patch; fresh earth and pale tubers where it's been worked
+      shadow(c, x, y - 2, 9 * s);
+      const se = scene.season, sway = Math.sin(t * 0.9 * scene.wind + x * 0.4) * 0.8 * s;
+      c.fillStyle = "#5e4630"; c.beginPath(); c.ellipse(x, y - 2, 9 * s, 3 * s, 0, 0, 7); c.fill();
+      const leaf = se === 3 ? "#7a6a44" : se === 2 ? "#8a8a3a" : "#4f8a3c";
+      c.strokeStyle = leaf; c.lineWidth = 1.6 * s; c.lineCap = "round";
+      for (const [dx, h2] of [[-4, 12], [-1, 16], [2, 14], [5, 10], [0, 11]]) { c.beginPath(); c.moveTo(x + dx * s, y - 3); c.quadraticCurveTo(x + dx * s + sway, y - (h2 * 0.6) * s, x + dx * s + sway * 1.6 + dx * 0.3, y - h2 * s); c.stroke(); }
+      if (se === 1) { c.fillStyle = "#e9e2c2"; for (const [dx, dy] of [[-1, -16], [2, -14]]) circle(c, x + dx * s + sway * 1.6, y + dy * s, 1.5 * s, "#e9e2c2"); }
+      if (frac < 0.9) { for (let i = 0; i < Math.round((1 - frac) * 4) + 1; i++) circle(c, x - 6 * s + i * 3 * s, y - 1, 1.3 * s, "#d8c79a"); }
+      return;
+    }
     case "nut": { // v0.122: a spreading nut tree; catkins in spring, nuts on the ground in autumn, bare in winter
       shadow(c, x, y - 3, 15 * s);
       const se = scene.season, sway = Math.sin(t * 0.7 * scene.wind + x * 0.3) * 0.6 * s;

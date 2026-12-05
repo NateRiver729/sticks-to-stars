@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.195**, Quests for things made by a recipe now sit after the technology that opens the recipe, so you're never asked for birch tar before you know how to cook it. Each making quest now names where and how: the station, the trade and the recipe ("At a knapping floor, knappers make it with Cook birch tar"). Plural buildings read right ("Build the drive lines"), and drive lines are capped at three.
+This is **v0.196**, Wild roots and tubers now grow on damp grassland near water: a new thing for foragers to dig once they have digging sticks. Roots are full of starch in autumn and winter, just when the berries run out, so they carry the camp through the lean months. A leafy clump over a patch of dug earth marks them on the map, and it changes with the seasons.
+
+v0.195 was, Quests for things made by a recipe now sit after the technology that opens the recipe, so you're never asked for birch tar before you know how to cook it. Each making quest now names where and how: the station, the trade and the recipe ("At a knapping floor, knappers make it with Cook birch tar"). Plural buildings read right ("Build the drive lines"), and drive lines are capped at three.
 
 v0.194 was, Game drives now need Drive lines: long rows of stone cairns and brush you build out on the land, drawn as two converging lines of cairns with a pound of stakes at the end. With the lines up and three or more hunters out, hunting brings in 15% more, and each drive day a little stone goes back onto toppled cairns.
 

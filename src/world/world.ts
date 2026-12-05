@@ -173,7 +173,7 @@ export const BEDDING_C = 3, BEDDING_REST = 1.1;
 export const RARE_FINDS = new Set(["obsidian", "saltlick", "meteorite"]);
 /** v0.41: wild food follows the year (spring, summer, autumn, winter): berries ripen late in summer and are gone by winter,
  *  game is fattest in autumn, fish run upriver in spring and autumn. Near the equator the swing is small. */
-export const SEASON_YIELD: Record<string, number[]> = { berry: [0.8, 1.2, 1.3, 0.7], game: [0.9, 1, 1.25, 0.85], fish: [1.35, 0.85, 1.25, 0.6] };
+export const SEASON_YIELD: Record<string, number[]> = { roots: [0.75, 0.6, 1.25, 1.4], berry: [0.8, 1.2, 1.3, 0.7], game: [0.9, 1, 1.25, 0.85], fish: [1.35, 0.85, 1.25, 0.6] };
 /** Jobs that bring back rock samples, and the map nodes they come from. */
 const SAMPLE_CHANCE = 0.06;
 

@@ -3,7 +3,7 @@ import type { Job } from "./types";
 // outputs are per worker per second of work. Field workers gather a load, then walk it home.
 export const JOBS: Job[] = [
   { id: "gatherer", name: "Gatherer", verb: "Gather sticks, stones and fiber", surface: "earth", color: "#8fae5a", nodes: ["deadwood", "rock", "grass", "flint", "obsidian", "saltlick", "meteorite"], outputs: { sticks: 1, stones: 1, fiber: 1 }, finds: { salt: 0.25, metal: 0.15 } },
-  { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry", "nut", "hive"], outputs: { food: 1.6, nuts: 0.006, honey: 0.03 } },
+  { id: "forager", name: "Forager", verb: "Forage berries", surface: "earth", color: "#c4566b", nodes: ["berry", "nut", "roots", "hive"], outputs: { food: 1.6, nuts: 0.006, honey: 0.03 } },
   { id: "hunter", name: "Hunter", verb: "Follow the game trails with a spear", surface: "earth", color: "#8a5a3a", requires: "spears", nodes: ["game"], outputs: { food: 2.2, hides: 0.33, bone: 0.44, sinew: 0.03, fat: 0.05 } },
   { id: "fisher", name: "Fisher", verb: "Fish from the bank", surface: "earth", color: "#4f8fb0", requires: "fishing", nodes: ["fish"], outputs: { food: 1.8 } },
   { id: "scout", name: "Scout", verb: "Walk into the unknown and see what's there", surface: "earth", color: "#d9c27a", explores: true, outputs: {} },
