@@ -855,6 +855,20 @@ Like everything else, these appear on worlds across the whole universe.
 | v7.66 | Very long research | Experiments that take decades or centuries of game time |
 | v7.67 and on | Never finished | More depth in every system, one update at a time, for as long as there's real science left to add |
 
+## The finale: After the End of the World
+
+This is always the very last thing in the game. Every future update, Forever included, goes in before it, so it stays the finale of all finales. It opens only when every main line in every part of the quest book is done and your universe has reached heat death (v4.38). Like the rest of the game, it has no story: it's built from systems, records and real physics, with anything unproven labeled.
+
+| Update | Name | What it adds |
+| --- | --- | --- |
+| Ω.1 | After the end of the world | A new and final part of the quest book, shown as the outermost ring of the whole web. It opens after heat death, when the last black hole has evaporated (about 10¹⁰⁰ years) and the universe is a cold, almost empty space with a horizon glowing at about 10⁻³⁰ K |
+| Ω.2 | The last warp | Time warp past 10¹⁰⁰ years into the empty universe. Nothing real happens any more, and the game says so. Ideas like vacuum decay or recurrence are shown only as labeled hypotheticals |
+| Ω.3 | The last machines | Whatever you built to last keeps running on the last tiny energy differences, using reversible computing at the Landauer limit for the horizon's temperature. The aim is to keep one record readable for as long as physics allows |
+| Ω.4 | Everything you did | Your whole save played back on one map, from one person picking up a stick to the empty universe, with every record, quest, world and machine you ever had. It is your own history, not a story |
+| Ω.5 | The final quest | One quest, alone at the outer edge of the web, with its own rank above Mythic: **Finale**. No other quest in the game has it. Its tasks draw on every part of the game, from the first stick to the last joule |
+| Ω.6 | Its own sound | A final piece of music and ambience for the empty universe, slow and quiet, made only for this part |
+| Ω.7 | After the after | When it's done, start again with one person and a stick or in a new multiverse seed (labeled hypothetical), carrying records and unlocks only. Never free items |
+
 ## Notes
 
 - The tech tree grows with every update, toward the 1,000+ real techs in the roadmap.

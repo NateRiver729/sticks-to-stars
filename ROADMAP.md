@@ -924,6 +924,8 @@ v1.0 is the whole arc, from sticks to the end of the universe, with every system
 18. **Storms, radio quiet and escaping air (v7.60 to v7.62).** See below.
 19. **Forever (v7.63 onward).** Live real data that keeps the game in step with real science, and updates that never stop.
 
+After all nineteen parts comes **the finale: After the End of the World (Ω.1 to Ω.7)**. It always stays last. See below.
+
 ### Scale targets after 1.0
 
 | Layer | By v1.0 | Full game |
@@ -1133,10 +1135,15 @@ This is the core of the space game. The universe is not a picture: everything in
 - **Radio-quiet zones:** shielded sites like the Moon's far side are the best places for radio telescopes, and your own transmitters can ruin them.
 - **Worlds losing their air:** atmospheres leak to space at real rates, so gravity, temperature and magnetic fields decide what a world can keep.
 
+### The finale: After the End of the World
+
+The finale of all finales, and always the last thing in the game: every future update goes in before it. It opens only when every main line is done and your universe has reached heat death. After the last black hole evaporates, the game keeps going into the cold, empty universe. Time warp runs past 10¹⁰⁰ years, your last machines try to keep one record readable on the faintest energy left, and the whole save plays back on one map, from the first stick to the empty dark. It ends with one final quest at the outer edge of the quest web. That quest has its own rank, Finale, which no other quest has, and it gets its own music. There's no story here either: it's built from systems, records and real physics, with anything unproven labeled.
+
 ### Rules that hold after 1.0
 
 - **Go anywhere.** Every map is navigable, and every system appears on worlds across the whole universe, real and generated.
 - **The universe is alive.** Every star, planet, galaxy and cloud ages, moves, forms and dies on its own real clock, and every map shows its state for the current game year.
+- **The finale stays last.** After the End of the World is always the final part, and every new update goes in before it.
 - **No story.** Every addition is a system. Records and statistics take the place of narrative.
 - **Real or labeled.** Unproven physics (proton decay, island of stability, warp metrics) is labeled and optional. Faster-than-light travel stays off by default.
 - **Every solid world landable, with correct chemistry.** This applies to every world added after 1.0, including every generated galaxy.
