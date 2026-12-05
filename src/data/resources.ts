@@ -31,6 +31,8 @@ export const RESOURCES: Resource[] = [
   { id: "tin", name: "Tin" },
   { id: "bronze", name: "Bronze" },
   { id: "lead", name: "Lead" },
+  { id: "silver", name: "Silver" },
+  { id: "litharge", name: "Litharge" },
   { id: "slag", name: "Slag" },
   { id: "grain", name: "Grain" },
   { id: "pulses", name: "Peas" },

@@ -154,6 +154,9 @@ export const JOBS: Job[] = [
   { id: "smelter", name: "Smelter", verb: "Smelt metal at a furnace", surface: "earth", color: "#e0743a", requires: "smelting", stations: ["furnace"], outputs: { lead: 0.14, copper: 0.077, tin: 0.144, bronze: 0.25, metal: 0.216, slag: 0.45 }, pollution: 0.01,
     // per worker per game minute, at the ore grade each recipe is balanced for (REF_GRADE): richer ore gives more metal
     recipes: [
+      // v0.231: galena lead carries about 0.3% silver; cupelling burns the lead to litharge (PbO, 1.08 kg per kg) in a bone-ash dish
+      { id: "cupel", name: "Cupel silver", requires: "cupellation", inputs: { lead: 0.2, wood: 0.06, bone: 0.002 }, air: 0.016, outputs: { silver: 0.0006, litharge: 0.215 }, fuel: "wood", minTemp: 900, process: ["cupellation"], pollution: 0.006 },
+      { id: "litharge", name: "Smelt litharge back to lead", requires: "cupellation", inputs: { litharge: 0.22, charcoal: 0.03 }, outputs: { lead: 0.195 }, fuel: "charcoal", minTemp: 700, process: ["lead_reduction"] },
       { id: "lead", name: "Lead", inputs: { leadore: 0.5, wood: 0.15 }, outputs: { lead: 0.135, slag: 0.3 }, fuel: "wood", minTemp: 800, ore: "leadore", process: ["lead_roasting", "lead_reduction"] },
       { id: "copper", name: "Copper", inputs: { copperore: 0.6, charcoal: 0.1 }, outputs: { copper: 0.077, slag: 0.45 }, fuel: "charcoal", minTemp: 1100, ore: "copperore", process: ["copper_smelting"] },
       { id: "tin", name: "Tin", inputs: { tinore: 0.4, charcoal: 0.08 }, outputs: { tin: 0.144, slag: 0.22 }, fuel: "charcoal", minTemp: 1000, ore: "tinore", process: ["tin_smelting"] },

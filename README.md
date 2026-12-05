@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.230**, A new Stone Age technology: heat-treating cores under sand and a fire, a better grade of stone that gives a quarter more blanks.
+This is **v0.231**, A new Metal Age technology: cupellation burns galena lead to litharge in a bone-ash dish and leaves a bead of silver.
+
+v0.230 was, A new Stone Age technology: heat-treating cores under sand and a fire, a better grade of stone that gives a quarter more blanks.
 
 v0.229 was, Lunar oxygen plants now work by real methods: carbothermal reduction first, then molten regolith electrolysis, each with its own by-products.
 
