@@ -272,12 +272,17 @@ export const JOBS: Job[] = [
       // v0.225: a membrane fouls on a few parts per billion of calcium and magnesium, so its brine is treated first:
       // soda ash drops the calcium as chalk, caustic the magnesium as hydroxide, and the mud is filtered off
       { id: "purify", name: "Purify brine", requires: "membrane_cells", inputs: { salt: 0.33, sodaash: 0.004, caustic: 0.003 }, outputs: { brine: 0.32 }, process: ["brine_purification"] },
-      { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { brine: 0.32 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21, hydrogen: 0.0055 }, process: ["chlor_alkali"] },
+      // v0.240: titanium anodes coated with ruthenium oxide don't burn away: no carbon to bake, no gap to re-set, 15% more per cell
+      { id: "membrane_dsa", name: "Membrane cells, titanium anodes", requires: "dsa_anodes", inputs: { brine: 0.368 }, air: 0.115, outputs: { chlorine: 0.2185, caustic: 0.2415, hydrogen: 0.0063 }, process: ["chlor_alkali"] },
+      { id: "mercury_dsa", name: "Mercury cells, titanium anodes", requires: "dsa_anodes", inputs: { salt: 0.276 }, air: 0.085, outputs: { chlorine: 0.161, caustic: 0.178, hydrogen: 0.0047 }, process: ["chlor_alkali"], pollution: 0.01 },
+      { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { brine: 0.32, anodes: 0.0008 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21, hydrogen: 0.0055 }, process: ["chlor_alkali"] },
+      // v0.240: graphite anodes: petroleum or pitch coke bound with tar, baked for weeks and graphitized; they burn away in the chlorine
+      { id: "anodes", name: "Bake carbon anodes", inputs: { coke: 0.02, tar: 0.005 }, outputs: { anodes: 0.02 } },
       // v0.233: copper electrorefining: 0.2–0.4 V across tanks of acid copper sulfate; the anode's silver (about 0.06%) does not
       // dissolve and sinks as slime with the gold and selenium; a little copper is lost to the bleed
       { id: "electrorefine", name: "Electrorefine copper", requires: "electrochemistry", inputs: { copper: 0.5, acid: 0.002 }, outputs: { copper: 0.497, silver: 0.0003 }, process: ["copper_electrorefining"] },
       // mercury cells shrug off dirty brine, at the price of mercury in the river
-      { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155, hydrogen: 0.0041 }, process: ["chlor_alkali"], pollution: 0.01 },
+      { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24, anodes: 0.0006 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155, hydrogen: 0.0041 }, process: ["chlor_alkali"], pollution: 0.01 },
     ] },
   // 29 GJ of gas (0.58 kg) or 45 GJ of coal (1.55 kg) for each kg of ammonia
   { id: "synthesist", name: "Ammonia operator", verb: "Run the ammonia plant", surface: "earth", color: "#a8c8f0", requires: "haber_bosch", stations: ["ammoniaplant"], outputs: { ammonia: 0.13 },

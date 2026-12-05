@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.239**, Astrophotography now runs on photographic plates, coated at the glassworks from glass, a little silver, salt and gelatin boiled from hide glue. Stargazers only find their 30% more while there are plates to expose.
+This is **v0.240**, Chlorine cells now burn away carbon anodes, which cell operators bake from coke and tar. Titanium anodes coated with ruthenium oxide end that: no anodes to bake and 15% more out of each cell.
+
+v0.239 was, Astrophotography now runs on photographic plates, coated at the glassworks from glass, a little silver, salt and gelatin boiled from hide glue. Stargazers only find their 30% more while there are plates to expose.
 
 v0.238 was, Lenses are now ground and polished at the glassworks from glass and sand. Stargazers only get their telescope bonus, and prospectors their hand lenses, while there are lenses in store to replace the scratched and broken ones.
 

@@ -86,6 +86,7 @@ export const RESOURCES: Resource[] = [
   { id: "roughouts", name: "Axe roughouts" },
   { id: "lenses", name: "Lenses" },
   { id: "plates", name: "Photographic plates" },
+  { id: "anodes", name: "Carbon anodes" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },
   { id: "stonetools", name: "Stone tools" },

@@ -48,3 +48,17 @@ describe("v0.239 photographic plates", () => {
     expect(w.toolFactor("stargazer")).toBe(1);
   });
 });
+
+describe("v0.240 carbon and titanium anodes", () => {
+  it("carbon anodes burn away in the cells; titanium anodes don't and the cells run 15% harder", () => {
+    const cm = JOBS.find((j) => j.id === "cellman")!.recipes!;
+    const R = (id: string) => cm.find((r) => r.id === id)!;
+    expect(R("mercury").inputs!.anodes).toBeGreaterThan(0);
+    expect(R("membrane").inputs!.anodes).toBeGreaterThan(0);
+    expect(R("mercury_dsa").inputs!.anodes).toBeUndefined();
+    expect(R("mercury_dsa").outputs.chlorine! / R("mercury").outputs.chlorine!).toBeCloseTo(1.15, 2);
+    expect(R("membrane_dsa").outputs.chlorine! / R("membrane").outputs.chlorine!).toBeCloseTo(1.15, 2);
+    expect(cm.indexOf(R("mercury_dsa"))).toBeLessThan(cm.indexOf(R("mercury")));
+    expect(TECHS.find((t) => t.id === "dsa_anodes")!.jobBoost).toBeUndefined();
+  });
+});
