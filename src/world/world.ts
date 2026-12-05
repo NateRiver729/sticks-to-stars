@@ -117,7 +117,7 @@ export const SURVEYED_MINE_RISK = 0.6;
 /** v0.177: coal a day for each worker a steam engine pumps, winds or blows for (kg); what it adds; rubber belting per pit worker a day */
 export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBBER_DAY = 0.05;
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
-export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7;
+export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
 export const BLAST_NITRATE_DAY = 0.6, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
@@ -263,7 +263,7 @@ export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -2390,19 +2390,26 @@ export class World {
     const raw = Object.keys(o.cost).length ? o.cost : Object.fromEntries(Object.entries(BUILDING[b.kind].cost).map(([k, v]) => [k, Math.ceil(v! * 0.2)]));
     return { spares: 0, cost: raw };
   }
+  /** v0.260: a repair is welded (30% less work) only with rods in store and current for the arc; the rods are used up */
+  weld() {
+    const g = this.game, r = g.s.r;
+    if (!g.has("arc_welding") || this.surface !== "earth" || g.gridShare < 0.3 || (r.electrodes ?? 0) < ELECTRODES_PER_FIT) return 1;
+    r.electrodes -= ELECTRODES_PER_FIT; this.track("electrodes", -ELECTRODES_PER_FIT);
+    return WELDED;
+  }
   /** Fitting work: start a replacement for a broken part, pay for it, then put the hours in. */
   private fitWork(u: Unit | undefined, b: PlacedBuilding, f: number) {
     const m = b.machine!, g = this.game;
     if (!m.fit) {
       const slot = this.brokenSlot(b);
       if (!slot) return;
-      m.fit = { slot, option: m.parts[slot], work: 0, need: FIT_WORK * (g.has("arc_welding") ? WELDED : 1), paid: false };
+      m.fit = { slot, option: m.parts[slot], work: 0, need: FIT_WORK * this.weld(), paid: false };
     }
     const fit = m.fit;
     if (!fit.paid) {
       const c = this.replaceCost(b, fit.slot);
       if (c.spares) { g.s.r.spares -= c.spares; this.track("spares", -c.spares); }
-      else if (g.canAfford(c.cost)) { g.pay(c.cost); fit.need = FIT_WORK * 2 * (g.has("arc_welding") ? WELDED : 1); }
+      else if (g.canAfford(c.cost)) { g.pay(c.cost); fit.need *= 2; }
       else { if (u) { u.timer = 0; u.waiting = "inputs"; } return; }
       fit.paid = true;
     }

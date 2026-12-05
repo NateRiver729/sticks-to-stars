@@ -823,6 +823,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:creosoting": "Oil Against Rot",
   "recipe:chemist:creosote": "The Heavy Cut",
   "make:creosote": "Black and Pungent",
+  "recipe:smith:electrodes": "Coated Rods",
+  "make:electrodes": "A Bead Along the Seam",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

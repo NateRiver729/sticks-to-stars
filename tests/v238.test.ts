@@ -255,3 +255,15 @@ describe("v0.259 creosoting", () => {
     expect(w.wearRate(b)).toBeCloseTo(bare * 0.4);
   });
 });
+
+describe("v0.260 welding rods", () => {
+  it("a repair is welded only with rods and current, and uses the rods up", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.arc_welding = 1; g.gridShare = 1; g.s.r.electrodes = 3;
+    expect(w.weld()).toBeCloseTo(0.7);
+    expect(g.s.r.electrodes).toBeCloseTo(1);
+    expect(w.weld()).toBe(1);
+    g.s.r.electrodes = 5; g.gridShare = 0;
+    expect(w.weld()).toBe(1);
+  });
+});

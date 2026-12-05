@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.259**, Creosoting: chemists distil the heavy 200-400 °C cut from coal tar, and timber is soaked in it under pressure as Bethell did for railway sleepers. While there is creosote to retreat them, timber buildings wear at 40% of the bare rate.
+This is **v0.260**, Welding rods: arc welding used to be a flat bonus. Now smiths draw steel rod and coat it with limestone and rutile, and a repair is welded in 30% less work only while there are rods in store and current for the arc. Each repair uses 2 kg of rods.
+
+v0.259 was, Creosoting: chemists distil the heavy 200-400 °C cut from coal tar, and timber is soaked in it under pressure as Bethell did for railway sleepers. While there is creosote to retreat them, timber buildings wear at 40% of the bare rate.
 
 v0.258 was, Brass: lead mines bring up calamine, the pale zinc ore from the top of the vein. Zinc boils away before it can be smelted, so smelters soak it into copper in a sealed crucible to make brass, and smiths turn brass into the miner's dial and compass: prospectors carrying them survey 25% faster.
 
