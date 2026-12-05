@@ -442,7 +442,8 @@ export function whyOf(id: string): string {
 const BNAME = Object.fromEntries(BUILDINGS.map((b) => [b.id, b.name.toLowerCase()]));
 const JNAME = Object.fromEntries(JOBS.map((j) => [j.id, j]));
 const fmtN = (n: number) => n.toLocaleString("en-US");
-const article = (w: string) => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
+// v0.195: plural names (standing stones, drive lines) take "the"
+const article = (w: string) => (/[^s]s$/i.test(w) ? "the " : /^[aeiou]/i.test(w) ? "an " : "a ") + w;
 /** who makes a resource: the jobs whose work or recipes turn it out, and the nodes that give it */
 function makersOf(res: string) {
   const nodes = NODE_KINDS.filter((n) => n.gives === res && n.surface === "earth").map((n) => n.name.toLowerCase());
@@ -476,10 +477,14 @@ export function howOf(id: string): string {
   if (kind === "make" || kind === "hold" || kind === "day") {
     const { nodes, jobs } = makersOf(a);
     const parts: string[] = [];
-    const st = jobs.filter((j) => j.stations?.length);
-    if (st.length) parts.push(`put ${list2(st.map((j) => j.name.toLowerCase() + "s"))} to work at ${article(BNAME[st[0].stations![0]] ?? st[0].stations![0])}`);
+    const st = jobs.filter((j) => j.stations?.length), loose = jobs.filter((j) => !j.stations?.length);
+    // v0.195: name the station, the trade and the recipe that makes it
+    for (const j of st.slice(0, 2)) {
+      const recs = (j.recipes ?? []).filter((x) => (x.outputs as Record<string, number>)[a]).map((x) => `“${x.name}”`);
+      parts.push(`at ${article((BNAME[j.stations![0]] ?? j.stations![0]).toLowerCase())}, ${j.name.toLowerCase()}s make it${recs.length ? ` with ${list2(recs)}` : ""}`);
+    }
     if (nodes.length) parts.push(`click ${article(nodes[0])} on the map to send someone`);
-    else if (jobs.length && !nodes.length) parts.push(`set ${list2(jobs.map((j) => j.name.toLowerCase() + "s"))} to work`);
+    else if (loose.length) parts.push(`set ${list2(loose.map((j) => j.name.toLowerCase() + "s"))} to work`);
     const s = parts.join(", or ");
     return s ? s[0].toUpperCase() + s.slice(1) + "." + (kind === "hold" ? " Storage has to have room for it." : "") : "";
   }

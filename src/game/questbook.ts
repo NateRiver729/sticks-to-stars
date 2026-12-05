@@ -44,6 +44,9 @@ export interface QuestDef {
 const fmt = (n: number) => n.toLocaleString("en-US");
 const TECH_ERA = Object.fromEntries(TECHS.map((t) => [t.id, t.era])) as Record<string, number>;
 const eraOf = (tech?: string) => (tech ? TECH_ERA[tech] ?? 0 : 0);
+const TECH_REQ = Object.fromEntries(TECHS.map((t) => [t.id, t.requires ?? []])) as Record<string, string[]>;
+const depthMemo: Record<string, number> = {};
+const depthOfTech = (id: string): number => depthMemo[id] ?? (depthMemo[id] = (TECH_REQ[id] ?? []).length ? 1 + Math.max(...TECH_REQ[id].map(depthOfTech)) : 0);
 const lastEra = ERAS.length - 1;
 /** amounts ever made: 1, 5, 10, 25, 50, 100, 250, ... up to a million */
 export const MAKE_STEPS = [1, 1e3, 1e5];
@@ -94,7 +97,12 @@ function build(): QuestDef[] {
   for (const r of RESOURCES) {
     const makers = JOBS.filter((j) => j.outputs[r.id] || j.recipes?.some((x) => x.outputs[r.id]));
     // v0.135: a job that gathers from the land needs whatever the node it gathers from needs (honey from wild nests needs honey hunting)
-    const need = (j: (typeof JOBS)[number]) => j.requires ?? (j.nodes ?? []).map((k) => NODE_KIND[k]).find((nk) => nk?.gives === r.id && nk.requires)?.requires;
+    // v0.195: a station job that makes it only by a recipe needs that recipe's technology (birch tar needs Birch tar, not just stone tools)
+    const need = (j: (typeof JOBS)[number]) => {
+      const recs = j.recipes?.filter((x) => x.outputs[r.id]);
+      if (recs?.length) return recs.map((x) => x.requires ?? j.requires).filter(Boolean).sort((a, b) => eraOf(a) - eraOf(b) || depthOfTech(a!) - depthOfTech(b!))[0] ?? j.requires;
+      return j.requires ?? (j.nodes ?? []).map((k) => NODE_KIND[k]).find((nk) => nk?.gives === r.id && nk.requires)?.requires;
+    };
     const first = makers.map(need).filter(Boolean).sort((a, b) => eraOf(a) - eraOf(b))[0];
     const ch = makers.length ? Math.min(...makers.map((j) => eraOf(need(j)))) : 0;
     const name = RESOURCE_NAME[r.id].toLowerCase(), facts = MATERIAL[r.id as ResourceId]?.facts ?? "";
