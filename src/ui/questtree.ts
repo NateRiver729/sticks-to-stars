@@ -3,7 +3,7 @@
 // for what it asks, why it matters, what it gives and where it goes next.
 import { MS_ICON, START_ICON, TECH_ICON } from "./questicons";
 import { QUEST, QUESTS, isDone, isOpen, progress, type QuestDef } from "../game/questbook";
-import { PAGES, PAGE, PAGE_OF, currentPage, prestigeOf, PRESTIGE_NAME, PRESTIGE_WHY, whyOf, type QuestPage } from "../game/questpages";
+import { PAGES, PAGE, PAGE_OF, currentPage, prestigeOf, PRESTIGE_NAME, PRESTIGE_WHY, whyOf, goalOf, howOf, type QuestPage } from "../game/questpages";
 import { MAIN_TECHS } from "../game/mainline";
 import { ERAS, RESOURCE_NAME } from "../data/resources";
 import { BUILDINGS } from "../data/buildings";
@@ -342,8 +342,9 @@ export class QuestTree {
       const why = whyOf(d.id);
       const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
       html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3>${d.task ? `<div class="qb-task">${esc(d.task)}</div>` : ""}<span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
-        <p class="hint">${PRESTIGE_WHY[prestigeOf(d.id)]}</p>
+        <div class="qb-goal"><b>Goal</b><span>${esc(goalOf(d.id))}${!done && d.goal > 1 ? ` <small>(${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")})</small>` : ""}</span>${howOf(d.id) && !done ? `<small>${esc(howOf(d.id))}</small>` : ""}</div>
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
+        <p class="hint">${PRESTIGE_WHY[prestigeOf(d.id)]}</p>
         ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}
         ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Open now" : "Not open yet"} · ${d.goal > 1 ? `${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</div>`}
         ${d.reward ? `<div class="qb-reward">🎁 Reward: ${esc(amt(d.reward))}</div>` : ""}

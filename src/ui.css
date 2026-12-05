@@ -786,6 +786,11 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .qb-dhead { display: flex; gap: 10px; align-items: center; }
 .qb-dhead h3 { margin: 0; }
 .qb-dicon { width: 56px; height: 56px; flex: none; border-radius: 10px; background: #141824; border: 1px solid var(--line); }
+.qb-goal { display: grid; gap: 3px; padding: 9px 11px; border-radius: 8px; background: linear-gradient(135deg, rgba(95,191,122,.12), rgba(95,191,122,.04)); border: 1px solid rgba(95,191,122,.35); margin: 6px 0; }
+.qb-goal b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--good); }
+.qb-goal span { font-weight: 600; font-size: 14px; color: var(--fg); }
+.qb-goal span small { color: var(--muted); font-weight: 400; font-family: var(--mono); font-size: 11px; }
+.qb-goal > small { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .qb-why { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid var(--ember); background: rgba(233,162,59,.07); border-radius: 0 6px 6px 0; margin: 6px 0; }
 .qb-why b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ember); }
 .qb-reward { padding: 6px 10px; border-radius: 6px; background: rgba(95,191,122,.1); border: 1px solid rgba(95,191,122,.35); margin: 6px 0; }

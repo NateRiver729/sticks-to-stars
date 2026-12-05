@@ -12,6 +12,8 @@ import { BUILDINGS } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import type { ResourceId } from "../data/types";
 import { ELEMENTS } from "../science/elements";
+import { NODE_KINDS } from "../data/nodes";
+import { MISSIONS } from "../data/missions";
 
 export interface QuestPage {
   id: string;
@@ -426,6 +428,61 @@ export function whyOf(id: string): string {
   if (kind === "mission") return `Each flight teaches what the next one needs.${tail}`;
   if (kind === "level") return `Every level brings one more person to camp.${tail}`;
   return tail.trim();
+}
+
+// ---- v0.184: every quest's goal in one line, and how to get on with it ----
+const BNAME = Object.fromEntries(BUILDINGS.map((b) => [b.id, b.name.toLowerCase()]));
+const JNAME = Object.fromEntries(JOBS.map((j) => [j.id, j]));
+const fmtN = (n: number) => n.toLocaleString("en-US");
+const article = (w: string) => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
+/** who makes a resource: the jobs whose work or recipes turn it out, and the nodes that give it */
+function makersOf(res: string) {
+  const nodes = NODE_KINDS.filter((n) => n.gives === res && n.surface === "earth").map((n) => n.name.toLowerCase());
+  const jobs = JOBS.filter((j) => (j.outputs as Record<string, number>)[res] || j.recipes?.some((r) => (r.outputs as Record<string, number>)[res]));
+  return { nodes, jobs };
+}
+/** What the quest asks, as a goal you can check off: "Make 10 cord in all", "Build a kiln". */
+export function goalOf(id: string): string {
+  const q = QUEST[id]; if (!q) return "";
+  const [kind, a, b, c] = id.split(":");
+  const n = Number(kind === "recipe" ? c : b);
+  const res = (r: string) => (RESOURCE_NAME[r as ResourceId] ?? r).toLowerCase();
+  switch (kind) {
+    case "make": return n === 1 ? `Make your first ${res(a)}` : `Make ${fmtN(n)} ${res(a)} in all`;
+    case "hold": return `Have ${fmtN(n)} ${res(a)} in store at once`;
+    case "day": return `Make ${fmtN(n)} ${res(a)} in a single day`;
+    case "build": return n === 1 ? `Build ${article(BNAME[a] ?? a)}` : `Have ${fmtN(n)} of the ${BNAME[a] ?? a} standing`;
+    case "staff": return `Have ${fmtN(n)} ${(JNAME[a]?.name ?? a).toLowerCase()}${n === 1 ? "" : "s"} at work`;
+    case "tech": return `Research ${TECH[a]?.name ?? a}`;
+    case "prep": return `Have everything ${TECH[a]?.name ?? a} costs in store at once`;
+    case "recipe": { const r = JNAME[a]?.recipes?.find((x) => x.id === b); const nm = r?.name ?? b; return n === 1 ? `${nm}, once` : `${nm}, ${fmtN(n)} times`; }
+    case "mission": { const m = MISSIONS.find((x) => x.id === a); return n === 1 ? `Fly ${m?.name ?? a}` : `Fly ${m?.name ?? a} ${fmtN(n)} times`; }
+    case "era": return `Learn every ${ERAS[Number(a)]?.name ?? ""} technology`;
+    default: return q.task ?? q.title;
+  }
+}
+/** Where to start on it, in a sentence: which job, building or click does it. */
+export function howOf(id: string): string {
+  const [kind, a, b] = id.split(":");
+  const list2 = (xs: string[]) => list(xs, 2);
+  if (kind === "make" || kind === "hold" || kind === "day") {
+    const { nodes, jobs } = makersOf(a);
+    const parts: string[] = [];
+    const st = jobs.filter((j) => j.stations?.length);
+    if (st.length) parts.push(`put ${list2(st.map((j) => j.name.toLowerCase() + "s"))} to work at ${article(BNAME[st[0].stations![0]] ?? st[0].stations![0])}`);
+    if (nodes.length) parts.push(`click ${article(nodes[0])} on the map to send someone`);
+    else if (jobs.length && !nodes.length) parts.push(`set ${list2(jobs.map((j) => j.name.toLowerCase() + "s"))} to work`);
+    const s = parts.join(", or ");
+    return s ? s[0].toUpperCase() + s.slice(1) + "." + (kind === "hold" ? " Storage has to have room for it." : "") : "";
+  }
+  if (kind === "build") { const bd = BUILDINGS.find((x) => x.id === a); return bd ? `Open the Build tab and place ${article(bd.name.toLowerCase())}.` : ""; }
+  if (kind === "staff") { const j = JNAME[a]; if (!j) return ""; return j.stations?.length ? `Open ${article(BNAME[j.stations[0]] ?? j.stations[0])} and add people to it.` : j.nodes?.length ? `Pick ${j.verb.toLowerCase()} for someone in their panel, so they keep at it.` : `Pick the job for someone in their panel.`; }
+  if (kind === "tech" || kind === "era") return "Open the tech tree (T) and research it once you have what it costs.";
+  if (kind === "prep") return "Gather it all: when it's in store, research it in the tech tree.";
+  if (kind === "recipe") { const j = JNAME[a]; return j?.stations?.length ? `Open ${article(BNAME[j.stations[0]] ?? j.stations[0])}, choose this recipe and staff it.` : ""; }
+  if (kind === "mission") return "Open the sky view and launch it when the rocket is ready.";
+  void b;
+  return "";
 }
 
 /** The page to open the book on: the first page with quests open and not done. */

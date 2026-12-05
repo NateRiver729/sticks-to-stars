@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.183**, The tech tree is now a tree with one clear path. The main line, a single chain from Fire to what the Mars ship needs, runs straight across a highlighted middle row, one technology per step. Everything else sits above or below, beside what it needs. By default the tree shows only what you know, what you can research now, and the next steps of the main line, so it grows as you go instead of opening as a wall. Show the whole tree brings back everything. The tree opens on the next main-line step.
+This is **v0.184**, Every quest now opens with a green Goal box: one plain line saying what to do, your progress, and where to start (which station, job or resource to click).
+
+v0.183 was, The tech tree is now a tree with one clear path. The main line, a single chain from Fire to what the Mars ship needs, runs straight across a highlighted middle row, one technology per step. Everything else sits above or below, beside what it needs. By default the tree shows only what you know, what you can research now, and the next steps of the main line, so it grows as you go instead of opening as a wall. Show the whole tree brings back everything. The tree opens on the next main-line step.
 
 v0.182 was, The quest book's eras are no longer one huge wall each. Each era is split into chapters of about sixty quests, and each chapter is one map: a Start at the left, the chapter's main technologies running straight across the middle as the main line, everything else hanging off the technology it follows from, and an End. Long main lines wrap onto a second lane. The chapter list no longer squashes its entries, the Stone Age's lone mastery quest joins the Settlement mastery page, and pages open fitted to the view. Every quest is still there.
 

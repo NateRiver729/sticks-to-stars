@@ -684,3 +684,13 @@ describe("v0.183 tech tree main line", () => {
     for (let i = 1; i < SPINE.length; i++) expect(T[SPINE[i]].requires).toContain(SPINE[i - 1]);
   });
 });
+
+describe("v0.184 quest goals", () => {
+  it("every quest states a goal, and making, building and staffing quests say how to start", async () => {
+    const { QUESTS } = await import("../src/game/questbook");
+    const { goalOf, howOf } = await import("../src/game/questpages");
+    for (const q of QUESTS) expect(goalOf(q.id).length, q.id).toBeGreaterThan(3);
+    for (const q of QUESTS.filter((x) => /^(build|staff|tech):/.test(x.id))) expect(howOf(q.id).length, q.id).toBeGreaterThan(10);
+    expect(goalOf("build:kiln:1")).toBe("Build a kiln");
+  });
+});
