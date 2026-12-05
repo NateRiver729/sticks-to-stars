@@ -1136,7 +1136,7 @@ let fitQueued = false;
 new ResizeObserver(() => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitTop(); hud.panels.apply(); }); }).observe(document.querySelector(".topbar")!);
 addEventListener("resize", () => { fitTop(); renderer.resize(); solar.resize(); missions.resize(); hud.panels.apply(); });
 addEventListener("pointerdown", unlockAudio);
-(window as unknown as { __game: () => unknown }).__game = () => ({ game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { game.s.t = t; colony.refreshEnv(); } });
+(window as unknown as { __game: () => unknown }).__game = () => ({ techIds: () => TECHS.map((t) => t.id), game, colony, renderer, hud, solar, setView, setSpeed, history, saves, screens, env: () => env, setCal: (t: number) => { game.s.t = t; colony.refreshEnv(); } });
 
 // ---------- loop: the colony always runs, whatever you are looking at ----------
 let last = performance.now(), uiT = 0, sampleT = 0, frameAcc = 0, scapeT = 9;

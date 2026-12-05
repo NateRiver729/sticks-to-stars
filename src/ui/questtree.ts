@@ -18,44 +18,8 @@ import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
-const CW = 116, CH = 112, ICON = 58;
-/** a quest's tile size by its prestige: Common, Notable, Major, Epic, Legendary */
-const SIZE = { 1: 44, 2: 50, 3: 58, 4: 66, 5: 78 } as const;
 /** frame colour for each prestige rank */
 export const RANK_COL = ["", "#5a6178", "#c08a52", "#cfd6e4", "#f4d27a", "#c79bff"] as const;
-/** The frame round a quest tile, richer the more prestige it has: none, a bronze ring, a silver
- *  octagon, a gold frame with studs, and for Legendary a gold star with a violet glow. */
-function frame(x: CanvasRenderingContext2D, rank: number, cx: number, cy: number, I: number) {
-  if (rank < 2) return;
-  const h = I / 2 + 6;
-  x.save();
-  if (rank === 5) {
-    // an eight-point star behind the tile
-    x.shadowColor = RANK_COL[5]; x.shadowBlur = 22;
-    x.beginPath();
-    for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? h + 3 : h + 16; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-    x.closePath(); x.fillStyle = "#2a1f3d"; x.fill();
-    x.lineWidth = 2; x.strokeStyle = RANK_COL[4]; x.stroke();
-    x.shadowBlur = 0;
-  }
-  x.lineWidth = rank >= 4 ? 3 : 2; x.strokeStyle = RANK_COL[Math.min(4, rank)];
-  if (rank === 3) {
-    const c = 10; x.beginPath();
-    x.moveTo(cx - h + c, cy - h); x.lineTo(cx + h - c, cy - h); x.lineTo(cx + h, cy - h + c); x.lineTo(cx + h, cy + h - c);
-    x.lineTo(cx + h - c, cy + h); x.lineTo(cx - h + c, cy + h); x.lineTo(cx - h, cy + h - c); x.lineTo(cx - h, cy - h + c); x.closePath(); x.stroke();
-  } else {
-    x.beginPath(); x.roundRect(cx - h, cy - h, h * 2, h * 2, rank === 2 ? 13 : 8); x.stroke();
-  }
-  if (rank >= 4) {
-    // studs at the corners and the middle of each side
-    x.fillStyle = RANK_COL[4];
-    for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
-      const px = cx + dx * h, py = cy + dy * h, r = dx && dy ? 4.5 : 3.5;
-      x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py); x.lineTo(px, py + r); x.lineTo(px - r, py); x.closePath(); x.fill();
-    }
-  }
-  x.restore();
-}
 const COL = { bg: "#0a0c12", grid: "#121622", done: "#5fbf7a", open: "#e9a23b", locked: "#3a4058", text: "#e8e6df", muted: "#8a90a3", sel: "#7fb6ff", main: "#f4d27a" };
 const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j]));
@@ -114,11 +78,73 @@ export function iconFor(id: string): HTMLCanvasElement {
   icons.set(key, cv);
   return cv;
 }
-const badge = (id: string) => (id.startsWith("hold:") ? "📦" : id.startsWith("day:") ? "📅" : id.startsWith("prep:") ? "💡" : id.startsWith("bprep:") ? "🔨" : "");
+
+/** v0.293: a chapter laid out like the concept quest atlas: columns of quest boxes from left to right in the
+ *  order they open (a quest sits one column right of the last thing it needs), each column spread over the
+ *  page's height, faint curves between them, and the chapter's main line drawn through as one bright thread. */
+const QW = 92, QH = 760, QB = 30;
+interface Lay { pos: Record<string, { x: number; y: number }>; w: number; h: number; cols: number }
+const layCache = new Map<string, Lay>();
+function layPage(p: QuestPage): Lay {
+  const hit = layCache.get(p.id); if (hit) return hit;
+  const ids = p.quests, on = new Set(ids), pos: Record<string, { x: number; y: number }> = {};
+  let out: Lay;
+  if (!p.radial) {
+    // a table page (minerals, the periodic table): keep its own grid
+    const cw = 54, ch = 54;
+    for (const id of ids) { const a = p.at[id]; pos[id] = { x: a.x * cw + cw / 2 + 20, y: a.y * ch + ch / 2 + 30 }; }
+    out = { pos, w: p.cols * cw + 40, h: p.rows * ch + 60, cols: p.cols };
+  } else {
+    const preds: Record<string, string[]> = {};
+    for (const [a, b] of p.edges) if (on.has(a) && on.has(b) && a !== b) (preds[b] ??= []).push(a);
+    const depth: Record<string, number> = {}, busy = new Set<string>();
+    const dep = (id: string): number => { if (depth[id] != null) return depth[id]; if (busy.has(id)) return 0; busy.add(id); const d = Math.max(-1, ...(preds[id] ?? []).map(dep)) + 1; busy.delete(id); return (depth[id] = d); };
+    ids.forEach(dep);
+    const R = Math.max(10, Math.ceil(Math.sqrt(ids.length * 1.4)));
+    const line = new Set(p.line ?? []);
+    const byD: string[][] = [];
+    for (const id of ids) (byD[depth[id]] ??= []).push(id);
+    const cols: string[][] = [], rank: Record<string, number> = {};
+    for (const col of byD) {
+      if (!col) continue;
+      // sort by where what they need sits; the main line keeps to the middle
+      const key = (id: string) => line.has(id) ? 0.5 : (() => { const r = (preds[id] ?? []).map((q) => rank[q]).filter((v) => v != null); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0.5; })();
+      const sorted = [...col].sort((a, b) => key(a) - key(b) || ids.indexOf(a) - ids.indexOf(b));
+      // a crowded step spreads over several columns
+      const parts = Math.ceil(sorted.length / R);
+      for (let k = 0; k < parts; k++) {
+        const c = parts === 1 ? sorted : sorted.filter((_, i) => i % parts === k);
+        c.forEach((id, i) => { rank[id] = (i + 0.5) / c.length; });
+        cols.push(c);
+      }
+    }
+    // the page's height follows its fullest column, and the columns close up so the page is about as wide as it is tall
+    const tall = Math.max(...cols.map((c) => c.length)), ph = Math.max(560, Math.min(QH, tall * 46));
+    const qw = Math.max(56, Math.min(QW, (ph * 1.15) / Math.max(1, cols.length - 1)));
+    const jit = (id: string) => [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % 9 - 4;
+    cols.forEach((c, ci) => {
+      const X = (id: string) => 40 + ci * qw + jit(id) * (qw / QW);
+      const mid = c.filter((id) => line.has(id));
+      if (!mid.length) { c.forEach((id, i) => { pos[id] = { x: X(id), y: 30 + ((i + 0.5) / c.length) * ph }; }); return; }
+      // the main line holds the middle; the rest split above and below it
+      const rest = c.filter((id) => !line.has(id)), up = rest.slice(0, Math.floor(rest.length / 2)), down = rest.slice(up.length), gap = 34;
+      const wob = Math.sin(ci * 0.85) * ph * 0.07;
+      mid.forEach((id, i) => { pos[id] = { x: X(id) + (i - (mid.length - 1) / 2) * 16, y: 30 + ph / 2 + wob + (i - (mid.length - 1) / 2) * 30 }; });
+      up.forEach((id, i) => { pos[id] = { x: X(id), y: 30 + ((i + 0.5) / up.length) * (ph / 2 + wob - gap) }; });
+      down.forEach((id, i) => { pos[id] = { x: X(id), y: 30 + ph / 2 + wob + gap + ((i + 0.5) / down.length) * (ph / 2 - wob - gap) }; });
+    });
+    out = { pos, w: 80 + Math.max(0, cols.length - 1) * qw, h: ph + 60, cols: cols.length };
+  }
+  layCache.set(p.id, out);
+  return out;
+}
+const PAGE_NO = Object.fromEntries(PAGES.map((p, i) => [p.id, i + 1]));
 
 export class QuestTree {
   sel: string | null = null;
   page: QuestPage = PAGES[0];
+  private hover: string | null = null;
+  private filter: "reach" | "all" | "nodone" = "all";
   private cv: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private cam = { x: 0, y: 0, z: 1 };
@@ -127,18 +153,20 @@ export class QuestTree {
   private last = 0;
   private picked = false;
   constructor(private root: HTMLElement, private c: () => Colony) {
-    root.innerHTML = `<aside class="qb-side">
-        <input type="search" id="qtq" placeholder="Search every quest" aria-label="Search quests">
-        <div class="qb-hits" id="qthits"></div>
-        <div class="qb-chapters" id="qtch" role="tablist" aria-label="Chapters"></div>
-      </aside>
-      <div class="qb-main">
-        <div class="qb-head" id="qthead"></div>
-        <div class="qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas>
-          <div class="qt-zoom"><button type="button" data-z="1.25" aria-label="Zoom in">+</button><button type="button" data-z="0.8" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit the page">⤢</button></div></div>
-        <div class="tt-legend"><span class="k known"></span>Done <span class="k ready"></span>Open now <span class="k locked"></span>Not yet <span class="rk r2">★★</span>Notable <span class="rk r3">★★★</span>Major <span class="rk r4">★★★★</span>Epic <span class="rk r5">★★★★★</span>Legendary <span>· drag to move, wheel to zoom</span></div>
+    root.innerHTML = `<div class="ax-col">
+        <section class="ax-panel ax-grow"><header><b>Chapters</b><span class="ax-tab" id="qtpart"></span></header>
+          <div class="ax-body qb-chlist"><div class="qb-colhead"><span>Chapter</span><span>Goals</span></div><div id="qtch" role="tablist" aria-label="Chapters"></div></div></section>
+        <section class="ax-panel"><header><b>Filters</b></header>
+          <div class="ax-btns"><button type="button" data-f="reach">Reachable</button><button type="button" data-f="all" class="on">All</button><button type="button" data-f="nodone">Hide done</button></div>
+          <div class="ax-body" style="padding-top:0"><input type="search" id="qtq" class="qb-search" placeholder="Search every quest" aria-label="Search quests"><div class="qb-hits" id="qthits"></div><div id="qtstats"></div></div></section>
       </div>
-      <div class="tt-detail qt-detail" id="qtdetail"></div>`;
+      <div class="ax-stage qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas><div class="ax-tip" id="qttip" hidden></div>
+        <div class="qt-zoom"><button type="button" data-z="1.25" aria-label="Zoom in">+</button><button type="button" data-z="0.8" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit the page">⤢</button></div>
+        <div class="ax-foot" id="qtfoot"></div></div>
+      <div class="ax-col">
+        <section class="ax-panel ax-grow qt-detail" id="qtdetail"></section>
+        <section class="ax-panel"><header><b>Progress</b><span class="ax-tab">All parts</span></header><div class="ax-body" id="qtprog"></div></section>
+      </div>`;
     this.cv = root.querySelector("#qtcv") as HTMLCanvasElement;
     this.ctx = this.cv.getContext("2d")!;
     root.addEventListener("click", (e) => {
@@ -147,14 +175,18 @@ export class QuestTree {
       if (ch) { this.openPage(PAGE[ch.dataset.qpage!]); return; }
       const go = t.closest<HTMLElement>("[data-qgo]");
       if (go) { this.show(go.dataset.qgo!); return; }
+      const f = t.closest<HTMLElement>("[data-f]");
+      if (f) { this.filter = f.dataset.f as typeof this.filter; root.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => b.classList.toggle("on", b === f)); this.draw(); return; }
       const z = t.closest<HTMLElement>("[data-z]");
       if (z) { if (z.dataset.z === "fit") this.fit(); else this.zoomAt(Number(z.dataset.z), this.cv.clientWidth / 2, this.cv.clientHeight / 2); }
     });
-    root.querySelector<HTMLInputElement>("#qtq")!.addEventListener("input", () => this.hits());
+    const q = root.querySelector<HTMLInputElement>("#qtq")!;
+    q.addEventListener("input", () => this.hits());
+    q.addEventListener("keydown", (e) => e.stopPropagation());
     let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
     this.cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, moved: false }; this.cv.setPointerCapture(e.pointerId); });
     this.cv.addEventListener("pointermove", (e) => {
-      if (!drag) { this.cv.style.cursor = this.hit(e.offsetX, e.offsetY) ? "pointer" : "grab"; return; }
+      if (!drag) { const h = this.hit(e.offsetX, e.offsetY); if (h !== this.hover) { this.hover = h; this.draw(); } this.cv.style.cursor = h ? "pointer" : "grab"; return; }
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
       this.cam.x = drag.cx - (e.clientX - drag.x) / this.cam.z; this.cam.y = drag.cy - (e.clientY - drag.y) / this.cam.z;
       this.draw();
@@ -163,53 +195,37 @@ export class QuestTree {
       if (drag && !drag.moved) { const id = this.hit(e.offsetX, e.offsetY); if (id) { this.sel = id; this.detail(); this.draw(); } }
       drag = null;
     });
+    this.cv.addEventListener("pointerleave", () => { if (this.hover) { this.hover = null; this.draw(); } });
     this.cv.addEventListener("wheel", (e) => { e.preventDefault(); this.zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
     new ResizeObserver(() => this.draw()).observe(this.cv);
   }
 
-  private cell(id: string) { const p = this.page.at[id]; return { x: p.x * CW + CW / 2, y: p.y * CH + ICON / 2 + 48 }; }
+  private cell(id: string) { return layPage(this.page).pos[id]; }
   private zoomAt(f: number, sx: number, sy: number) {
     const w = this.toWorld(sx, sy);
-    this.cam.z = Math.max(0.15, Math.min(2, this.cam.z * f));
+    this.cam.z = Math.max(0.2, Math.min(3, this.cam.z * f));
     this.cam.x = w.x - (sx - this.cv.clientWidth / 2) / this.cam.z;
     this.cam.y = w.y - (sy - this.cv.clientHeight / 2) / this.cam.z;
     this.draw();
   }
   private toWorld(sx: number, sy: number) { return { x: this.cam.x + (sx - this.cv.clientWidth / 2) / this.cam.z, y: this.cam.y + (sy - this.cv.clientHeight / 2) / this.cam.z }; }
+  private toScreen(x: number, y: number) { return { x: (x - this.cam.x) * this.cam.z + this.cv.clientWidth / 2, y: (y - this.cam.y) * this.cam.z + this.cv.clientHeight / 2 }; }
   private hit(sx: number, sy: number) {
-    const p = this.toWorld(sx, sy);
-    for (const id of this.page.quests) { const c = this.cell(id); if (Math.abs(c.x - p.x) <= ICON / 2 + 4 && Math.abs(c.y - p.y) <= ICON / 2 + 4) return id; }
-    return null;
+    const p = this.toWorld(sx, sy), r = Math.max(QB / 2 + 3, 8 / this.cam.z);
+    let best: string | null = null, bd = Infinity;
+    for (const id of this.page.quests) { const c = this.cell(id); if (!c) continue; const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)); if (d < r && d < bd) { bd = d; best = id; } }
+    return best;
   }
   fit() {
-    const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
-    const pw = this.page.cols * CW, ph = this.page.rows * CH;
-    if (this.page.radial) {
-      // the whole web in view, centred, unless that would make it unreadable
-      // v0.223: fit the quests themselves (plus room for names), not the page's padded box
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const id of this.page.quests) { const c = this.cell(id); x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y); }
-      if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = pw; y1 = ph; }
-      const bw = x1 - x0 + CW, bh = y1 - y0 + ICON * 2 + 40;
-      this.cam.z = Math.max(0.24, Math.min(1, (w - 40) / bw, (h - 40) / bh));
-      this.cam.x = (x0 + x1) / 2; this.cam.y = (y0 + y1) / 2 + 20;
-      this.draw(); return;
-    }
-    // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
-    // v0.188: a long road opens readable at its Start and scrolls sideways, rather than shrinking to fit
-    const z = Math.max(0.38, Math.min(1.1, Math.max((w - 40) / pw, 0.72), (h - 40) / ph));
-    this.cam.z = z;
-    this.cam.x = pw * z > w - 40 ? (w / 2 - 20) / z : pw / 2;
-    // a page taller than the view opens level with its main line
-    const st = this.page.labels?.find((l) => l.text === "Start")?.of;
-    this.cam.y = ph * z > h - 40 ? (st ? Math.min(Math.max(this.cell(st).y, (h / 2 - 20) / z), ph - (h / 2 - 20) / z) : (h / 2 - 20) / z) : ph / 2;
+    const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600, L = layPage(this.page);
+    this.cam.z = Math.max(0.3, Math.min(1.6, (w - 30) / L.w, (h - 30) / L.h));
+    this.cam.x = L.w / 2; this.cam.y = L.h / 2;
     this.draw();
   }
   openPage(p: QuestPage, sel?: string) {
     if (!p) return;
     this.page = p; this.sel = sel ?? null;
     this.fit();
-    if (sel && this.cam.z < 0.6) { const c = this.cell(sel); this.cam.z = 0.8; this.cam.x = c.x; this.cam.y = c.y; this.draw(); }
     this.chapters(); this.head(); this.detail(); this.draw();
   }
   /** open the book at a quest, on its page */
@@ -237,24 +253,32 @@ export class QuestTree {
     return changed;
   }
   private chapters() {
-    let era = -1;
-    let n = 0;
+    let era = -2;
     const html = PAGES.map((p) => {
-      n++;
       const done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
       const st = done === p.quests.length ? "done" : open ? "open" : "locked";
-      const head = p.id !== "first" && p.era !== era ? `<div class="qb-era" style="--ec:${eraColor(p.era)}">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
-      if (p.id !== "first") era = p.era;
-      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" style="--ec:${eraColor(p.era)}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t"><em>${n}</em> ${esc(p.title)}</span><small><span class="qb-st">${st === "done" ? "✓" : done ? `${Math.floor((done / p.quests.length) * 100)}%` : st === "open" ? "open" : "locked"}</span></small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
+      const head = p.era !== era ? `<div class="qb-era" style="--ec:${eraColor(p.era)}">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
+      era = p.era;
+      const tag = st === "done" ? `<i class="ok">✓</i>` : done ? `<i class="pc">${Math.floor((done / p.quests.length) * 100)}%</i>` : st === "open" ? `<i class="pc">open</i>` : `<i>locked</i>`;
+      return `${head}<button type="button" class="qb-row ${st} ${p === this.page ? "on" : ""}" style="--ec:${eraColor(p.era)}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span><em>${PAGE_NO[p.id]}</em> · ${esc(p.title)}</span><b>${p.quests.length}</b>${tag}</button>`;
     }).join("");
     const el = document.getElementById("qtch")!;
-    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; el.querySelector(".on")?.scrollIntoView({ block: "nearest" }); }
+    // progress by part (era), like the concept's
+    const prog = ERAS.map((e, i) => {
+      const qs = PAGES.filter((p) => p.era === i).flatMap((p) => p.quests); if (!qs.length) return "";
+      const d = qs.filter((id) => this.state[id] === "done").length, pc = Math.floor((d / qs.length) * 100);
+      return `<div class="qb-part" style="--ec:${eraColor(i)}"><span>Part ${i + 1} · ${esc(e.name)}</span><i>${pc}%</i><em><em style="width:${pc}%"></em></em></div>`;
+    }).join("");
+    const pe = document.getElementById("qtprog")!; if (pe.dataset.k !== prog) { pe.dataset.k = prog; pe.innerHTML = prog; }
   }
   private head() {
     const p = this.page, done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
-    const html = `<div><h3>${esc(p.title)}</h3><span class="hint">${esc(p.sub)}</span></div><div class="qb-count"><b>${done}/${p.quests.length}</b><span class="hint">${open ? `${open} open now` : done === p.quests.length ? "chapter complete" : "not open yet"}</span></div>`;
-    const el = document.getElementById("qthead")!; el.style.setProperty("--ec", eraColor(p.era));
-    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+    document.getElementById("qtpart")!.textContent = `Part ${p.era + 1}: ${ERAS[p.era]?.name ?? ""}`;
+    const all = QUESTS.length, alld = QUESTS.filter((q) => this.state[q.id] === "done").length;
+    const st = `<div class="ax-goal"><span>Open now</span><i>${open}</i></div><div class="ax-goal"><span>This chapter</span><i>${done} / ${p.quests.length}</i></div><div class="ax-goal"><span>Whole book</span><i>${alld.toLocaleString("en-US")} / ${all.toLocaleString("en-US")}</i></div>`;
+    const se = document.getElementById("qtstats")!; if (se.dataset.k !== st) { se.dataset.k = st; se.innerHTML = st; }
+    document.getElementById("qtfoot")!.textContent = `chapter ${PAGE_NO[p.id]} · ${p.title} · ${p.quests.length} goals · drag to move, wheel to zoom`;
   }
   private hits() {
     const q = (this.root.querySelector<HTMLInputElement>("#qtq")!.value || "").toLowerCase().trim();
@@ -268,166 +292,117 @@ export class QuestTree {
     const cv = this.cv, dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const x = this.ctx, z = this.cam.z, p = this.page;
+    const x = this.ctx, z = this.cam.z, p = this.page, L = layPage(p);
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
+    // squared paper
+    x.strokeStyle = "rgba(120,140,190,.05)"; x.lineWidth = 1; x.beginPath();
+    const step = 46 * z, ox = ((-this.cam.x * z + W / 2) % step + step) % step, oy = ((-this.cam.y * z + H / 2) % step + step) % step;
+    for (let i = ox; i < W; i += step) { x.moveTo(i, 0); x.lineTo(i, H); }
+    for (let j = oy; j < H; j += step) { x.moveTo(0, j); x.lineTo(W, j); }
+    x.stroke();
     x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
+    const S = this.state, line = p.line ?? [], onLine = new Set(line);
+    const dim = (id: string) => (this.filter === "reach" && S[id] === "locked" && id !== this.sel) || (this.filter === "nodone" && S[id] === "done" && id !== this.sel);
     const ec = eraColor(p.era);
-    const onLine = new Set(p.line ?? []);
-    if (p.radial) {
-      // v0.210: a web around the start: a soft glow in the era's colour, faint rings like an orrery, and dust
-      const o = p.line?.length ? this.cell(p.line[0]) : { x: (p.cols * CW) / 2, y: (p.rows * CH) / 2 }, R = Math.max(p.cols * CW, p.rows * CH);
-      const gl = x.createRadialGradient(o.x, o.y, 0, o.x, o.y, R * 0.75);
-      gl.addColorStop(0, hexA(ec, 0.16)); gl.addColorStop(0.5, hexA(ec, 0.05)); gl.addColorStop(1, hexA(ec, 0));
-      x.fillStyle = gl; x.fillRect(o.x - R, o.y - R, R * 2, R * 2);
-      x.strokeStyle = hexA(ec, 0.09); x.lineWidth = 1 / z;
-      for (let r = 160; r < R; r += 160) { x.beginPath(); x.arc(o.x, o.y, r, 0, Math.PI * 2); x.stroke(); }
-      x.fillStyle = "rgba(220,225,255,.25)";
-      for (let i = 0; i < 260; i++) { const a = (i * 2.399963) % (Math.PI * 2), r = Math.sqrt((i * 7919) % 1000 / 1000) * R; x.fillRect(o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 1.2 / z, 1.2 / z); }
-      // the wheels: a faint ring through the leaves around each quest that has several
-      const ring: Record<string, number[]> = {};
-      for (const [a, b] of p.edges) if (!onLine.has(b) && !p.edges.some(([c]) => c === b)) { const A = this.cell(a), B = this.cell(b); (ring[a] ??= []).push(Math.hypot(B.x - A.x, B.y - A.y)); }
-      x.lineWidth = 1.5;
-      for (const [a, ds] of Object.entries(ring)) {
-        if (ds.length < 3) continue;
-        const A = this.cell(a), r = Math.min(...ds);
-        x.strokeStyle = hexA(ec, (this.state[a] ?? "locked") === "locked" ? 0.12 : 0.28);
-        x.beginPath(); x.arc(A.x, A.y, r, 0, Math.PI * 2); x.stroke();
-      }
-    } else {
-      // a faint grid, like squared paper
-      x.strokeStyle = COL.grid; x.lineWidth = 1 / z;
-      x.beginPath();
-      for (let i = 0; i <= p.cols; i++) { x.moveTo(i * CW, 0); x.lineTo(i * CW, p.rows * CH); }
-      for (let j = 0; j <= Math.ceil(p.rows); j++) { x.moveTo(0, j * CH); x.lineTo(p.cols * CW, j * CH); }
-      x.stroke();
-    }
-    if (p.radial) {
-      // straight spokes between quests; the main line thick, glowing in the era's colour
-      for (const main of [false, true]) for (const st of ["locked", "open", "done"] as State[]) {
-        x.beginPath();
-        for (const [a, b] of p.edges) {
-          if ((this.state[b] ?? "locked") !== st || (onLine.has(a) && onLine.has(b)) !== main) continue;
-          const A = this.cell(a), B = this.cell(b), d = Math.hypot(B.x - A.x, B.y - A.y) || 1;
-          const ha = SIZE[prestigeOf(a)] / 2 + 4, hb = SIZE[prestigeOf(b)] / 2 + 4;
-          if (d <= ha + hb) continue;
-          const ux = (B.x - A.x) / d, uy = (B.y - A.y) / d;
-          if (main && p.line?.length) {
-            // the main line bows outward, away from the start, so the spiral flows instead of zig-zagging
-            const o = this.cell(p.line[0]), mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-            let nx = -uy, ny = ux; if ((mx - o.x) * nx + (my - o.y) * ny < 0) { nx = -nx; ny = -ny; }
-            const k = d * 0.16, cx = mx + nx * k, cy = my + ny * k;
-            const sa = Math.atan2(cy - A.y, cx - A.x), sb = Math.atan2(cy - B.y, cx - B.x);
-            x.moveTo(A.x + Math.cos(sa) * ha, A.y + Math.sin(sa) * ha); x.quadraticCurveTo(cx, cy, B.x + Math.cos(sb) * hb, B.y + Math.sin(sb) * hb);
-          } else { x.moveTo(A.x + ux * ha, A.y + uy * ha); x.lineTo(B.x - ux * hb, B.y - uy * hb); }
-        }
-        const col = st === "done" ? COL.done : st === "open" ? COL.open : main ? ec : COL.locked;
-        if (main) { x.save(); x.strokeStyle = hexA(col, 0.25); x.lineWidth = 12; x.lineCap = "round"; x.stroke(); x.restore(); }
-        x.strokeStyle = col; x.lineCap = "round";
-        x.lineWidth = main ? 5 : st === "locked" ? 2 : 3; x.globalAlpha = main ? 0.95 : st === "locked" ? 0.6 : 0.9;
-        x.stroke();
-      }
-      x.globalAlpha = 1; x.lineCap = "butt";
-    }
-    // lines: from what's needed to what it opens, coloured by the quest they lead to
-    if (!p.radial) for (const st of ["locked", "open", "done"] as State[]) {
+    const colOf = (st: State) => st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
+    // curves from what's needed to what it opens, coloured by the quest they lead to
+    if (p.radial) for (const st of ["locked", "done", "open"] as State[]) {
       x.beginPath();
       for (const [a, b] of p.edges) {
-        if ((this.state[b] ?? "locked") !== st) continue;
-        const A = this.cell(a), B = this.cell(b), side = B.x > A.x;
-        // two quests in one column (a technology needing one above it): a curve out to the left and back
-        const ha = SIZE[prestigeOf(a)] / 2 + 6, hb = SIZE[prestigeOf(b)] / 2 + 6;
-        // the line wrapping onto the next lane: out to the right, along the empty band between the lanes, and in from the left
-        if (B.x < A.x - CW && B.y > A.y) {
-          const ys = [...new Set(p.quests.map((q) => this.cell(q).y))].filter((y) => y >= A.y && y <= B.y).sort((m, n) => m - n);
-          let gy = (A.y + B.y) / 2, gap = 0;
-          for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > gap) { gap = ys[i] - ys[i - 1]; gy = (ys[i] + ys[i - 1]) / 2; }
-          const rx = A.x + ha + 26, lx = B.x - hb - 26, r = 18;
-          x.moveTo(A.x + ha, A.y); x.arcTo(rx, A.y, rx, gy, r); x.arcTo(rx, gy, lx, gy, r); x.arcTo(lx, gy, lx, B.y, r); x.arcTo(lx, B.y, B.x - hb, B.y, r); x.lineTo(B.x - hb, B.y);
-          continue;
-        }
-        if (B.x === A.x) { const lx = A.x - ha; x.moveTo(lx, A.y); x.bezierCurveTo(lx - 34, A.y, lx - 34, B.y, A.x - hb, B.y); continue; }
-        const sx = A.x + (side ? ha : 0), sy = A.y + (side ? 0 : B.y > A.y ? ha : -ha), ex = B.x - (side ? hb : 0), ey = B.y - (side ? 0 : B.y > A.y ? hb : -hb);
-        x.moveTo(sx, sy);
-        if (side) { const mx = (sx + ex) / 2; x.bezierCurveTo(mx, sy, mx, ey, ex, ey); } else x.lineTo(ex, ey);
+        if ((S[b] ?? "locked") !== st || (onLine.has(a) && onLine.has(b))) continue;
+        const A = L.pos[a], B = L.pos[b]; if (!A || !B) continue;
+        const x1 = A.x + QB / 2, x2 = B.x - QB / 2, mx = (x1 + x2) / 2;
+        x.moveTo(x1, A.y); x.bezierCurveTo(mx, A.y, mx, B.y, x2, B.y);
       }
-      x.strokeStyle = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked;
-      x.lineWidth = st === "locked" ? 2 : 3; x.globalAlpha = st === "locked" ? 0.7 : 0.9;
-      x.stroke();
+      x.strokeStyle = hexA(colOf(st), st === "locked" ? 0.34 : 0.55); x.lineWidth = st === "locked" ? 1.1 : 1.5; x.stroke();
     }
-    x.globalAlpha = 1;
-    const labels = p.radial || z >= 0.38;
+    // the main line: one bright thread through the chapter, from its start to its end
+    if (line.length > 1) {
+      const pts = line.map((id) => L.pos[id]).filter(Boolean);
+      const path = () => { x.beginPath(); pts.forEach((q, i) => { if (!i) x.moveTo(q.x, q.y); else { const o = pts[i - 1], mx = (o.x + q.x) / 2; x.bezierCurveTo(mx, o.y, mx, q.y, q.x, q.y); } }); };
+      const upto = line.findIndex((id) => S[id] !== "done");
+      x.lineCap = "round"; x.lineJoin = "round";
+      path(); x.strokeStyle = hexA(ec, 0.25); x.lineWidth = 3; x.setLineDash([7, 7]); x.stroke(); x.setLineDash([]);
+      const lit = upto < 0 ? pts : pts.slice(0, upto + 1);
+      if (lit.length > 1) { x.save(); x.beginPath(); lit.forEach((q, i) => { if (!i) x.moveTo(q.x, q.y); else { const o = lit[i - 1], mx = (o.x + q.x) / 2; x.bezierCurveTo(mx, o.y, mx, q.y, q.x, q.y); } }); x.strokeStyle = "#6fa8ff"; x.lineWidth = 3.4; x.shadowColor = "#6fa8ff"; x.shadowBlur = 10; x.stroke(); x.restore(); }
+    }
+    // the boxes
     for (const id of p.quests) {
-      const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
-      const rank = prestigeOf(id), I = SIZE[rank], l = cx - I / 2, top = cy - I / 2;
-      x.globalAlpha = st === "locked" ? 0.6 : 1; frame(x, rank, cx, cy, I); x.globalAlpha = 1;
-      x.beginPath(); x.roundRect(l, top, I, I, 10);
-      x.fillStyle = st === "done" ? "#17281d" : st === "open" ? "#2c2414" : "#141824"; x.fill();
-      if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 12; }
-      x.lineWidth = sel ? 4 : 2.5; x.strokeStyle = sel ? COL.sel : st === "done" ? COL.done : st === "open" ? COL.open : COL.locked; x.stroke();
-      x.shadowBlur = 0;
-      x.globalAlpha = st === "locked" ? 0.45 : 1;
-      x.drawImage(iconFor(id), l + 3, top + 3, I - 6, I - 6);
+      const c = L.pos[id]; if (!c) continue;
+      const st = S[id] ?? "locked", sel = this.sel === id, hov = this.hover === id, rank = prestigeOf(id);
+      const B = QB * (rank >= 5 ? 1.35 : rank >= 4 ? 1.18 : 1) * (sel || hov ? 1.12 : 1), l = c.x - B / 2, t = c.y - B / 2;
+      x.globalAlpha = dim(id) ? 0.14 : 1;
+      if (rank >= 4 && st !== "locked") { x.save(); x.shadowColor = RANK_COL[rank]; x.shadowBlur = 14; x.beginPath(); x.roundRect(l - 3, t - 3, B + 6, B + 6, 9); x.strokeStyle = hexA(RANK_COL[rank], 0.7); x.lineWidth = 1.5; x.stroke(); x.restore(); }
+      x.beginPath(); x.roundRect(l, t, B, B, 7);
+      x.fillStyle = st === "done" ? "#10241a" : st === "open" ? "#2a1e0e" : "#121622"; x.fill();
+      if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 10; }
+      x.lineWidth = sel ? 2.6 : 1.8; x.strokeStyle = sel ? COL.open : colOf(st); x.stroke(); x.shadowBlur = 0;
+      if (st === "done") {
+        x.strokeStyle = COL.done; x.lineWidth = 2.4; x.lineCap = "round"; x.beginPath();
+        x.moveTo(c.x - B * 0.2, c.y + B * 0.02); x.lineTo(c.x - B * 0.05, c.y + B * 0.17); x.lineTo(c.x + B * 0.22, c.y - B * 0.15); x.stroke();
+      } else {
+        x.globalAlpha = dim(id) ? 0.1 : st === "locked" ? 0.35 : 1;
+        x.drawImage(iconFor(id), l + 4, t + 4, B - 8, B - 8);
+        if (st === "open" && QUEST[id].goal > 1) { x.globalAlpha = 1; x.fillStyle = "rgba(0,0,0,.55)"; x.fillRect(l + 4, t + B - 6, B - 8, 3); x.fillStyle = COL.open; x.fillRect(l + 4, t + B - 6, (B - 8) * (this.prog[id] ?? 0), 3); }
+      }
+      if (sel) { x.globalAlpha = 1; x.beginPath(); x.roundRect(l - 5, t - 5, B + 10, B + 10, 10); x.strokeStyle = COL.open; x.lineWidth = 2; x.stroke(); }
       x.globalAlpha = 1;
-      const b = badge(id);
-      if (b) { x.font = `15px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, l + I - 6, top + 8); }
-      if (st === "done") { x.fillStyle = COL.done; x.beginPath(); x.arc(l + I - 4, top + I - 4, 9, 0, 7); x.fill(); x.strokeStyle = "#0a0c12"; x.lineWidth = 2.4; x.beginPath(); x.moveTo(l + I - 8.5, top + I - 4); x.lineTo(l + I - 5, top + I - 1); x.lineTo(l + I + 0.5, top + I - 8); x.stroke(); }
-      else if (st === "open" && d.goal > 1) { x.fillStyle = "rgba(0,0,0,.5)"; x.fillRect(l + 6, top + I - 8, I - 12, 4); x.fillStyle = COL.open; x.fillRect(l + 6, top + I - 8, (I - 12) * (this.prog[id] ?? 0), 4); }
-      if (d.reward && st !== "done") { x.font = `14px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", l + 6, top + 6); }
     }
-    // the way in and the way out: a banner over each
-    for (const L of p.labels ?? []) {
-      if (!L.of || !p.at[L.of]) continue;
-      const { x: cx, y: cy } = this.cell(L.of), rank = prestigeOf(L.of), I = SIZE[rank];
-      const by = cy - I / 2 - (rank >= 5 ? 34 : rank >= 4 ? 22 : 16);
-      const text = L.text.toUpperCase();
-      x.font = `800 14px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
-      const tw = x.measureText(text).width + 22, end = L.text === "End";
-      x.fillStyle = end ? "#3a2a12" : "#16301f"; x.strokeStyle = end ? COL.main : COL.done; x.lineWidth = 2;
-      x.beginPath(); x.roundRect(cx - tw / 2, by - 12, tw, 24, 12); x.fill(); x.stroke();
-      x.fillStyle = end ? COL.main : COL.done; x.fillText(text, cx, by + 1);
+    // START and END tags on the chapter's main line
+    if (line.length) for (const [id, text] of [[line[0], "START"], [line[line.length - 1], "END"]] as const) {
+      const c = L.pos[id]; if (!c) continue;
+      x.font = "700 9.5px 'IBM Plex Mono', monospace"; x.textAlign = "center"; x.textBaseline = "middle";
+      const tw = x.measureText(text).width + 12, y = c.y - QB / 2 - 13, end = text === "END";
+      x.fillStyle = end ? "#2a2010" : "#10241a"; x.strokeStyle = end ? COL.main : COL.done; x.lineWidth = 1.2;
+      x.beginPath(); x.roundRect(c.x - tw / 2, y - 8, tw, 16, 8); x.fill(); x.stroke();
+      x.fillStyle = end ? COL.main : COL.done; x.fillText(text, c.x, y + 0.5);
     }
-    // names last, over everything, each on a dark halo so lines and frames never cut through them
-    if (labels) {
-      // v0.223: on a web the names keep a readable size on screen as you zoom out; only the big and the open ones show far out
-      const fs = p.radial ? Math.max(11, 10 / z) : 11, lh = fs * 1.18;
-      x.font = `600 ${fs}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
+    // names close up
+    if (z >= 1.25) {
+      x.font = "500 9px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
       for (const id of p.quests) {
-        if (p.radial && z < 0.8 && prestigeOf(id) < 3 && this.sel !== id && !(z >= 0.5 && this.state[id] === "open")) continue;
-        const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", rank = prestigeOf(id), I = SIZE[rank];
-        const y0 = cy + I / 2 + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5);
-        lines(x, QUEST[id].title, (CW - 14) * fs / 11).slice(0, 2).forEach((s, i) => {
-          x.lineWidth = 4 * fs / 11; x.strokeStyle = COL.bg; x.strokeText(s, cx, y0 + i * lh);
-          x.fillStyle = st === "locked" ? COL.muted : COL.text; x.fillText(s, cx, y0 + i * lh);
-        });
+        const c = L.pos[id]; if (!c || dim(id) || id === this.sel) continue;
+        lines(x, QUEST[id].title, QW - 16).slice(0, 2).forEach((s, i) => { x.lineWidth = 3; x.strokeStyle = COL.bg; x.strokeText(s, c.x, c.y + QB / 2 + 4 + i * 10.5); x.fillStyle = S[id] === "locked" ? COL.muted : COL.text; x.fillText(s, c.x, c.y + QB / 2 + 4 + i * 10.5); });
       }
     }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // the tooltip box beside the chosen (or hovered) quest, numbered like the concept's
+    const tip = document.getElementById("qttip")!, show = this.hover ?? this.sel;
+    if (show && L.pos[show]) {
+      const q = this.toScreen(L.pos[show].x, L.pos[show].y), st = S[show] ?? "locked";
+      tip.hidden = false; tip.style.setProperty("--ec", colOf(st));
+      tip.innerHTML = `<b>${PAGE_NO[p.id]}.${p.quests.indexOf(show) + 1} ${esc(QUEST[show].title)}</b><span>${st === "done" ? "done" : st === "open" ? `${Math.round((this.prog[show] ?? 0) * 100)}%` : "not open yet"} · ${esc(p.title)}</span>`;
+      tip.style.left = `${Math.min(W - 240, q.x + QB * z * 0.7 + 6)}px`; tip.style.top = `${Math.max(4, Math.min(H - 50, q.y - 20))}px`;
+    } else tip.hidden = true;
   }
 
   private detail() {
-    const det = document.getElementById("qtdetail")!; det.style.setProperty("--ec", eraColor(this.page.era));
+    const det = document.getElementById("qtdetail")!;
     const col = this.c(), g = col.game, ctx = col.questCtx();
     const d: QuestDef | undefined = this.sel ? QUEST[this.sel] : undefined;
     let html: string;
     if (!d) {
       const open = this.page.quests.filter((id) => this.state[id] === "open");
-      html = `<h3>${esc(this.page.title)}</h3><p class="hint">${esc(this.page.sub)}.</p>${open.length ? `<div class="hint">Open now:</div><div class="qb-openlist">${open.slice(0, 12).map((id) => `<button type="button" class="qt-hit" data-qgo="${id}"><span>○</span> ${esc(QUEST[id].title)}</button>`).join("")}</div>` : ""}<p class="hint">Click a quest to see what it asks.</p>`;
+      html = `<header><b>Goal</b><span class="ax-tab">${esc(this.page.title)}</span></header><div class="ax-body"><p>${esc(this.page.sub)}.</p>${open.length ? `<div class="ax-sec">Open now</div>${open.slice(0, 12).map((id) => `<button type="button" class="ax-row" data-qgo="${id}"><span>${esc(QUEST[id].title)}</span><i>${Math.round((this.prog[id] ?? 0) * 100)}%</i></button>`).join("")}` : ""}<p class="hint">Click a quest to see what it asks.</p></div>`;
     } else {
       const done = isDone(g, d.id), open = !done && isOpen(g, d), p = progress(ctx, d);
       const need = d.req.filter((r) => QUEST[r]);
       const leads = QUESTS.filter((q) => q.req.includes(d.id) || q.links?.includes(d.id));
-      const why = whyOf(d.id);
-      const chip = (r: string) => { const st = this.state[r] ?? (isDone(g, r) ? "done" : "locked"); return `<button type="button" class="qchip ${st}" data-qgo="${r}" title="${esc(PAGE[PAGE_OF[r]].title)}"><i></i>${esc(QUEST[r].title)}</button>`; };
-      const chips = (ids: string[]) => { const here = ids.filter((r) => PAGE_OF[r] === this.page.id), away = ids.filter((r) => PAGE_OF[r] !== this.page.id); const show = [...here, ...away].slice(0, 8); const rest = ids.length - show.length; const pages = new Set(away.map((r) => PAGE_OF[r])).size; return `<div class="qchips">${show.map(chip).join("")}${rest > 0 ? `<span class="qmore">+${rest} more${pages ? ` across ${pages} chapter${pages > 1 ? "s" : ""}` : ""}</span>` : ""}</div>`; };
-      const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
-      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3>${d.task ? `<div class="qb-task">${esc(d.task)}</div>` : ""}<span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}" title="${PRESTIGE_WHY[prestigeOf(d.id)]}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
-        <div class="qb-goal"><b>Goal</b><span>${esc(goalOf(d.id))}${!done && d.goal > 1 ? ` <small>(${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")})</small>` : ""}</span>${howOf(d.id) && !done ? `<small>${esc(howOf(d.id))}</small>` : ""}</div>
-        ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
-        ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}
-        ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Open now" : "Not open yet"} · ${d.goal > 1 ? `${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</div>`}
-        ${d.reward ? `<div class="qb-reward">🎁 Reward: ${esc(amt(d.reward))}</div>` : ""}
-        ${need.length ? `<div class="qb-rel"><b>Needs</b>${chips(need)}</div>` : ""}
-        ${leads.length ? `<div class="qb-rel"><b>Opens next</b>${chips(leads.map((q) => q.id))}</div>` : ""}`;
+      const why = whyOf(d.id), rank = prestigeOf(d.id);
+      const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `<div class="ax-goal"><span>${esc(RESOURCE_NAME[k as ResourceId] ?? k)}</span><i class="w">${v}</i></div>`).join("");
+      const rel = (ids: string[]) => ids.slice(0, 8).map((r) => `<button type="button" class="ax-row" data-qgo="${r}"><span>${PAGE_NO[PAGE_OF[r]]}.${PAGE[PAGE_OF[r]].quests.indexOf(r) + 1} ${esc(QUEST[r].title)}</span><i class="${this.state[r] === "done" ? "ok" : ""}">${this.state[r] === "done" ? "✓" : this.state[r] === "open" ? "open" : "later"}</i></button>`).join("") + (ids.length > 8 ? `<div class="ax-goal"><span></span><i class="link">+ ${ids.length - 8} more</i></div>` : "");
+      const n = `${PAGE_NO[this.page.id]}.${this.page.quests.indexOf(d.id) + 1}`;
+      const have = Math.min(d.goal, Math.floor(d.measure(ctx)));
+      html = `<header><b>Goal</b><span class="ax-tab">${n} ${esc(d.title)}</span></header><div class="ax-body">
+        <div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><div class="qb-rank r${rank}" title="${PRESTIGE_WHY[rank]}">${"★".repeat(rank)} ${PRESTIGE_NAME[rank]}</div><span class="ax-meta"><span style="color:${eraColor(this.page.era)}">${esc(this.page.title)}</span>${MAIN.has(d.id) ? `<span class="ax-main">main line</span>` : ""}</span></div></div>
+        <div class="ax-sec">Do this</div><p class="qb-do">${esc(d.task ?? goalOf(d.id))}${d.desc ? ` ${esc(d.desc)}` : ""}</p>
+        <div class="ax-goal"><span>${esc(goalOf(d.id))}</span><i class="${done ? "ok" : ""}">${done ? "✓" : d.goal > 1 ? `${have.toLocaleString("en-US")} / ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</i></div>
+        ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<em class="ax-bar"><em style="width:${p * 100}%"></em></em>${howOf(d.id) ? `<p class="hint">${esc(howOf(d.id))}</p>` : ""}<p class="hint">${open ? "Open now" : "Not open yet"}</p>`}
+        ${why ? `<div class="ax-sec">Why it matters</div><p>${esc(why)}</p>` : ""}
+        ${leads.length ? `<div class="ax-sec">Unlocks</div>${rel(leads.map((q) => q.id))}` : ""}
+        ${need.length ? `<div class="ax-sec">Needs</div>${rel(need)}` : ""}
+        ${d.reward ? `<div class="ax-sec">Reward</div>${amt(d.reward)}` : ""}</div>`;
     }
     if (det.dataset.k !== html) {
       det.dataset.k = html; det.innerHTML = html;

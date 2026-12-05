@@ -1,279 +1,278 @@
-// The research tree as a real graph: each tech is a card, lines run from what it needs.
-// Columns are "how many steps from the start", so every arrow points right.
+// v0.293: the tech atlas, built like the concept screen. Every technology is a small era-coloured square in
+// its era's column, filled once known, outlined while it is still to come; faint curves run from what each
+// needs, and the main line is an orange thread through the field. Research and filters on the left, the
+// chosen technology on the right.
 import { BUILDINGS } from "../data/buildings";
 import { JOBS } from "../data/jobs";
 import { MISSIONS } from "../data/missions";
 import { ERAS } from "../data/resources";
 import { TECHS } from "../data/techs";
+import type { Tech } from "../data/types";
 import type { Game } from "../game/game";
 import { costHTML } from "./hud";
 import { SPINE } from "../game/mainline";
 import { eraColor } from "./eracolors";
-import { webLayout } from "../game/web";
-import { TECH_ICON } from "./questicons";
+import { esc } from "../core/format";
 export { SPINE };
 
-// v0.187: small chips like the concept atlas: an era-coloured square (filled once known) and the name
-const NW = 156, NH = 30, CW = 196, RH = 42, PAD = 30;
-
-interface Pos { x: number; y: number }
-const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
-const depthMemo: Record<string, number> = {};
-const depthOf = (id: string): number => depthMemo[id] ?? (depthMemo[id] = TECH[id].requires?.length ? 1 + Math.max(...TECH[id].requires!.map(depthOf)) : 0);
+type St = "known" | "ready" | "open" | "locked";
+const TECH: Record<string, Tech> = Object.fromEntries(TECHS.map((t) => [t.id, t]));
 const MAIN = new Set(SPINE);
+/** world units: an era column's width, the field's height, a square's size */
+const EW = 120, H = 1000, TOP = 40, NW = 18, NH = 13;
+const hash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-/** v0.183: the tree, laid out for the technologies shown. The main line to Mars runs straight along the middle
- *  row, step by step to the right; every other technology sits above or below, beside what it needs. Columns
- *  with nothing shown close up, so the tree grows to the right as more of it comes into view. */
-function layout(shown: string[]) {
-  const used = [...new Set(shown.map(depthOf))].sort((a, b) => a - b), colOf = Object.fromEntries(used.map((d, i) => [d, i]));
-  const row: Record<string, number> = {};
-  const byCol: string[][] = used.map(() => []);
-  for (const id of shown) byCol[colOf[depthOf(id)]].push(id);
-  byCol.forEach((col) => {
-    const taken = new Set<number>();
-    // the main line first, on the middle row (a second main technology at the same step goes just beside it)
-    const mains = col.filter((id) => MAIN.has(id));
-    const rest = col.filter((id) => !MAIN.has(id));
-    const want = (id: string) => { const ps = (TECH[id].requires ?? []).filter((r) => row[r] != null); return ps.length ? ps.reduce((a, r) => a + row[r], 0) / ps.length : 0; };
-    const nearest = (w: number, avoidMiddle: boolean) => {
-      for (let d = 0; d < 400; d++) for (const r of d ? [Math.round(w) + d, Math.round(w) - d] : [Math.round(w)]) { if (taken.has(r) || (avoidMiddle && r === 0)) continue; return r; }
-      return 0;
-    };
-    for (const id of mains) { const r = nearest(0, false); row[id] = r; taken.add(r); }
-    rest.sort((a, b) => Math.abs(want(a)) - Math.abs(want(b)) || a.localeCompare(b));
-    rest.forEach((id, i) => { let w = want(id); if (Math.abs(w) < 0.5) w = i % 2 ? -1 : 1; const r = nearest(w, true); row[id] = r; taken.add(r); });
-  });
-  const lo = Math.min(0, ...Object.values(row)), hi = Math.max(0, ...Object.values(row));
-  const pos: Record<string, Pos> = {};
-  for (const id of shown) pos[id] = { x: PAD + colOf[depthOf(id)] * CW, y: PAD + 26 + (row[id] - lo) * RH };
-  // which era each column mostly belongs to, so the header can name the era where it begins
-  const colEra = byCol.map((col) => { const n: Record<number, number> = {}; for (const id of col) n[TECH[id].era] = (n[TECH[id].era] ?? 0) + 1; return Number(Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0); });
-  return { pos, colEra, w: PAD * 2 + Math.max(0, used.length - 1) * CW + NW, h: PAD * 2 + 26 + (hi - lo + 1) * RH, mid: PAD + 26 + -lo * RH };
+/** every technology's place: its era's column, ordered so lines from what it needs run as flat as they can */
+function layout() {
+  const pos: Record<string, { x: number; y: number }> = {};
+  const depth: Record<string, number> = {};
+  const inner = (id: string): number => depth[id] ?? (depth[id] = Math.max(0, ...(TECH[id].requires ?? []).filter((r) => TECH[r]?.era === TECH[id].era).map((r) => 1 + inner(r))));
+  for (let e = 0; e < ERAS.length; e++) {
+    const ids = TECHS.filter((t) => t.era === e).map((t) => t.id);
+    const bary = (id: string) => { const ys = (TECH[id].requires ?? []).map((r) => pos[r]?.y).filter((y): y is number => y != null); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : H / 2 + ((hash(id) % 200) - 100); };
+    // shallow first, so a technology's own-era needs are placed before it; then sort the column by where its needs are
+    ids.sort((a, b) => inner(a) - inner(b));
+    const tmp: Record<string, number> = {};
+    // the main line runs as a calm diagonal, low on the left and climbing to the right, like the concept's thread
+    const spineAt = (id: string) => SPINE.indexOf(id), NS = Math.max(1, SPINE.length - 1);
+    for (const id of ids) { tmp[id] = spineAt(id) >= 0 ? H * (0.8 - 0.5 * (spineAt(id) / NS)) : bary(id); pos[id] = { x: 0, y: tmp[id] }; }
+    ids.sort((a, b) => tmp[a] - tmp[b] || a.localeCompare(b));
+    const n = ids.length, k = n > 40 ? 3 : 2;
+    const mains = ids.filter((id) => spineAt(id) >= 0).sort((a, b) => spineAt(a) - spineAt(b));
+    ids.forEach((id, i) => {
+      const h = hash(id), sub = i % k, m = mains.indexOf(id);
+      const xs = m >= 0 ? e * EW + 24 + ((m + 0.5) / mains.length) * (EW - 48) : e * EW + 24 + (sub * (EW - 48)) / Math.max(1, k - 1) + ((h % 13) - 6);
+      pos[id] = { x: xs, y: TOP + ((i + 0.5) / n) * (H - TOP - 10) + (((h >> 5) % 7) - 3) };
+    });
+  }
+  return pos;
 }
+const POS = layout();
 
 export class TechTree {
   private sel: string | null = null;
+  private hover: string | null = null;
+  private filter: "reach" | "all" | "nodone" = "all";
+  private cv: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private cam = { x: (ERAS.length * EW) / 2, y: H / 2, z: 1 };
+  private fitted = false;
+  private st: Record<string, St> = {};
   private key = "";
-  private zoom = 1;
-  /** show everything, or only what's known and the next steps out from it */
-  private all = false;
-  private shownKey = "";
-  constructor(private root: HTMLElement, private game: Game) {
-    root.innerHTML = `<div class="tt-scroll" id="ttscroll"><div class="tt-canvas" id="ttcanvas"></div></div>
-    <div class="tt-detail" id="ttdetail"></div>
-    <div class="tt-legend"><input id="ttq" class="tt-find" type="search" placeholder="Find a technology" aria-label="Find a technology" list="ttnames"><datalist id="ttnames">${TECHS.map((t) => `<option value="${t.name}">`).join("")}</datalist>
-      <button type="button" class="tt-all" data-all="1">Show the whole tree</button>
-      <span class="tt-eras"><button type="button" data-era="-1" class="on">All</button>${ERAS.map((e, i) => `<button type="button" data-era="${i}">${e.name}</button>`).join("")}</span>
-      <span class="k main"></span>Main line <span class="k known"></span>Known <span class="k ready"></span>Can research <span class="k open"></span>Next up <span class="k locked"></span>Later <span class="tt-zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></span></div>`;
+  constructor(root: HTMLElement, private game: Game) {
+    root.innerHTML = `<div class="ax-col">
+        <section class="ax-panel ax-grow"><header><b>Research</b><span class="ax-tab">Main line</span></header><div id="ttresearch" class="ax-body"></div></section>
+        <section class="ax-panel"><header><b>Filters</b><span class="ax-tab">Eras</span></header><div id="ttfilters" class="ax-body"></div>
+          <div class="ax-btns"><button type="button" data-f="reach">Show reachable</button><button type="button" data-f="all" class="on">Show all</button><button type="button" data-f="nodone">Hide done</button></div></section>
+      </div>
+      <div class="ax-stage"><canvas id="ttcv" aria-label="Tech atlas"></canvas><div class="ax-tip" id="tttip" hidden></div>
+        <div class="ax-find"><input id="ttq" type="search" placeholder="Find a technology" aria-label="Find a technology" list="ttnames"><datalist id="ttnames">${TECHS.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist></div>
+        <div class="ax-foot">${TECHS.length} technologies · drag to move, wheel to zoom</div></div>
+      <div class="ax-col"><section class="ax-panel ax-grow tt-detail" id="ttdetail"></section></div>`;
+    this.cv = root.querySelector("#ttcv") as HTMLCanvasElement;
+    this.ctx = this.cv.getContext("2d")!;
     root.addEventListener("click", (e) => {
-      const el = (e.target as HTMLElement).closest("button");
+      const el = (e.target as HTMLElement).closest<HTMLElement>("button");
       if (!el) return;
-      if (el.dataset.tech) { this.sel = el.dataset.tech; this.key = ""; this.refresh(); }
-      if (el.dataset.era) { this.eraPicked = true; this.era = Number(el.dataset.era); root.querySelectorAll<HTMLElement>("[data-era]").forEach((b) => b.classList.toggle("on", b === el)); this.key = ""; this.refresh(); if (this.era >= 0) { const mid = document.querySelector<HTMLElement>(".tt-canvas.web .tt-node.trunk0") ?? null; const first = TECHS.find((t) => t.era === this.era); if (mid) this.scrollTo(mid.dataset.tech!); else if (first) this.scrollTo(first.id); } }
-      if (el.dataset.zoom) {
-        this.zoom = Math.max(0.4, Math.min(1.3, this.zoom + Number(el.dataset.zoom) * 0.15));
-        (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom); root.querySelector(".tt-canvas")!.classList.toggle("far", this.zoom < 0.62); (root.querySelector(".tt-canvas") as HTMLElement).style.setProperty("--iz", String(1 / this.zoom));
-      }
+      if (el.dataset.tech) { this.select(el.dataset.tech, true); }
       if (el.dataset.research) { this.game.research(el.dataset.research); this.key = ""; this.refresh(); }
-      if (el.dataset.all) { this.all = !this.all; el.textContent = this.all ? "Show only what's near" : "Show the whole tree"; this.key = ""; this.refresh(); }
+      if (el.dataset.f) { this.filter = el.dataset.f as typeof this.filter; root.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => b.classList.toggle("on", b === el)); this.draw(); }
+      if (el.dataset.era) { const e = Number(el.dataset.era); this.cam.x = e * EW + EW / 2; this.cam.z = Math.max(this.cam.z, 1.6); this.draw(); }
     });
-    // find a technology by name: select it and bring it into view
     const q = root.querySelector<HTMLInputElement>("#ttq")!;
     q.addEventListener("input", () => {
       const v = q.value.trim().toLowerCase(); if (v.length < 2) return;
       const t = TECHS.find((x) => x.name.toLowerCase() === v) ?? TECHS.find((x) => x.name.toLowerCase().startsWith(v)) ?? TECHS.find((x) => x.name.toLowerCase().includes(v));
-      if (t) { this.sel = t.id; this.key = ""; this.refresh(); this.scrollTo(t.id); }
+      if (t) this.select(t.id, true);
     });
-    q.addEventListener("keydown", (e) => e.stopPropagation()); // typing here mustn't trigger game shortcuts
-    // drag to scroll
-    const sc = root.querySelector<HTMLElement>("#ttscroll")!;
-    let drag: { x: number; y: number; l: number; t: number; moved: boolean } | null = null;
-    sc.addEventListener("mousedown", (e) => { drag = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, moved: false }; });
-    addEventListener("mousemove", (e) => {
-      if (!drag) return;
+    q.addEventListener("keydown", (e) => e.stopPropagation());
+    let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null;
+    this.cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, moved: false }; this.cv.setPointerCapture(e.pointerId); });
+    this.cv.addEventListener("pointermove", (e) => {
+      if (!drag) { const h = this.hit(e.offsetX, e.offsetY); if (h !== this.hover) { this.hover = h; this.draw(); } this.cv.style.cursor = h ? "pointer" : "grab"; return; }
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
-      sc.scrollLeft = drag.l - (e.clientX - drag.x); sc.scrollTop = drag.t - (e.clientY - drag.y);
+      this.cam.x = drag.cx - (e.clientX - drag.x) / this.cam.z; this.cam.y = drag.cy - (e.clientY - drag.y) / this.cam.z;
+      this.draw();
     });
-    addEventListener("mouseup", () => { drag = null; });
-    sc.addEventListener("click", (e) => { if (drag?.moved) e.stopPropagation(); }, true);
-    // the tree is wide: the mouse wheel scrolls sideways
-    sc.addEventListener("wheel", (e) => {
-      // v0.213: in an era's web the wheel zooms, about the point under the mouse
-      if (this.era >= 0 && !this.all) {
-        e.preventDefault();
-        const cv = document.getElementById("ttcanvas")!, r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-        const cx = (sc.scrollLeft + mx) / this.zoom, cy = (sc.scrollTop + my) / this.zoom;
-        this.zoom = Math.max(0.35, Math.min(1.4, this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-        cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
-        sc.scrollLeft = cx * this.zoom - mx; sc.scrollTop = cy * this.zoom - my;
-        return;
-      } if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    this.cv.addEventListener("pointerup", (e) => { if (drag && !drag.moved) { const id = this.hit(e.offsetX, e.offsetY); if (id) this.select(id, false); } drag = null; });
+    this.cv.addEventListener("pointerleave", () => { if (this.hover) { this.hover = null; this.draw(); } });
+    this.cv.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const w = this.toWorld(e.offsetX, e.offsetY), f = Math.exp(-e.deltaY * 0.0015);
+      this.cam.z = Math.max(this.minZ() * 0.9, Math.min(5, this.cam.z * f));
+      this.cam.x = w.x - (e.offsetX - this.cv.clientWidth / 2) / this.cam.z; this.cam.y = w.y - (e.offsetY - this.cv.clientHeight / 2) / this.cam.z;
+      this.draw();
+    }, { passive: false });
+    new ResizeObserver(() => { if (!this.fitted) this.fit(); this.draw(); }).observe(this.cv);
   }
 
-  private era = -1;
-  private scrollTo(id: string) {
-    const el = document.getElementById("tt-" + id), sc = document.getElementById("ttscroll");
-    if (el && sc && this.era >= 0 && !this.all) { sc.scrollLeft = Math.max(0, (el.offsetLeft + el.offsetWidth / 2) * this.zoom - sc.clientWidth / 2); sc.scrollTop = Math.max(0, (el.offsetTop + el.offsetHeight / 2) * this.zoom - sc.clientHeight / 2); return; }
-    if (el && sc) { sc.scrollLeft = Math.max(0, el.offsetLeft * this.zoom - sc.clientWidth / 3); sc.scrollTop = Math.max(0, el.offsetTop * this.zoom - sc.clientHeight / 3); }
+  private minZ() { const W = this.cv.clientWidth || 900, Hh = this.cv.clientHeight || 700; return Math.min((W - 30) / (ERAS.length * EW), (Hh - 20) / H); }
+  /** the whole atlas in view */
+  private fit() { if (!this.cv.clientWidth) return; this.fitted = true; this.cam.z = this.minZ(); this.cam.x = (ERAS.length * EW) / 2; this.cam.y = H / 2; }
+  private toWorld(sx: number, sy: number) { return { x: this.cam.x + (sx - this.cv.clientWidth / 2) / this.cam.z, y: this.cam.y + (sy - this.cv.clientHeight / 2) / this.cam.z }; }
+  private toScreen(x: number, y: number) { return { x: (x - this.cam.x) * this.cam.z + this.cv.clientWidth / 2, y: (y - this.cam.y) * this.cam.z + this.cv.clientHeight / 2 }; }
+  private hit(sx: number, sy: number) {
+    const p = this.toWorld(sx, sy), r = Math.max(NW / 2 + 3, 9 / this.cam.z);
+    let best: string | null = null, bd = Infinity;
+    for (const t of TECHS) { const q = POS[t.id], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < r && d < bd) { bd = d; best = t.id; } }
+    return best;
+  }
+  private select(id: string, center: boolean) {
+    this.sel = id; this.key = "";
+    if (center) { const p = POS[id]; this.cam.x = p.x; this.cam.y = p.y; this.cam.z = Math.max(this.cam.z, 1.8); }
+    this.refresh(); this.draw();
   }
   /** everything still to learn on the way to a tech */
   private chainOf(id: string | null) {
     const out = new Set<string>(), g = this.game;
-    const walk = (x: string) => { for (const r of TECHS.find((t) => t.id === x)?.requires ?? []) if (!g.has(r) && !out.has(r)) { out.add(r); walk(r); } };
+    const walk = (x: string) => { for (const r of TECH[x]?.requires ?? []) if (!g.has(r) && !out.has(r)) { out.add(r); walk(r); } };
     if (id) walk(id);
     return out;
   }
-  /** Scroll so the frontier of research is in view. */
-  private eraPicked = false;
-  private trunkRoot = "";
-  private notables = new Set<string>();
   focus(id?: string) {
     const g = this.game;
-    // v0.210: the tree opens on the era you are in, as a web
-    if (!this.eraPicked) { this.eraPicked = true; this.era = Math.min(ERAS.length - 1, g.era); this.root.querySelectorAll<HTMLElement>("[data-era]").forEach((b) => b.classList.toggle("on", Number(b.dataset.era) === this.era)); }
-    if (id) this.sel = id;
-    // open on the next step of the main line, or the first thing that can be researched
     const sp = SPINE.find((t) => !g.has(t));
-    const next = id ? TECHS.find((t) => t.id === id) : (sp && TECHS.find((t) => t.id === sp)) || TECHS.find((t) => g.techAvailable(t.id));
-    if (!this.sel && next) this.sel = next.id;
-    this.key = ""; this.refresh();
-    const el = next && document.getElementById("tt-" + next.id);
-    if (this.era >= 0 && !this.all) { this.scrollTo(this.trunkRoot || next?.id || ""); return; }
-    if (el) { const sc = document.getElementById("ttscroll")!; sc.scrollLeft = Math.max(0, el.offsetLeft * this.zoom - sc.clientWidth / 3); sc.scrollTop = Math.max(0, el.offsetTop * this.zoom - sc.clientHeight / 2 + NH / 2); }
+    const next = id ?? sp ?? TECHS.find((t) => g.techAvailable(t.id))?.id;
+    if (!this.fitted) this.fit();
+    if (next) this.sel = next;
+    this.key = ""; this.refresh(); this.draw();
   }
 
-  /** what to draw: everything known, everything that can be researched, one step further, the main line's
-   *  next few steps, and whatever is selected and the way to it */
-  private shown(chain: Set<string>) {
-    const g = this.game;
-    if (this.all) return TECHS.map((t) => t.id);
-    // v0.210: one era at a time, as a web: the era's technologies and what they need from before it
-    if (this.era >= 0) { const out = new Set(TECHS.filter((t) => t.era === this.era).map((t) => t.id)); return TECHS.map((t) => t.id).filter((id) => out.has(id)); }
-    const out = new Set<string>();
-    for (const t of TECHS) if (g.has(t.id) || g.techAvailable(t.id)) out.add(t.id);
-    let k = 0;
-    for (const id of SPINE) if (!g.has(id) && k++ < 3) { out.add(id); for (const c of this.chainOf(id)) out.add(c); }
-    if (this.sel) out.add(this.sel);
-    for (const c of chain) out.add(c);
-    if (this.era >= 0) for (const t of TECHS) if (t.era === this.era) out.add(t.id);
-    return TECHS.map((t) => t.id).filter((id) => out.has(id));
-  }
-  /** v0.210: the era as a web: its first main-line technology in the middle, the main line spiralling out,
-   *  everything else in wheels around what it needs; what it needs from earlier eras ringed round the middle */
-  private buildWeb(ids: string[]) {
-    const era = this.era, inEra = ids.filter((id) => TECH[id].era === era), before = ids.filter((id) => TECH[id].era !== era);
-    const on = new Set(inEra);
-    // how much of the era waits on each technology, directly or not
-    const deps: Record<string, Set<string>> = {};
-    const down = (id: string): Set<string> => { if (deps[id]) return deps[id]; const out = new Set<string>(); deps[id] = out; for (const x of inEra) if (TECH[x].requires?.includes(id)) { out.add(x); for (const y of down(x)) out.add(y); } return out; };
-    // the trunk: the era's most-connected technologies, shallowest first: the road the web winds out along
-    const score = (id: string) => (MAIN.has(id) ? 100 : 0) + down(id).size * 3;
-    const line = [...inEra].sort((a, b) => score(b) - score(a)).slice(0, Math.max(3, Math.min(12, Math.ceil(inEra.length / 5)))).sort((a, b) => depthOf(a) - depthOf(b) || score(b) - score(a));
-    const lineSet = new Set(line), kids: Record<string, string[]> = {}, parentOf: Record<string, string> = {};
-    for (const id of inEra) {
-      if (lineSet.has(id)) continue;
-      const rs = (TECH[id].requires ?? []).filter((r) => on.has(r)).sort((a, b) => depthOf(b) - depthOf(a));
-      // the deepest thing it needs here, else the step of the trunk at its depth
-      const p = rs[0] ?? [...line].reverse().find((t) => depthOf(t) <= depthOf(id)) ?? line[0];
-      parentOf[id] = p; (kids[p] ??= []).push(id);
+  private state(id: string): St { const g = this.game; return g.has(id) ? "known" : g.techAvailable(id) ? (g.canAfford(TECH[id].cost) ? "ready" : "open") : "locked"; }
+
+  draw() {
+    const cv = this.cv, dpr = devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight;
+    if (!W || !Hh) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+    const x = this.ctx, z = this.cam.z, g = this.game;
+    if (!Object.keys(this.st).length) for (const t of TECHS) this.st[t.id] = this.state(t.id);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = "#0a0c12"; x.fillRect(0, 0, W, Hh);
+    // squared paper
+    x.strokeStyle = "rgba(120,140,190,.05)"; x.lineWidth = 1; x.beginPath();
+    const step = 40 * z, ox = ((-this.cam.x * z + W / 2) % step + step) % step, oy = ((-this.cam.y * z + Hh / 2) % step + step) % step;
+    for (let i = ox; i < W; i += step) { x.moveTo(i, 0); x.lineTo(i, Hh); }
+    for (let j = oy; j < Hh; j += step) { x.moveTo(0, j); x.lineTo(W, j); }
+    x.stroke();
+    x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (Hh / 2 - this.cam.y * z));
+    const chain = this.chainOf(this.sel);
+    const dim = (id: string) => (this.filter === "reach" && this.st[id] === "locked" && !chain.has(id) && id !== this.sel) || (this.filter === "nodone" && this.st[id] === "known" && id !== this.sel);
+    // era headers
+    x.textAlign = "left"; x.textBaseline = "middle";
+    for (let e = 0; e < ERAS.length; e++) {
+      x.font = `700 ${Math.max(9, 11 / z)}px "IBM Plex Mono", monospace`; x.fillStyle = eraColor(e);
+      x.fillText(ERAS[e].name.toUpperCase(), e * EW + 18, 14);
     }
-    // anything caught in a loop or cut off hangs from the middle
-    const reach = new Set<string>(); const walk = (x: string) => { if (reach.has(x)) return; reach.add(x); for (const k of kids[x] ?? []) walk(k); };
-    line.forEach(walk);
-    for (const id of inEra) if (!reach.has(id)) { (kids[line[0]] ??= []).push(id); parentOf[id] = line[0]; }
-    (kids[line[0]] ??= []).push(...before);
-    this.trunkRoot = line[0]; this.notables = lineSet;
-    const trunk = new Set<string>();
-    const S = 118, P = webLayout(line, kids, S, undefined, undefined, 0.62);
-    const xs = Object.values(P).map((p) => p.x), ys = Object.values(P).map((p) => p.y), pad = 90;
-    let ox = pad - Math.min(...xs), oy = pad - Math.min(...ys), w = Math.max(...xs) - Math.min(...xs) + pad * 2, h = Math.max(...ys) - Math.min(...ys) + pad * 2;
-    // v0.213: opening an era shows all of it: zoom out until the web fits (once per era, then it's yours),
-    // and the canvas fills the view so the web's glow is never cut off at a hard edge
-    const sc = document.getElementById("ttscroll");
-    if (sc && this.fitEra !== era && sc.clientWidth > 0) { this.fitEra = era; this.zoom = Math.max(0.4, Math.min(1, (sc.clientWidth - 20) / w, (sc.clientHeight - 20) / h)); }
-    if (sc && sc.clientWidth > 0) { const vw = sc.clientWidth / this.zoom, vh = sc.clientHeight / this.zoom; if (w < vw) { ox += (vw - w) / 2; w = vw; } if (h < vh) { oy += (vh - h) / 2; h = vh; } }
-    const at = (id: string) => ({ x: P[id].x + ox, y: P[id].y + oy });
-    const R = (id: string) => (MAIN.has(id) && TECH[id].era === era ? 26 : lineSet.has(id) ? 22 : TECH[id].era !== era ? 13 : 16);
-    const ec = eraColor(era), c0 = at(line[0]);
-    const rings = Array.from({ length: Math.ceil(Math.max(w, h) / 170) }, (_, i) => `<circle cx="${c0.x}" cy="${c0.y}" r="${(i + 1) * 170}" class="tt-ring"/>`).join("");
-    const edges = ids.flatMap((id) => (TECH[id].requires ?? []).filter((r) => P[r] && P[id]).map((r) => {
-      const a = at(r), b = at(id), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
-      const main = MAIN.has(r) && MAIN.has(id), tr = trunk.has(`${r}>${id}`), second = parentOf[id] !== r && !main;
-      return `<path style="--ec:${eraColor(TECH[id].era)}" data-from="${r}" data-to="${id}" ${main ? 'data-main="1"' : ""} ${tr ? 'data-trunk="1"' : ""} ${second ? 'data-second="1"' : ""} d="M${a.x + ux * R(r)} ${a.y + uy * R(r)} L${b.x - ux * R(id)} ${b.y - uy * R(id)}"/>`;
-    })).join("");
-    const cv = document.getElementById("ttcanvas")!;
-    cv.style.width = `${w}px`; cv.style.height = `${h}px`; cv.classList.add("web");
-    cv.style.setProperty("--wec", ec);
-    cv.innerHTML = `<svg class="tt-edges" width="${w}" height="${h}"><defs><radialGradient id="ttglow"><stop offset="0" stop-color="${ec}" stop-opacity=".18"/><stop offset=".6" stop-color="${ec}" stop-opacity=".04"/><stop offset="1" stop-color="${ec}" stop-opacity="0"/></radialGradient></defs><circle cx="${c0.x}" cy="${c0.y}" r="${Math.max(w, h) * 0.6}" fill="url(#ttglow)"/>${rings}<path class="tt-road" d="${line.map((id, i) => { const p = at(id); if (!i) return `M${p.x} ${p.y}`; const q = at(line[i - 1]), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, d = Math.hypot(p.x - q.x, p.y - q.y) || 1; let nx = -(p.y - q.y) / d, ny = (p.x - q.x) / d; if ((mx - c0.x) * nx + (my - c0.y) * ny < 0) { nx = -nx; ny = -ny; } return `Q${mx + nx * d * 0.16} ${my + ny * d * 0.16} ${p.x} ${p.y}`; }).join(" ")}"/>${edges}</svg>
-      <div class="tt-webtitle" style="--ec:${ec}">${ERAS[era].name}</div>
-      ${ids.map((id) => { const t = TECH[id], r = R(id), p = at(id); return `<button type="button" class="tt-node web ${MAIN.has(id) ? "main" : ""} ${t.era !== era ? "ext" : ""} ${id === line[0] ? "trunk0" : ""} ${lineSet.has(id) ? "notable" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${p.x - r}px;top:${p.y - r}px;width:${r * 2}px;height:${r * 2}px;--ir:${r}px">${TECH_ICON[id] ? `<i class="ti" aria-hidden="true">${TECH_ICON[id]}</i>` : '<i class="sq"></i>'}<b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
-    cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
-  }
-  private fitEra = -2;
-  private build(ids: string[]) {
-    if (this.era >= 0 && !this.all) { this.buildWeb(ids); return; }
-    document.getElementById("ttcanvas")!.classList.remove("web");
-    const { pos, w, h, colEra } = layout(ids);
-    const on = new Set(ids);
-    const edges = ids.flatMap((id) => (TECH[id].requires ?? []).filter((r) => on.has(r)).map((r) => {
-      const a = pos[r], b = pos[id];
-      const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = (x1 + x2) / 2;
-      return `<path style="--ec:${eraColor(TECH[id].era)}" data-from="${r}" data-to="${id}" ${MAIN.has(r) && MAIN.has(id) ? 'data-main="1"' : ""} d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
-    })).join("");
-    const cv = document.getElementById("ttcanvas")!;
-    cv.style.width = `${w}px`; cv.style.height = `${h}px`;
-    let last = -1;
-    const heads = colEra.map((e, i) => { if (e <= last) return ""; last = e; return `<div class="tt-erahead" style="left:${PAD + i * CW}px;--ec:${eraColor(e)}">${ERAS[e].name}</div>`; }).join("");
-    cv.innerHTML = `${heads}<svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
-      ${ids.map((id) => { const t = TECH[id]; const hh = [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7); return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--jx:${(hh % 41) - 20}px;--jy:${((hh >> 8) % 13) - 6}px;--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
-    // v0.217: zoomed far out, the whole tree reads like the concept atlas: a field of era-coloured dots with the main line through it
-    cv.classList.remove("web"); cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62); cv.style.setProperty("--iz", String(1 / this.zoom));
+    // curves from what each needs, in the colour of the era they lead into
+    for (const pass of [0, 1]) {
+      for (const t of TECHS) {
+        const b = POS[t.id];
+        for (const r of t.requires ?? []) {
+          const a = POS[r]; if (!a) continue;
+          const lit = this.st[t.id] === "known", on = (chain.has(r) || r === this.sel) && (chain.has(t.id) || t.id === this.sel);
+          if ((pass === 1) !== on) continue;
+          x.beginPath();
+          const x1 = a.x + NW / 2, x2 = b.x - NW / 2, mx = (x1 + x2) / 2;
+          x.moveTo(x1, a.y); x.bezierCurveTo(mx, a.y, mx, b.y, x2, b.y);
+          x.strokeStyle = on ? "#7fb6ff" : hexA(eraColor(t.era), dim(t.id) ? 0.04 : lit ? 0.34 : 0.13);
+          x.lineWidth = on ? 2 / Math.sqrt(z) : 1.1 / Math.sqrt(z); x.stroke();
+        }
+      }
+    }
+    // the main line: a faint orange thread all the way, bright and dotted as far as it is known and one step on
+    const spine = SPINE.filter((id) => POS[id]);
+    const firstOpen = spine.findIndex((id) => !g.has(id));
+    const lastLit = firstOpen < 0 ? spine.length - 1 : firstOpen;
+    x.lineJoin = "round"; x.lineCap = "round";
+    x.beginPath(); spine.forEach((id, i) => { const p = POS[id]; if (i) x.lineTo(p.x, p.y); else x.moveTo(p.x, p.y); });
+    x.strokeStyle = "rgba(240,160,60,.22)"; x.lineWidth = 2.2 / Math.sqrt(z); x.setLineDash([6 / z, 6 / z]); x.stroke(); x.setLineDash([]);
+    x.beginPath(); spine.slice(0, lastLit + 1).forEach((id, i) => { const p = POS[id]; if (i) x.lineTo(p.x, p.y); else x.moveTo(p.x, p.y); });
+    x.strokeStyle = "#f0a03c"; x.lineWidth = 3 / Math.sqrt(z); x.shadowColor = "#f0a03c"; x.shadowBlur = 8; x.stroke(); x.shadowBlur = 0;
+    // the squares
+    for (const t of TECHS) {
+      const p = POS[t.id], s = this.st[t.id], ec = eraColor(t.era), sel = this.sel === t.id, hov = this.hover === t.id;
+      const w = NW * (sel || hov ? 1.25 : 1), h = NH * (sel || hov ? 1.25 : 1);
+      x.globalAlpha = dim(t.id) ? 0.15 : 1;
+      x.beginPath(); x.roundRect(p.x - w / 2, p.y - h / 2, w, h, 3.5);
+      if (s === "known") { x.fillStyle = ec; x.fill(); x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(p.x - w / 2 + 2, p.y - h / 2 + 1.5, w - 4, 1.5); }
+      else {
+        x.fillStyle = s === "locked" ? "#0f121b" : hexA(ec, 0.16); x.fill();
+        if (s === "ready") { x.shadowColor = ec; x.shadowBlur = 10; }
+        x.strokeStyle = s === "locked" ? hexA(ec, 0.45) : ec; x.lineWidth = s === "locked" ? 1.4 : 2; x.stroke(); x.shadowBlur = 0;
+      }
+      if (MAIN.has(t.id) && SPINE.indexOf(t.id) <= lastLit) { x.beginPath(); x.arc(p.x, p.y, 3.2, 0, 7); x.fillStyle = "#f0a03c"; x.fill(); }
+      if (chain.has(t.id)) { x.beginPath(); x.roundRect(p.x - w / 2 - 3, p.y - h / 2 - 3, w + 6, h + 6, 5); x.strokeStyle = "#7fb6ff"; x.lineWidth = 1.5; x.stroke(); }
+      if (sel) { x.beginPath(); x.roundRect(p.x - w / 2 - 4, p.y - h / 2 - 4, w + 8, h + 8, 6); x.strokeStyle = "#f0a03c"; x.lineWidth = 2.2; x.stroke(); }
+      x.globalAlpha = 1;
+    }
+    // names, once close enough to read them, and always for the chosen one
+    x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
+    const fs = 10.5 / Math.min(1, z) / Math.max(1, z / 2.2);
+    if (z >= 2.2) for (const t of TECHS) {
+      if (t.id === this.sel || dim(t.id)) continue;
+      const p = POS[t.id]; x.font = `500 ${fs}px "IBM Plex Sans", system-ui, sans-serif`;
+      x.lineWidth = 3 * fs / 10.5; x.strokeStyle = "#0a0c12"; x.strokeText(t.name, p.x, p.y + NH / 2 + 2);
+      x.fillStyle = this.st[t.id] === "locked" ? "#7d8396" : "#d8dae2"; x.fillText(t.name, p.x, p.y + NH / 2 + 2);
+    }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // the tooltip box beside the chosen (or hovered) technology, like the concept's
+    const tip = document.getElementById("tttip")!, show = this.hover ?? this.sel;
+    if (show) {
+      const t = TECH[show], p = this.toScreen(POS[show].x, POS[show].y), s = this.st[show];
+      const what = s === "known" ? `known · year ${Math.floor(g.s.techs[show]).toLocaleString("en-US")}` : s === "ready" ? "can research now" : s === "open" ? "can research · gathering" : `${this.chainOf(show).size} to learn first`;
+      tip.hidden = false; tip.style.setProperty("--ec", eraColor(t.era));
+      tip.innerHTML = `<b>${esc(t.name)}</b><span>${esc(ERAS[t.era].name)} · ${what}${MAIN.has(show) ? " · main line" : ""}</span>`;
+      tip.style.left = `${Math.min(W - 230, p.x + 16)}px`; tip.style.top = `${Math.max(4, p.y - 18)}px`;
+    } else tip.hidden = true;
   }
 
   refresh() {
     const g = this.game, r = g.s.r;
-    const state = (id: string) => g.has(id) ? "known" : g.techAvailable(id) ? (g.canAfford(TECHS.find((t) => t.id === id)!.cost) ? "ready" : "open") : "locked";
-    const key = TECHS.map((t) => state(t.id)[0]).join("") + this.sel + this.era + this.all;
+    for (const t of TECHS) this.st[t.id] = this.state(t.id);
+    const key = TECHS.map((t) => this.st[t.id][0]).join("") + this.sel;
     if (key === this.key) return;
     this.key = key;
-    const chain = this.chainOf(this.sel);
-    const ids = this.shown(chain), sk = ids.join(",");
-    if (sk !== this.shownKey) { this.shownKey = sk; this.build(ids); }
-    for (const t of TECHS) {
-      const el = document.getElementById("tt-" + t.id);
-      if (!el) continue;
-      const web = this.era >= 0 && !this.all;
-      el.className = `tt-node ${web ? "web" : ""} ${web && t.id === this.trunkRoot ? "trunk0" : ""} ${web && this.notables.has(t.id) ? "notable" : ""} ${web && t.era !== this.era ? "ext" : ""} ${MAIN.has(t.id) ? "main" : ""} ${state(t.id)} ${this.sel === t.id ? "sel" : ""} ${chain.has(t.id) ? "chain" : ""} ${!web && this.era >= 0 && t.era !== this.era && !chain.has(t.id) && this.sel !== t.id ? "dim" : ""}`;
-      el.title = `${t.name} · ${ERAS[t.era].name}${MAIN.has(t.id) ? " · main line" : ""}\n${g.has(t.id) ? `Discovered in year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}` : Object.entries(t.cost).map(([k, v]) => `${v} ${k}`).join(", ")}`;
-      document.getElementById("ttc-" + t.id)!.textContent = g.has(t.id) ? `Year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}` : Object.entries(t.cost).map(([k, v]) => `${v} ${k}`).join(", ");
-    }
-    this.root.querySelectorAll<SVGPathElement>("path").forEach((p) => {
-      const from = g.has(p.dataset.from), to = g.has(p.dataset.to);
-      const on = (chain.has(p.dataset.from!) || p.dataset.from === this.sel) && (chain.has(p.dataset.to!) || p.dataset.to === this.sel);
-      if (!p.dataset.to) return;
-      p.setAttribute("class", `${to ? "known" : from ? "open" : ""} ${on ? "chain" : ""} ${p.dataset.main ? "main" : ""} ${p.dataset.trunk ? "trunk" : ""} ${p.dataset.second ? "second" : ""}`);
-    });
-    const t = TECHS.find((x) => x.id === this.sel);
-    const det = document.getElementById("ttdetail")!;
-    if (!t) { det.innerHTML = `<div class="hint">Click a technology to see what it does.</div>`; return; }
-    const st = state(t.id);
-    const ec = eraColor(t.era);
-    const req = (t.requires ?? []).map((x) => `<li class="${g.has(x) ? "ok" : ""}"><span>${TECH[x].name}</span><i>${g.has(x) ? "✓" : g.techAvailable(x) ? "can research" : "later"}</i></li>`).join("");
+    this.draw();
+    // research: the main line's next steps, what can be learned now, and how far the line still runs
+    const left = SPINE.filter((x) => !g.has(x));
+    const ready = TECHS.filter((t) => this.st[t.id] === "ready"), open = TECHS.filter((t) => this.st[t.id] === "open");
+    const all = new Set<string>(); for (const id of left) { all.add(id); for (const c of this.chainOf(id)) all.add(c); }
+    const row = (t: Tech) => { const s = this.st[t.id]; const known = Object.entries(t.cost).filter(([k, v]) => (r[k as keyof typeof r] ?? 0) >= v).length, n = Object.keys(t.cost).length; return `<button type="button" class="ax-row" data-tech="${t.id}" style="--ec:${eraColor(t.era)}"><span>${esc(t.name)}</span><i>${s === "ready" ? "ready" : s === "open" ? `${Math.round((known / Math.max(1, n)) * 100)}%` : `needs ${this.chainOf(t.id).size} more`}</i>${s !== "locked" ? `<em class="ax-bar"><em style="width:${s === "ready" ? 100 : Math.round((known / Math.max(1, n)) * 100)}%"></em></em>` : ""}</button>`; };
+    const res = `<div class="ax-sec">Main line next</div>${left.slice(0, 4).map((id) => row(TECH[id])).join("") || `<p class="hint">The main line is complete.</p>`}
+      <div class="ax-sec">Can research now</div>${[...ready, ...open].slice(0, 7).map(row).join("") || `<p class="hint">Nothing yet: gather for what's next.</p>`}
+      <div class="ax-sec">Goal</div><div class="ax-goal"><span>${left.length ? esc(TECH[left[left.length - 1]].name) : "Done"}</span><i>path: ${all.size} techs</i></div>`;
+    const re = document.getElementById("ttresearch")!; if (re.dataset.k !== res) { re.dataset.k = res; re.innerHTML = res; }
+    const fl = ERAS.map((e, i) => { const ts = TECHS.filter((t) => t.era === i), k = ts.filter((t) => g.has(t.id)).length; return `<button type="button" class="ax-row" data-era="${i}" style="--ec:${eraColor(i)}"><span>${e.name}</span><i style="color:${eraColor(i)}">${k} / ${ts.length}</i></button>`; }).join("");
+    const fe = document.getElementById("ttfilters")!; if (fe.dataset.k !== fl) { fe.dataset.k = fl; fe.innerHTML = fl; }
+    this.detail();
+  }
+
+  private detail() {
+    const g = this.game, r = g.s.r, det = document.getElementById("ttdetail")!;
+    const t = this.sel ? TECH[this.sel] : undefined;
+    if (!t) { det.innerHTML = `<header><b>Tech</b></header><div class="ax-body"><p class="hint">Click a technology to see what it does.</p></div>`; return; }
+    const st = this.st[t.id], chain = this.chainOf(t.id), ec = eraColor(t.era);
+    const req = (t.requires ?? []).map((x) => `<li><button type="button" data-tech="${x}">${esc(TECH[x].name)}</button><i class="${g.has(x) ? "ok" : ""}">${g.has(x) ? "✓" : g.techAvailable(x) ? "can research" : "later"}</i></li>`).join("");
     const un = [
       ...JOBS.filter((j) => j.requires === t.id).map((j) => [j.name, "job"]),
       ...BUILDINGS.filter((b) => b.requires === t.id && b.max !== 0).map((b) => [b.name, "building"]),
       ...MISSIONS.filter((m) => m.requires === t.id).map((m) => [m.name, "mission"]),
-      ...TECHS.filter((x) => x.requires?.includes(t.id)).map((x) => [x.name, "leads to"]),
-    ].slice(0, 10).map(([n, k]) => `<li><span>${n}</span><i>${k}</i></li>`).join("");
-    const left = SPINE.filter((x) => !g.has(x)), at = SPINE.indexOf(t.id);
-    const mainNote = at >= 0 ? `<div class="tt-mainnote">Main line · step ${at + 1} of ${SPINE.length}</div>` : left.length ? `<div class="tt-mainnote off">Main line: ${left.length} ${left.length === 1 ? "step" : "steps"} to go</div>` : "";
+    ];
+    const leads = TECHS.filter((x) => x.requires?.includes(t.id));
+    const at = SPINE.indexOf(t.id);
     det.style.setProperty("--ec", ec);
-    det.innerHTML = `<div class="row-between"><h3>${t.name}</h3><span class="era">${ERAS[t.era].name} era</span></div>${mainNote}
-      <div class="tt-sec">What it is</div><p>${t.description}</p>
-      ${req ? `<div class="tt-sec">Needs</div><ul class="tt-list">${req}</ul>` : ""}
-      ${un ? `<div class="tt-sec">Unlocks</div><ul class="tt-list">${un}</ul>` : ""}
+    det.innerHTML = `<header><b>Tech</b><span class="ax-tab">${esc(t.name)}</span></header><div class="ax-body">
+      <div class="ax-meta"><span style="color:${ec}">${esc(ERAS[t.era].name)} era</span>${at >= 0 ? `<span class="ax-main">Main line · step ${at + 1} of ${SPINE.length}</span>` : ""}</div>
+      <div class="ax-sec">What it is</div><p>${esc(t.description)}</p>
+      ${req ? `<div class="ax-sec">Needs</div><ul class="ax-list">${req}</ul>` : ""}
+      ${un.length || leads.length ? `<div class="ax-sec">Unlocks</div><ul class="ax-list">${un.map(([n, k]) => `<li><span>${esc(n)}</span><i class="link">${k}</i></li>`).join("")}${leads.slice(0, 8).map((x) => `<li><button type="button" data-tech="${x.id}">${esc(x.name)}</button><i class="link">leads to</i></li>`).join("")}${leads.length > 8 ? `<li><span></span><i class="link">with ${leads.length - 8} more</i></li>` : ""}</ul>` : ""}
       ${st === "known" ? `<div class="good">Discovered in year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}.</div>`
-        : `<div class="tt-sec">Costs</div><div class="cost">${costHTML(r, t.cost)}</div>${st === "locked" ? (chain.size ? `<div class="hint">${chain.size} ${chain.size === 1 ? "technology" : "technologies"} still to learn on the way (lit in blue).</div>` : "") : `<button type="button" class="primary" data-research="${t.id}" ${st === "ready" ? "" : "disabled"}>Research</button>`}`}`;
+        : `<div class="ax-sec">Costs</div><div class="cost">${costHTML(r, t.cost)}</div>${st === "locked" ? `<p class="hint">${chain.size} ${chain.size === 1 ? "technology" : "technologies"} to learn first (ringed in blue).</p>` : `<button type="button" class="primary" data-research="${t.id}" ${st === "ready" ? "" : "disabled"}>Research</button>`}`}</div>`;
   }
+}
+
+/** a #rrggbb colour with an alpha */
+function hexA(hex: string, a: number) {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
