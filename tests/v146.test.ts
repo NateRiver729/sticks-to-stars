@@ -471,3 +471,18 @@ describe("v0.168 metallurgy and draught animals", () => {
     expect(w.toolFactor("quarrier")).toBeCloseTo(1.15);
   });
 });
+
+describe("v0.169 the rest of the Bronze and Iron Age", () => {
+  it("buckets, paper and copper nuggets come from real stock and real work", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["glazes", "leather_buckets", "curriers_knife", "carpentry", "tin_prospecting", "native_copper", "paper"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["native_copper", "paper"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "prospector"; w.workers[1].job = "scribe";
+    g.s.r.fiber = 1; const cu = g.s.r.copper;
+    (w as any).wearGear();
+    expect(g.s.r.copper).toBeGreaterThan(cu);
+    expect(w.papered).toBe(true); expect(g.s.r.fiber).toBeLessThan(1);
+    g.s.r.fiber = 0; (w as any).wearGear(); expect(w.papered).toBe(false);
+  });
+});

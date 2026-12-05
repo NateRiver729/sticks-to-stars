@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -606,9 +606,10 @@ export class World {
     // v0.167: iron tools in hand double what a gatherer brings in (the handMultiplier); without them, back to stone
     if (has("metal_tools") && METAL_JOBS.has(jobId) && !this.metalTooled) return 0.5;
     if (jobId === "miner" && has("bronze_working") && this.metalTooled) return METAL_PICK;
+    if (jobId === "panner" && has("tin_prospecting")) return TIN_GRAVELS;
     if (jobId === "quarrier" && this.rollers) return (has("metal_tools") && !this.metalTooled ? 0.5 : 1) * ROLLERS;
     const metal = has("metal_tools"); // iron holds an edge: no more knapped tools to run short of
-    if (jobId === "woodcutter") return metal ? 1 : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
+    if (jobId === "woodcutter") return metal ? (has("carpentry") && this.metalTooled ? SAWS : 1) : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
     if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (g.has("game_drives") && this.jobCount("hunter") >= DRIVE_HANDS ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
@@ -1315,6 +1316,9 @@ export class World {
   metalTooled = false;
   /** v0.168: timber rollers and sledges for the quarriers (checked daily) */
   rollers = false;
+  /** v0.169: leather buckets for the shafts, paper for the scribes (checked daily) */
+  leatherBuckets = false;
+  papered = false;
   /** v0.164: oxen to pull an ard: the ard known and two head or more on the pastures */
   get oxPlough() { return this.game.has("ard") && (this.game.s.builds.pasture ?? 0) > 0 && (this.game.s.herd ?? 0) >= 2; }
   /** v0.162: the dogs eat gnawed bone first, then meat; fed, the pack grows to two a hunter; hungry, it dwindles */
@@ -1357,6 +1361,12 @@ export class World {
     const farmers = n("farmer");
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
     if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
+    const shafts = n("shaftminer"), scribes = n("scribe"), prospectors = n("prospector");
+    this.leatherBuckets = has("leather_buckets") && shafts > 0 && (r.leather ?? 0) >= shafts * BUCKET_KG_DAY;
+    if (this.leatherBuckets) { r.leather -= shafts * BUCKET_KG_DAY; this.track("leather", -shafts * BUCKET_KG_DAY); }
+    this.papered = has("paper") && scribes > 0 && (r.fiber ?? 0) >= scribes * PAPER_FIBRE_DAY;
+    if (this.papered) { r.fiber -= scribes * PAPER_FIBRE_DAY; this.track("fiber", -scribes * PAPER_FIBRE_DAY); }
+    if (has("native_copper") && prospectors > 0) this.track("copper", g.add("copper", prospectors * NUGGET_KG_DAY));
     const quarriers = n("quarrier");
     this.rollers = has("megaliths") && quarriers > 0 && (r.wood ?? 0) >= quarriers * ROLLER_KG_DAY;
     if (this.rollers) { r.wood -= quarriers * ROLLER_KG_DAY; this.track("wood", -quarriers * ROLLER_KG_DAY); }
@@ -1843,7 +1853,7 @@ export class World {
       return;
     }
     const rate = m.res === "tinore" ? 0.7 : 0.9;
-    const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier * this.toolFactor("shaftminer"));
+    const amt = Math.min(m.reserve, rate * f * this.mineAir(b) * g.handMultiplier * this.toolFactor("shaftminer") * (this.leatherBuckets ? BUCKETS : 1));
     const dm = amt / MINING.orePerM;
     if (!timberAndFire(dm)) { u.timer = 0; u.waiting = "inputs"; return; }
     m.reserve -= amt; m.depth += dm;
@@ -3202,6 +3212,8 @@ export class World {
         if (job.recipes && !rec) { u.timer = 0; u.waiting = this.recipeBlocked(b, job); return; }
         if (rec && job.id === "potter" && rec.id === "shape" && g.has("the_wheel")) f *= WHEEL_THROW; // v0.166: the potter's wheel
         if (job.id === "smith" && g.has("tongs_and_anvils")) f *= TONGS; // v0.167
+        if (job.id === "brickmaker" && g.has("carpentry")) f *= MOULDS; // v0.169: wooden brick moulds
+        if (job.id === "scribe" && this.papered) f *= PAPER;
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
         const fm = b.machine ? this.designMult(b, "fuel") : 1;
         const need = (k: string, v: number) => v * (fm !== 1 && FUEL_RES.has(k) ? fm : 1);
@@ -3232,7 +3244,7 @@ export class World {
         for (const [k, v] of Object.entries(outputs)) {
           if ((k === "hay" || k === "manure") && job.id === "herder") continue; // v0.153: made above, in season only
           if (ABSTRACT.has(k)) { const got = g.add(k as ResourceId, v! * f); this.track(k as ResourceId, got); made += got; continue; }
-          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1);
+          const amt = v! * f * (k === "food" ? g.foodFactor : 1) * (k === richRes ? rich : 1) * (k === "charcoal" && job.id === "collier" ? charcoalDry(g.s.grade.woodM ?? GREEN_M) : 1) * (k === "blanks" ? blankYield(g.s.toolstone) : 1) * (job.id === "potter" ? this.potFactor(k, rec?.id) : 1) * (crude && k in crude.cuts ? crude.cuts[k as keyof Cuts] / REF_CRUDE.cuts[k as keyof Cuts] : 1) * (k === "coke" ? cokeQ : k === "gas" || k === "tar" ? gasQ : 1) * (k === "steel" ? acid : k === "thomasmeal" ? meal : 1) * (job.id === "smelter" ? recovery(hasT, k) : 1) * (rec?.id === "bronzetools" && g.has("lost_wax") ? LOST_WAX : 1) * (job.id === "tanner" && k === "leather" && g.has("curriers_knife") ? CURRIED : 1);
           pile[k as ResourceId] = (pile[k as ResourceId] ?? 0) + amt;
           // food counts for experience by what it would feed, so a litre of milk is worth more than a berry
           this.track(k as ResourceId, amt); made += amt * (k === "food" ? 1 : FOOD_UNITS[k] ?? 1);

@@ -78,6 +78,9 @@ export function recovery(has: (t: string) => boolean, k: string) {
 /** v0.168: what draught animals' tack does for a cart's load */
 export const cartTack = (has: (t: string) => boolean) => (has("saddlery") ? 1.1 : 1) * (has("horse_harness") ? 1.3 : 1) * (has("horseshoes") ? 1.1 : 1);
 export const LOST_WAX = 1.08, ROLLER_KG_DAY = 0.1, ROLLERS = 1.15, CAULDRON_FUEL = 0.85;
+/** v0.169: leather buckets per shaft miner, native copper picked up per prospector, paper pulp per scribe (kg a day) */
+export const BUCKET_KG_DAY = 0.005, NUGGET_KG_DAY = 0.05, PAPER_FIBRE_DAY = 0.3;
+export const BUCKETS = 1.1, CURRIED = 1.15, SAWS = 1.3, MOULDS = 1.2, TIN_GRAVELS = 1.2, PAPER = 1.3;
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
 export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
