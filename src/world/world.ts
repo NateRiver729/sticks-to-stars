@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, CONEBIT_KG_DAY = 1, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -264,7 +264,7 @@ export const PASTEUR_COAL_DAY = 1, THERMO_KG_DAY = 0.005, CREOSOTE_KG_DAY = 0.03
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, conebits: 10, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1417,7 +1417,7 @@ export class World {
       ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Explosive", has("explosives"), this.blasting, "15% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["shaftminer", [["Safety lamps", has("safety_lamp"), this.lamped, "a tenth the firedamp risk"], ["Black powder", has("blasting") && !has("explosives"), this.powdered, "hard rock more than twice as fast"], ["Explosive", has("explosives"), this.blasting, "10% more"], ["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
-      ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
+      ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"], ["Drilling mud", has("drilling_mud"), this.mudded, "faster, fewer blowouts"], ["Roller-cone bits", has("tricone_bit"), this.bitted, "20% faster"]]],
       ["thinker", [["Tally sticks", has("counting"), this.gear.tally, "10% more"], ["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"]]],
       ["stargazer", [["Telescope lenses", has("lenses"), this.gear.lenses, "half as much again"], ["Photographic plates", has("astrophotography"), this.gear.plates, "30% more"], ["Speculum mirrors", has("reflecting_telescope"), this.gear.specula, "40% more"]]],
       ["prospector", [["Hand lenses", has("lenses"), this.gear.lenses, "10% faster"], ["Brass dial and compass", has("mine_surveying"), this.gear.instruments, "25% faster"]]],
@@ -1498,7 +1498,8 @@ export class World {
   powdered = true;
   /** v0.266: drilling mud in store for the rigs */
   mudded = true;
-  rigHas = (t: string) => t === "drilling_mud" ? this.game.has(t) && this.mudded : this.game.has(t);
+  bitted = true;
+  rigHas = (t: string) => t === "drilling_mud" ? this.game.has(t) && this.mudded : t === "tricone_bit" ? this.game.has(t) && this.bitted : this.game.has(t);
   /** the techs a mine works with: powder blasting only while there is powder (or dynamite) */
   mineHas = (t: string) => t === "blasting" ? this.game.has("blasting") && (this.game.has("explosives") || this.powdered) : this.game.has(t);
   /** v0.164: oxen to pull an ard: the ard known and two head or more on the pastures */
@@ -1637,6 +1638,10 @@ export class World {
     const mNeed2 = drillers * MUD_KG_DAY;
     this.mudded = has("drilling_mud") && (drillers === 0 || (r.mud ?? 0) >= mNeed2);
     if (this.mudded && drillers > 0) { r.mud -= mNeed2; this.track("mud", -mNeed2); }
+    // v0.289: roller-cone bits worn out on bottom
+    const cbNeed = drillers * CONEBIT_KG_DAY;
+    this.bitted = has("tricone_bit") && (drillers === 0 || (r.conebits ?? 0) >= cbNeed);
+    if (this.bitted && drillers > 0) { r.conebits -= cbNeed; this.track("conebits", -cbNeed); }
     const bNeed = pitmen * BELT_RUBBER_DAY;
     this.belted = has("rubber_belting") && pitmen > 0 && (r.rubber ?? 0) >= bNeed;
     if (this.belted) { r.rubber -= bNeed; this.track("rubber", -bNeed); }

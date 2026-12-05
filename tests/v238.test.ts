@@ -551,3 +551,15 @@ describe("v0.288 pasteurising with a thermometer", () => {
     expect(w.pasteurized).toBe(false);
   });
 });
+
+describe("v0.289 roller-cone bits", () => {
+  it("the tricone speed-up needs bits smiths forge", async () => {
+    const { rigSpeed } = await import("../src/science/petroleum");
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "conebits")!;
+    expect(r.inputs.steel! + r.inputs.metal!).toBeGreaterThanOrEqual(r.outputs.conebits!);
+    const g = new Game(freshState(), rng(4)), w = new World(g, "earth", 4);
+    const all = (t: string) => t === "rotary_drilling" || t === "tricone_bit";
+    w.game.has = all as any; w.bitted = false;
+    expect(rigSpeed(w.rigHas, true)).toBeLessThan(rigSpeed(all, true));
+  });
+});

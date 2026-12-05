@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.288**, Pasteurising with a thermometer: pasteurisation used to stop bovine tuberculosis for free once researched. Now glassmakers make dial thermometers, and each pasture's milk needs about 1 kg of coal and 5 g of thermometers a day; without both, the cattle pass tuberculosis on again.
+This is **v0.289**, Roller-cone bits: the tricone bit used to speed rotary rigs for free. Now smiths forge roller-cone bits from steel, drillers wear through about 1 kg of bit each a day, and only while there are bits to change does a rotary rig drill 20% faster. The tools panel now shows drilling mud and bits for drillers.
+
+v0.288 was, Pasteurising with a thermometer: pasteurisation used to stop bovine tuberculosis for free once researched. Now glassmakers make dial thermometers, and each pasture's milk needs about 1 kg of coal and 5 g of thermometers a day; without both, the cattle pass tuberculosis on again.
 
 v0.287 was, Speculum mirrors: the reflecting telescope used to be a flat bonus. Now smiths cast speculum mirrors of two parts copper to one of tin; they tarnish in months, and stargazers with fresh mirrors see 40% more, wearing through about 20 g each a day.
 
