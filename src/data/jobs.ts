@@ -47,6 +47,10 @@ export const JOBS: Job[] = [
   { id: "knapper", name: "Knapper", verb: "Shape cores, strike blanks and retouch tools", surface: "earth", color: "#9a8f80", requires: "stone_tools", stations: ["knapfloor"], outputs: { cores: 0.07, blanks: 0.045, stonetools: 0.03, debitage: 0.05, axes: 0.045, points: 0.025, bonetools: 0.012, firekits: 0.01, sickles: 0.014 },
     recipes: [
       { id: "cores", name: "Shape cores", inputs: { stones: 0.12 }, outputs: { cores: 0.07, debitage: 0.05 } },
+      // v0.230: heat treatment: cores baked slowly under sand and a fire; a few crack, the rest knap like glass
+      { id: "heattreat", name: "Heat-treat cores", requires: "heat_treated_stone", inputs: { cores: 0.06, wood: 0.012 }, outputs: { heatcores: 0.057, debitage: 0.003 } },
+      { id: "blades_ht", name: "Strike blades from treated cores", requires: "blades", inputs: { heatcores: 0.06 }, outputs: { blanks: 0.054, debitage: 0.006 } },
+      { id: "levallois_ht", name: "Strike Levallois flakes from treated cores", requires: "heat_treated_stone", inputs: { heatcores: 0.06 }, outputs: { blanks: 0.048, debitage: 0.012 } },
       { id: "blades", name: "Strike blades", requires: "blades", inputs: { cores: 0.06 }, outputs: { blanks: 0.045, debitage: 0.015 } },
       // v0.155: a Levallois core is shaped so each strike takes off a flake of planned size: more blanks, less shatter
       { id: "levallois", name: "Strike Levallois flakes", requires: "prepared_cores", inputs: { cores: 0.06 }, outputs: { blanks: 0.04, debitage: 0.02 } },

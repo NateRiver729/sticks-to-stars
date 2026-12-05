@@ -76,6 +76,7 @@ export const RESOURCES: Resource[] = [
   { id: "texts", name: "Texts" },
   { id: "thomasmeal", name: "Thomas meal" },
   { id: "cores", name: "Stone cores" },
+  { id: "heatcores", name: "Heat-treated cores" },
   { id: "blanks", name: "Flake and blade blanks" },
   { id: "stonetools", name: "Stone tools" },
   { id: "debitage", name: "Knapping waste" },

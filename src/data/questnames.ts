@@ -28,6 +28,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:digging_sticks": "What Lies Beneath",
   "tech:hand_axes": "The Teardrop Stone",
   "tech:prepared_cores": "Planning the Strike",
+  "tech:heat_treated_stone": "Stone That Breaks Like Glass",
   "tech:hafting": "Stone Meets Wood",
   "tech:birch_tar": "Black Glue",
   "tech:blades": "Long Blades",
@@ -789,6 +790,10 @@ export const QUEST_NAMES: Record<string, string> = {
   "staff:cellman": "Watching the Cells",
   "staff:airman": "Minus 183 Degrees",
   "recipe:o2tech:mre": "Iron at the Cathode",
+  "recipe:knapper:heattreat": "A Day Under the Fire",
+  "recipe:knapper:blades_ht": "Glassy Blades",
+  "recipe:knapper:levallois_ht": "Truer Flakes",
+  "make:heatcores": "Baked in Sand",
   "recipe:o2tech:carbothermal": "Methane Over Melt",
   "staff:synthesist": "At the Converter",
 
