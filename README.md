@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.271**, Snowshoes: cordmakers lace a bent stick frame with strips of cured skin and tie it on with cord. While the frost holds and everyone at work has a pair, snow slows outdoor work half as much. They wear out, about 15 g a worker a day in the cold months.
+This is **v0.272**, Laboratory glassware: Experiment used to give scholars a flat +20%. Now glassmakers blow flasks, retorts and tubes, and scholars with glassware to experiment with get 20% more done, breaking about 10 g each a day.
+
+v0.271 was, Snowshoes: cordmakers lace a bent stick frame with strips of cured skin and tie it on with cord. While the frost holds and everyone at work has a pair, snow slows outdoor work half as much. They wear out, about 15 g a worker a day in the cold months.
 
 v0.270 was, Ilmenite reduction: it used to be a flat bonus. Now oxygen technicians on the Moon can pass hydrogen over the lunar miners' ilmenite: per kilogram it gives 368 g of iron, 105 g of oxygen and 526 g of titania slag, the hydrogen going round again.
 

@@ -849,6 +849,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:snowshoes": "Walking on Snow",
   "recipe:cordmaker:snowshoes": "Frame and Lacing",
   "make:snowshoes": "Shoes Like Paddles",
+  "recipe:glassmaker:glassware": "Flask and Retort",
+  "make:glassware": "Things to Break",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

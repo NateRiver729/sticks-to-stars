@@ -221,6 +221,8 @@ export const JOBS: Job[] = [
       { id: "soda", name: "Soda glass", requires: "leblanc_process", inputs: { sand: 0.36, sodaash: 0.11, lime: 0.05, charcoal: 0.15 }, outputs: { glass: 0.48 }, fuel: "charcoal", minTemp: 1100, process: ["glass_soda"] },
       // v0.268: SiCl4 from silicon and chlorine, burned in oxygen inside a silica tube (MCVD) and drawn into fibre; the chlorine leaves as HCl and Cl2
       { id: "fibre", name: "Draw optical fibre", requires: "fiber_optics", inputs: { silicon: 0.005, chlorine: 0.013, oxygen: 0.006 }, outputs: { fibre: 0.0105 } },
+      // v0.272: flasks, retorts and tubes blown and lamp-worked; some cracks in the annealing
+      { id: "glassware", name: "Blow laboratory glassware", requires: "experiment", inputs: { glass: 0.012, wood: 0.02 }, outputs: { glassware: 0.01 } },
       // v0.238: a blank pressed from good glass, ground to a curve on an iron lap with wet sand, finer and finer, then polished
       // on pitch with tin oxide; two-thirds of the glass is ground away as sludge
       // v0.239: dry plates: silver nitrate and salt make silver halide in warm gelatin (boiled hide glue), poured on cut glass and dried in the dark

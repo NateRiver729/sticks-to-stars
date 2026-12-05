@@ -384,3 +384,14 @@ describe("v0.271 snowshoes", () => {
     expect(w.gear.snowshoes).toBe(true);
   });
 });
+
+describe("v0.272 laboratory glassware", () => {
+  it("scholars experiment with glassware they break, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "experiment")!.jobBoost?.scholar).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.experiment = 1; w.gear.glassware = true;
+    const on = w.toolFactor("scholar");
+    w.gear.glassware = false;
+    expect(on / w.toolFactor("scholar")).toBeCloseTo(1.2);
+  });
+});
