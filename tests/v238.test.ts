@@ -349,3 +349,11 @@ describe("v0.267 aniline dyes", () => {
     expect(w.dyed).toBe(false);
   });
 });
+
+describe("v0.268 optical fibre", () => {
+  it("fibre is drawn from silicon tetrachloride, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "fiber_optics")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((x) => x.id === "fibre")!;
+    expect(r.inputs.silicon! + r.inputs.oxygen!).toBeGreaterThanOrEqual(r.outputs.fibre!);
+  });
+});
