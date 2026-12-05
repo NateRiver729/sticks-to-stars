@@ -34,6 +34,7 @@ export class Piece {
   stopped = false;
   started = 0;
   private endAt = Infinity;
+  private lastDeg?: number;
 
   constructor(private o: Out, readonly track: Track, dest: AudioNode, private era: number) {
     this.out = o.ctx.createGain();
@@ -111,15 +112,23 @@ export class Piece {
     if (inBar === 0 && (!calm || bar % 2 === 0)) {
       const len = six * 16 * (calm ? 2 : 1);
       for (const d of [0, third, fifth]) note(o, band.pad as Inst, this.freq(chordDeg + d, 1), t, len * 0.95, 0.8 + energy * 0.3);
+      // v0.202: richer voicings: a soft seventh from the Industry era on, and an added ninth in the quiet pieces
+      if (n === 7 && (this.era >= 3 || calm)) note(o, band.pad as Inst, this.freq(chordDeg + 6, 1), t + 0.02, len * 0.9, 0.45 + energy * 0.15);
+      if (calm) note(o, band.pad as Inst, this.freq(chordDeg + n + 1, 1), t + 0.04, len * 0.85, 0.35);
     }
     // bass
     if (band.bass !== "none") {
       const pattern = sit === "danger" || sit === "storm" ? inBar % 2 === 0 : sit === "building" ? inBar % 4 === 0 || inBar === 10 : calm ? inBar === 0 && bar % 2 === 0 : inBar === 0 || inBar === 8 || (energy > 0.8 && inBar === 14);
-      if (pattern) note(o, band.bass as Inst, this.freq(chordDeg + (inBar === 14 ? fifth : 0), -1), t, six * (calm ? 30 : sit === "danger" || sit === "storm" ? 1.6 : 6), 0.8);
+      // v0.202: in the busier bars the bass walks into the next chord instead of jumping to it
+      const nextDeg = tr.prog[(bar + 1) % tr.prog.length], walk = inBar === 14 && nextDeg !== chordDeg;
+      if (pattern) note(o, band.bass as Inst, this.freq(walk ? nextDeg + (nextDeg > chordDeg ? -1 : 1) : chordDeg + (inBar === 14 ? fifth : 0), -1), t, six * (calm ? 30 : sit === "danger" || sit === "storm" ? 1.6 : 6), 0.8);
     } else if (inBar === 0 && bar % 2 === 0) note(o, "drone", this.freq(chordDeg, -1), t, six * 32, 0.7);
 
     // melody: motif A for most bars, motif B in the second half of each section, transposed to the chord
     const melodyOn = sit !== "space" && (sit !== "moon" || bar % 2 === 1) && energy > 0.4;
+    // v0.202: a little swing on the off-beats in the lively pieces, and every note a few milliseconds human
+    const swing = calm ? 0 : sit === "harvest" || sit === "day" || sit === "explore" || sit === "dusk" ? 0.2 : 0.08;
+    const tm = Math.max(t, t + (inBar % 4 === 2 ? six * swing : 0) + (this.r() - 0.5) * 0.014);
     if (melodyOn && inBar % 2 === 0) {
       const m = (bar % 8) >= 4 ? this.motifB : this.motif;
       const slot = (inBar / 2 + (bar % 2) * 4) % 8;
@@ -127,7 +136,11 @@ export class Piece {
       if (d !== -99 && this.r() < (calm ? 0.55 : 0.85)) {
         if (this.r() < 0.12) d += this.r() < 0.5 ? 1 : -1; // small variations each time through
         const nextRest = m[(slot + 1) % 8] === -99;
-        note(o, band.lead as Inst, this.freq(d + chordDeg % 2, 2), t, six * (nextRest ? 3.5 : 1.8), 0.75 + energy * 0.35);
+        note(o, band.lead as Inst, this.freq(d + chordDeg % 2, 2), tm, six * (nextRest ? 3.5 : 1.8), (0.75 + energy * 0.35) * (0.9 + this.r() * 0.2));
+        this.lastDeg = d + chordDeg % 2;
+      } else if (d === -99 && energy > 0.55 && band.sparkle && this.lastDeg !== undefined && this.r() < 0.6) {
+        // v0.202: in the melody's rests a second voice answers it, softly, a third above
+        note(o, band.sparkle as Inst, this.freq(this.lastDeg + third, 2), tm, six * 3, 0.38);
       }
     }
     // arpeggio
@@ -142,7 +155,11 @@ export class Piece {
     // drums
     if (!calm || (sit === "night" && energy > 0.9)) {
       const pat = sit === "danger" ? ["k...k...k...k.k.", "....s.......s.ss", "t.....t.t...t..."] : sit === "launch" && section % 2 === 1 ? ["k.k.k.k.k.k.k.k.", "s.ss.ss.s.ssssss"] : PERC[band.perc] ?? [];
+      // v0.202: a short fill on the hand drum or toms to close each eight-bar section
+      const fill = bar % 8 === 7 && inBar >= 12 && energy > 0.5 && sit !== "danger";
+      if (fill) drum(o, band.perc === "tribal" || band.perc === "frame" || band.perc === "harvest" ? "handdrum" : "tom", t, 0.5 + (inBar - 12) * 0.12);
       pat.forEach((line, li) => {
+        if (fill && li > 0) return;
         if (li > 0 && energy < 0.5) return;
         if (li === 0 && energy < 0.3) return;
         const ch = line[inBar];
