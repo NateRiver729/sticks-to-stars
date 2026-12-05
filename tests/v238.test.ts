@@ -5,7 +5,7 @@ import { Colony } from "../src/world/colony";
 import { rng } from "../src/world/map";
 import { TECHS } from "../src/data/techs";
 import { JOBS } from "../src/data/jobs";
-import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE } from "../src/science/knapping";
+import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE, PLATES } from "../src/science/knapping";
 
 describe("v0.237 ground stone axes", () => {
   it("knappers rough out and grind axes, which last longer and fell more", () => {
@@ -32,6 +32,19 @@ describe("v0.238 lenses", () => {
     w.gear.lenses = true;
     expect(w.toolFactor("stargazer")).toBe(TELESCOPE);
     w.gear.lenses = false;
+    expect(w.toolFactor("stargazer")).toBe(1);
+  });
+});
+
+describe("v0.239 photographic plates", () => {
+  it("plates are coated at the glassworks and astrophotography needs them in store", () => {
+    expect(TECHS.find((t) => t.id === "astrophotography")!.jobBoost).toBeUndefined();
+    const plates = JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((r) => r.outputs.plates)!;
+    expect(plates.inputs!.silver).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.astrophotography = 1; w.gear.plates = true; w.gear.lenses = false;
+    expect(w.toolFactor("stargazer")).toBe(PLATES);
+    w.gear.plates = false;
     expect(w.toolFactor("stargazer")).toBe(1);
   });
 });

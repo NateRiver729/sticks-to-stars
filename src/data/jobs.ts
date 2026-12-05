@@ -197,6 +197,8 @@ export const JOBS: Job[] = [
       { id: "soda", name: "Soda glass", requires: "leblanc_process", inputs: { sand: 0.36, sodaash: 0.11, lime: 0.05, charcoal: 0.15 }, outputs: { glass: 0.48 }, fuel: "charcoal", minTemp: 1100, process: ["glass_soda"] },
       // v0.238: a blank pressed from good glass, ground to a curve on an iron lap with wet sand, finer and finer, then polished
       // on pitch with tin oxide; two-thirds of the glass is ground away as sludge
+      // v0.239: dry plates: silver nitrate and salt make silver halide in warm gelatin (boiled hide glue), poured on cut glass and dried in the dark
+      { id: "plates", name: "Coat photographic plates", requires: "astrophotography", inputs: { glass: 0.02, silver: 0.0003, salt: 0.0004, hideglue: 0.0006 }, outputs: { plates: 0.02 } },
       { id: "lenses", name: "Grind and polish lenses", requires: "lenses", inputs: { glass: 0.03, sand: 0.006 }, outputs: { lenses: 0.01 } },
     ] },
   { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17, fertilizer: 0.25, nitrate: 0.15 }, pollution: 0.01,

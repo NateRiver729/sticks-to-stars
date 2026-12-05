@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.238**, Lenses are now ground and polished at the glassworks from glass and sand. Stargazers only get their telescope bonus, and prospectors their hand lenses, while there are lenses in store to replace the scratched and broken ones.
+This is **v0.239**, Astrophotography now runs on photographic plates, coated at the glassworks from glass, a little silver, salt and gelatin boiled from hide glue. Stargazers only find their 30% more while there are plates to expose.
+
+v0.238 was, Lenses are now ground and polished at the glassworks from glass and sand. Stargazers only get their telescope bonus, and prospectors their hand lenses, while there are lenses in store to replace the scratched and broken ones.
 
 v0.237 was, Knappers can now rough out axe blanks from big nodules and grind them smooth on a slab. Woodcutters with ground stone axes fell a fifth more timber and wear their axes out a third as fast as flaked ones.
 

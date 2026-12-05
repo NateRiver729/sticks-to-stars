@@ -2074,7 +2074,7 @@ export function drawCart(c: C, x: number, y: number, facing: number, kind: strin
 }
 
 export const RESOURCE_COLOR: Record<string, string> = {
-  washedcoal: "#2e3036", limeputty: "#f2efe4", sulfur: "#e8d23a", phenolic: "#8a4a24", roughouts: "#8d8678", lenses: "#bfe6f0", groundaxes: "#5e6b5a", silver: "#dfe3ea", litharge: "#d89a3a", argon: "#b4a0e6", brine: "#cfe4ea", hydrogen: "#e6f0ff", wafers: "#9aa6c8",
+  washedcoal: "#2e3036", limeputty: "#f2efe4", sulfur: "#e8d23a", phenolic: "#8a4a24", roughouts: "#8d8678", lenses: "#bfe6f0", plates: "#3a3f48", groundaxes: "#5e6b5a", silver: "#dfe3ea", litharge: "#d89a3a", argon: "#b4a0e6", brine: "#cfe4ea", hydrogen: "#e6f0ff", wafers: "#9aa6c8",
   honey: "#e0a020", nuts: "#9a6a3a", wax: "#efd27a", cane: "#9ab84a", sugar: "#f4f0e6", uraniumore: "#3a3a32", yellowcake: "#e8c020", fuelrods: "#9aa4ad", spentfuel: "#6ac0e8",
   sticks: "#8f6840", stones: "#8a8c91", fiber: "#b9c46a", food: "#d8394f", wood: "#a8743f", clay: "#b9764a",
   ore: "#d27a3a", coal: "#24252a", oil: "#121216", knowledge: "#9db3ff", bricks: "#b5523c", metal: "#b8bcc6",
