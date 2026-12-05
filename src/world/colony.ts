@@ -4,6 +4,7 @@ import { STICK_M, heatFactor } from "../science/firewood";
 import { MISSION, MISSIONS } from "../data/missions";
 import { addCost, autoDesign, craftCost, flightTime, problems, stats } from "../game/craft";
 import { COOK_FUEL_DAY, MOON_AIR, OVEN_FUEL, type Game } from "../game/game";
+import { CAULDRON_FUEL } from "../science/knapping";
 import { World, NEEDS, type WorldSave } from "./world";
 import { moment, type Moment } from "../core/calendar";
 import { History } from "../game/planner";
@@ -75,7 +76,7 @@ export class Colony {
       if (take > 0) { g.s.r[r] -= take; this.earth.track(r, -take); left -= take / per; }
     }
     // v0.158: cooking burns fuel all year round, warm or not
-    const cook = g.has("cooking") ? (COOK_FUEL_DAY / DAY) * people * (g.has("earth_ovens") ? OVEN_FUEL : 1) * dt : 0;
+    const cook = g.has("cooking") ? (COOK_FUEL_DAY / DAY) * people * (g.has("earth_ovens") ? OVEN_FUEL : 1) * (g.has("sheet_metal") ? CAULDRON_FUEL : 1) * dt : 0;
     let cookLeft = cook;
     for (const r of ["sticks", "wood"] as const) {
       const per = r === "wood" ? heatFactor(STICK_M) / Math.max(0.2, this.earth.woodHeat) : 1;

@@ -68,6 +68,16 @@ export const METAL_JOBS = new Set(["woodcutter", "miner", "gatherer", "digger", 
 export function metalWear(has: (t: string) => boolean) {
   return (has("annealing") && !has("metal_tools") ? 0.85 : 1) * (has("carburizing") ? 0.85 : 1) * (has("quenching") ? 0.8 : 1) * (has("tempering") ? 0.85 : 1) * (has("pattern_welding") ? 0.9 : 1);
 }
+/** v0.168: metal recovered in the furnace (output per ore) with each smelting craft */
+export function recovery(has: (t: string) => boolean, k: string) {
+  if (k === "copper") return (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("arsenical_copper") ? 1.05 : 1) * (has("fire_assay") ? 1.1 : 1);
+  if (k === "bronze") return (has("crucibles") ? 1.1 : 1) * (has("casting_moulds") ? 1.1 : 1) * (has("fire_assay") ? 1.1 : 1);
+  if (k === "metal") return (has("bloomery_craft") ? 1.15 : 1) * (has("fire_assay") ? 1.1 : 1);
+  return 1;
+}
+/** v0.168: what draught animals' tack does for a cart's load */
+export const cartTack = (has: (t: string) => boolean) => (has("saddlery") ? 1.1 : 1) * (has("horse_harness") ? 1.3 : 1) * (has("horseshoes") ? 1.1 : 1);
+export const LOST_WAX = 1.08, ROLLER_KG_DAY = 0.1, ROLLERS = 1.15, CAULDRON_FUEL = 0.85;
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
 export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };

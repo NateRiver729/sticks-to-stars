@@ -455,3 +455,19 @@ describe("v0.167 metal tools", () => {
     expect(w.toolFactor("gatherer")).toBe(0.5);
   });
 });
+
+describe("v0.168 metallurgy and draught animals", () => {
+  it("smelting crafts recover more metal, tack lets carts carry more, rollers help quarriers", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    const { recovery, cartTack } = await import("../src/science/knapping");
+    for (const id of ["crucibles", "casting_moulds", "arsenical_copper", "lost_wax", "bloomery_craft", "fire_assay", "sheet_metal", "saddlery", "horse_harness", "horseshoes"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const all = () => true, none = () => false;
+    expect(recovery(all, "copper")).toBeGreaterThan(1.3); expect(recovery(none, "copper")).toBe(1);
+    expect(recovery(all, "metal")).toBeCloseTo(1.265);
+    expect(cartTack(all)).toBeCloseTo(1.573);
+    const { g, w } = setup();
+    g.s.techs.megaliths = 1; g.s.level = 2; w.syncUnits(); w.workers[0].job = "quarrier"; g.s.r.wood = 5;
+    (w as any).wearGear();
+    expect(w.toolFactor("quarrier")).toBeCloseTo(1.15);
+  });
+});
