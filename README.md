@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.218**, Polish: quest webs give each quest more room (rows especially, since names hang below each node), so nodes and labels no longer touch on First steps or the chapter webs. The tech web's era name is a big readable heading at any zoom.
+This is **v0.219**, Polish toward the concept camp: someone sent on a one-off errand leaves a dotted, gently moving trail to where they are going (brighter for anyone you have selected), ending in a small dot at the destination.
+
+v0.218 was, Polish: quest webs give each quest more room (rows especially, since names hang below each node), so nodes and labels no longer touch on First steps or the chapter webs. The tech web's era name is a big readable heading at any zoom.
 
 v0.217 was, Polish toward the concept tech atlas: zoom the whole tree far out and it turns into a field of era-coloured dots (bright when known, lit when you can research them) with the main line's milestones named across it, like the concept's atlas.
 

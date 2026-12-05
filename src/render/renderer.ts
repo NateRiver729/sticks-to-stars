@@ -653,6 +653,24 @@ export class Renderer {
       }
     }
 
+    // v0.219: like the concept, someone sent on an errand leaves a dotted trail to where they're going
+    // (everyone you've selected too, a little brighter)
+    {
+      c.lineWidth = 1.6; c.setLineDash([3, 5]); c.lineCap = "round";
+      for (const u of w.units) {
+        const sel = u === this.selected || this.multi.has(u);
+        if (!u.path.length || (!u.once && !sel)) continue;
+        const end = u.path[u.path.length - 1];
+        if (Math.max(Math.abs(end[0] - u.x), Math.abs(end[1] - u.y)) < 1.2) continue;
+        c.strokeStyle = sel ? "rgba(255,214,140,.75)" : "rgba(255,214,140,.38)";
+        c.lineDashOffset = -time / 60;
+        c.beginPath(); c.moveTo(this.ux(u) * T, this.uy(u) * T);
+        for (const [px, py] of u.path) c.lineTo(px * T, py * T);
+        c.stroke();
+        c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(end[0] * T, end[1] * T, 2.6, 0, 7); c.fill();
+      }
+      c.setLineDash([]); c.lineDashOffset = 0; c.lineCap = "butt";
+    }
     // geology view: what rock lies under the soil
     if (this.geology && !moon) {
       c.globalAlpha = 0.62;
