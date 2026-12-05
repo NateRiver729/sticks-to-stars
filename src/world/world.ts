@@ -113,6 +113,8 @@ export const SURVEY_RANGE = 44;
 /** v0.173: jobs below ground, where a surveyed plan keeps shafts off old flooded workings */
 export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
+/** v0.174: machine parts designed to their loads (engineering) last this much longer */
+export const ENGINEERED_LIFE = 1.25;
 /** v0.173: threads cut on a lead-screw lathe instead of filed to fit: more spare parts from the same iron */
 export const LATHE_SPARES = 1.3;
 /** v0.173: a canal before puddled clay: a trough of brick laid in lime mortar, per tile */
@@ -2219,7 +2221,7 @@ export class World {
         const o = partOf(b.kind, slot, id);
         if (!o || o.life >= 9999) continue;
         const before = m.cond[slot] ?? 1;
-        m.cond[slot] = before - dt / (o.life * DAY * (this.game.has("alloy_steels") ? 1.5 : 1));
+        m.cond[slot] = before - dt / (o.life * DAY * (this.game.has("alloy_steels") ? 1.5 : 1) * (this.game.has("engineering") ? ENGINEERED_LIFE : 1));
         if (before > 0 && m.cond[slot] <= 0) { this.game.log(`The ${o.name.toLowerCase()} of a ${BUILDING[b.kind].name.toLowerCase()} wore out. It stops until a new one is fitted.`, "bad"); this.onBreak(b, o); }
       }
     }

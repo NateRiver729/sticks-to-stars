@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.173**, More flat bonuses become real mechanics. Canals before puddled clay need a brick-and-mortar trough (30 bricks, 6 lime a tile); puddled clay brings it down to clay. Mine surveying makes accidents below ground 40% rarer. With geological maps a prospector follows the same rock into the neighbouring squares. The screw-cutting lathe gets 30% more spare parts from the same iron.
+This is **v0.174**, The wheel, engineering and railways no longer speed up everyone by a flat amount. The wheel works through handcarts and the potter's wheel; engineering makes machine parts last a quarter longer; railways work only where rails are laid and engines run. Late-game pace is a little slower.
+
+v0.173 was, More flat bonuses become real mechanics. Canals before puddled clay need a brick-and-mortar trough (30 bricks, 6 lime a tile); puddled clay brings it down to clay. Mine surveying makes accidents below ground 40% rarer. With geological maps a prospector follows the same rock into the neighbouring squares. The screw-cutting lathe gets 30% more spare parts from the same iron.
 
 v0.172 was, The People tab now shows a Tools and gear panel: for every trade at work, what it has in hand (cord, baskets, snares, nets, weapons, dogs, sickles, metal tools, paper...) and what has run out, with what each item is worth.
 

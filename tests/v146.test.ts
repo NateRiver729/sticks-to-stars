@@ -547,3 +547,12 @@ describe("v0.173 canals, surveys and lathes", () => {
     expect(w.surveyed.size - one).toBeGreaterThan(1);
   });
 });
+
+describe("v0.174 wheels, engineering and rails", () => {
+  it("no flat speed-up for everyone: carts, longer-lived parts and real railways instead", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["the_wheel", "engineering", "railways"]) expect(TECHS.find((t) => t.id === id)!.workBoost, id).toBeUndefined();
+    const { ENGINEERED_LIFE } = await import("../src/world/world");
+    expect(ENGINEERED_LIFE).toBeGreaterThan(1);
+  });
+});
