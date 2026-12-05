@@ -11,7 +11,8 @@ import { SPINE } from "../game/mainline";
 import { eraColor } from "./eracolors";
 export { SPINE };
 
-const NW = 178, NH = 62, CW = 224, RH = 76, PAD = 30;
+// v0.187: small chips like the concept atlas: an era-coloured square (filled once known) and the name
+const NW = 156, NH = 30, CW = 196, RH = 42, PAD = 30;
 
 interface Pos { x: number; y: number }
 const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
@@ -138,7 +139,7 @@ export class TechTree {
     return TECHS.map((t) => t.id).filter((id) => out.has(id));
   }
   private build(ids: string[]) {
-    const { pos, w, h, mid, colEra } = layout(ids);
+    const { pos, w, h, colEra } = layout(ids);
     const on = new Set(ids);
     const edges = ids.flatMap((id) => (TECH[id].requires ?? []).filter((r) => on.has(r)).map((r) => {
       const a = pos[r], b = pos[id];
@@ -149,8 +150,8 @@ export class TechTree {
     cv.style.width = `${w}px`; cv.style.height = `${h}px`;
     let last = -1;
     const heads = colEra.map((e, i) => { if (e <= last) return ""; last = e; return `<div class="tt-erahead" style="left:${PAD + i * CW}px;--ec:${eraColor(e)}">${ERAS[e].name}</div>`; }).join("");
-    cv.innerHTML = `${heads}<div class="tt-mainrow" style="top:${mid - 8}px;height:${NH + 16}px"></div><svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
-      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><span class="era">${MAIN.has(id) ? "Main line · " : ""}${ERAS[t.era].name}</span><b>${t.name}</b><span class="tt-cost" id="ttc-${id}"></span></button>`; }).join("")}`;
+    cv.innerHTML = `${heads}<svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
+      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
   }
 
   refresh() {
@@ -166,6 +167,7 @@ export class TechTree {
       const el = document.getElementById("tt-" + t.id);
       if (!el) continue;
       el.className = `tt-node ${MAIN.has(t.id) ? "main" : ""} ${state(t.id)} ${this.sel === t.id ? "sel" : ""} ${chain.has(t.id) ? "chain" : ""} ${this.era >= 0 && t.era !== this.era && !chain.has(t.id) && this.sel !== t.id ? "dim" : ""}`;
+      el.title = `${t.name} · ${ERAS[t.era].name}${MAIN.has(t.id) ? " · main line" : ""}\n${g.has(t.id) ? `Discovered in year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}` : Object.entries(t.cost).map(([k, v]) => `${v} ${k}`).join(", ")}`;
       document.getElementById("ttc-" + t.id)!.textContent = g.has(t.id) ? `Year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}` : Object.entries(t.cost).map(([k, v]) => `${v} ${k}`).join(", ");
     }
     this.root.querySelectorAll<SVGPathElement>("path").forEach((p) => {

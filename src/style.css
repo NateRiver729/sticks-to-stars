@@ -242,3 +242,28 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 /* v0.186: the quest page header and detail take the chapter's era colour */
 .qb-head h3 { color: var(--ec, var(--fg)); }
 .qb-head .qb-count b { color: var(--ec, var(--fg)); }
+/* v0.187: the tech atlas look from the concept screens. Small chips, an era-coloured square that fills once known,
+   thin lines in the colour of where they lead, and the main line as one orange thread with dots. No gold strip. */
+.tt-mainrow { display: none; }
+.tt-node, .tt-node.main, .tt-node.known, .tt-node.main.known { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 8px; border-radius: 7px; background: rgba(14,17,26,.88); border: 1px solid #252b3b; box-shadow: none; color: var(--fg); }
+.tt-node b { font-family: inherit; font-weight: 500; font-size: 12.5px; color: #c9cfdc; }
+.tt-node .sq { flex: none; width: 13px; height: 13px; border-radius: 3px; border: 1.8px solid var(--ec); background: transparent; }
+.tt-node.known .sq { background: var(--ec); box-shadow: 0 0 8px color-mix(in srgb, var(--ec) 45%, transparent); }
+.tt-node.known b { color: var(--fg); }
+.tt-node.ready { border-color: color-mix(in srgb, var(--ec) 70%, #252b3b); box-shadow: 0 0 12px color-mix(in srgb, var(--ec) 25%, transparent); }
+.tt-node.ready .sq { background: color-mix(in srgb, var(--ec) 35%, transparent); }
+.tt-node.open { border-color: #2c3346; }
+.tt-node.locked { opacity: .5; }
+.tt-node.main .sq { outline: 2px solid #f0a33a; outline-offset: 2px; border-radius: 50%; }
+.tt-node.main b { color: #ffd38a; }
+.tt-node:hover { border-color: var(--ec); background: rgba(22,26,38,.95); }
+.tt-node.sel { outline: none; border-color: #f0a33a; box-shadow: 0 0 0 1px #f0a33a, 0 0 16px rgba(240,163,58,.3); }
+.tt-node.chain { border-color: var(--sky); box-shadow: none; }
+.tt-edges path { stroke: #222838; stroke-width: 1.2; }
+.tt-edges path.open { stroke: color-mix(in srgb, var(--ec) 28%, #1c2130); stroke-width: 1.2; }
+.tt-edges path.known { stroke: color-mix(in srgb, var(--ec) 55%, #10131c); stroke-width: 1.4; }
+.tt-edges path.main, .tt-edges path.main.known { stroke: #f0a33a; stroke-width: 2.4; opacity: .95; }
+.tt-edges path.chain { stroke: var(--sky); stroke-width: 2; }
+.tt-scroll { background: #0b0d14; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 40px 40px; }
+.tt-erahead { font-weight: 600; border-left: none; padding-left: 0; text-shadow: none; }
+.tt-legend .k.main { border-color: #f0a33a; border-radius: 50%; }
