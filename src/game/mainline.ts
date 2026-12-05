@@ -38,6 +38,20 @@ export const MAIN_TECHS: string[] = (() => {
   return out;
 })();
 
+/** the tech tree's main line: one straight chain, from the first spark to the technology the Mars ship needs,
+ *  each step the deepest of what the next one needs. One technology per step, so it draws as a single line. */
+export const SPINE: string[] = (() => {
+  const win = MISSIONS.find((m) => m.effect === "win");
+  let cur: string | undefined = win?.requires;
+  const out: string[] = [];
+  while (cur && TECH[cur]) {
+    out.unshift(cur);
+    const reqs: string[] = TECH[cur].requires ?? [];
+    cur = reqs.length ? [...reqs].sort((a, b) => techDepth(b) - techDepth(a) || MAIN_TECHS.indexOf(a) - MAIN_TECHS.indexOf(b))[0] : undefined;
+  }
+  return out;
+})();
+
 export interface NextGoal { kind: "tech" | "mission"; id: string; title: string; sub: string; pct: number; step: number; of: number }
 
 /** How far towards a cost you are, 0..1, averaged over its parts. */

@@ -136,7 +136,7 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-canvas { position: relative; margin: auto; flex: none; }
 .tt-edges { position: absolute; inset: 0; pointer-events: none; }
 .tt-edges path { fill: none; stroke: #2e3448; stroke-width: 2; }
-.tt-edges path.open { stroke: #8a6a35; stroke-dasharray: 5 4; }
+.tt-edges path.open { stroke: #5c4a2c; stroke-width: 1.5; }
 .tt-edges path.known { stroke: var(--good); }
 .tt-node { position: absolute; display: grid; gap: 1px; align-content: center; text-align: left; padding: 6px 10px; border-radius: 8px; background: #1a1e2b; border: 1.5px solid #343b52; color: var(--muted); }
 .tt-node b { font-family: var(--display); font-size: 13.5px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -150,6 +150,16 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-node.sel { outline: 2px solid var(--sky); outline-offset: 2px; }
 .tt-node.chain { border-color: var(--sky); box-shadow: 0 0 0 2px rgba(120,170,240,.25); opacity: 1; }
 .tt-node.dim { opacity: .18; }
+.tt-mainrow { position: absolute; left: 0; right: 0; background: linear-gradient(90deg, rgba(244,210,122,.07), rgba(244,210,122,.02)); border-top: 1px solid rgba(244,210,122,.12); border-bottom: 1px solid rgba(244,210,122,.12); pointer-events: none; }
+.tt-node.main { border-color: #b8913f; background: linear-gradient(180deg, #2a2416, #1c1a14); }
+.tt-node.main .era { color: #f4d27a; }
+.tt-node.main.known { border-color: #6fbf7f; background: linear-gradient(180deg, #1d3324, #172419); }
+.tt-edges path.main { stroke: #b8913f; stroke-width: 3.5; }
+.tt-edges path.main.known { stroke: var(--good); }
+.tt-node { transition: border-color .2s, box-shadow .2s, background-color .2s; animation: ttIn .35s ease-out; }
+@keyframes ttIn { from { opacity: 0; } }
+.tt-all { padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: #141826; color: var(--fg); font-size: 11px; cursor: pointer; }
+.tt-all:hover { border-color: var(--ember); }
 .tt-edges path.chain { stroke: var(--sky); stroke-width: 2.6; stroke-dasharray: none; }
 .tt-find { width: 190px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: #141826; color: var(--fg); font: inherit; }
 .tt-eras { display: inline-flex; flex-wrap: wrap; gap: 3px; }

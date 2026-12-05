@@ -7,45 +7,43 @@ import { ERAS } from "../data/resources";
 import { TECHS } from "../data/techs";
 import type { Game } from "../game/game";
 import { costHTML } from "./hud";
+import { SPINE } from "../game/mainline";
+export { SPINE };
 
-const NW = 178, NH = 62, CW = 236, RH = 80, PAD = 30;
+const NW = 178, NH = 62, CW = 224, RH = 76, PAD = 30;
 
 interface Pos { x: number; y: number }
+const TECH = Object.fromEntries(TECHS.map((t) => [t.id, t]));
+const depthMemo: Record<string, number> = {};
+const depthOf = (id: string): number => depthMemo[id] ?? (depthMemo[id] = TECH[id].requires?.length ? 1 + Math.max(...TECH[id].requires!.map(depthOf)) : 0);
+const MAIN = new Set(SPINE);
 
-function layout() {
-  const depth: Record<string, number> = {};
-  const d = (id: string): number => {
-    if (depth[id] != null) return depth[id];
-    const t = TECHS.find((x) => x.id === id)!;
-    return (depth[id] = t.requires?.length ? 1 + Math.max(...t.requires.map(d)) : 0);
-  };
-  TECHS.forEach((t) => d(t.id));
-  const cols: string[][] = [];
-  for (const t of TECHS) (cols[depth[t.id]] ??= []).push(t.id);
+/** v0.183: the tree, laid out for the technologies shown. The main line to Mars runs straight along the middle
+ *  row, step by step to the right; every other technology sits above or below, beside what it needs. Columns
+ *  with nothing shown close up, so the tree grows to the right as more of it comes into view. */
+function layout(shown: string[]) {
+  const used = [...new Set(shown.map(depthOf))].sort((a, b) => a - b), colOf = Object.fromEntries(used.map((d, i) => [d, i]));
   const row: Record<string, number> = {};
-  cols.forEach((col, ci) => {
-    if (ci > 0) {
-      // sort by the average row of the parents so lines cross less
-      const bary = (id: string) => { const r = TECHS.find((x) => x.id === id)!.requires!; return r.reduce((a, p) => a + row[p], 0) / r.length; };
-      col.sort((a, b) => bary(a) - bary(b));
-    }
-    col.forEach((id, i) => (row[id] = i));
-    // keep each child near its parents: nudge down if the barycenter is lower than the slot
-    if (ci > 0) {
-      let next = 0;
-      for (const id of col) {
-        const r = TECHS.find((x) => x.id === id)!.requires!;
-        const want = Math.round(r.reduce((a, p) => a + row[p], 0) / r.length);
-        row[id] = Math.max(next, want);
-        next = row[id] + 1;
-      }
-    }
+  const byCol: string[][] = used.map(() => []);
+  for (const id of shown) byCol[colOf[depthOf(id)]].push(id);
+  byCol.forEach((col) => {
+    const taken = new Set<number>();
+    // the main line first, on the middle row (a second main technology at the same step goes just beside it)
+    const mains = col.filter((id) => MAIN.has(id));
+    const rest = col.filter((id) => !MAIN.has(id));
+    const want = (id: string) => { const ps = (TECH[id].requires ?? []).filter((r) => row[r] != null); return ps.length ? ps.reduce((a, r) => a + row[r], 0) / ps.length : 0; };
+    const nearest = (w: number, avoidMiddle: boolean) => {
+      for (let d = 0; d < 400; d++) for (const r of d ? [Math.round(w) + d, Math.round(w) - d] : [Math.round(w)]) { if (taken.has(r) || (avoidMiddle && r === 0)) continue; return r; }
+      return 0;
+    };
+    for (const id of mains) { const r = nearest(0, false); row[id] = r; taken.add(r); }
+    rest.sort((a, b) => Math.abs(want(a)) - Math.abs(want(b)) || a.localeCompare(b));
+    rest.forEach((id, i) => { let w = want(id); if (Math.abs(w) < 0.5) w = i % 2 ? -1 : 1; const r = nearest(w, true); row[id] = r; taken.add(r); });
   });
+  const lo = Math.min(0, ...Object.values(row)), hi = Math.max(0, ...Object.values(row));
   const pos: Record<string, Pos> = {};
-  for (const t of TECHS) pos[t.id] = { x: PAD + depth[t.id] * CW, y: PAD + 26 + row[t.id] * RH };
-  const w = PAD * 2 + (cols.length - 1) * CW + NW;
-  const h = PAD * 2 + 26 + (Math.max(...Object.values(row)) + 1) * RH;
-  return { pos, w, h, cols: cols.length };
+  for (const id of shown) pos[id] = { x: PAD + colOf[depthOf(id)] * CW, y: PAD + 26 + (row[id] - lo) * RH };
+  return { pos, w: PAD * 2 + Math.max(0, used.length - 1) * CW + NW, h: PAD * 2 + 26 + (hi - lo + 1) * RH, mid: PAD + 26 + -lo * RH };
 }
 
 /** What a tech unlocks, in words. */
@@ -62,21 +60,16 @@ export class TechTree {
   private sel: string | null = null;
   private key = "";
   private zoom = 1;
+  /** show everything, or only what's known and the next steps out from it */
+  private all = false;
+  private shownKey = "";
   constructor(private root: HTMLElement, private game: Game) {
-    const { pos, w, h } = layout();
-    const edges = TECHS.flatMap((t) => (t.requires ?? []).map((r) => {
-      const a = pos[r], b = pos[t.id];
-      const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = (x1 + x2) / 2;
-      return `<path data-from="${r}" data-to="${t.id}" d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
-    })).join("");
-    root.innerHTML = `<div class="tt-scroll" id="ttscroll"><div class="tt-canvas" style="width:${w}px;height:${h}px">
-      <svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
-      ${TECHS.map((t) => `<button type="button" class="tt-node" id="tt-${t.id}" data-tech="${t.id}" style="left:${pos[t.id].x}px;top:${pos[t.id].y}px;width:${NW}px;height:${NH}px"><span class="era">${ERAS[t.era].name}</span><b>${t.name}</b><span class="tt-cost" id="ttc-${t.id}"></span></button>`).join("")}
-    </div></div>
+    root.innerHTML = `<div class="tt-scroll" id="ttscroll"><div class="tt-canvas" id="ttcanvas"></div></div>
     <div class="tt-detail" id="ttdetail"></div>
     <div class="tt-legend"><input id="ttq" class="tt-find" type="search" placeholder="Find a technology" aria-label="Find a technology" list="ttnames"><datalist id="ttnames">${TECHS.map((t) => `<option value="${t.name}">`).join("")}</datalist>
+      <button type="button" class="tt-all" data-all="1">Show the whole tree</button>
       <span class="tt-eras"><button type="button" data-era="-1" class="on">All</button>${ERAS.map((e, i) => `<button type="button" data-era="${i}">${e.name}</button>`).join("")}</span>
-      <span class="k known"></span>Known <span class="k ready"></span>Can research <span class="k open"></span>Next up <span class="k locked"></span>Locked <span class="tt-zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></span></div>`;
+      <span class="k main"></span>Main line <span class="k known"></span>Known <span class="k ready"></span>Can research <span class="k open"></span>Next up <span class="k locked"></span>Later <span class="tt-zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></span></div>`;
     root.addEventListener("click", (e) => {
       const el = (e.target as HTMLElement).closest("button");
       if (!el) return;
@@ -87,13 +80,14 @@ export class TechTree {
         (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom);
       }
       if (el.dataset.research) { this.game.research(el.dataset.research); this.key = ""; this.refresh(); }
+      if (el.dataset.all) { this.all = !this.all; el.textContent = this.all ? "Show only what's near" : "Show the whole tree"; this.key = ""; this.refresh(); }
     });
     // find a technology by name: select it and bring it into view
     const q = root.querySelector<HTMLInputElement>("#ttq")!;
     q.addEventListener("input", () => {
       const v = q.value.trim().toLowerCase(); if (v.length < 2) return;
       const t = TECHS.find((x) => x.name.toLowerCase() === v) ?? TECHS.find((x) => x.name.toLowerCase().startsWith(v)) ?? TECHS.find((x) => x.name.toLowerCase().includes(v));
-      if (t) { this.sel = t.id; this.key = ""; this.scrollTo(t.id); this.refresh(); }
+      if (t) { this.sel = t.id; this.key = ""; this.refresh(); this.scrollTo(t.id); }
     });
     q.addEventListener("keydown", (e) => e.stopPropagation()); // typing here mustn't trigger game shortcuts
     // drag to scroll
@@ -127,30 +121,62 @@ export class TechTree {
   focus(id?: string) {
     const g = this.game;
     if (id) this.sel = id;
-    const next = id ? TECHS.find((t) => t.id === id) : TECHS.find((t) => g.techAvailable(t.id));
-    const el = next && document.getElementById("tt-" + next.id);
-    if (el) { const sc = document.getElementById("ttscroll")!; sc.scrollLeft = Math.max(0, el.offsetLeft * this.zoom - sc.clientWidth / 3); sc.scrollTop = Math.max(0, el.offsetTop * this.zoom - sc.clientHeight / 3); }
+    // open on the next step of the main line, or the first thing that can be researched
+    const sp = SPINE.find((t) => !g.has(t));
+    const next = id ? TECHS.find((t) => t.id === id) : (sp && TECHS.find((t) => t.id === sp)) || TECHS.find((t) => g.techAvailable(t.id));
     if (!this.sel && next) this.sel = next.id;
-    this.key = "";
-    this.refresh();
+    this.key = ""; this.refresh();
+    const el = next && document.getElementById("tt-" + next.id);
+    if (el) { const sc = document.getElementById("ttscroll")!; sc.scrollLeft = Math.max(0, el.offsetLeft * this.zoom - sc.clientWidth / 3); sc.scrollTop = Math.max(0, el.offsetTop * this.zoom - sc.clientHeight / 2 + NH / 2); }
+  }
+
+  /** what to draw: everything known, everything that can be researched, one step further, the main line's
+   *  next few steps, and whatever is selected and the way to it */
+  private shown(chain: Set<string>) {
+    const g = this.game;
+    if (this.all) return TECHS.map((t) => t.id);
+    const out = new Set<string>();
+    for (const t of TECHS) if (g.has(t.id) || g.techAvailable(t.id)) out.add(t.id);
+    let k = 0;
+    for (const id of SPINE) if (!g.has(id) && k++ < 3) { out.add(id); for (const c of this.chainOf(id)) out.add(c); }
+    if (this.sel) out.add(this.sel);
+    for (const c of chain) out.add(c);
+    if (this.era >= 0) for (const t of TECHS) if (t.era === this.era) out.add(t.id);
+    return TECHS.map((t) => t.id).filter((id) => out.has(id));
+  }
+  private build(ids: string[]) {
+    const { pos, w, h, mid } = layout(ids);
+    const on = new Set(ids);
+    const edges = ids.flatMap((id) => (TECH[id].requires ?? []).filter((r) => on.has(r)).map((r) => {
+      const a = pos[r], b = pos[id];
+      const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = (x1 + x2) / 2;
+      return `<path data-from="${r}" data-to="${id}" ${MAIN.has(r) && MAIN.has(id) ? 'data-main="1"' : ""} d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
+    })).join("");
+    const cv = document.getElementById("ttcanvas")!;
+    cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+    cv.innerHTML = `<div class="tt-mainrow" style="top:${mid - 8}px;height:${NH + 16}px"></div><svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
+      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><span class="era">${MAIN.has(id) ? "Main line · " : ""}${ERAS[t.era].name}</span><b>${t.name}</b><span class="tt-cost" id="ttc-${id}"></span></button>`; }).join("")}`;
   }
 
   refresh() {
     const g = this.game, r = g.s.r;
     const state = (id: string) => g.has(id) ? "known" : g.techAvailable(id) ? (g.canAfford(TECHS.find((t) => t.id === id)!.cost) ? "ready" : "open") : "locked";
-    const key = TECHS.map((t) => state(t.id)[0]).join("") + this.sel + this.era;
+    const key = TECHS.map((t) => state(t.id)[0]).join("") + this.sel + this.era + this.all;
     if (key === this.key) return;
     this.key = key;
     const chain = this.chainOf(this.sel);
+    const ids = this.shown(chain), sk = ids.join(",");
+    if (sk !== this.shownKey) { this.shownKey = sk; this.build(ids); }
     for (const t of TECHS) {
-      const el = document.getElementById("tt-" + t.id)!;
-      el.className = `tt-node ${state(t.id)} ${this.sel === t.id ? "sel" : ""} ${chain.has(t.id) ? "chain" : ""} ${this.era >= 0 && t.era !== this.era && !chain.has(t.id) && this.sel !== t.id ? "dim" : ""}`;
+      const el = document.getElementById("tt-" + t.id);
+      if (!el) continue;
+      el.className = `tt-node ${MAIN.has(t.id) ? "main" : ""} ${state(t.id)} ${this.sel === t.id ? "sel" : ""} ${chain.has(t.id) ? "chain" : ""} ${this.era >= 0 && t.era !== this.era && !chain.has(t.id) && this.sel !== t.id ? "dim" : ""}`;
       document.getElementById("ttc-" + t.id)!.textContent = g.has(t.id) ? `Year ${Math.floor(g.s.techs[t.id]).toLocaleString("en-US")}` : Object.entries(t.cost).map(([k, v]) => `${v} ${k}`).join(", ");
     }
     this.root.querySelectorAll<SVGPathElement>("path").forEach((p) => {
       const from = g.has(p.dataset.from), to = g.has(p.dataset.to);
       const on = (chain.has(p.dataset.from!) || p.dataset.from === this.sel) && (chain.has(p.dataset.to!) || p.dataset.to === this.sel);
-      p.setAttribute("class", `${to ? "known" : from ? "open" : ""} ${on ? "chain" : ""}`);
+      p.setAttribute("class", `${to ? "known" : from ? "open" : ""} ${on ? "chain" : ""} ${p.dataset.main ? "main" : ""}`);
     });
     const t = TECHS.find((x) => x.id === this.sel);
     const det = document.getElementById("ttdetail")!;

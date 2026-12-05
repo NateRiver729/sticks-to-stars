@@ -671,3 +671,16 @@ describe("v0.182 quest chapters", () => {
     for (const p of PAGES.filter((x) => x.id.startsWith("road:"))) expect(p.labels!.map((l) => l.text)).toEqual(["Start", "End"]);
   });
 });
+
+describe("v0.183 tech tree main line", () => {
+  it("one straight chain from a first technology to what the Mars ship needs, one per step", async () => {
+    const { SPINE } = await import("../src/game/mainline");
+    const { TECHS } = await import("../src/data/techs");
+    const { MISSIONS } = await import("../src/data/missions");
+    const T = Object.fromEntries(TECHS.map((t) => [t.id, t]));
+    expect(SPINE.length).toBeGreaterThan(15);
+    expect(T[SPINE[0]].requires ?? []).toEqual([]);
+    expect(SPINE.at(-1)).toBe(MISSIONS.find((m) => m.effect === "win")!.requires);
+    for (let i = 1; i < SPINE.length; i++) expect(T[SPINE[i]].requires).toContain(SPINE[i - 1]);
+  });
+});
