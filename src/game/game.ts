@@ -195,7 +195,7 @@ const DISASTERS = [
 
 /** v0.205: techs whose bonus to all work comes through the wires, so it is only as big as the share of demand the power supply meets */
 /** v0.209: techs whose bonus to one trade comes through the wires */
-export const GRID_JOB_TECHS = new Set(["telegraph", "telephone", "radio", "incandescent_lamp", "transformers", "electric_trams", "x_rays"]);
+export const GRID_JOB_TECHS = new Set(["telegraph", "telephone", "radio", "incandescent_lamp", "transformers", "electric_trams"]);
 const GRID_TECHS = new Set(["electricity", "power_grid", "robotics", "nuclear_power", "fusion"]);
 /** v0.208: an empty library gives this share of its knowledge bonus; a full shelf (texts per library) gives all of it */
 export const LIB_EMPTY = 0.4, LIB_SHELF = 80;

@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -1266,7 +1266,7 @@ export class World {
     if (!g.hasFood) { hurt += (100 / (N.starveDays * DAY)) * dt; cause ||= "hunger"; u.ailing ??= "hungry"; }
     // months without fresh food: scurvy (gums bleed, old wounds open; fatal after a few months more)
     else if (g.scurvy && this.surface === "earth") { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
-    if (u.injured && u.injured > 0) { u.injured -= dt; u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
+    if (u.injured && u.injured > 0) { u.injured -= dt * (this.xrayed ? XRAY_HEAL : 1); u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
     if (u.sick && u.sick > 0) {
       const d = DISEASE[u.disease ?? "dysentery"] ?? DISEASE.dysentery;
       u.sick -= dt;
@@ -1446,6 +1446,8 @@ export class World {
   papered = false;
   /** v0.248: the presses have type and ink today */
   pressed = false;
+  /** v0.249: the clinic can X-ray today: doctors, current and plates */
+  xrayed = false;
   /** v0.170: chlorine for the weavers' bleaching (checked daily) */
   bleached = false;
   /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
@@ -1560,6 +1562,10 @@ export class World {
     if (this.leatherBuckets) { r.leather -= shafts * BUCKET_KG_DAY; this.track("leather", -shafts * BUCKET_KG_DAY); }
     this.papered = has("paper") && scribes > 0 && (r.fiber ?? 0) >= scribes * PAPER_FIBRE_DAY;
     if (this.papered) { r.fiber -= scribes * PAPER_FIBRE_DAY; this.track("fiber", -scribes * PAPER_FIBRE_DAY); }
+    // v0.249: X-rays need a doctor, the grid and plates to expose
+    const docs = n("doctor"), plateNeed = docs * XRAY_PLATE_DAY;
+    this.xrayed = has("x_rays") && docs > 0 && g.gridShare > 0.5 && (r.plates ?? 0) >= plateNeed;
+    if (this.xrayed) { r.plates -= plateNeed; this.track("plates", -plateNeed); }
     // v0.248: a press needs type to set and ink to print with
     this.pressed = this.papered && has("printing_press") && (r.typemetal ?? 0) >= scribes * TYPE_KG_DAY && (r.ink ?? 0) >= scribes * INK_KG_DAY;
     if (this.pressed) { r.typemetal -= scribes * TYPE_KG_DAY; this.track("typemetal", -scribes * TYPE_KG_DAY); r.ink -= scribes * INK_KG_DAY; this.track("ink", -scribes * INK_KG_DAY); }

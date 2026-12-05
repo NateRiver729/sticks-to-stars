@@ -143,3 +143,9 @@ describe("v0.248 type and ink", () => {
     expect(JOBS.find((j) => j.id === "smoker")!.recipes!.find((r) => r.id === "ink")!.outputs.ink).toBeGreaterThan(0);
   });
 });
+
+describe("v0.249 X-ray plates", () => {
+  it("X-rays heal the injured sooner instead of a flat doctor bonus", () => {
+    expect(TECHS.find((t) => t.id === "x_rays")!.jobBoost).toBeUndefined();
+  });
+});

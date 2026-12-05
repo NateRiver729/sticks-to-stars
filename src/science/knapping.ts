@@ -135,6 +135,8 @@ export const FC_H2_DAY = 4, FC_O2_DAY = 32, FC_WATER_DAY = 36;
 export const HENGE = 1.1;
 /** v0.248: type battered and melted down, and ink used, by each scribe at a press a day */
 export const TYPE_KG_DAY = 0.05, INK_KG_DAY = 0.02;
+/** v0.249: X-ray plates a clinic doctor exposes a day, and how much sooner a set break heals */
+export const XRAY_PLATE_DAY = 0.05, XRAY_HEAL = 1.4;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;
