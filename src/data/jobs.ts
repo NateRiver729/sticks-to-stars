@@ -230,6 +230,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
+      // v0.261: wood cooked to pulp in acid bisulfite liquor, a little rag for strength, rolled to stiff card stock and cut to size
+      { id: "cards", name: "Pulp and cut punched cards", requires: "punched_cards", inputs: { wood: 0.1, acid: 0.006, fiber: 0.02 }, outputs: { cards: 0.02 } },
       // v0.259: coal tar distilled: light oils, then the 200-400 °C creosote cut, leaving pitch in the still (counted with the tar lost)
       { id: "creosote", name: "Distil creosote from coal tar", requires: "creosoting", inputs: { tar: 0.06 }, outputs: { creosote: 0.02 }, fuel: "coke", minTemp: 400 },
       // v0.244: rubber milled with 3% sulfur, calendered onto cotton duck and cured in a heated press: belting, gaskets and hose

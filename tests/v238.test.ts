@@ -267,3 +267,14 @@ describe("v0.260 welding rods", () => {
     expect(w.weld()).toBe(1);
   });
 });
+
+describe("v0.261 punched cards", () => {
+  it("chemists make card stock from wood pulp, and operators use it up", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "cards")!;
+    expect(r.inputs.acid).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    expect(w.gear.cards).toBe(true);
+    expect(TECHS.find((t) => t.id === "punched_cards")!.requires).toContain("relays");
+  });
+});
