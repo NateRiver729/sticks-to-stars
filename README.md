@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.222**, The encyclopedia opens straight onto an article instead of an empty pane.
+This is **v0.223**, The quest panel lists what a quest needs and opens as chips, and webs keep their milestone names readable when zoomed out.
+
+v0.222 was, The encyclopedia opens straight onto an article instead of an empty pane.
 
 v0.221 was, Polish toward the concept camp: the People tab shows a Next person in bar, how close the next newcomer is (level and %), roughly how long until they arrive at the current rate, and a warning when there is no free bed for them.
 

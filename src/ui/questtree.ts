@@ -186,8 +186,13 @@ export class QuestTree {
     const pw = this.page.cols * CW, ph = this.page.rows * CH;
     if (this.page.radial) {
       // the whole web in view, centred, unless that would make it unreadable
-      this.cam.z = Math.max(0.24, Math.min(1, (w - 40) / pw, (h - 40) / ph));
-      this.cam.x = pw / 2; this.cam.y = ph / 2 + ICON / 2;
+      // v0.223: fit the quests themselves (plus room for names), not the page's padded box
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const id of this.page.quests) { const c = this.cell(id); x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y); }
+      if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = pw; y1 = ph; }
+      const bw = x1 - x0 + CW, bh = y1 - y0 + ICON * 2 + 40;
+      this.cam.z = Math.max(0.24, Math.min(1, (w - 40) / bw, (h - 40) / bh));
+      this.cam.x = (x0 + x1) / 2; this.cam.y = (y0 + y1) / 2 + 20;
       this.draw(); return;
     }
     // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
@@ -351,7 +356,7 @@ export class QuestTree {
       x.stroke();
     }
     x.globalAlpha = 1;
-    const labels = z >= (p.radial ? 0.55 : 0.38);
+    const labels = p.radial || z >= 0.38;
     for (const id of p.quests) {
       const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
       const rank = prestigeOf(id), I = SIZE[rank], l = cx - I / 2, top = cy - I / 2;
@@ -384,14 +389,16 @@ export class QuestTree {
     }
     // names last, over everything, each on a dark halo so lines and frames never cut through them
     if (labels) {
-      x.font = `600 11px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
+      // v0.223: on a web the names keep a readable size on screen as you zoom out; only the big and the open ones show far out
+      const fs = p.radial ? Math.max(11, 10 / z) : 11, lh = fs * 1.18;
+      x.font = `600 ${fs}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "top"; x.lineJoin = "round";
       for (const id of p.quests) {
-        if (p.radial && z < 0.8 && prestigeOf(id) < 3 && this.sel !== id) continue;
+        if (p.radial && z < 0.8 && prestigeOf(id) < 3 && this.sel !== id && !(z >= 0.5 && this.state[id] === "open")) continue;
         const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", rank = prestigeOf(id), I = SIZE[rank];
         const y0 = cy + I / 2 + (rank >= 5 ? 26 : rank >= 4 ? 13 : rank >= 2 ? 10 : 5);
-        lines(x, QUEST[id].title, CW - 14).slice(0, 2).forEach((s, i) => {
-          x.lineWidth = 4; x.strokeStyle = COL.bg; x.strokeText(s, cx, y0 + i * 13);
-          x.fillStyle = st === "locked" ? COL.muted : COL.text; x.fillText(s, cx, y0 + i * 13);
+        lines(x, QUEST[id].title, (CW - 14) * fs / 11).slice(0, 2).forEach((s, i) => {
+          x.lineWidth = 4 * fs / 11; x.strokeStyle = COL.bg; x.strokeText(s, cx, y0 + i * lh);
+          x.fillStyle = st === "locked" ? COL.muted : COL.text; x.fillText(s, cx, y0 + i * lh);
         });
       }
     }
@@ -407,20 +414,20 @@ export class QuestTree {
       html = `<h3>${esc(this.page.title)}</h3><p class="hint">${esc(this.page.sub)}.</p>${open.length ? `<div class="hint">Open now:</div><div class="qb-openlist">${open.slice(0, 12).map((id) => `<button type="button" class="qt-hit" data-qgo="${id}"><span>○</span> ${esc(QUEST[id].title)}</button>`).join("")}</div>` : ""}<p class="hint">Click a quest to see what it asks.</p>`;
     } else {
       const done = isDone(g, d.id), open = !done && isOpen(g, d), p = progress(ctx, d);
-      const link = (r: string) => `<button type="button" class="linkish" data-qgo="${r}">${esc(QUEST[r].title)}</button>${PAGE_OF[r] !== this.page.id ? ` <small class="hint">(${esc(PAGE[PAGE_OF[r]].title)})</small>` : ""}`;
       const need = d.req.filter((r) => QUEST[r]);
       const leads = QUESTS.filter((q) => q.req.includes(d.id) || q.links?.includes(d.id));
       const why = whyOf(d.id);
+      const chip = (r: string) => { const st = this.state[r] ?? (isDone(g, r) ? "done" : "locked"); return `<button type="button" class="qchip ${st}" data-qgo="${r}" title="${esc(PAGE[PAGE_OF[r]].title)}"><i></i>${esc(QUEST[r].title)}</button>`; };
+      const chips = (ids: string[]) => { const here = ids.filter((r) => PAGE_OF[r] === this.page.id), away = ids.filter((r) => PAGE_OF[r] !== this.page.id); const show = [...here, ...away].slice(0, 8); const rest = ids.length - show.length; const pages = new Set(away.map((r) => PAGE_OF[r])).size; return `<div class="qchips">${show.map(chip).join("")}${rest > 0 ? `<span class="qmore">+${rest} more${pages ? ` across ${pages} chapter${pages > 1 ? "s" : ""}` : ""}</span>` : ""}</div>`; };
       const amt = (o: Partial<Record<ResourceId, number>>) => Object.entries(o).map(([k, v]) => `${v} ${(RESOURCE_NAME[k as ResourceId] ?? k).toLowerCase()}`).join(", ");
-      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3>${d.task ? `<div class="qb-task">${esc(d.task)}</div>` : ""}<span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
+      html = `<div class="qb-dhead"><canvas class="qb-dicon" width="128" height="128"></canvas><div><h3>${esc(d.title)}</h3>${d.task ? `<div class="qb-task">${esc(d.task)}</div>` : ""}<span class="era">${esc(this.page.title)}${MAIN.has(d.id) ? " · main line" : ""}</span><div class="qb-rank r${prestigeOf(d.id)}" title="${PRESTIGE_WHY[prestigeOf(d.id)]}">${"★".repeat(prestigeOf(d.id))} ${PRESTIGE_NAME[prestigeOf(d.id)]}</div></div></div>
         <div class="qb-goal"><b>Goal</b><span>${esc(goalOf(d.id))}${!done && d.goal > 1 ? ` <small>(${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")})</small>` : ""}</span>${howOf(d.id) && !done ? `<small>${esc(howOf(d.id))}</small>` : ""}</div>
         ${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
-        <p class="hint">${PRESTIGE_WHY[prestigeOf(d.id)]}</p>
         ${why ? `<div class="qb-why"><b>Why it matters</b><span>${esc(why)}</span></div>` : ""}
         ${done ? `<div class="good">Done on day ${Math.floor((g.s.quests?.[d.id] ?? 0) / 1440) + 1}.</div>` : `<div class="pbar"><i style="width:${p * 100}%"></i></div><div class="hint">${open ? "Open now" : "Not open yet"} · ${d.goal > 1 ? `${Math.min(d.goal, Math.floor(d.measure(ctx))).toLocaleString("en-US")} of ${d.goal.toLocaleString("en-US")}` : `${Math.round(p * 100)}%`}</div>`}
         ${d.reward ? `<div class="qb-reward">🎁 Reward: ${esc(amt(d.reward))}</div>` : ""}
-        ${need.length ? `<div class="hint">Needs: ${need.map(link).join(", ")}</div>` : ""}
-        ${leads.length ? `<div class="hint">Leads to: ${leads.slice(0, 10).map((q) => link(q.id)).join(", ")}${leads.length > 10 ? ` and ${leads.length - 10} more` : ""}</div>` : ""}`;
+        ${need.length ? `<div class="qb-rel"><b>Needs</b>${chips(need)}</div>` : ""}
+        ${leads.length ? `<div class="qb-rel"><b>Opens next</b>${chips(leads.map((q) => q.id))}</div>` : ""}`;
     }
     if (det.dataset.k !== html) {
       det.dataset.k = html; det.innerHTML = html;

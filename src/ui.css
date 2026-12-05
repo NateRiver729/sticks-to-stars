@@ -793,6 +793,16 @@ button.clock:hover { background: var(--panel-2); color: var(--fg); }
 .qb-goal > small { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .qb-why { display: grid; gap: 2px; padding: 8px 10px; border-left: 3px solid var(--ember); background: rgba(233,162,59,.07); border-radius: 0 6px 6px 0; margin: 6px 0; }
 .qb-why b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ember); }
+.qb-rel { margin: 10px 0 2px; }
+.qb-rel > b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.qchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.qchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.qchip:hover { border-color: var(--ec, var(--ember)); background: rgba(255,255,255,.07); }
+.qchip i { width: 7px; height: 7px; border-radius: 50%; background: #555; flex: none; }
+.qchip.open i { background: var(--ember); box-shadow: 0 0 6px var(--ember); }
+.qchip.done i { background: #6fcf7f; }
+.qchip.locked { color: var(--muted); }
+.qmore { font-size: 11px; color: var(--muted); padding-left: 2px; }
 .qb-reward { padding: 6px 10px; border-radius: 6px; background: rgba(95,191,122,.1); border: 1px solid rgba(95,191,122,.35); margin: 6px 0; }
 .qb-openlist { display: flex; flex-direction: column; gap: 2px; }
 .qt-hit { text-align: left; padding: 4px 6px; border-radius: 5px; border: 1px solid transparent; background: none; color: var(--fg); }
