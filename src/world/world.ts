@@ -259,12 +259,12 @@ const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
 /** v0.234: kg of lime putty a plastered stone or brick building takes a day (a thin coat a year, patching between) */
 export const PUTTY_KG_DAY = 0.02;
 /** v0.259: kg of creosote a timber building takes a day (retreating and brushing the ends), and how much slower it wears while treated */
-export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4, THATCH_KG_DAY = 0.2, THATCHED = 0.7;
+export const PASTEUR_COAL_DAY = 1, THERMO_KG_DAY = 0.005, CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4, THATCH_KG_DAY = 0.2, THATCHED = 0.7;
 /** v0.235: share of a crude's sulfur a two-stage Claus unit recovers */
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1493,6 +1493,7 @@ export class World {
   plastered = false;
   creosoted = false;
   thatched = false;
+  pasteurized = false;
   /** v0.265: powder in store for the blasters */
   powdered = true;
   /** v0.266: drilling mud in store for the rigs */
@@ -1710,6 +1711,9 @@ export class World {
     const timbers = this.buildings.filter((b) => STRUCTURE[b.kind]?.kind === "timber").length, cNeed = timbers * CREOSOTE_KG_DAY;
     this.creosoted = has("creosoting") && timbers > 0 && (r.creosote ?? 0) >= cNeed;
     if (this.creosoted) { r.creosote -= cNeed; this.track("creosote", -cNeed); }
+    // v0.288: milk heated and held at 72 °C, coal to heat it and a thermometer to know it
+    this.pasteurized = has("pasteurization") && pastures > 0 && (r.coal ?? 0) >= pastures * PASTEUR_COAL_DAY && (r.thermometers ?? 0) >= pastures * THERMO_KG_DAY;
+    if (this.pasteurized) { r.coal -= pastures * PASTEUR_COAL_DAY; r.thermometers -= pastures * THERMO_KG_DAY; this.track("coal", -pastures * PASTEUR_COAL_DAY); this.track("thermometers", -pastures * THERMO_KG_DAY); }
     // v0.286: thatch to patch the roofs of the wooden buildings
     this.thatched = has("thatching") && timbers > 0 && (r.thatch ?? 0) >= timbers * THATCH_KG_DAY;
     if (this.thatched) { r.thatch -= timbers * THATCH_KG_DAY; this.track("thatch", -timbers * THATCH_KG_DAY); }
@@ -2027,7 +2031,7 @@ export class World {
     const year = 365 * DAY;
     const herders = this.jobCount("herder");
     if (herders && g.random() < (FLU_SPILLOVER_PER_YEAR * herders * dt) / year) { const u = units[Math.floor(g.random() * N)]; if (this.infect(u, "influenza")) g.log(`${u.name} has caught a new strain of influenza from the animals. It spreads person to person, fastest in the cold and in crowded rooms.`, "bad"); }
-    if ((g.s.builds.pasture ?? 0) > 0 && !g.has("pasteurization")) for (const u of units) if (g.random() < (BOVINE_TB_PER_YEAR * dt) / year) this.infect(u, "tuberculosis");
+    if ((g.s.builds.pasture ?? 0) > 0 && !this.pasteurized) for (const u of units) if (g.random() < (BOVINE_TB_PER_YEAR * dt) / year) this.infect(u, "tuberculosis");
   }
   onFlood: () => void = () => {};
   onSick: (u: Unit) => void = () => {};

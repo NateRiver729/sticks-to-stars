@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.287**, Speculum mirrors: the reflecting telescope used to be a flat bonus. Now smiths cast speculum mirrors of two parts copper to one of tin; they tarnish in months, and stargazers with fresh mirrors see 40% more, wearing through about 20 g each a day.
+This is **v0.288**, Pasteurising with a thermometer: pasteurisation used to stop bovine tuberculosis for free once researched. Now glassmakers make dial thermometers, and each pasture's milk needs about 1 kg of coal and 5 g of thermometers a day; without both, the cattle pass tuberculosis on again.
+
+v0.287 was, Speculum mirrors: the reflecting telescope used to be a flat bonus. Now smiths cast speculum mirrors of two parts copper to one of tin; they tarnish in months, and stargazers with fresh mirrors see 40% more, wearing through about 20 g each a day.
 
 v0.286 was, Thatching: a new Neolithic side tech. Cordmakers tie thatch bundles from straw and cord, and while there is thatch to patch the roofs (about 200 g a wooden building a day) timber buildings rot 30% slower and storms tear them half as much.
 

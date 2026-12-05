@@ -542,3 +542,12 @@ describe("v0.287 speculum mirrors", () => {
     expect(r.inputs.copper! + r.inputs.tin!).toBeGreaterThanOrEqual(r.outputs.specula!);
   });
 });
+
+describe("v0.288 pasteurising with a thermometer", () => {
+  it("pasteurisation needs coal and thermometers, not just the tech", () => {
+    const r = JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((x) => x.id === "thermometers")!;
+    expect(r.inputs.glass! + r.inputs.steel! + r.inputs.brass!).toBeGreaterThanOrEqual(r.outputs.thermometers!);
+    const g = new Game(freshState(), rng(4)), w = new World(g, "earth", 4);
+    expect(w.pasteurized).toBe(false);
+  });
+});

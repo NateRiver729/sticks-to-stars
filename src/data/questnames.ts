@@ -673,6 +673,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:refining": "Splitting the Crude",
   "tech:germ_theory": "Invisible Killers",
   "tech:pasteurization": "Heat Against Germs",
+  "recipe:glassmaker:thermometers": "Two Metals, One Coil",
+  "make:thermometers": "Seventy-Two Degrees",
   "tech:vaccines": "Borrowed Immunity",
   "tech:great_refractors": "Great Glass Eyes",
   "tech:motor_vehicles": "Horseless",
