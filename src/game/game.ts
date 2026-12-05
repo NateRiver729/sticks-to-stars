@@ -194,7 +194,7 @@ const DISASTERS = [
 ];
 
 /** v0.205: techs whose bonus to all work comes through the wires, so it is only as big as the share of demand the power supply meets */
-const GRID_TECHS = new Set(["electricity", "power_grid"]);
+const GRID_TECHS = new Set(["electricity", "power_grid", "robotics", "nuclear_power", "fusion"]);
 export class Game {
   s: GameState;
   onStructureChange: () => void = () => {};

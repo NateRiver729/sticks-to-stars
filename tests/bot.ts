@@ -40,6 +40,9 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
   for (; sec < maxSeconds && !g.s.won; sec += stride) {
     // cheapest first, so one big tech never starves the small ones
     for (const t of BY_COST) if (!SIDE.has(t.id) && g.techAvailable(t.id) && g.canAfford(t.cost)) g.research(t.id);
+    // v0.205: electricity only helps where the current reaches, so a player builds a power station
+    if (g.has("electricity") && !g.has("steam_turbine") && g.techAvailable("steam_turbine") && g.canAfford(TECHS.find((t) => t.id === "steam_turbine")!.cost)) g.research("steam_turbine");
+    if (g.has("steam_turbine") && (g.s.builds.powerstation ?? 0) < (g.population > 40 ? 2 : 1) && w.canBuild("powerstation")) w.autoPlace("powerstation");
     if (g.population >= g.housing) {
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
@@ -120,6 +123,7 @@ function rebalance(g: Game, c: Colony) {
   if (g.has("mining") && (g.s.builds.furnace ?? 0) > 0 && g.s.r.ore < 40 && left > 8) { want.miner = 2; left -= 2; }
   // rockets burn a lot of fuel: when it runs low, staff the refinery harder (v0.25: more techs made this tighter)
   if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
+  if ((g.s.builds.powerstation ?? 0) > 0 && left > 4) { const n = Math.min(left - 2, 2 * (g.s.builds.powerstation ?? 0)); want.engineman = n; left -= n; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;
   for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > (want[j.id] ?? 0)) w.assign(j.id, -1);
