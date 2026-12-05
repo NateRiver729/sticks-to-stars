@@ -49,7 +49,7 @@ import { BAUXITE_REF, bauxiteGrade } from "../science/lightmetals";
 import { DEFECTS, chipYield } from "../science/semiconductors";
 import { MEMORY, SWITCHES, TUBE_KG, computeKnowledge, downtime, type MemoryKind, type SwitchKind } from "../science/electronics";
 import { GRIDS, lineLoss, MACHINE_EFF, type Grid } from "../science/electric";
-import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, type Crude, type Cuts } from "../science/petroleum";
+import { CRUDES, GAS_OIL_RATIO, PETRO_MJ, LOCATION_CRUDE, REF_CRUDE, recoveryLimit, wellFlow, rigKind, rigSpeed, blowoutRisk, RIG_COAL_DAY, RIG_FUEL_DAY, type Crude, type Cuts } from "../science/petroleum";
 /** buildings that give power */
 const PRIME = new Set(["waterwheel", "windmill", "steamengine", "powerstation", "fissionplant", "windturbine", "solarpark", "geothermal"]);
 /** generators that only send power by wire */
@@ -113,6 +113,8 @@ export const SURVEY_RANGE = 44;
 /** v0.173: jobs below ground, where a surveyed plan keeps shafts off old flooded workings */
 export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
+/** v0.175: how far round a surveyed square seismic shots see, in squares */
+export const SEISMIC_CELLS = 2.5;
 /** v0.174: machine parts designed to their loads (engineering) last this much longer */
 export const ENGINEERED_LIFE = 1.25;
 /** v0.173: threads cut on a lead-screw lathe instead of filed to fit: more spare parts from the same iron */
@@ -1260,7 +1262,7 @@ export class World {
     const cause = JOB_CAUSE[job.id] ?? "work";
     const at = u.building != null ? this.buildings.find((b) => b.uid === u.building) : undefined;
     // risk comes with the work done, so a slower pace (less done an hour) means fewer accidents an hour
-    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (at ? this.designMult(at, "risk") : 1);
+    const p = (DANGER[job.id] ?? 0) * (minutes / 60) * this.paceOf(u) * this.game.safetyMult(cause) * (UNDERGROUND.has(job.id) && this.game.has("mine_surveying") ? SURVEYED_MINE_RISK : 1) * (job.id === "driller" ? blowoutRisk((t) => this.game.has(t)) : 1) * (at ? this.designMult(at, "risk") : 1);
     if (!p || this.game.random() >= p) return;
     const dmg = 15 + this.game.random() * 55;
     u.hp -= dmg;
@@ -1334,6 +1336,7 @@ export class World {
       ["miner", [["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["shaftminer", [["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
+      ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
       ["scribe", [["Paper", has("paper"), this.papered, has("printing_press") ? "three times as many texts" : "30% more"]]],
       ["weaver", [["Chlorine bleach", has("chlorine_bleach"), this.bleached, "20% more"]]],
     ];
@@ -1344,6 +1347,8 @@ export class World {
     }
     return out;
   }
+  /** v0.175: the oil rigs have fuel for their engines today (checked daily) */
+  rigPowered = false;
   /** v0.162: every hunter has a fed dog at heel (checked daily) */
   dogsAtHeel = false;
   /** v0.163: the fishers have line and hooks to replace what they lose (checked daily) */
@@ -1398,6 +1403,13 @@ export class World {
     const metalUsers = this.workers.filter((u) => u.job && METAL_JOBS.has(u.job)).length, mNeed = metalUsers * METALTOOL_KG_DAY * metalWear(has);
     this.metalTooled = has("bronze_working") && metalUsers > 0 && (r.metaltools ?? 0) >= mNeed;
     if (this.metalTooled) { r.metaltools -= mNeed; this.track("metaltools", -mNeed); }
+    // v0.175: an oil rig's engine: coal under the boiler, or refined fuel once there are combustion engines
+    const drillers = n("driller");
+    this.rigPowered = false;
+    if (drillers > 0 && rigKind(has) !== "hand") {
+      const res: ResourceId = has("combustion_engine") && (r.fuel ?? 0) >= drillers * RIG_FUEL_DAY ? "fuel" : "coal", need = drillers * (res === "fuel" ? RIG_FUEL_DAY : RIG_COAL_DAY);
+      if ((r[res] ?? 0) >= need) { r[res] -= need; this.track(res, -need); this.rigPowered = true; }
+    }
     const farmers = n("farmer");
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
     if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
@@ -2937,6 +2949,12 @@ export class World {
         found += this.found.size - before;
       }
     }
+    // v0.175: reflection seismology sees oil traps under the neighbouring squares too
+    if (follow && g.has("seismic_survey")) for (const n of this.nodes) {
+      if (n.type !== "oil" || !n.hidden || this.found.has(n.id) || Math.hypot(n.x - c.x, n.y - c.y) > SURVEY_CELL * SEISMIC_CELLS) continue;
+      this.found.add(n.id); found++; this.onFind(u, n);
+      g.log(`${u.name}'s seismic shots show an oil trap under the ${this.rockAt(n.x, n.y).name.toLowerCase()}.`, "good");
+    }
     if (!follow) return;
     if (!found) this.popup(u.x, u.y - 1, `Nothing in the ${rock.name.toLowerCase()}`, "#a9a69c");
     // a prospector who knows natural history brings back a rock sample
@@ -3161,7 +3179,7 @@ export class World {
       case "work": { // field worker at a node
         const n = u.node ? this.nodeById.get(u.node) : undefined;
         if (!job || !n || !this.canHarvest(n)) { u.state = "idle"; u.node = undefined; return; }
-        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : n.type === "oil" ? this.oilFlow(n) : 1);
+        u.timer += dt * eff * outdoors * tired * (n.type === "tree" && this.surface === "earth" ? this.chopOf(n) : n.type === "oil" ? this.oilFlow(n) * rigSpeed((t) => g.has(t), this.rigPowered) : 1);
         if (u.timer >= WORK_TIME) {
           this.accident(u, job, WORK_TIME / Math.max(0.2, eff * outdoors * tired));
           this.maybeSample(u, n);

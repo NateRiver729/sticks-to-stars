@@ -556,3 +556,24 @@ describe("v0.174 wheels, engineering and rails", () => {
     expect(ENGINEERED_LIFE).toBeGreaterThan(1);
   });
 });
+
+describe("v0.175 oil rigs", () => {
+  it("rigs drill faster by method only while their engines have fuel, and blowouts get rarer", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const t of TECHS) expect(t.jobBoost?.driller, t.id).toBeUndefined();
+    const { rigSpeed, blowoutRisk, RIG_SPEED, RIG_COAL_DAY } = await import("../src/science/petroleum");
+    const has = (...ts: string[]) => (t: string) => ts.includes(t);
+    expect(rigSpeed(has("oil_drilling"), true)).toBe(1);
+    expect(rigSpeed(has("cable_tool_drilling"), true)).toBe(RIG_SPEED.cable);
+    expect(rigSpeed(has("cable_tool_drilling"), false)).toBe(1);
+    expect(rigSpeed(has("rotary_drilling", "drilling_mud", "tricone_bit"), true)).toBeGreaterThan(rigSpeed(has("rotary_drilling"), true));
+    expect(blowoutRisk(has("drilling_mud", "blowout_preventer"))).toBeLessThan(0.25);
+    const { g, w } = setup();
+    for (const t of ["oil_drilling", "steam_power", "cable_tool_drilling"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "driller";
+    g.s.r.coal = 10; (w as any).wearGear();
+    expect(w.rigPowered).toBe(true); expect(g.s.r.coal).toBeCloseTo(10 - RIG_COAL_DAY);
+    g.s.r.coal = 0; (w as any).wearGear();
+    expect(w.rigPowered).toBe(false);
+  });
+});

@@ -48,3 +48,27 @@ export function wellFlow(recovered: number, limit: number, pumped: boolean) {
   const left = 1 - recovered / limit;
   return pumped ? 0.5 + 0.5 * left : 0.25 + 0.75 * left;
 }
+
+// v0.175: how a well is drilled. Drake's well (1859) was punched by a cable-tool rig: a heavy bit lifted and
+// dropped by a steam engine, a metre or two a day in hard rock. The rotary rig (Spindletop, 1901) turns a bit at
+// the bottom of a pipe and pumps mud down it to carry the cuttings up and hold the pressure back, drilling several
+// times faster; Hughes' two-cone rock bit (1909) let it chew through hard rock as well. Either rig needs an engine:
+// a steam engine on coal, later a diesel or gas engine on refined fuel. Without its fuel, a rig stands still and
+// the crew pump by hand. Blowouts (the Lucas gusher ran nine days) became rare once mud weight held the pressure
+// and a ram preventer could close the well (Cameron, 1922).
+/** how fast a rig makes hole and brings oil in, against hand pumping */
+export const RIG_SPEED = { hand: 1, cable: 1.4, rotary: 2.0 };
+/** a rotary rig with mud and with a roller-cone bit */
+export const MUD_SPEED = 1.15, CONE_SPEED = 1.2;
+/** engine fuel a rig burns a day per driller: coal under a steam boiler, or refined fuel in an engine (kg) */
+export const RIG_COAL_DAY = 4, RIG_FUEL_DAY = 1.2;
+/** blowout risk with weighted mud, and with a preventer */
+export const MUD_BLOWOUT = 0.7, BOP_BLOWOUT = 0.3;
+export type Rig = keyof typeof RIG_SPEED;
+export function rigKind(has: (t: string) => boolean): Rig { return has("rotary_drilling") ? "rotary" : has("cable_tool_drilling") ? "cable" : "hand"; }
+export function rigSpeed(has: (t: string) => boolean, powered: boolean) {
+  const k = rigKind(has);
+  if (k === "hand" || !powered) return RIG_SPEED.hand;
+  return RIG_SPEED[k] * (k === "rotary" && has("drilling_mud") ? MUD_SPEED : 1) * (k === "rotary" && has("tricone_bit") ? CONE_SPEED : 1);
+}
+export function blowoutRisk(has: (t: string) => boolean) { return (has("drilling_mud") ? MUD_BLOWOUT : 1) * (has("blowout_preventer") ? BOP_BLOWOUT : 1); }
