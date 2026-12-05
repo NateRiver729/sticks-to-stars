@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { Game, freshState } from "../src/game/game";
 import { BIG_TECHS, QUEST, QUESTS, FIRST_STEPS, checkQuests, type QuestCtx } from "../src/game/questbook";
-import { PAGES, PAGE_OF, tableCell, prestigeOf, whyOf } from "../src/game/questpages";
+import { PAGES, PAGE_OF, ERA_CHAPTERS, tableCell, prestigeOf, whyOf } from "../src/game/questpages";
 import { MAIN_TECHS } from "../src/game/mainline";
 import { ELEMENTS } from "../src/science/elements";
 import { rng } from "../src/world/map";
@@ -63,8 +63,13 @@ describe("v0.34 quest book chapters", () => {
     for (const p of PAGES.filter((x) => x.id.startsWith("road:"))) {
       // nothing on the road counts past one (the ladders are mastery)
       for (const id of p.quests) expect(/^(make|build|staff|recipe|mission):.*:(?!1$)\d+$/.test(id), id).toBe(false);
-      // a technology never sits left of a technology on its page that it needs
-      for (const id of p.quests.filter((x) => x.startsWith("tech:"))) for (const r of QUEST[id].req) if (p.at[r]) expect(p.at[id].x, `${id} after ${r}`).toBeGreaterThanOrEqual(p.at[r].x);
+      // v0.182: the main line runs in order: a technology on it comes after any on it that it needs
+      const [, e, c] = p.id.split(":"), spine = ERA_CHAPTERS[Number(e)][Number(c)].spine;
+      for (const t of spine) for (const r of QUEST[t].req) if (spine.includes(r)) expect(spine.indexOf(r), `${t} after ${r}`).toBeLessThan(spine.indexOf(t));
+      // and the page is a tree: every quest off the line hangs from exactly one other
+      const into: Record<string, number> = {};
+      for (const [, b] of p.edges) into[b] = (into[b] ?? 0) + 1;
+      for (const id of p.quests) expect(into[id] ?? 0, `${p.id} ${id}`).toBeLessThanOrEqual(1);
       // a gathering quest sits just before its technology
       for (const id of p.quests.filter((x) => x.startsWith("prep:"))) { const t = p.at[`tech:${id.slice(5)}`]; expect(t, id).toBeTruthy(); expect(p.at[id]).toEqual({ x: t.x - 1, y: t.y }); }
       // a clear way in and way out, and no page sections: quests carry their own prestige instead

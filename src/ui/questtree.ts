@@ -17,7 +17,7 @@ import type { Colony } from "../world/colony";
 import { esc } from "../core/format";
 
 type State = "done" | "open" | "locked";
-const CW = 128, CH = 116, ICON = 58;
+const CW = 116, CH = 112, ICON = 58;
 /** a quest's tile size by its prestige: Common, Notable, Major, Epic, Legendary */
 const SIZE = { 1: 44, 2: 50, 3: 58, 4: 66, 5: 78 } as const;
 /** frame colour for each prestige rank */
@@ -184,10 +184,12 @@ export class QuestTree {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
     const pw = this.page.cols * CW, ph = this.page.rows * CH;
     // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
-    const z = Math.max(0.6, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
+    const z = Math.max(0.38, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
     this.cam.z = z;
     this.cam.x = pw * z > w - 40 ? (w / 2 - 20) / z : pw / 2;
-    this.cam.y = ph * z > h - 40 ? (h / 2 - 20) / z : ph / 2;
+    // a page taller than the view opens level with its main line
+    const st = this.page.labels?.find((l) => l.text === "Start")?.of;
+    this.cam.y = ph * z > h - 40 ? (st ? Math.min(Math.max(this.cell(st).y, (h / 2 - 20) / z), ph - (h / 2 - 20) / z) : (h / 2 - 20) / z) : ph / 2;
     this.draw();
   }
   openPage(p: QuestPage, sel?: string) {
@@ -279,7 +281,7 @@ export class QuestTree {
       x.stroke();
     }
     x.globalAlpha = 1;
-    const labels = z >= 0.55;
+    const labels = z >= 0.38;
     for (const id of p.quests) {
       const { x: cx, y: cy } = this.cell(id), st = this.state[id] ?? "locked", d = QUEST[id], sel = this.sel === id;
       const rank = prestigeOf(id), I = SIZE[rank], l = cx - I / 2, top = cy - I / 2;

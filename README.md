@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.181**, Tooltips no longer fly in from the corner of the screen: they appear right at the cursor with a short fade. Hotbar buttons no longer jump up on hover; they glow instead.
+This is **v0.182**, The quest book's eras are no longer one huge wall each. Each era is split into chapters of about sixty quests, and each chapter is one map: a Start at the left, the chapter's main technologies running straight across the middle as the main line, everything else hanging off the technology it follows from, and an End. Long main lines wrap onto a second lane. The chapter list no longer squashes its entries, the Stone Age's lone mastery quest joins the Settlement mastery page, and pages open fitted to the view. Every quest is still there.
+
+v0.181 was, Tooltips no longer fly in from the corner of the screen: they appear right at the cursor with a short fade. Hotbar buttons no longer jump up on hover; they glow instead.
 
 v0.180 was, People are free by default now. Clicking a resource sends the nearest free person for one load: they bring it home and are free again. Click something else and they go there instead, even if they were already out on an errand and nobody else is free. To keep someone at a job, pick it for them in their panel or a building, or press Keep at it (also on the right-click menu). Saves keep chosen jobs, and errands end on load.
 

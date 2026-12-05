@@ -659,3 +659,15 @@ describe("v0.180 free workers", () => {
     w.send(n.x, n.y); const v = w.workers.find((x) => x.once)!; w.keepAt(v); expect(v.once).toBe(false);
   });
 });
+
+describe("v0.182 quest chapters", () => {
+  it("each era's road is split into chapters with a start, a main line and an end, and no quest is lost", async () => {
+    const { PAGES, ERA_CHAPTERS, CHAPTER_SIZE } = await import("../src/game/questpages");
+    const { QUESTS } = await import("../src/game/questbook");
+    expect(PAGES.reduce((a, p) => a + p.quests.length, 0)).toBe(QUESTS.length);
+    for (const [e, chs] of Object.entries(ERA_CHAPTERS)) {
+      for (const c of chs) { expect(c.spine.length, `era ${e}`).toBeGreaterThan(0); expect(c.quests.length).toBeLessThan(CHAPTER_SIZE * 2); }
+    }
+    for (const p of PAGES.filter((x) => x.id.startsWith("road:"))) expect(p.labels!.map((l) => l.text)).toEqual(["Start", "End"]);
+  });
+});
