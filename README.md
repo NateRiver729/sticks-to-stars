@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.279**, Crucibles used to be a flat +10% metal recovery. Now potters fire thick, tempered crucibles, and the smelters crack them after a few melts (300 g a smelter a day). While there are crucibles, furnaces get 10% more copper and bronze from the same ore.
+This is **v0.280**, Safety lamps: the Davy lamp used to make firedamp ten times rarer for good. Now smiths make safety lamps from copper, iron gauze and glass, and the shaft miners tear the gauzes (20 g a miner a day). While every miner has a sound lamp, explosions are ten times rarer.
+
+v0.279 was, Crucibles used to be a flat +10% metal recovery. Now potters fire thick, tempered crucibles, and the smelters crack them after a few melts (300 g a smelter a day). While there are crucibles, furnaces get 10% more copper and bronze from the same ore.
 
 v0.278 was, Folding hurdles: predators now raid the pastures at night, taking about 7% of an open flock a year where there are wolves (more where there are lions). Cordmakers weave wattle hurdles, and while each pasture has hurdles to mend its fold, predators take a fifth as many animals. Dogs halve the losses too.
 

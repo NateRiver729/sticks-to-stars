@@ -467,3 +467,15 @@ describe("v0.279 crucibles", () => {
     expect(w.crucibled).toBe(true);
   });
 });
+
+describe("v0.280 safety lamps", () => {
+  it("the safety lamp cuts firedamp only while the miners have sound lamps", () => {
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "davylamps")!.inputs.copper).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.safety_lamp = 1;
+    const b = { uid: 1, kind: "mineshaft", x: 1, y: 1, mine: { coal: true, depth: 100 } } as any;
+    w.lamped = true; const lit = w.firedampRisk(b);
+    w.lamped = false;
+    expect(w.firedampRisk(b)).toBeCloseTo(lit * 10);
+  });
+});
