@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.176**, Tractors now burn diesel (3 kg a farmer a day) and cut tilling to a quarter and reaping to half; without fuel the farm falls back to oxen and sickles. A refinery without fractionating towers leaves a fifth of the light fuel in the heavy residue. Pipelines let drillers send oil straight to the tanks instead of walking it in. Polyethylene needs the Plastics tech.
+This is **v0.177**, Steam power now works through engines that burn coal: pumping and winding engines at the mines (miners and coal miners +25%) and blowing engines at the furnaces (smelters +20%), each needing 5 kg of coal a worker a day. Rubber belting wears out rubber. Octane-graded fuel cuts what rigs and tractors burn by 15%. Asphalt works only as laid road. The gear panel shows all of it.
+
+v0.176 was, Tractors now burn diesel (3 kg a farmer a day) and cut tilling to a quarter and reaping to half; without fuel the farm falls back to oxen and sickles. A refinery without fractionating towers leaves a fifth of the light fuel in the heavy residue. Pipelines let drillers send oil straight to the tanks instead of walking it in. Polyethylene needs the Plastics tech.
 
 v0.175 was, Drilling is a method ladder now instead of nine flat driller bonuses. The first wells are kicked down by hand with a spring pole; a cable-tool rig brings oil in 40% faster and a rotary rig twice as fast (more with drilling mud and roller-cone bits), but only while the rig's engine has coal, or refined fuel once there are combustion engines. Mud and blowout preventers make blowouts rarer, and seismic surveys spot oil traps around each square searched. The gear panel shows whether the rigs have fuel.
 

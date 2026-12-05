@@ -594,3 +594,19 @@ describe("v0.176 refineries, pipelines and tractors", () => {
     expect(w.tractored).toBe(false);
   });
 });
+
+describe("v0.177 steam at the pits, belts and octane", () => {
+  it("steam engines need coal to help miners and smelters; belts need rubber", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["steam_power", "rubber_belting", "asphalt_roads", "octane_rating"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
+    const { STEAM_MINE, STEAM_COAL_DAY } = await import("../src/world/world");
+    const { g, w } = setup();
+    for (const t of ["steam_power", "rubber_belting"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "coalminer";
+    g.s.r.coal = 10; g.s.r.rubber = 1; (w as any).wearGear();
+    expect(w.steamed).toBe(true); expect(g.s.r.coal).toBeCloseTo(10 - STEAM_COAL_DAY);
+    expect(w.pitFactor("coalminer")).toBeCloseTo(STEAM_MINE * 1.1);
+    g.s.r.coal = 0; g.s.r.rubber = 0; (w as any).wearGear();
+    expect(w.pitFactor("coalminer")).toBe(1);
+  });
+});

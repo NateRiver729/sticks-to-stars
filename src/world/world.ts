@@ -113,6 +113,10 @@ export const SURVEY_RANGE = 44;
 /** v0.173: jobs below ground, where a surveyed plan keeps shafts off old flooded workings */
 export const UNDERGROUND = new Set(["miner", "coalminer", "shaftminer"]);
 export const SURVEYED_MINE_RISK = 0.6;
+/** v0.177: coal a day for each worker a steam engine pumps, winds or blows for (kg); what it adds; rubber belting per pit worker a day */
+export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBBER_DAY = 0.05;
+/** v0.177: fuel an engine needs once fuel is graded by octane */
+export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
 export const TRACTOR_FUEL_DAY = 3, TRACTOR_TILL = 0.25, TRACTOR_REAP = 0.5;
 /** v0.176: a batch pipe still without a fractionating tower: share of the light fuel it separates (the rest stays in the residue) */
@@ -1322,6 +1326,11 @@ export class World {
     const g = this.game;
     return (job === "gatherer" && g.has("cordage") && this.gear.cord ? TIED_LOAD : 1) * (g.has("baskets") && this.gear.baskets ? BASKET_LOAD : 1);
   }
+  /** v0.177: steam pumping and winding, and rubber belts, at the pits */
+  pitFactor(job: string) {
+    if (job !== "miner" && job !== "coalminer") return 1;
+    return (this.steamed ? STEAM_MINE : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1);
+  }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
   gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "sails", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
@@ -1337,7 +1346,9 @@ export class World {
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
       ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
       ["scout", [["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
-      ["miner", [["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
+      ["smelter", [["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
+      ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
+      ["miner", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "5% more"], ["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
       ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["shaftminer", [["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
       ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
@@ -1351,6 +1362,9 @@ export class World {
     }
     return out;
   }
+  /** v0.177: the steam engines at mines and furnaces have coal today; the pit belts have rubber */
+  steamed = false;
+  belted = false;
   /** v0.176: the farm's tractors have fuel today (checked daily) */
   tractored = false;
   /** v0.175: the oil rigs have fuel for their engines today (checked daily) */
@@ -1413,12 +1427,19 @@ export class World {
     const drillers = n("driller");
     this.rigPowered = false;
     if (drillers > 0 && rigKind(has) !== "hand") {
-      const res: ResourceId = has("combustion_engine") && (r.fuel ?? 0) >= drillers * RIG_FUEL_DAY ? "fuel" : "coal", need = drillers * (res === "fuel" ? RIG_FUEL_DAY : RIG_COAL_DAY);
+      const res: ResourceId = has("combustion_engine") && (r.fuel ?? 0) >= drillers * RIG_FUEL_DAY ? "fuel" : "coal", need = drillers * (res === "fuel" ? RIG_FUEL_DAY * (has("octane_rating") ? OCTANE_SAVE : 1) : RIG_COAL_DAY);
       if ((r[res] ?? 0) >= need) { r[res] -= need; this.track(res, -need); this.rigPowered = true; }
     }
+    // v0.177: steam engines pump and wind at the mines and blow the furnaces, on coal; rubber belts wear out
+    const pitmen = n("miner") + n("coalminer"), steamUsers = pitmen + n("smelter"), sNeed = steamUsers * STEAM_COAL_DAY;
+    this.steamed = has("steam_power") && steamUsers > 0 && (r.coal ?? 0) >= sNeed;
+    if (this.steamed) { r.coal -= sNeed; this.track("coal", -sNeed); }
+    const bNeed = pitmen * BELT_RUBBER_DAY;
+    this.belted = has("rubber_belting") && pitmen > 0 && (r.rubber ?? 0) >= bNeed;
+    if (this.belted) { r.rubber -= bNeed; this.track("rubber", -bNeed); }
     const farmers = n("farmer");
     // v0.176: tractors run on diesel (or petrol); without it the farm goes back to oxen and sickles
-    const tNeed = farmers * TRACTOR_FUEL_DAY, tRes: ResourceId = (r.diesel ?? 0) >= tNeed ? "diesel" : "fuel";
+    const tNeed = farmers * TRACTOR_FUEL_DAY * (has("octane_rating") ? OCTANE_SAVE : 1), tRes: ResourceId = (r.diesel ?? 0) >= tNeed ? "diesel" : "fuel";
     this.tractored = has("tractors") && farmers > 0 && (r[tRes] ?? 0) >= tNeed;
     if (this.tractored) { r[tRes] -= tNeed; this.track(tRes, -tNeed); }
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
@@ -3196,7 +3217,7 @@ export class World {
           if (u.hp <= 0) return;
           const res = job.takes ?? NODE_KIND[n.type].gives;
           // better tools speed up everyone who gathers on Earth
-          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.toolFactor(job.id) * this.seasonYield(n.type) * (job.id === "hunter" ? faunaOf(g.s.loc).meat : 1);
+          const rate = (job.outputs[res] ?? job.finds?.[res] ?? 1) * (this.surface === "earth" ? g.handMultiplier : 1) * g.jobMultiplier(job.id) * this.toolFactor(job.id) * this.pitFactor(job.id) * this.seasonYield(n.type) * (job.id === "hunter" ? faunaOf(g.s.loc).meat : 1);
           if (job.id === "hunter" && !g.s.seen.firstHunt) { g.s.seen.firstHunt = 1; g.log(`${u.name} brings down a ${faunaOf(g.s.loc).grazerName}: meat for days, and a hide.`, "good"); }
           const take = Math.min(n.amount, rate * WORK_TIME * LOAD / 2 * this.basketLoad(job.id));
           n.amount -= take;
@@ -3308,6 +3329,7 @@ export class World {
         if (job.id === "brickmaker" && g.has("carpentry")) f *= MOULDS; // v0.169: wooden brick moulds
         if (job.id === "scribe" && this.papered) f *= g.has("printing_press") ? PRESS : PAPER;
         if (job.id === "spinner" && g.has("spinning_jenny")) f *= JENNY; // v0.170
+        if (job.id === "smelter" && this.steamed) f *= STEAM_BLAST; // v0.177: a blowing engine
         if (job.id === "weaver" && this.bleached) f *= BLEACHED;
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
         const fm = b.machine ? this.designMult(b, "fuel") : 1;
