@@ -194,6 +194,8 @@ const DISASTERS = [
 ];
 
 /** v0.205: techs whose bonus to all work comes through the wires, so it is only as big as the share of demand the power supply meets */
+/** v0.209: techs whose bonus to one trade comes through the wires */
+export const GRID_JOB_TECHS = new Set(["telegraph", "telephone", "radio", "incandescent_lamp", "transformers", "electric_trams", "x_rays"]);
 const GRID_TECHS = new Set(["electricity", "power_grid", "robotics", "nuclear_power", "fusion"]);
 /** v0.208: an empty library gives this share of its knowledge bonus; a full shelf (texts per library) gives all of it */
 export const LIB_EMPTY = 0.4, LIB_SHELF = 80;
@@ -235,18 +237,19 @@ export class Game {
   /** v0.207: the bonus to all work that comes through the wires: all of it at full power, and what you get now */
   get gridBonus() { let max = 0; for (const t of TECHS) if (GRID_TECHS.has(t.id) && t.workBoost && this.has(t.id)) max += t.workBoost; return { max, got: max * this.gridShare }; }
   /** Extra speed for one job from techs like Irrigation (farmers). */
-  private boosts: { n: number; m: Record<string, number> } = { n: -1, m: {} };
+  private boosts: { n: number; m: Record<string, number>; mg: Record<string, number> } = { n: -1, m: {}, mg: {} };
   /** goes up whenever a tech is learned, so cached bonuses know to refresh */
   techVersion = 0;
   jobMultiplier(jobId: string) {
     const n = this.techVersion;
     if (this.boosts.n !== n) {
-      const m: Record<string, number> = {};
-      for (const t of TECHS) if (t.jobBoost && this.has(t.id)) for (const [j, v] of Object.entries(t.jobBoost)) m[j] = (m[j] ?? 1) + v;
+      const m: Record<string, number> = {}, mg: Record<string, number> = {};
+      // v0.209: wires, lamps and radio sets only help while there is current
+      for (const t of TECHS) if (t.jobBoost && this.has(t.id)) for (const [j, v] of Object.entries(t.jobBoost)) { if (GRID_JOB_TECHS.has(t.id)) mg[j] = (mg[j] ?? 0) + v; else m[j] = (m[j] ?? 1) + v; }
       for (const mn of MINERALS) if (mn.bonus?.job && this.s.known[`min:${mn.id}`] != null) m[mn.bonus.job] = (m[mn.bonus.job] ?? 1) + mn.bonus.boost;
-      this.boosts = { n, m };
+      this.boosts = { n, m, mg };
     }
-    return this.boosts.m[jobId] ?? 1;
+    return (this.boosts.m[jobId] ?? 1) + (this.boosts.mg[jobId] ?? 0) * this.gridShare;
   }
   get knowledgeMultiplier() {
     let m = 1;

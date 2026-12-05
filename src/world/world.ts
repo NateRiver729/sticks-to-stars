@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -645,7 +645,7 @@ export class World {
     if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
     // v0.204: thinkers keep count on tally sticks; thinkers and scholars reckon on wet clay
     if (jobId === "thinker") return (g.has("counting") && this.gear.tally ? TALLY : 1) * (g.has("mathematics") && this.gear.reckon ? RECKON : 1);
-    if (jobId === "scholar") return g.has("mathematics") && this.gear.reckon ? RECKON : 1;
+    if (jobId === "scholar") return (g.has("mathematics") && this.gear.reckon ? RECKON : 1) * (g.has("kerosene_lamps") && this.gear.lamps ? LAMPLIGHT : 1);
     if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1) * (g.has("sails") && this.gear.sails ? SAIL_FISH : 1);
     return 1;
   }
@@ -1364,7 +1364,7 @@ export class World {
     return (this.steamed ? STEAM_MINE * (this.game.has("pneumatic_drills") ? ROCK_DRILL : 1) : 1) * (this.belted ? (job === "coalminer" ? 1.1 : 1.05) : 1) * (job === "miner" && this.blasting ? BLAST_MINE : 1);
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
-  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "sails" | "tally" | "reckon", boolean> = { tally: true, reckon: true, rafts: true, bedding: true, raincapes: true, poison: true, firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
+  gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "firedrills" | "rafts" | "bedding" | "raincapes" | "poison" | "sails" | "tally" | "reckon" | "lamps", boolean> = { lamps: true, tally: true, reckon: true, rafts: true, bedding: true, raincapes: true, poison: true, firedrills: true, cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
   /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
   gearReport() {
     const g = this.game, has = (t: string) => g.has(t), out: { job: string; items: { name: string; ok: boolean; what: string }[] }[] = [];
@@ -1385,7 +1385,7 @@ export class World {
       ["shaftminer", [["Explosive", has("explosives"), this.blasting, "10% more"], ["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
       ["driller", [[rigKind(has) === "rotary" ? "Rotary rig fuel" : "Cable rig coal", rigKind(has) !== "hand", this.rigPowered, has("combustion_engine") ? "refined fuel or coal for the engine" : "coal for the steam engine"]]],
       ["thinker", [["Tally sticks", has("counting"), this.gear.tally, "10% more"], ["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"]]],
-      ["scholar", [["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"]]],
+      ["scholar", [["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"], ["Lamp oil to read by", has("kerosene_lamps"), this.gear.lamps, "10% more"], ["Current for wires, lamps and radio", has("electricity"), g.gridShare > 0.95, `${Math.round(g.gridShare * 100)}% of the bonus`]]],
       ["scribe", [["Paper", has("paper"), this.papered, has("printing_press") ? "three times as many texts" : "30% more"]]],
       ["weaver", [["Chlorine bleach", has("chlorine_bleach"), this.bleached, "20% more"]]],
     ];
@@ -1459,6 +1459,7 @@ export class World {
     use("rafts", "rafts", n("scout"), RAFT_KG_DAY);
     use("tally", "counting", n("thinker"), TALLY_STICKS_DAY, "sticks");
     use("reckon", "mathematics", n("thinker") + n("scholar"), RECKON_CLAY_DAY, "clay");
+    use("lamps", "kerosene_lamps", n("scholar"), LAMP_FUEL_DAY, "fuel");
     this.driving = false;
     if (has("game_drives") && (g.s.builds.drivelane ?? 0) > 0 && n("hunter") >= DRIVE_HANDS && (r.stones ?? 0) >= DRIVE_STONE_DAY) { r.stones -= DRIVE_STONE_DAY; this.track("stones", -DRIVE_STONE_DAY); this.driving = true; }
     use("bedding", "bedding", this.workers.length, BEDDING_KG_DAY);

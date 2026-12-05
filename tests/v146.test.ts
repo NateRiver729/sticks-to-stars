@@ -783,4 +783,13 @@ describe("v0.184 quest goals", () => {
     const empty = g.knowledgeMultiplier; g.s.r.texts = 200;
     expect(g.knowledgeMultiplier - empty).toBeCloseTo(0.25 * 0.6);
   });
+  it("v0.209 lamp oil for scholars; wired trades only gain with current", () => {
+    const { g, w } = setup();
+    g.s.techs.kerosene_lamps = 1; w.workers[0].job = "scholar"; g.s.r.fuel = 0;
+    (w as any).wearGear(); expect(w.toolFactor("scholar")).toBe(1);
+    g.s.r.fuel = 5; (w as any).wearGear(); expect(w.toolFactor("scholar")).toBeCloseTo(1.1);
+    g.s.techs.radio = 1; g.techVersion++;
+    g.gridShare = 0; const off = g.jobMultiplier("scholar");
+    g.gridShare = 1; expect(g.jobMultiplier("scholar")).toBeCloseTo(off + 0.2);
+  });
 });

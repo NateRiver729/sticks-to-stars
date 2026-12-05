@@ -111,6 +111,8 @@ export const OVEN_STONE_DAY = 0.05;
 export const DRIVE_STONE_DAY = 1.5;
 /** v0.204: tally sticks a thinker notches and loses or burns each day, and the clay a reckoner wets and scores into
  *  working tablets (most were wiped and reused; the kept ones are the YBC and Plimpton tablets). And what each is worth. */
+/** v0.209: lamp oil a scholar burns reading after dark (about a third of a litre a night), and what the light is worth */
+export const LAMP_FUEL_DAY = 0.05, LAMPLIGHT = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;
 /** v0.162: dogs. A working dog eats about 0.6 kg of meat and bone a day (60 food units); gnawed bone first. A pack
