@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.187**, The tech tree now looks like the concept atlas: no gold strip. Each technology is a small chip with an era-coloured square that fills in once known, lines are thin and take the colour of where they lead, and the main line is one orange thread with ringed dots. Hover a chip for its cost.
+This is **v0.188**, Quest chapters now open at a readable size at their Start and scroll sideways along the road, instead of shrinking to fit. The chapter list is numbered and shows each chapter's state at a glance: open, a percentage, ✓ or locked.
+
+v0.187 was, The tech tree now looks like the concept atlas: no gold strip. Each technology is a small chip with an era-coloured square that fills in once known, lines are thin and take the colour of where they lead, and the main line is one orange thread with ringed dots. Hover a chip for its cost.
 
 v0.186 was, No more quest lines jumping across the screen. Each chapter is now one straight road from Start to End that you scroll along, and mastery pages lay each ladder out on its own row so every line stays short. The quest page header takes its era's colour.
 

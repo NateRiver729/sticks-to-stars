@@ -185,7 +185,8 @@ export class QuestTree {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600;
     const pw = this.page.cols * CW, ph = this.page.rows * CH;
     // fit the whole page, but never so small the icons can't be read: big pages open at Tier I and scroll
-    const z = Math.max(0.38, Math.min(1.25, (w - 40) / pw, (h - 40) / ph));
+    // v0.188: a long road opens readable at its Start and scrolls sideways, rather than shrinking to fit
+    const z = Math.max(0.38, Math.min(1.1, Math.max((w - 40) / pw, 0.72), (h - 40) / ph));
     this.cam.z = z;
     this.cam.x = pw * z > w - 40 ? (w / 2 - 20) / z : pw / 2;
     // a page taller than the view opens level with its main line
@@ -226,12 +227,14 @@ export class QuestTree {
   }
   private chapters() {
     let era = -1;
+    let n = 0;
     const html = PAGES.map((p) => {
+      n++;
       const done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
       const st = done === p.quests.length ? "done" : open ? "open" : "locked";
       const head = p.id !== "first" && p.era !== era ? `<div class="qb-era" style="--ec:${eraColor(p.era)}">${esc(ERAS[p.era]?.name ?? "")}</div>` : "";
       if (p.id !== "first") era = p.era;
-      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" style="--ec:${eraColor(p.era)}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t">${esc(p.title)}</span><small>${done}/${p.quests.length}</small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
+      return `${head}<button type="button" class="qb-ch ${st} ${p === this.page ? "on" : ""}" style="--ec:${eraColor(p.era)}" data-qpage="${p.id}" role="tab" aria-selected="${p === this.page}"><span class="qb-dot"></span><span class="qb-t"><em>${n}</em> ${esc(p.title)}</span><small><span class="qb-st">${st === "done" ? "✓" : done ? `${Math.floor((done / p.quests.length) * 100)}%` : st === "open" ? "open" : "locked"}</span></small><i class="qb-bar"><i style="width:${(done / p.quests.length) * 100}%"></i></i></button>`;
     }).join("");
     const el = document.getElementById("qtch")!;
     if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }

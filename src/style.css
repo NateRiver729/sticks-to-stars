@@ -267,3 +267,10 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-scroll { background: #0b0d14; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 40px 40px; }
 .tt-erahead { font-weight: 600; border-left: none; padding-left: 0; text-shadow: none; }
 .tt-legend .k.main { border-color: #f0a33a; border-radius: 50%; }
+/* v0.188: the chapter list reads like the concept atlas table: number, name, quests, then ✓ / % / locked */
+.qb-ch .qb-t em { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-right: 2px; }
+.qb-ch small { display: flex; gap: 10px; }
+.qb-ch .qb-n { color: var(--muted); min-width: 26px; text-align: right; }
+.qb-ch .qb-st { min-width: 40px; text-align: right; color: var(--ec, var(--ember)); }
+.qb-ch.done .qb-st { color: var(--good); }
+.qb-ch.locked .qb-st { color: #5a6175; }
