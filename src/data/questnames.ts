@@ -828,6 +828,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:punched_cards": "Holes That Count",
   "recipe:chemist:cards": "Card Stock",
   "make:cards": "Do Not Fold, Spindle or Mutilate",
+  "recipe:chemist:hydrazine": "Raschig's Process",
+  "make:hydrazine": "Thruster Fuel",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

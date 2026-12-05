@@ -278,3 +278,13 @@ describe("v0.261 punched cards", () => {
     expect(TECHS.find((t) => t.id === "punched_cards")!.requires).toContain("relays");
   });
 });
+
+describe("v0.262 hydrazine", () => {
+  it("station keeping needs hydrazine in the satellite's tanks", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "hydrazine")!;
+    expect(r.inputs.ammonia! + r.inputs.chlorine! + r.inputs.caustic!).toBeGreaterThanOrEqual(r.outputs.hydrazine! + r.outputs.salt!);
+    const { HYDRAZINE_PER_SAT } = await import("../src/science/orbit");
+    expect(HYDRAZINE_PER_SAT).toBe(40);
+  });
+});

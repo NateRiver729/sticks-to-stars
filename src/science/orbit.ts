@@ -21,6 +21,8 @@ export function launchAlt(has: (t: string) => boolean) {
 }
 /** station keeping: small thrusters raise the orbit again as it sags, until the propellant runs out */
 export const KEEPING = 4;
+/** v0.262: kg of hydrazine a satellite carries for its thrusters (station keeping needs it) */
+export const HYDRAZINE_PER_SAT = 40;
 /** height a satellite is at now, km, from the life it has left (the inverse of orbitLife, near enough) */
 export function altOf(lifeYears: number) {
   let lo = 150, hi = 1200;

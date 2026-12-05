@@ -10,7 +10,7 @@ import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
-import { KEEPING, launchAlt, orbitLife } from "../science/orbit";
+import { KEEPING, HYDRAZINE_PER_SAT, launchAlt, orbitLife } from "../science/orbit";
 import { ASCENT_MIN, BALLOON, PHOTO_CELLS, SIGHT_TILES } from "../science/flight";
 import { cokeQuality, gasYield, REF_COAL_MJ, seamMJ } from "../science/coal";
 import { FIRE_PER_YEAR, QUAKE_FRAGILITY, QUAKE_PER_YEAR } from "../data/quakes";
@@ -263,7 +263,7 @@ export const CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -957,7 +957,8 @@ export class World {
     if (!this.canBuild("satellite")) return false;
     const b = BUILDING.satellite;
     this.game.pay(b.cost);
-    const g = this.game, alt = launchAlt(g.has), keep = g.has("station_keeping") ? KEEPING : 1;
+    const g = this.game, alt = launchAlt(g.has), fuelled = g.has("station_keeping") && (g.s.r.hydrazine ?? 0) >= HYDRAZINE_PER_SAT, keep = fuelled ? KEEPING : 1;
+    if (fuelled) { g.s.r.hydrazine -= HYDRAZINE_PER_SAT; this.track("hydrazine", -HYDRAZINE_PER_SAT); }
     g.s.sats ??= [];
     while (g.s.sats.length < (g.s.builds.satellite ?? 0)) g.s.sats.push({ life: orbitLife(600), keep: 1, n: g.s.sats.length + 1 });
     g.s.builds.satellite = (g.s.builds.satellite ?? 0) + 1;
@@ -965,7 +966,7 @@ export class World {
     g.s.sats.push({ life: orbitLife(alt) * keep, keep, n });
     g.gainXP(5);
     this.rocketFx("satellite");
-    g.log(`Satellite ${n} reaches orbit at ${alt} km: it should stay up about ${num0(orbitLife(alt) * keep)} years${keep > 1 ? " with its thrusters holding the orbit" : ""}.`, "good");
+    g.log(`Satellite ${n} reaches orbit at ${alt} km: it should stay up about ${num0(orbitLife(alt) * keep)} years${keep > 1 ? " with its thrusters holding the orbit" : g.has("station_keeping") ? ", with dry thruster tanks: there was no hydrazine" : ""}.`, "good");
     this.game.onStructureChange();
     return true;
   }
