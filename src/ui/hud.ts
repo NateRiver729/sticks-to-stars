@@ -497,7 +497,7 @@ export class Hud {
     el.hidden = !parts.length;
     if (!parts.length) { el.innerHTML = ""; return; }
     const work = 1 - parts.reduce((a, p) => a + p.v, 0);
-    el.innerHTML = `<div class="row-between"><b>Where the day goes</b><span class="tag">${Math.round(work * 100)}% on jobs</span></div><div class="dayband-bar"><i style="flex:${work};background:var(--good)"></i>${parts.map((p) => `<i style="flex:${p.v};background:${p.c}"></i>`).join("")}</div><div class="dayband-keys">${parts.map((p) => `<span data-tip="text:${p.fix}"><i style="background:${p.c}"></i>${p.k} ${Math.max(1, Math.round(p.v * 100))}%</span>`).join("")}</div>`;
+    el.innerHTML = `<div class="row-between"><b>Where the day goes</b><span class="tag">${Math.round(work * 100)}% of the day left for work</span></div><div class="dayband-bar"><i style="flex:${work};background:var(--good)"></i>${parts.map((p) => `<i style="flex:${p.v};background:${p.c}"></i>`).join("")}</div><div class="dayband-keys">${parts.map((p) => `<span data-tip="text:${p.fix}"><i style="background:${p.c}"></i>${p.k} ${Math.max(1, Math.round(p.v * 100))}%</span>`).join("")}</div>`;
   }
   /** v0.172: what each trade has in hand */
   private renderGear() {
