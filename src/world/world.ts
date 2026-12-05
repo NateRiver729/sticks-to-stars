@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, BARITE_PER_ORE = 0.25, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -1422,6 +1422,7 @@ export class World {
       ["stargazer", [["Telescope lenses", has("lenses"), this.gear.lenses, "half as much again"], ["Photographic plates", has("astrophotography"), this.gear.plates, "30% more"]]],
       ["prospector", [["Hand lenses", has("lenses"), this.gear.lenses, "10% faster"], ["Brass dial and compass", has("mine_surveying"), this.gear.instruments, "25% faster"]]],
       ["scholar", [["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"], ["Lamp oil to read by", has("kerosene_lamps"), this.gear.lamps, "10% more"], ["Light bulbs and current", has("incandescent_lamp"), this.gear.bulbs && g.gridShare > 0.5, "10% more"], ["Laboratory glassware", has("experiment"), this.gear.glassware, "20% more"], ["Crystal sets and a live transmitter", has("radio"), this.gear.radios && g.gridShare > 0.5, "20% more"], ["Current for wires, lamps and radio", has("electricity"), g.gridShare > 0.95, `${Math.round(g.gridShare * 100)}% of the bonus`]]],
+      ["researcher", [["Memory chips", has("dram"), this.drammed, "10% more"]]],
       ["rocketeer", [["Composite panels", has("composites"), this.composited, "10% more"]]],
       ["operator", [["Punched cards", has("punched_cards"), this.gear.cards, "20% more"], ["Optical fibre links", has("fiber_optics"), this.gear.fibre, "15% more"]]],
       ["smith", [["Tool bits for the NC machines", has("numerical_control"), this.gear.toolbits, "20% more"]]],
@@ -1467,6 +1468,8 @@ export class World {
   bleached = false;
   dyed = false;
   composited = false;
+  /** v0.275: the researchers' computers have memory chips */
+  drammed = false;
   /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
   plastered = false;
   creosoted = false;
@@ -1641,6 +1644,10 @@ export class World {
     const rocketeers = n("rocketeer");
     this.composited = has("composites") && rocketeers > 0 && (r.composite ?? 0) >= rocketeers * COMPOSITE_KG_DAY;
     if (this.composited) { r.composite -= rocketeers * COMPOSITE_KG_DAY; this.track("composite", -rocketeers * COMPOSITE_KG_DAY); }
+    // v0.275: memory chips for the researchers' machines
+    const researchers = n("researcher");
+    this.drammed = has("dram") && researchers > 0 && (r.chips ?? 0) >= researchers * DRAM_KG_DAY;
+    if (this.drammed) { r.chips -= researchers * DRAM_KG_DAY; this.track("chips", -researchers * DRAM_KG_DAY); }
     // v0.234: every plastered stone or brick building takes a thin new coat now and then
     const walls = this.buildings.filter((b) => STRUCTURE[b.kind] && STRUCTURE[b.kind].kind !== "timber").length, pNeed = walls * PUTTY_KG_DAY;
     this.plastered = has("plaster") && walls > 0 && (r.limeputty ?? 0) >= pNeed;
@@ -3584,6 +3591,7 @@ export class World {
         if (job.id === "weaver" && this.bleached) f *= BLEACHED;
         if (job.id === "weaver" && this.dyed) f *= DYED;
         if (job.id === "rocketeer" && this.composited) f *= COMPOSITED;
+        if (job.id === "researcher" && this.drammed) f *= DRAMMED;
         const inputs = rec ? rec.inputs : job.inputs, outputs = rec ? rec.outputs : job.outputs;
         const fm = b.machine ? this.designMult(b, "fuel") : 1;
         const need = (k: string, v: number) => v * (fm !== 1 && FUEL_RES.has(k) ? fm : 1);

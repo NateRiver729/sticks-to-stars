@@ -422,3 +422,11 @@ describe("v0.274 crystal sets", () => {
     expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "radios")!.inputs.leadore).toBeGreaterThan(0);
   });
 });
+
+describe("v0.275 memory chips", () => {
+  it("dynamic memory helps researchers only while their machines get chips", () => {
+    expect(TECHS.find((t) => t.id === "dram")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    expect(w.drammed).toBe(false);
+  });
+});
