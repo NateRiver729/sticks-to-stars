@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.227**, A new air separation plant liquefies air and boils it apart: its oxygen now feeds basic oxygen steelmaking, and its argon blankets titanium.
+This is **v0.228**, Rocket tanks now hold fuel and liquid oxygen at real mixture ratios, so every launch draws on the air separation plant.
+
+v0.227 was, A new air separation plant liquefies air and boils it apart: its oxygen now feeds basic oxygen steelmaking, and its argon blankets titanium.
 
 v0.226 was, Chip fabs now pull a single crystal and saw it into polished wafers before printing chips on them; nearly half the silicon is lost as kerf.
 

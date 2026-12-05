@@ -10,7 +10,7 @@ import type { World } from "../src/world/world";
 // What the bot wants each worker doing, in priority order after food.
 const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "quarrier", "limeburner", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "miner", "smelter", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "miner", "smelter", "collier", "miner", "scholar", "thinker"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
-const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", collier: "clamp", farmer: "farm", herder: "pasture", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
+const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", collier: "clamp", farmer: "farm", herder: "pasture", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", airman: "airsep", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
 const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.knowledge ?? 0));
 const MISSION_ORDER = ["lunar_probe", "crewed_orbit", "lunar_landing", "mars_probe", "moon_crew", "venus_probe", "asteroid_survey", "jupiter_probe", "titan_probe", "mars_colony"];
 
@@ -47,7 +47,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "knapfloor", "fibreshelter", "hiderack", "smokerack", "dairy", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "workshop", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
+    for (const id of ["campfire", "knapfloor", "fibreshelter", "hiderack", "smokerack", "dairy", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "workshop", "warehouse", "steelmill", "refinery", "chipfab", "airsep", "lab", "launchpad", "teststand"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "well" ? have + (w.cleanWater < 1 ? 1 : 0) : id === "farm" ? (g.population >= 8 ? 1 : 0) : id === "pasture" ? Math.ceil(g.population / 8) : id === "library" ? 3 : id === "warehouse" ? 2 : id === "teststand" ? 1 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -125,6 +125,10 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.refinery ?? 0) > 0 && g.s.r.fuel < 150 && g.s.r.oil > 50 && left > 8) { want.refiner = 2; left -= 2; }
   // v0.208: scribes fill the library shelves, which is where a library's worth is
   if ((g.s.builds.library ?? 0) > 0 && left > 6 && g.s.r.texts < 80 * (g.s.builds.library ?? 0)) { const n = Math.min(2, g.s.builds.library ?? 0); want.scribe = n; left -= n; }
+  // v0.228: a player waiting on a launch puts people on the pad to build the parts
+  if ((g.s.builds.launchpad ?? 0) > 0 && g.s.r.parts < 40 && g.s.r.steel > 20 && g.s.r.chips > 5 && left > 8) { want.rocketeer = 4; left -= 4; }
+  // v0.228: rockets fly on liquid oxygen as well as fuel
+  if ((g.s.builds.airsep ?? 0) > 0 && g.has("rocketry") && g.s.r.oxygen < 1500 && left > 6) { const n = g.s.r.oxygen < 600 ? 2 : 1; want.airman = n; left -= n; }
   if ((g.s.builds.powerstation ?? 0) > 0 && left > 4) { const n = Math.min(left - 2, 2 * (g.s.builds.powerstation ?? 0)); want.engineman = n; left -= n; }
   const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;

@@ -70,5 +70,15 @@ export function webLayout(line: string[], kids: Record<string, string[]>, S: num
     }
     for (const k of ids) { P[k].x += (home[k].x - P[k].x) * 0.008; P[k].y += (home[k].y - P[k].y) * 0.008; }
   }
+  // v0.228: the relaxation may nudge a main-line step inward; keep the road always winding outward from its start
+  const o = P[core[0]];
+  if (o) {
+    let prev = 0;
+    for (const id of core.slice(1)) {
+      const q = P[id], dx = q.x - o.x, dy = q.y - o.y, r = Math.hypot(dx, dy) || 1, want = prev + S * 0.35;
+      if (r < want) { q.x = o.x + (dx / r) * want; q.y = o.y + (dy / r) * want; }
+      prev = Math.max(r, want);
+    }
+  }
   return P;
 }

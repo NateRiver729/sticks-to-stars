@@ -1043,7 +1043,7 @@ describe("v0.116 reusable boosters", () => {
     expect(reused.parts!).toBeLessThan(fresh.parts! * 0.6);
     expect(reused.fuel).toBe(fresh.fuel);
     // fly it: the booster is used, and comes back only if it lands and is not worn out
-    Object.assign(g.s.r, { parts: 1e4, steel: 1e4, chips: 1e4, fuel: 1e4, plastic: 1e4, food: 1e4 });
+    Object.assign(g.s.r, { parts: 1e4, steel: 1e4, chips: 1e4, oxygen: 1e4, fuel: 1e4, plastic: 1e4, food: 1e4 });
     for (let i = 0; i < 40; i++) c.launch("sounding");
     expect(g.s.landingTries!).toBeGreaterThan(30);
     expect(g.s.landings!).toBeGreaterThan(15);
