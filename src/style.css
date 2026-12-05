@@ -317,3 +317,14 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-canvas.web.far .tt-node.web:not(.notable):not(.main):not(.sel) b { opacity: 0; }
 .tt-canvas.web.far .tt-node.web.notable b, .tt-canvas.web.far .tt-node.web.main b { font-size: 19px; }
 .tt-canvas.web .tt-node.web b { transition: opacity .2s; }
+/* v0.217: the whole tree, far out: the concept atlas's dot field */
+.tt-canvas.far:not(.web) .tt-node:not(.main):not(.sel) { background: transparent; border-color: transparent; box-shadow: none; justify-content: center; }
+.tt-canvas.far:not(.web) .tt-node:not(.main):not(.sel) b, .tt-canvas.far:not(.web) .tt-node:not(.main):not(.sel) .tt-cost { display: none; }
+.tt-canvas.far:not(.web) .tt-node:not(.main) .sq { width: 15px; height: 15px; border-radius: 3px; border: none; background: color-mix(in srgb, var(--ec) 38%, #0b0e15); }
+.tt-canvas.far:not(.web) .tt-node.known:not(.main) .sq { background: var(--ec); box-shadow: 0 0 10px color-mix(in srgb, var(--ec) 70%, transparent); }
+.tt-canvas.far:not(.web) .tt-node.ready:not(.main) .sq { background: color-mix(in srgb, var(--ec) 75%, #fff); outline: 2px solid color-mix(in srgb, var(--ec) 60%, transparent); outline-offset: 2px; }
+.tt-canvas.far:not(.web) .tt-node.main b { font-size: 20px; }
+.tt-canvas.far:not(.web) .tt-erahead { font-size: 22px; }
+.tt-canvas.far:not(.web) .tt-edges path:not([data-main]) { opacity: .25; }
+.tt-canvas.far:not(.web) .tt-node:not(.main) .sq { width: 17px; height: 17px; background: color-mix(in srgb, var(--ec) 58%, #0b0e15); transform: translate(var(--jx, 0), var(--jy, 0)); }
+.tt-canvas.far:not(.web) .tt-node.main { transform: scale(1.5); z-index: 2; }

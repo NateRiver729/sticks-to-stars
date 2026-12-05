@@ -226,7 +226,9 @@ export class TechTree {
     let last = -1;
     const heads = colEra.map((e, i) => { if (e <= last) return ""; last = e; return `<div class="tt-erahead" style="left:${PAD + i * CW}px;--ec:${eraColor(e)}">${ERAS[e].name}</div>`; }).join("");
     cv.innerHTML = `${heads}<svg class="tt-edges" width="${w}" height="${h}">${edges}</svg>
-      ${ids.map((id) => { const t = TECH[id]; return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
+      ${ids.map((id) => { const t = TECH[id]; const hh = [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7); return `<button type="button" class="tt-node ${MAIN.has(id) ? "main" : ""}" id="tt-${id}" data-tech="${id}" style="--jx:${(hh % 41) - 20}px;--jy:${((hh >> 8) % 13) - 6}px;--ec:${eraColor(t.era)};left:${pos[id].x}px;top:${pos[id].y}px;width:${NW}px;height:${NH}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
+    // v0.217: zoomed far out, the whole tree reads like the concept atlas: a field of era-coloured dots with the main line through it
+    cv.classList.remove("web"); cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
   }
 
   refresh() {
