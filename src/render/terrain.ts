@@ -19,7 +19,7 @@ export const CHUNK = 16, CPX = 48;
 type RGB = [number, number, number];
 
 const EARTH: Record<number, RGB> = {
-  [Tile.Sand]: [218, 200, 146], [Tile.Grass]: [106, 152, 74], [Tile.Forest]: [70, 112, 54], [Tile.Hill]: [124, 134, 100],
+  [Tile.Sand]: [218, 200, 146], [Tile.Grass]: [106, 152, 74], [Tile.Forest]: [70, 112, 54], [Tile.Hill]: [100, 132, 72],
 };
 const MOON: Record<number, RGB> = {
   [Tile.Water]: [52, 54, 62], [Tile.Sand]: [98, 98, 104], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [176, 176, 182], [Tile.Hill]: [124, 122, 126],
@@ -186,7 +186,7 @@ export function paintChunk(src: GroundSrc, cx: number, cy: number): OffscreenCan
       const big = L(fBig), fine = vnoise(tx * 9, ty * 9, s + 23), grain = hash(px + cx * 9973, py + cy * 7919, s);
       let k = 0.88 + big * 0.2 + (fine - 0.5) * 0.08 + (grain - 0.5) * 0.05;
       // hills: light from the north-west, from the slope of a smooth height field
-      if (hw > 0.01) k *= 1 + L(fSl) * 0.3 * hw;
+      if (hw > 0.01) k *= 1 + Math.max(-0.07, Math.min(0.07, L(fSl) * 0.12)) * hw;
       if (moon) { col[0] = lr * k; col[1] = lg * k; col[2] = lb * k; }
       else {
         // water colour: deep to shallow by distance from land, with soft swirls
@@ -242,7 +242,7 @@ function decorate(w: GroundSrc, c: OffscreenCanvasRenderingContext2D, cx: number
       for (let i = 0; i < 2; i++) { // pebbles with a lit top
         const px = ox + r() * CPX, py = oy + r() * CPX, R = 1.2 + r() * 2.2;
         c.fillStyle = "rgba(70,66,58,.55)"; c.beginPath(); c.ellipse(px, py + 0.8, R, R * 0.7, 0, 0, 7); c.fill();
-        c.fillStyle = "rgba(196,190,174,.6)"; c.beginPath(); c.ellipse(px - 0.3, py - 0.2, R * 0.8, R * 0.55, 0, 0, 7); c.fill();
+        c.fillStyle = "rgba(176,172,156,.5)"; c.beginPath(); c.ellipse(px - 0.3, py - 0.2, R * 0.8, R * 0.55, 0, 0, 7); c.fill();
       }
       if (r() < 0.25) { c.strokeStyle = "rgba(60,56,48,.4)"; c.lineWidth = 1; c.beginPath(); let px = ox + r() * CPX, py = oy + r() * CPX; c.moveTo(px, py); for (let i = 0; i < 3; i++) { px += (r() - 0.5) * 10; py += 3 + r() * 5; c.lineTo(px, py); } c.stroke(); } // a crack
     }

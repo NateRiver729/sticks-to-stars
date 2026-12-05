@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.212**, Polish: the grey blotches over the camp are gone. Cloud shadows now darken the ground under them instead of laying grey over it, dawn mist is a faint wide veil, hills are grassier, and the campfire panel no longer repeats itself.
+This is **v0.213**, Polish: First steps is a web like the other chapters. The tech tree's era web is tighter, opens zoomed to show the whole era, zooms with the mouse wheel around the pointer, shows each technology's icon, and draws its main road properly. Far out, only the big names are labelled. Hills are a darker upland green instead of grey. Toasts move to a corner on the tech tree and quest book instead of covering the middle.
+
+v0.212 was, Polish: the grey blotches over the camp are gone. Cloud shadows now darken the ground under them instead of laying grey over it, dawn mist is a faint wide veil, hills are grassier, and the campfire panel no longer repeats itself.
 
 v0.211 was, Mastery pages are starbursts now: every long ladder is a spoke out from the middle, staggered so they sit close in, with the single quests in rings round the centre.
 

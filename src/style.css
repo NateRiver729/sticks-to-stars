@@ -307,3 +307,13 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .tt-canvas.web .tt-road { opacity: .32; }
 .tt-canvas.web .tt-edges path.second { opacity: .1; }
 .tt-canvas.web .tt-edges path.second.chain { opacity: .9; stroke-dasharray: none; }
+/* v0.213: each technology wears its icon in the web */
+.tt-node.web .ti { font-style: normal; font-size: calc(var(--ir) * 0.95); line-height: 1; filter: saturate(.85) drop-shadow(0 1px 2px #000); pointer-events: none; }
+.tt-node.web:not(.known):not(.ready) .ti { filter: grayscale(.75) brightness(.7) drop-shadow(0 1px 2px #000); }
+.tt-node.web.ext .ti { font-size: calc(var(--ir) * 0.85); }
+/* the road under the web: it lives in the edges' svg, so it needs the same weight of selector to show at all */
+.tt-canvas.web .tt-edges path.tt-road { fill: none; stroke: var(--wec); stroke-width: 8; opacity: .34; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--wec) 70%, transparent)); }
+/* far out, only the big names: the rest come back as you zoom in */
+.tt-canvas.web.far .tt-node.web:not(.notable):not(.main):not(.sel) b { opacity: 0; }
+.tt-canvas.web.far .tt-node.web.notable b, .tt-canvas.web.far .tt-node.web.main b { font-size: 19px; }
+.tt-canvas.web .tt-node.web b { transition: opacity .2s; }

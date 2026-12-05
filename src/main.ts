@@ -208,6 +208,7 @@ function setView(v: View) {
   document.querySelectorAll<HTMLButtonElement>(".view").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   const surface = v === "earth" || v === "moon";
   document.body.classList.toggle("surface", surface);
+  document.body.dataset.view = v;
   hud.panels.suppressed = !surface;
   hud.panels.apply();
   $("flights").hidden = !surface; $("hotbar").hidden = !surface || !settings.showHotbar; $("hoverinfo").hidden = !surface;

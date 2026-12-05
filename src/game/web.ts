@@ -11,15 +11,15 @@ export type Pt = { x: number; y: number };
  * @param skipOnSpiral main-line entries that take no slot of their own on the spiral (placed by beforeRelax)
  * @returns positions in px, the middle at 0,0
  */
-export function webLayout(line: string[], kids: Record<string, string[]>, S: number, beforeRelax?: (P: Record<string, Pt>) => void, skipOnSpiral?: (id: string) => boolean): Record<string, Pt> {
+export function webLayout(line: string[], kids: Record<string, string[]>, S: number, beforeRelax?: (P: Record<string, Pt>) => void, skipOnSpiral?: (id: string) => boolean, rScale = 1): Record<string, Pt> {
   const P: Record<string, Pt> = {};
   const core = line.filter((id) => !skipOnSpiral?.(id)), n = core.length;
   // the spiral: up to one and a half turns, the gap between turns wide enough for the wheels
-  const turns = Math.min(1.6, 0.6 + n / 14), dTh = (turns * 2 * Math.PI) / Math.max(1, n - 1);
+  const turns = Math.min(1.6, 0.35 + n / 12), dTh = (turns * 2 * Math.PI) / Math.max(1, n - 1);
   const sizeMemo: Record<string, number> = {};
   const size = (id: string, d = 0): number => sizeMemo[id] ?? (sizeMemo[id] = d > 50 ? 1 : 1 + (kids[id] ?? []).reduce((a, k) => a + size(k, d + 1), 0));
   const total = line.reduce((a, id) => a + size(id), 0);
-  const r0 = S * 1.6, rEnd = Math.max(S * 4, Math.sqrt(total) * S * 0.95);
+  const r0 = S * 1.6, rEnd = Math.max(S * 3.2, Math.sqrt(total) * S * 0.95 * rScale);
   core.forEach((id, i) => {
     if (i === 0) { P[id] = { x: 0, y: 0 }; return; }
     const th = -Math.PI / 2 + (i - 1) * dTh, r = r0 + ((rEnd - r0) * (i - 1)) / Math.max(1, n - 2);

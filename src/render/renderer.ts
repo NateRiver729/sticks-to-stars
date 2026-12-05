@@ -49,7 +49,7 @@ const HAIR = ["#2b1d14", "#5a3a22", "#1c1c1c", "#a0662e", "#d9c08a"];
 
 type RGB = [number, number, number];
 const PALETTE: Record<"earth" | "moon", Record<number, RGB>> = {
-  earth: { [Tile.Water]: [44, 92, 136], [Tile.Sand]: [214, 196, 140], [Tile.Grass]: [104, 150, 72], [Tile.Forest]: [74, 118, 56], [Tile.Hill]: [122, 132, 98] },
+  earth: { [Tile.Water]: [44, 92, 136], [Tile.Sand]: [214, 196, 140], [Tile.Grass]: [104, 150, 72], [Tile.Forest]: [74, 118, 56], [Tile.Hill]: [100, 132, 72] },
   // shadowed crater floor, dark mare, grey highland, bright ejecta, crater rim
   moon: { [Tile.Water]: [52, 54, 62], [Tile.Sand]: [96, 96, 102], [Tile.Grass]: [146, 146, 152], [Tile.Forest]: [178, 178, 184], [Tile.Hill]: [124, 122, 126] },
 };
@@ -1294,7 +1294,7 @@ export class Renderer {
         if (x < -r || y < -r || x > W + r || y > H + r) continue;
         // v0.212: a shadow darkens what is under it (multiply) instead of laying grey over it, and fades out softly
         const g = c.createRadialGradient(x, y, 0, x, y, r), k = 0.16 * env.light;
-        const tint = (a: number) => `rgb(${Math.round(255 - 50 * a)},${Math.round(255 - 44 * a)},${Math.round(255 - 30 * a)})`;
+        const tint = (a: number) => `rgb(${Math.round(255 - 40 * a)},${Math.round(255 - 35 * a)},${Math.round(255 - 24 * a)})`;
         g.addColorStop(0, tint(k / 0.16)); g.addColorStop(0.5, tint(k / 0.16 * 0.6)); g.addColorStop(1, "rgb(255,255,255)");
         c.globalCompositeOperation = "multiply"; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = "source-over";
       }

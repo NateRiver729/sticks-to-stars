@@ -10,6 +10,7 @@ import { costHTML } from "./hud";
 import { SPINE } from "../game/mainline";
 import { eraColor } from "./eracolors";
 import { webLayout } from "../game/web";
+import { TECH_ICON } from "./questicons";
 export { SPINE };
 
 // v0.187: small chips like the concept atlas: an era-coloured square (filled once known) and the name
@@ -72,7 +73,7 @@ export class TechTree {
       if (el.dataset.era) { this.eraPicked = true; this.era = Number(el.dataset.era); root.querySelectorAll<HTMLElement>("[data-era]").forEach((b) => b.classList.toggle("on", b === el)); this.key = ""; this.refresh(); if (this.era >= 0) { const mid = document.querySelector<HTMLElement>(".tt-canvas.web .tt-node.trunk0") ?? null; const first = TECHS.find((t) => t.era === this.era); if (mid) this.scrollTo(mid.dataset.tech!); else if (first) this.scrollTo(first.id); } }
       if (el.dataset.zoom) {
         this.zoom = Math.max(0.4, Math.min(1.3, this.zoom + Number(el.dataset.zoom) * 0.15));
-        (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom);
+        (root.querySelector(".tt-canvas") as HTMLElement).style.zoom = String(this.zoom); root.querySelector(".tt-canvas")!.classList.toggle("far", this.zoom < 0.62);
       }
       if (el.dataset.research) { this.game.research(el.dataset.research); this.key = ""; this.refresh(); }
       if (el.dataset.all) { this.all = !this.all; el.textContent = this.all ? "Show only what's near" : "Show the whole tree"; this.key = ""; this.refresh(); }
@@ -97,7 +98,17 @@ export class TechTree {
     addEventListener("mouseup", () => { drag = null; });
     sc.addEventListener("click", (e) => { if (drag?.moved) e.stopPropagation(); }, true);
     // the tree is wide: the mouse wheel scrolls sideways
-    sc.addEventListener("wheel", (e) => { if (this.era >= 0 && !this.all) return; if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    sc.addEventListener("wheel", (e) => {
+      // v0.213: in an era's web the wheel zooms, about the point under the mouse
+      if (this.era >= 0 && !this.all) {
+        e.preventDefault();
+        const cv = document.getElementById("ttcanvas")!, r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+        const cx = (sc.scrollLeft + mx) / this.zoom, cy = (sc.scrollTop + my) / this.zoom;
+        this.zoom = Math.max(0.35, Math.min(1.4, this.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+        cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
+        sc.scrollLeft = cx * this.zoom - mx; sc.scrollTop = cy * this.zoom - my;
+        return;
+      } if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   }
 
   private era = -1;
@@ -174,9 +185,14 @@ export class TechTree {
     (kids[line[0]] ??= []).push(...before);
     this.trunkRoot = line[0]; this.notables = lineSet;
     const trunk = new Set<string>();
-    const S = 150, P = webLayout(line, kids, S);
-    const xs = Object.values(P).map((p) => p.x), ys = Object.values(P).map((p) => p.y), pad = 110;
-    const ox = pad - Math.min(...xs), oy = pad - Math.min(...ys), w = Math.max(...xs) - Math.min(...xs) + pad * 2, h = Math.max(...ys) - Math.min(...ys) + pad * 2;
+    const S = 118, P = webLayout(line, kids, S, undefined, undefined, 0.62);
+    const xs = Object.values(P).map((p) => p.x), ys = Object.values(P).map((p) => p.y), pad = 90;
+    let ox = pad - Math.min(...xs), oy = pad - Math.min(...ys), w = Math.max(...xs) - Math.min(...xs) + pad * 2, h = Math.max(...ys) - Math.min(...ys) + pad * 2;
+    // v0.213: opening an era shows all of it: zoom out until the web fits (once per era, then it's yours),
+    // and the canvas fills the view so the web's glow is never cut off at a hard edge
+    const sc = document.getElementById("ttscroll");
+    if (sc && this.fitEra !== era && sc.clientWidth > 0) { this.fitEra = era; this.zoom = Math.max(0.4, Math.min(1, (sc.clientWidth - 20) / w, (sc.clientHeight - 20) / h)); }
+    if (sc && sc.clientWidth > 0) { const vw = sc.clientWidth / this.zoom, vh = sc.clientHeight / this.zoom; if (w < vw) { ox += (vw - w) / 2; w = vw; } if (h < vh) { oy += (vh - h) / 2; h = vh; } }
     const at = (id: string) => ({ x: P[id].x + ox, y: P[id].y + oy });
     const R = (id: string) => (MAIN.has(id) && TECH[id].era === era ? 26 : lineSet.has(id) ? 22 : TECH[id].era !== era ? 13 : 16);
     const ec = eraColor(era), c0 = at(line[0]);
@@ -191,8 +207,10 @@ export class TechTree {
     cv.style.setProperty("--wec", ec);
     cv.innerHTML = `<svg class="tt-edges" width="${w}" height="${h}"><defs><radialGradient id="ttglow"><stop offset="0" stop-color="${ec}" stop-opacity=".18"/><stop offset=".6" stop-color="${ec}" stop-opacity=".04"/><stop offset="1" stop-color="${ec}" stop-opacity="0"/></radialGradient></defs><circle cx="${c0.x}" cy="${c0.y}" r="${Math.max(w, h) * 0.6}" fill="url(#ttglow)"/>${rings}<path class="tt-road" d="${line.map((id, i) => { const p = at(id); if (!i) return `M${p.x} ${p.y}`; const q = at(line[i - 1]), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, d = Math.hypot(p.x - q.x, p.y - q.y) || 1; let nx = -(p.y - q.y) / d, ny = (p.x - q.x) / d; if ((mx - c0.x) * nx + (my - c0.y) * ny < 0) { nx = -nx; ny = -ny; } return `Q${mx + nx * d * 0.16} ${my + ny * d * 0.16} ${p.x} ${p.y}`; }).join(" ")}"/>${edges}</svg>
       <div class="tt-webtitle" style="--ec:${ec}">${ERAS[era].name}</div>
-      ${ids.map((id) => { const t = TECH[id], r = R(id), p = at(id); return `<button type="button" class="tt-node web ${MAIN.has(id) ? "main" : ""} ${t.era !== era ? "ext" : ""} ${id === line[0] ? "trunk0" : ""} ${lineSet.has(id) ? "notable" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${p.x - r}px;top:${p.y - r}px;width:${r * 2}px;height:${r * 2}px"><i class="sq"></i><b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
+      ${ids.map((id) => { const t = TECH[id], r = R(id), p = at(id); return `<button type="button" class="tt-node web ${MAIN.has(id) ? "main" : ""} ${t.era !== era ? "ext" : ""} ${id === line[0] ? "trunk0" : ""} ${lineSet.has(id) ? "notable" : ""}" id="tt-${id}" data-tech="${id}" style="--ec:${eraColor(t.era)};left:${p.x - r}px;top:${p.y - r}px;width:${r * 2}px;height:${r * 2}px;--ir:${r}px">${TECH_ICON[id] ? `<i class="ti" aria-hidden="true">${TECH_ICON[id]}</i>` : '<i class="sq"></i>'}<b>${t.name}</b><span class="tt-cost" id="ttc-${id}" hidden></span></button>`; }).join("")}`;
+    cv.style.zoom = String(this.zoom); cv.classList.toggle("far", this.zoom < 0.62);
   }
+  private fitEra = -2;
   private build(ids: string[]) {
     if (this.era >= 0 && !this.all) { this.buildWeb(ids); return; }
     document.getElementById("ttcanvas")!.classList.remove("web");

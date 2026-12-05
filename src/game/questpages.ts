@@ -405,9 +405,27 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
   }
   const burst = !pos && id.startsWith("more:");
   pos ??= burst ? starburst(ids, edges) : band(ids, layered(ids), edges);
+  // v0.213: First steps as a web too: a main line from the first stick to the standing camp, the rest hanging off it
+  let firstWeb = false;
+  if (id === "first") {
+    line = ["make:sticks:1", "fs:sticks", "tech:fire", "build:campfire:1", "staff:thinker:1", "tech:shelter", "build:hut:1", "fs:camp"].filter((q) => on.has(q));
+    const onLine = new Set(line), kids: Record<string, string[]> = {}, parent: Record<string, string> = {};
+    const depth = (q: string, d = 0): number => d > 30 ? d : Math.max(0, ...[...QUEST[q].req, ...(QUEST[q].links ?? [])].filter((r) => on.has(r)).map((r) => 1 + depth(r, d + 1)));
+    for (const q of [...ids].sort((a, b) => depth(a) - depth(b))) {
+      if (onLine.has(q)) continue;
+      const ups = [...QUEST[q].req, ...(QUEST[q].links ?? [])].filter((r) => on.has(r) && (onLine.has(r) || parent[r]));
+      const pr = ups.find((r) => !onLine.has(r)) ?? ups.sort((a, b) => line!.indexOf(b) - line!.indexOf(a))[0] ?? line[0];
+      parent[q] = pr; (kids[pr] ??= []).push(q);
+    }
+    pos = {}; radialLayout(line, kids, () => null, pos, parent);
+    const ps0 = Object.values(pos), mx = Math.min(...ps0.map((p) => p.x)), my = Math.min(...ps0.map((p) => p.y));
+    for (const k of Object.keys(pos)) pos[k] = { x: pos[k].x - mx + 0.3, y: pos[k].y - my + 0.3 };
+    shown = Object.entries(parent).map(([q, pr]) => [pr, q] as [string, string]).concat(line.slice(1).map((q, i) => [line![i], q] as [string, string]));
+    firstWeb = true;
+  }
   if (id === "first") labels = [{ x: pos["make:sticks:1"].x, y: pos["make:sticks:1"].y, text: "Start", of: "make:sticks:1" }, { x: pos["fs:camp"].x, y: pos["fs:camp"].y, text: "End", of: "fs:camp" }];
   const ps = Object.values(pos);
-  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1.3, rows: Math.max(0, ...ps.map((p) => p.y)) + 1.3, radial: road || burst || undefined, line };
+  return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1.3, rows: Math.max(0, ...ps.map((p) => p.y)) + 1.3, radial: road || burst || firstWeb || undefined, line };
 }
 
 export const PAGES: QuestPage[] = (() => {

@@ -883,3 +883,6 @@ button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
 
 /* polish: the tip card sits top-right of the map, clear of the toasts and the hotbar */
 .hintbox { top: 124px; bottom: auto; }
+/* v0.213: off the map (tech tree, quests, space), toasts sit in the bottom-right corner instead of over the middle of the page */
+body:not(.surface) .toasts { left: auto; right: 22px; bottom: 22px; transform: none; width: min(340px, 40vw); }
+body[data-view="tech"] .toasts { right: auto; left: 22px; }
