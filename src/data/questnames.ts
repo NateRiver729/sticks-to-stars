@@ -853,6 +853,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:glassware": "Things to Break",
   "recipe:smith:cans": "Tinplate",
   "make:cans": "Sealed and Boiled",
+  "recipe:smith:radios": "The Cat's Whisker",
+  "make:radios": "Voices From the Air",
   "recipe:smith:instruments": "The Miner's Dial",
   "make:instruments": "True North in Brass",
   "make:toolbits": "Ground to an Edge",

@@ -410,3 +410,15 @@ describe("v0.273 cold stores and tin cans", () => {
     expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "cans")!.inputs.tin).toBeGreaterThan(0);
   });
 });
+
+describe("v0.274 crystal sets", () => {
+  it("radio helps scholars and thinkers only with sets to listen on and current for the transmitter", () => {
+    expect(TECHS.find((t) => t.id === "radio")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    g.s.techs.radio = 1; w.gear.radios = true; g.gridShare = 1;
+    expect(w.radioFactor).toBeCloseTo(1.2);
+    g.gridShare = 0.2;
+    expect(w.radioFactor).toBe(1);
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "radios")!.inputs.leadore).toBeGreaterThan(0);
+  });
+});
