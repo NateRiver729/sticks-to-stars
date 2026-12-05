@@ -28,7 +28,7 @@ describe("v0.24 the chemistry", () => {
     expect(m.chlorine).toBeCloseTo(molarMass("Cl2"), 6);
     expect(m.caustic).toBeCloseTo(2 * molarMass("NaOH"), 6);
     for (const id of ["mercury", "membrane"]) {
-      const r = recipe("cellman", id), most = chlorAlkali(r.inputs.salt!);
+      const r = recipe("cellman", id), most = chlorAlkali((r.inputs.salt ?? r.inputs.brine)!);
       expect(r.outputs.chlorine!, id).toBeLessThanOrEqual(most.chlorine);
       expect(r.outputs.caustic!, id).toBeLessThanOrEqual(most.caustic);
       expect(r.outputs.chlorine! / most.chlorine, id).toBeGreaterThan(0.9);

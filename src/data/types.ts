@@ -12,7 +12,7 @@ export type ResourceId =
   | "salt" | "sand" | "potash" | "sodaash" | "glass" | "acid"
   | "coke" | "pigiron" | "tar"
   | "gas" | "diesel" | "fueloil"
-  | "ammonia" | "chlorine" | "caustic" | "fertilizer" | "nitrate"
+  | "ammonia" | "chlorine" | "caustic" | "brine" | "hydrogen" | "fertilizer" | "nitrate"
   | "medicine" | "tubes"
   | "bauxite" | "alumina" | "aluminium" | "titanium"
   | "silicon" | "polysilicon"

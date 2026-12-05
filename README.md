@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.224**, Rain now falls in layers and leans with the wind; wet days look grey and washed out.
+This is **v0.225**, Membrane cells now need purified brine, and every cell house gives off hydrogen that the ammonia plant can use instead of burning gas or coal.
+
+v0.224 was, Rain now falls in layers and leans with the wind; wet days look grey and washed out.
 
 v0.223 was, The quest panel lists what a quest needs and opens as chips, and webs keep their milestone names readable when zoomed out.
 

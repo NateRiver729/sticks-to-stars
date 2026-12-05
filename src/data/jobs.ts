@@ -239,12 +239,18 @@ export const JOBS: Job[] = [
   // 117 g of salt gives 71 g of chlorine and 80 g of caustic soda; membrane cells do it on less power
   { id: "cellman", name: "Cell operator", verb: "Tend the electrolytic cells", surface: "earth", color: "#7ad0c0", requires: "chlor_alkali", stations: ["cellhouse"], outputs: { chlorine: 0.14, caustic: 0.155 },
     recipes: [
-      { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { salt: 0.32 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21 }, process: ["chlor_alkali"] },
-      { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155 }, process: ["chlor_alkali"], pollution: 0.01 },
+      // v0.225: a membrane fouls on a few parts per billion of calcium and magnesium, so its brine is treated first:
+      // soda ash drops the calcium as chalk, caustic the magnesium as hydroxide, and the mud is filtered off
+      { id: "purify", name: "Purify brine", requires: "membrane_cells", inputs: { salt: 0.33, sodaash: 0.004, caustic: 0.003 }, outputs: { brine: 0.32 }, process: ["brine_purification"] },
+      { id: "membrane", name: "Membrane cells", requires: "membrane_cells", inputs: { brine: 0.32 }, air: 0.1, outputs: { chlorine: 0.19, caustic: 0.21, hydrogen: 0.0055 }, process: ["chlor_alkali"] },
+      // mercury cells shrug off dirty brine, at the price of mercury in the river
+      { id: "mercury", name: "Mercury cells", inputs: { salt: 0.24 }, air: 0.074, outputs: { chlorine: 0.14, caustic: 0.155, hydrogen: 0.0041 }, process: ["chlor_alkali"], pollution: 0.01 },
     ] },
   // 29 GJ of gas (0.58 kg) or 45 GJ of coal (1.55 kg) for each kg of ammonia
   { id: "synthesist", name: "Ammonia operator", verb: "Run the ammonia plant", surface: "earth", color: "#a8c8f0", requires: "haber_bosch", stations: ["ammoniaplant"], outputs: { ammonia: 0.13 },
     recipes: [
+      // v0.225: the cell house's hydrogen, 0.18 kg for each kg of ammonia, with nitrogen from the air: no fuel burnt at all; used first, since it is free
+      { id: "electrolytic", name: "From cell-house hydrogen", requires: "chlor_alkali", inputs: { hydrogen: 0.03 }, air: 0.14, outputs: { ammonia: 0.17 }, process: ["haber"] },
       { id: "reforming", name: "From natural gas", requires: "steam_reforming", inputs: { gas: 0.1 }, air: 0.14, outputs: { ammonia: 0.17 }, process: ["steam_reforming", "haber"], pollution: 0.005 },
       { id: "coal", name: "From coal", inputs: { coal: 0.2 }, outputs: { ammonia: 0.13 }, process: ["coal_gasification", "haber"], pollution: 0.02 },
     ] },
