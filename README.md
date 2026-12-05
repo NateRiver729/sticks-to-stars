@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.215**, Polish toward the concept camp: a burning campfire now warms the ground around it by day too, a soft amber pool the camp gathers in, fading as night takes over from the night glow.
+This is **v0.216**, Polish toward the concept screens: hovering a resource fills the Selected panel with a fact sheet (what it gives, how much is left, the ground, the stone and how good it is for tools, the wood and its density, ore mineral and grade, coal rank), names on the left and values in mono on the right.
+
+v0.215 was, Polish toward the concept camp: a burning campfire now warms the ground around it by day too, a soft amber pool the camp gathers in, fading as night takes over from the night glow.
 
 v0.214 was, Polish toward the concept screens: the hotbar's buildings each show their own little sprite above the name, like the concept's icon tiles; the chosen one glows; Idle and Codex get proper symbols.
 

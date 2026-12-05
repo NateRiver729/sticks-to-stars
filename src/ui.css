@@ -897,3 +897,10 @@ body[data-view="tech"] .toasts { right: auto; left: 22px; }
 .hot.act::first-line { font-size: 1em; }
 .hot .hsym { font-size: 22px; line-height: 30px; height: 30px; font-weight: 400; color: var(--muted); }
 .hot.act:hover .hsym { color: var(--ember); }
+/* v0.216: the Selected panel's fact sheet, as in the concept: names left, values right in mono */
+.selected .nfacts { width: 100%; align-self: stretch; border-collapse: collapse; font-size: .95em; }
+.selected .nfacts td { padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.selected .nfacts td + td { text-align: right; font-family: var(--mono); font-size: .92em; color: var(--fg); }
+.selected .nfacts td:first-child { color: var(--muted); }
+.win-title .sel-what { margin-left: 8px; color: var(--ember); border-bottom: 2px solid var(--ember); padding-bottom: 1px; }
+#selected { width: 100%; box-sizing: border-box; }

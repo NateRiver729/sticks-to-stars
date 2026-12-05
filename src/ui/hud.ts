@@ -624,6 +624,25 @@ export class Hud {
     }
     const u = this.r.selected;
     if (!u || !w.units.includes(u)) {
+      // v0.216: like the concept, the panel reads out whatever resource is under the pointer as a fact sheet
+      const h = this.r.hoverTile, n = h ? w.nodeSeenAt(h.x, h.y) : undefined;
+      if (n && !w.unitAt(h!.x + 0.5, h!.y + 0.5)) {
+        const k = NODE_KIND[n.type], rows: [string, string][] = [];
+        const nt = n.type === "nut" ? nutsOf(g.s.loc) : undefined, fl = n.type === "berry" && w.surface === "earth" ? floraOf(g.s.loc) : nt;
+        rows.push(["Gives", RESOURCE_NAME[k.gives as keyof typeof RESOURCE_NAME] ?? k.gives], ["Left", `${num(Math.floor(n.amount))} of ${num(n.max)}`]);
+        if (n.grade != null && w.mineralNow(n)) { rows.push(["Mineral", MINERAL[w.mineralNow(n)!]?.name ?? ""]); rows.push(["Grade", oreGradeText(g.has("fire_assay"), n.type, w.gradeNow(n))]); }
+        if (n.type === "coal") { const mj = w.coalMJ(n); rows.push(["Rank", rankOf(mj).name], ["Energy", `${mj.toFixed(0)} MJ/kg`], ["Coke", cokeQuality(mj) >= 0.9 ? "cokes well" : cokeQuality(mj) < 0.3 ? "will not coke" : "weak"]); }
+        if (n.type === "tree" && w.surface === "earth") { const wd = w.woodOf(n); rows.push(["Wood", wd.name], ["Density", `${wd.density} kg/m³`], ["Hardness", wd.janka >= 6000 ? "very hard" : wd.janka >= 4000 ? "hard" : "soft"]); }
+        if (w.surface === "earth" && (n.type === "rock" || n.grade != null || n.type === "coal")) rows.push(["Ground", w.rockAt(n.x, n.y).name]);
+        const kn = n.type === "rock" && w.surface === "earth" ? KNAP[w.rockAt(n.x, n.y).id] : undefined;
+        if (kn) rows.push(["Stone", kn.stone], ["For tools", knapName(kn.q)]);
+        const sy = w.seasonYield(n.type); if (sy !== 1) rows.push(["This season", `${Math.round(sy * 100)}%`]);
+        if (k.requires && !g.has(k.requires)) rows.push(["Needs", k.requires.replace(/_/g, " ")]);
+        const title = fl ? fl.name : k.name, key = `n${n.id}:${rows.map((r) => r[1]).join("|")}`;
+        this.selP.el.querySelector(".win-title")!.innerHTML = `Selected <span class="sel-what">${esc(title)}</span>`;
+        if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<table class="nfacts">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join("")}</table>${fl ? `<p class="hint">${fl.note}</p>` : ""}<p class="hint">Click to send the next free person.</p>`; }
+        return;
+      }
       this.selP.el.querySelector(".win-title")!.textContent = "Selected";
       const key = "none";
       if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = `<div class="hint">Click a resource on the map and the nearest free person fetches one load, then is free again. To keep someone at a job, pick it for them here or in a building. Click a building to choose who works there. Click a person to give them a job. Shift + drag selects several people.</div>`; }
