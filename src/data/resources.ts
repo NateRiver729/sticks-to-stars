@@ -100,6 +100,7 @@ export const RESOURCES: Resource[] = [
   { id: "calamine", name: "Calamine" },
   { id: "brass", name: "Brass" },
   { id: "instruments", name: "Brass instruments" },
+  { id: "creosote", name: "Creosote" },
   { id: "ink", name: "Printing ink" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },

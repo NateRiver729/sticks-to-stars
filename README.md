@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.258**, Brass: lead mines bring up calamine, the pale zinc ore from the top of the vein. Zinc boils away before it can be smelted, so smelters soak it into copper in a sealed crucible to make brass, and smiths turn brass into the miner's dial and compass: prospectors carrying them survey 25% faster.
+This is **v0.259**, Creosoting: chemists distil the heavy 200-400 °C cut from coal tar, and timber is soaked in it under pressure as Bethell did for railway sleepers. While there is creosote to retreat them, timber buildings wear at 40% of the bare rate.
+
+v0.258 was, Brass: lead mines bring up calamine, the pale zinc ore from the top of the vein. Zinc boils away before it can be smelted, so smelters soak it into copper in a sealed crucible to make brass, and smiths turn brass into the miner's dial and compass: prospectors carrying them survey 25% faster.
 
 v0.257 was, Cool burning: early in the dry season, small patchy fires are set in the grass round camp. The burnt ring is a firebreak a wildfire cannot cross, and for three months the green shoots draw game: hunters bring in 10% more.
 

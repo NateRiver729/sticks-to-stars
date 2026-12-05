@@ -7,6 +7,7 @@ import { rng } from "../src/world/map";
 import { TECHS } from "../src/data/techs";
 import { JOBS } from "../src/data/jobs";
 import { GROUND_AXE, GROUND_KG_DAY, AXE_KG_DAY, TELESCOPE, PLATES, SUITED } from "../src/science/knapping";
+import { STRUCTURE } from "../src/data/construction";
 
 describe("v0.237 ground stone axes", () => {
   it("knappers rough out and grind axes, which last longer and fell more", () => {
@@ -240,5 +241,17 @@ describe("v0.258 brass", () => {
     expect(w.toolFactor("prospector")).toBeCloseTo(1.25);
     w.gear.instruments = false;
     expect(w.toolFactor("prospector")).toBe(1);
+  });
+});
+
+describe("v0.259 creosoting", () => {
+  it("creosote from coal tar slows the rot of timber buildings while it lasts", async () => {
+    const { JOBS } = await import("../src/data/jobs");
+    expect(JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "creosote")!.inputs.tar).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    const b = w.buildings.find((x) => (STRUCTURE as any)[x.kind]?.kind === "timber") ?? (w.buildings.push({ uid: 9999, kind: "hut", x: 5, y: 5 } as any), w.buildings[w.buildings.length - 1]);
+    w.creosoted = false; const bare = w.wearRate(b);
+    w.creosoted = true;
+    expect(w.wearRate(b)).toBeCloseTo(bare * 0.4);
   });
 });
