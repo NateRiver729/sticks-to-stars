@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
+import { DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
@@ -603,9 +603,9 @@ export class World {
     if (jobId === "woodcutter") return metal ? 1 : !has("hafting") || this.noAxes ? NO_AXE : 1 + EDGE_STEP * methodLevel(has);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
-    if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
+    if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (g.has("game_drives") && this.jobCount("hunter") >= DRIVE_HANDS ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
     if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
-    if (jobId === "fisher") return g.has("nets") && this.gear.nets ? NET_FISH : 1;
+    if (jobId === "fisher") return (g.has("nets") && this.gear.nets ? NET_FISH : 1) * (this.tackle ? TACKLE_FISH : 1);
     return 1;
   }
   /** v0.146: true while people knap their own edges because the knapping floor isn't keeping up */
@@ -1299,6 +1299,8 @@ export class World {
   gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true };
   /** v0.162: every hunter has a fed dog at heel (checked daily) */
   dogsAtHeel = false;
+  /** v0.163: the fishers have line and hooks to replace what they lose (checked daily) */
+  tackle = false;
   /** v0.162: the dogs eat gnawed bone first, then meat; fed, the pack grows to two a hunter; hungry, it dwindles */
   private tendDogs() {
     const g = this.game, s = g.s, r = s.r;
@@ -1332,6 +1334,9 @@ export class World {
     use("dig", "digging_sticks", n("forager"), DIGSTICK_KG_DAY, "sticks");
     use("waterskins", "water_skins", n("scout"), WATERSKIN_KG_DAY);
     use("firekits", "strike_a_light", n("scout"), FIREKIT_KG_DAY);
+    const fishers = n("fisher");
+    this.tackle = has("fishing") && fishers > 0 && (r.cord ?? 0) >= fishers * LINE_KG_DAY && (r.bonetools ?? 0) >= fishers * HOOK_KG_DAY;
+    if (this.tackle) { r.cord -= fishers * LINE_KG_DAY; r.bonetools -= fishers * HOOK_KG_DAY; this.track("cord", -fishers * LINE_KG_DAY); this.track("bonetools", -fishers * HOOK_KG_DAY); }
   }
   /** v0.44: degrees of cold that clothing shuts out, beyond a hide cloak: tailored furs, then woven layers */
   /** v0.63: woven layers only count while there is linen to replace what wears out */
@@ -1344,7 +1349,10 @@ export class World {
     if (type === "fish" && e && this.fishRun) return (y ? 1 + (y[e.season] - 1) * Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25)) : 1) * ice * RUN_CATCH;
     if (!y || !e) return ice;
     const swing = Math.min(1, Math.max(0.3, (Math.abs(e.lat) - 10) / 25));
-    return (1 + (y[e.season] - 1) * swing) * ice;
+    const m = 1 + (y[e.season] - 1) * swing;
+    // v0.163: foragers who keep a calendar know when things ripen and lose half the lean-season shortfall
+    if (type === "berry" && m < 1 && this.game.has("sky_watching")) return (1 - (1 - m) / 2) * ice;
+    return m * ice;
   }
   /** The crop a field would sow now: the one the player pinned, if the season allows, or the best one. */
   cropToSow(b: PlacedBuilding) {

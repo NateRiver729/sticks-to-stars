@@ -49,6 +49,10 @@ export const DART_HUNT = 1.3, BOW_HUNT = 1.8;
 export const DIGSTICK_KG_DAY = 0.05, DIGSTICK_FORAGE = 1.1;
 /** v0.160: a scout's kit worn out a day (kg) */
 export const WATERSKIN_KG_DAY = 0.004, FIREKIT_KG_DAY = 0.005;
+/** v0.163: fishing tackle lost per fisher-day: line (cord) and bone hooks */
+export const LINE_KG_DAY = 0.005, HOOK_KG_DAY = 0.001, TACKLE_FISH = 1.1;
+/** v0.163: poison on a shot weapon; a drive needs at least this many hunters */
+export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
 export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 } };
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */

@@ -61,7 +61,8 @@ describe("v0.31 pace", () => {
 
 describe("v0.31 early science", () => {
   it("adds a ladder of early science with real effects", () => {
-    for (const id of ["counting", "sky_watching", "measures", "geometry", "astronomy", "natural_philosophy", "experiment", "lenses"]) {
+    // v0.163: sky watching works through the forager season (v146.test.ts), not a job bonus
+    for (const id of ["counting", "measures", "geometry", "astronomy", "natural_philosophy", "experiment", "lenses"]) {
       const t = TECHS.find((x) => x.id === id)!;
       expect(t, id).toBeTruthy();
       expect(Object.keys(t.jobBoost ?? {}).length, id).toBeGreaterThan(0);

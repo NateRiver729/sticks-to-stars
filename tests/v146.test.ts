@@ -372,3 +372,21 @@ describe("v0.162 dogs and ochre", () => {
     expect(w.dogsAtHeel).toBe(false); expect(g.s.dogs).toBeLessThan(2);
   });
 });
+
+describe("v0.163 the last Stone Age bonuses", () => {
+  it("tackle, poison, drives and a calendar each work through something real", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["fishing", "sky_watching", "arrow_poison", "game_drives"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["fishing", "bone_tools", "cordage", "spears", "spear_thrower", "arrow_poison", "game_drives"]) g.s.techs[t] = 1;
+    g.s.level = 4; w.syncUnits();
+    w.workers[0].job = "fisher"; Object.assign(g.s.r, { cord: 5, bonetools: 5 });
+    (w as any).wearGear();
+    expect(w.toolFactor("fisher")).toBeCloseTo(1.1);
+    for (const u of w.workers.slice(1)) u.job = "hunter";
+    g.s.r.darts = 5; (w as any).knap();
+    expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2 * 1.15);
+    w.workers[3].job = null;
+    expect(w.toolFactor("hunter")).toBeCloseTo(1.3 * 1.2);
+  });
+});
