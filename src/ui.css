@@ -872,3 +872,11 @@ button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
 /* progress bars fill smoothly */
 .pbar > i, .qb-bar > i, .bar > i { transition: width .6s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .win, .view-pane, .toast { animation: none !important; transition: none !important; } }
+
+/* v0.203 toasts as in the concept screens: amounts picked out in amber mono, and a fine line that runs down as the toast fades */
+.toast { position: relative; overflow: hidden; border-left-width: 3px; }
+.toast .tn { font-family: var(--mono); color: var(--ember); font-size: .95em; }
+.toast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; opacity: .18; transform-origin: left; transform: scaleX(0); }
+.toast.in::after { animation: toastLife var(--life, 5500ms) linear forwards; }
+@keyframes toastLife { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .toast.in::after { animation: none; } }

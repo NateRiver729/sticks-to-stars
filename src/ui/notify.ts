@@ -64,10 +64,12 @@ export class Notifier {
     el.className = `toast c-${n.cat}`;
     el.dataset.note = String(n.id);
     el.setAttribute("role", "status");
-    el.innerHTML = `<span class="ti">${icon}</span><span class="tt">${esc(n.text)}</span>${n.jump ? `<span class="tj">Go ›</span>` : ""}<button type="button" class="x icon" aria-label="Dismiss">✕</button>`;
+    el.innerHTML = `<span class="ti">${icon}</span><span class="tt">${hiNums(esc(n.text))}</span>${n.jump ? `<span class="tj">Go ›</span>` : ""}<button type="button" class="x icon" aria-label="Dismiss">✕</button>`;
     this.toasts.prepend(el);
     while (this.toasts.children.length > 4) this.toasts.lastElementChild!.remove();
     uiSound(n.cat === "disaster" || n.cat === "warning" ? "error" : "notify");
+    const life = n.cat === "disaster" ? 9000 : 5500;
+    el.style.setProperty("--life", `${life}ms`);
     requestAnimationFrame(() => el.classList.add("in"));
     setTimeout(() => { el.classList.remove("in"); el.classList.add("out"); setTimeout(() => el.remove(), 400); }, n.cat === "disaster" ? 9000 : 5500);
   }
@@ -119,4 +121,9 @@ export class Notifier {
       if (el.classList.contains("n-search")) { this.search = el.value; this.render(box); }
     });
   }
+}
+
+/** v0.203: numbers and amounts in a toast stand out in the accent colour, as in the concept screens */
+export function hiNums(html: string) {
+  return html.replace(/(^|[\s(·:])(\d[\d,]*(?:\.\d+)?(?:\s?(?:%|°C|kg|t|L|km|m|days?|hours?|×))?)(?=[\s).,;:·!]|$)/g, '$1<span class="tn">$2</span>');
 }

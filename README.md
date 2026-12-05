@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.202**, The soundtrack breathes more: lusher chords (soft sevenths from the Industry era, added ninths in the quiet pieces), a little swing and human timing in the lively pieces, a second voice that answers the melody in its rests, hand drum or tom fills closing each section, and a bass that walks into the next chord.
+This is **v0.203**, Toasts look like the concept screens: numbers and amounts are picked out in amber, and a fine line runs down under each toast as it times out.
+
+v0.202 was, The soundtrack breathes more: lusher chords (soft sevenths from the Industry era, added ninths in the quiet pieces), a little swing and human timing in the lively pieces, a second voice that answers the melody in its rests, hand drum or tom fills closing each section, and a bass that walks into the next chord.
 
 v0.201 was, On clear dark nights the stars twinkle in still water (fewer under a bright moon) and now and then a shooting star crosses the sky. Storms drive grey curtains of heavier rain across the land. Spring blossom drifts on fair days. Water glints no longer sparkle through unexplored land.
 
