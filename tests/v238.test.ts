@@ -135,3 +135,11 @@ describe("v0.247 the henge", () => {
     expect(JOBS.find((j) => j.id === "stargazer")!.stations).toContain("henge");
   });
 });
+
+describe("v0.248 type and ink", () => {
+  it("smiths cast type and smokers grind ink; the press needs both", () => {
+    expect(TECHS.find((t) => t.id === "printing_press")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "smith")!.recipes!.find((r) => r.id === "type")!.inputs!.lead).toBeGreaterThan(0);
+    expect(JOBS.find((j) => j.id === "smoker")!.recipes!.find((r) => r.id === "ink")!.outputs.ink).toBeGreaterThan(0);
+  });
+});

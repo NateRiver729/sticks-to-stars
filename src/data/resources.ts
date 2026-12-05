@@ -92,6 +92,8 @@ export const RESOURCES: Resource[] = [
   { id: "floorstone", name: "Floorstone flint" },
   { id: "belting", name: "Rubber belting and gaskets" },
   { id: "containers", name: "Shipping containers" },
+  { id: "typemetal", name: "Type" },
+  { id: "ink", name: "Printing ink" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },
   { id: "stonetools", name: "Stone tools" },

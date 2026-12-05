@@ -133,6 +133,8 @@ export const CONTAINER_KG_DAY = 0.5, BOXED = 1.25;
 export const FC_H2_DAY = 4, FC_O2_DAY = 32, FC_WATER_DAY = 36;
 /** v0.247: a henge's sightlines against a ring of standing stones */
 export const HENGE = 1.1;
+/** v0.248: type battered and melted down, and ink used, by each scribe at a press a day */
+export const TYPE_KG_DAY = 0.05, INK_KG_DAY = 0.02;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

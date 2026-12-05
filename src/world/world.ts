@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -261,7 +261,7 @@ export const PUTTY_KG_DAY = 0.02;
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1412,7 +1412,7 @@ export class World {
       ["stargazer", [["Telescope lenses", has("lenses"), this.gear.lenses, "half as much again"], ["Photographic plates", has("astrophotography"), this.gear.plates, "30% more"]]],
       ["prospector", [["Hand lenses", has("lenses"), this.gear.lenses, "10% faster"]]],
       ["scholar", [["Clay to reckon on", has("mathematics"), this.gear.reckon, "a quarter more"], ["Lamp oil to read by", has("kerosene_lamps"), this.gear.lamps, "10% more"], ["Current for wires, lamps and radio", has("electricity"), g.gridShare > 0.95, `${Math.round(g.gridShare * 100)}% of the bonus`]]],
-      ["scribe", [["Paper", has("paper"), this.papered, has("printing_press") ? "three times as many texts" : "30% more"]]],
+      ["scribe", [["Paper", has("paper"), this.papered, "30% more"], ["Type and ink for the press", has("printing_press"), this.pressed, "three times as many texts"]]],
       ["weaver", [["Chlorine bleach", has("chlorine_bleach"), this.bleached, "20% more"]]],
     ];
     for (const [job, items] of rows) {
@@ -1444,6 +1444,8 @@ export class World {
   /** v0.169: leather buckets for the shafts, paper for the scribes (checked daily) */
   leatherBuckets = false;
   papered = false;
+  /** v0.248: the presses have type and ink today */
+  pressed = false;
   /** v0.170: chlorine for the weavers' bleaching (checked daily) */
   bleached = false;
   /** v0.234: lime putty for replastering stone and brick walls and floors (checked daily) */
@@ -1558,6 +1560,9 @@ export class World {
     if (this.leatherBuckets) { r.leather -= shafts * BUCKET_KG_DAY; this.track("leather", -shafts * BUCKET_KG_DAY); }
     this.papered = has("paper") && scribes > 0 && (r.fiber ?? 0) >= scribes * PAPER_FIBRE_DAY;
     if (this.papered) { r.fiber -= scribes * PAPER_FIBRE_DAY; this.track("fiber", -scribes * PAPER_FIBRE_DAY); }
+    // v0.248: a press needs type to set and ink to print with
+    this.pressed = this.papered && has("printing_press") && (r.typemetal ?? 0) >= scribes * TYPE_KG_DAY && (r.ink ?? 0) >= scribes * INK_KG_DAY;
+    if (this.pressed) { r.typemetal -= scribes * TYPE_KG_DAY; this.track("typemetal", -scribes * TYPE_KG_DAY); r.ink -= scribes * INK_KG_DAY; this.track("ink", -scribes * INK_KG_DAY); }
     if (has("native_copper") && prospectors > 0) this.track("copper", g.add("copper", prospectors * NUGGET_KG_DAY));
     const weavers = n("weaver");
     this.bleached = has("chlorine_bleach") && weavers > 0 && (r.chlorine ?? 0) >= weavers * BLEACH_KG_DAY;
@@ -3458,7 +3463,7 @@ export class World {
         if (rec && job.id === "potter" && rec.id === "shape" && g.has("the_wheel")) f *= WHEEL_THROW; // v0.166: the potter's wheel
         if (job.id === "smith" && g.has("tongs_and_anvils")) f *= TONGS; // v0.167
         if (job.id === "brickmaker" && g.has("carpentry")) f *= MOULDS; // v0.169: wooden brick moulds
-        if (job.id === "scribe" && this.papered) f *= g.has("printing_press") ? PRESS : PAPER;
+        if (job.id === "scribe" && this.papered) f *= this.pressed ? PRESS : PAPER;
         if (job.id === "spinner" && g.has("spinning_jenny")) f *= JENNY; // v0.170
         if (job.id === "smelter" && this.steamed) f *= STEAM_BLAST; // v0.177: a blowing engine
         if (rec?.id === "acid" && g.has("contact_process")) f *= CONTACT; // v0.179: a catalyst bed instead of lead chambers

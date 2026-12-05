@@ -111,6 +111,8 @@ export const JOBS: Job[] = [
       // pemmican: dried meat pounded to powder and bound with as much again of grease, keeps for years
       { id: "grease", name: "Render bone grease", requires: "bone_grease", inputs: { bone: 0.05, stones: 0.005, wood: 0.008 }, outputs: { fat: 0.007, food: 0.004 } },
       { id: "pemmican", name: "Pound pemmican", requires: "bone_grease", inputs: { drymeat: 0.005, fat: 0.004 }, outputs: { pemmican: 0.009 } },
+      // v0.248: soot from a smoky lamp scraped off and ground into boiled oil varnish: Gutenberg's ink was more paint than ink
+      { id: "ink", name: "Grind lampblack ink", requires: "printing_press", inputs: { fat: 0.004, wood: 0.002 }, outputs: { ink: 0.004 } },
       { id: "smoke", name: "Smoke over the fire", inputs: { food: 2, wood: 0.01 }, outputs: { drymeat: 0.0069 } },
     ] },
   // v0.153: cheese. A cheesemaker handles about 100 litres of milk a day; ten litres make a kilogram
@@ -186,6 +188,8 @@ export const JOBS: Job[] = [
       { id: "irontools", name: "Forge iron tools", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.02, charcoal: 0.02 }, outputs: { metaltools: 0.027 } },
       // v0.245: corrugated Corten panels welded to a frame with corner castings (ISO 668: 2.3 t of steel for a 20-foot box)
       { id: "containers", name: "Weld shipping containers", requires: "containerization", inputs: { steel: 0.1 }, outputs: { containers: 0.095 } },
+      // v0.248: type metal: lead hardened with tin (and antimony, later) so the face stays sharp, cast in a hand mould from punched matrices
+      { id: "type", name: "Cast type", requires: "printing_press", inputs: { lead: 0.08, tin: 0.015, charcoal: 0.01 }, outputs: { typemetal: 0.093 } },
       { id: "spares", name: "Make spare parts", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
     ] },
   { id: "uraniummiller", name: "Uranium miller", verb: "Crush and leach uranium ore", surface: "earth", color: "#e8c020", requires: "uranium_milling", stations: ["uraniummill"], inputs: { uraniumore: 0.4, acid: 0.01 }, outputs: { yellowcake: 0.002 } },
