@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, NC_SMITH, DISH_LINK } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -657,7 +657,7 @@ export class World {
     if (jobId === "woodcutter") return metal ? (has("carpentry") && this.metalTooled ? SAWS : 1) : !has("hafting") || this.noAxes ? NO_AXE : (1 + EDGE_STEP * methodLevel(has)) * (this.groundAxes ? GROUND_AXE : 1);
     if (jobId === "gatherer") return metal ? 1 : has("stone_tools") && !this.selfKnap ? 1 + EDGE_STEP * methodLevel(has) : 1;
     const snare = g.has("snares") && this.gear.snares;
-    if (jobId === "hunter") return (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && this.gear.poison && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (this.driving ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
+    if (jobId === "hunter") return (this.greenPick ? GREEN_PICK : 1) * (this.dogsAtHeel ? DOG_HUNT : 1) * (g.has("arrow_poison") && this.gear.poison && (this.huntWith === "bow" || this.huntWith === "darts") ? POISON_HUNT : 1) * (this.driving ? DRIVE_HUNT : 1) * (this.huntWith === "bow" ? BOW_HUNT : this.huntWith === "darts" ? DART_HUNT : this.huntWith === "none" ? NO_POINTS : 1) * (snare ? SNARE_HUNT : 1);
     if (jobId === "forager") return g.plantFactor * (snare ? SNARE_FORAGE : 1) * (g.has("digging_sticks") && this.gear.dig ? DIGSTICK_FORAGE : 1);
     // v0.204: thinkers keep count on tally sticks; thinkers and scholars reckon on wet clay
     if (jobId === "thinker") return (g.has("counting") && this.gear.tally ? TALLY : 1) * (g.has("mathematics") && this.gear.reckon ? RECKON : 1);
@@ -2600,6 +2600,8 @@ export class World {
     if (day !== this.fireDay) {
       this.fireDay = day;
       if (this.burnt) for (let i = 0; i < this.burnt.length; i++) if (this.burnt[i] > 0) this.burnt[i] = Math.max(0, this.burnt[i] - 1 / 90);
+      // v0.257: early in the dry season, once a year, a cool burn in a ring round camp
+      if (dry && g.has("cultural_burning") && !this.burning.size && day - (g.s.lastBurn ?? -999) >= 300) this.coolBurn(day);
       if (dry && quakeHash(this.seed + 7, day) < (FIRE_PER_YEAR[loc] ?? 0.1) / 150) this.igniteFar(day);
     }
     if (!this.burning.size) return;
@@ -2626,6 +2628,23 @@ export class World {
     for (const j of add) if (this.burning.size < 500) this.igniteTile(j);
     if (!this.burning.size) g.log("The wildfire has burnt itself out.");
   }
+  /** v0.257: cool, patchy fires in the grass round camp: a firebreak, and fresh shoots that draw game */
+  private coolBurn(day: number) {
+    const g = this.game;
+    this.burnt ??= new Float32Array(this.w * this.h);
+    let n = 0;
+    for (let y = Math.max(0, this.camp.y - BURN_R1); y <= Math.min(this.h - 1, this.camp.y + BURN_R1); y++)
+      for (let x = Math.max(0, this.camp.x - BURN_R1); x <= Math.min(this.w - 1, this.camp.x + BURN_R1); x++) {
+        const d = Math.hypot(x - this.camp.x, y - this.camp.y), i = y * this.w + x;
+        if (d < BURN_R0 || d > BURN_R1 || this.tiles[i] !== Tile.Grass || this.buildingAt(x, y)) continue;
+        if (quakeHash(i + this.seed * 3, day) < 0.25) continue; // a patchwork, not a clean sweep
+        this.burnt[i] = 1; n++;
+      }
+    g.s.lastBurn = day;
+    if (n) g.log(`Cool fires were set in the grass round camp (${n} patches). The burnt ring will stop a summer wildfire, and the green shoots will draw game for three months.`, "good");
+  }
+  /** v0.257: game drawn to the green pick after a cool burn */
+  get greenPick() { const g = this.game; return g.has("cultural_burning") && Math.floor(g.s.t / DAY) - (g.s.lastBurn ?? -999) < GREEN_PICK_DAYS; }
   private igniteTile(i: number) {
     this.burning.set(i, 25 + (quakeHash(i, 3) * 20 | 0));
     const x = i % this.w, y = (i / this.w) | 0;

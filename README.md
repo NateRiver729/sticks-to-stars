@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.256**, The Deep Space Network now means building a tracking dish: a 26-metre steerable antenna. While one stands, lunar scientists get their data home round the clock and do 10% more.
+This is **v0.257**, Cool burning: early in the dry season, small patchy fires are set in the grass round camp. The burnt ring is a firebreak a wildfire cannot cross, and for three months the green shoots draw game: hunters bring in 10% more.
+
+v0.256 was, The Deep Space Network now means building a tracking dish: a 26-metre steerable antenna. While one stands, lunar scientists get their data home round the clock and do 10% more.
 
 v0.255 was, Numerical control now runs on tool bits: smiths grind high-speed steel bits, and a smith at the NC machines does 20% more while there are bits to replace the blunted and chipped ones.
 

@@ -215,3 +215,16 @@ describe("v0.256 tracking dish", () => {
     expect(BUILDINGS.find((b) => b.id === "trackingdish")!.requires).toBe("tracking_network");
   });
 });
+
+describe("v0.257 cool burning", () => {
+  it("a cool burn rings camp with a firebreak and draws game for three months", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    for (const t of ["fire", "language", "stone_tools", "spears", "fire_keeping", "reading_land"]) g.s.techs[t] = 1;
+    const before = w.toolFactor("hunter");
+    g.s.techs.cultural_burning = 1;
+    (w as any).coolBurn(Math.floor(g.s.t / 86400));
+    expect(g.s.lastBurn).toBeDefined();
+    expect(w.toolFactor("hunter")).toBeCloseTo(before * 1.1);
+    expect(Array.from(w.burnt ?? []).some((v) => v > 0)).toBe(true);
+  });
+});

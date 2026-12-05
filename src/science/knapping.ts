@@ -149,6 +149,8 @@ export const BULB_KG_DAY = 0.01, BULBLIT = 1.1;
 export const TOOLBIT_KG_DAY = 0.05, NC_SMITH = 1.2;
 /** v0.256: lunar science with a tracking dish at home to downlink to */
 export const DISH_LINK = 1.1;
+/** v0.257: cool burns: the ring round camp, how long the green pick draws game, and what it adds */
+export const BURN_R0 = 9, BURN_R1 = 16, GREEN_PICK_DAYS = 90, GREEN_PICK = 1.1;
 export const SUIT_KG_DAY = 0.3, SUITED = 1.1;
 export const TALLY_STICKS_DAY = 0.05, RECKON_CLAY_DAY = 0.03, TALLY = 1.1, RECKON = 1.25;
 export const RAFT_KG_DAY = 0.05, BEDDING_KG_DAY = 0.02, CAPE_KG_DAY = 0.004, POISON_KG_DAY = 0.001;

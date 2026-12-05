@@ -833,6 +833,7 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:soap_making": "Fat, Lye and Lime",
   "recipe:hideworker:soap": "Boiled Until It Saponifies",
   "make:soap": "Wash Your Hands",
+  "tech:cultural_burning": "Fire on Our Terms",
   "tech:fat_lamps": "A Wick of Juniper",
   "tech:flint_mines": "Down to the Black Seam",
   "recipe:knapper:floorstone": "Antler Picks in the Chalk",
