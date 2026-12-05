@@ -146,7 +146,7 @@ export const SOAP_KG_DAY = 0.005, SOAPED = 0.6;
 /** v0.254: bulbs a scholar burns out a day (a 30 g bulb lasts about 1,000 hours), and the extra hours of reading */
 export const BULB_KG_DAY = 0.01, BULBLIT = 1.1;
 /** v0.255: tool bits a smith at the NC machines blunts or chips a day, and what the machines add */
-export const LEAF_PER_WOOD = 0.2;
+export const LEAF_PER_WOOD = 0.2, SNOWSHOE_KG_DAY = 0.015, SNOWSHOD = 0.5;
 export const CARD_KG_DAY = 0.5, CARDED = 1.2, FIBRE_KG_DAY = 0.005, FIBRED = 1.15;
 export const CALAMINE_PER_ORE = 0.3, INSTR_KG_DAY = 0.004, INSTRUMENTED = 1.25;
 export const TOOLBIT_KG_DAY = 0.05, NC_SMITH = 1.2;

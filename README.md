@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.270**, Ilmenite reduction: it used to be a flat bonus. Now oxygen technicians on the Moon can pass hydrogen over the lunar miners' ilmenite: per kilogram it gives 368 g of iron, 105 g of oxygen and 526 g of titania slag, the hydrogen going round again.
+This is **v0.271**, Snowshoes: cordmakers lace a bent stick frame with strips of cured skin and tie it on with cord. While the frost holds and everyone at work has a pair, snow slows outdoor work half as much. They wear out, about 15 g a worker a day in the cold months.
+
+v0.270 was, Ilmenite reduction: it used to be a flat bonus. Now oxygen technicians on the Moon can pass hydrogen over the lunar miners' ilmenite: per kilogram it gives 368 g of iron, 105 g of oxygen and 526 g of titania slag, the hydrogen going round again.
 
 v0.269 was, Composites: composites used to be a flat bonus. Now chemists lay up glass cloth in resin into composite panels, and rocket builders with panels for fairings and interstages get 10% more done, using 200 g each a day.
 

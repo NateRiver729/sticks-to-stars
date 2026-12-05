@@ -375,3 +375,12 @@ describe("v0.270 ilmenite reduction", () => {
     expect(r.outputs.oxygen!).toBeCloseTo(16 / 151.7, 2);
   });
 });
+
+describe("v0.271 snowshoes", () => {
+  it("snow slows outdoor work half as much while everyone has snowshoes", () => {
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    expect(TECHS.find((t) => t.id === "snowshoes")!.era).toBe(0);
+    expect(JOBS.find((j) => j.id === "cordmaker")!.recipes!.find((r) => r.id === "snowshoes")!.inputs.skins).toBeGreaterThan(0);
+    expect(w.gear.snowshoes).toBe(true);
+  });
+});

@@ -24,6 +24,8 @@ export const JOBS: Job[] = [
       // v0.193: things that wear out: rafts soak and sink, bedding is burned and relaid, capes fray
       { id: "rafts", name: "Lash rafts", requires: "rafts", inputs: { sticks: 0.08, cord: 0.004 }, outputs: { rafts: 0.08 } },
       { id: "bedding", name: "Lay bedding mats", requires: "bedding", inputs: { fiber: 0.05 }, outputs: { bedding: 0.05 } },
+      // v0.271: a bent stick frame laced with strips of cured skin and tied on with cord
+      { id: "snowshoes", name: "Lace snowshoes", requires: "snowshoes", inputs: { sticks: 0.03, skins: 0.004, cord: 0.003 }, outputs: { snowshoes: 0.035 } },
       { id: "raincapes", name: "Twine rain capes", requires: "rain_capes", inputs: { fiber: 0.04, cord: 0.002 }, outputs: { raincapes: 0.04 } },
       { id: "snares", name: "Set up snares", requires: "snares", inputs: { cord: 0.025, sticks: 0.012 }, outputs: { snares: 0.035 } },
       { id: "nets", name: "Knot nets", requires: "nets", inputs: { cord: 0.045 }, outputs: { nets: 0.04 } },

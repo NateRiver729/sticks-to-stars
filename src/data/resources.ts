@@ -112,6 +112,7 @@ export const RESOURCES: Resource[] = [
   { id: "dyes", name: "Aniline dyes" },
   { id: "fibre", name: "Optical fibre" },
   { id: "composite", name: "Composite panels" },
+  { id: "snowshoes", name: "Snowshoes" },
   { id: "ink", name: "Printing ink" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },
