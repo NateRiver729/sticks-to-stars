@@ -1025,6 +1025,21 @@ export class Renderer {
     if (wx && (env.weather === "cloudy" || env.weather === "rain" || env.weather === "storm" || env.weather === "snow")) {
       c.fillStyle = `rgba(60,70,90,${0.12 + env.intensity * 0.12})`; c.fillRect(0, 0, W, H);
     }
+    // v0.215: even by day a burning campfire warms the ground around it, a soft amber pool the camp gathers in
+    if (w.surface === "earth" && w.fireLit && dark < 0.6) {
+      const k = (1 - dark / 0.6) * 0.07;
+      c.globalCompositeOperation = "screen";
+      for (const b of w.buildings) {
+        if (b.kind !== "campfire") continue;
+        const size = BUILDING[b.kind].size;
+        if (b.x + size < x0 - 6 || b.x > x1 + 6 || b.y + size < y0 - 6 || b.y > y1 + 6) continue;
+        const px = W / 2 + ((b.x + size / 2) * T - cam.x) * z, py = H / 2 + ((b.y + size / 2) * T - cam.y) * z, r = 190 * z * (1 + Math.sin(time / 400) * 0.02);
+        const g = c.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(255,180,80,${k * 3})`); g.addColorStop(0.6, `rgba(255,170,70,${k * 1.8})`); g.addColorStop(0.85, `rgba(255,170,70,${k * 0.5})`); g.addColorStop(1, "rgba(255,170,70,0)");
+        c.fillStyle = g; c.fillRect(px - r, py - r, r * 2, r * 2);
+      }
+      c.globalCompositeOperation = "source-over";
+    }
     if (dark > 0.02) {
       c.fillStyle = `rgba(8,12,34,${dark * 0.62})`; c.fillRect(0, 0, W, H);
       // warm light from buildings and the fire at night
