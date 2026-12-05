@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.291**, Radar magnetrons: radar used to be a flat bonus. Now engineers bore cavity magnetrons from copper, and stargazers with magnetrons and the current to drive them bounce pulses off the Moon and planets and do 10% more, wearing out about 10 g each a day.
+This is **v0.292**, Turbopump spares: turbopumps used to be a flat bonus. Now engineers machine turbopump spares of steel and titanium, and rocket builders with spares get 10% more done, rebuilding about 100 g of bearings and seals each a day.
+
+v0.291 was, Radar magnetrons: radar used to be a flat bonus. Now engineers bore cavity magnetrons from copper, and stargazers with magnetrons and the current to drive them bounce pulses off the Moon and planets and do 10% more, wearing out about 10 g each a day.
 
 v0.290 was, Telegraph cells: the telegraph used to be a flat bonus scaled by the grid. Now it runs on its own Daniell cells, as real lines did: chemists set them up from copper, zinc and acid, and scholars with cells to keep their lines alive do 10% more, wasting about 20 g each a day.
 

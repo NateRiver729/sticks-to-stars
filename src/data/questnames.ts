@@ -177,6 +177,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:weather_forecasting": "Tomorrow's Weather",
   "tech:staging": "Drop What's Empty",
   "tech:turbopumps": "Tonnes a Second",
+  "recipe:engineer:pumpparts": "Thirty Thousand RPM",
+  "make:pumpparts": "Rebuilt Between Firings",
   "tech:regenerative_cooling": "Fuel in the Walls",
   "tech:inertial_guidance": "Knowing Without Looking",
   "tech:hypergolic_propellants": "Ignite on Touch",

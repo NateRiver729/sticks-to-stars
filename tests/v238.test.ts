@@ -579,3 +579,11 @@ describe("v0.291 radar magnetrons", () => {
     expect(r.inputs.copper! + r.inputs.metal!).toBeGreaterThanOrEqual(r.outputs.magnetrons!);
   });
 });
+
+describe("v0.292 turbopump spares", () => {
+  it("turbopumps need spares engineers machine, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "turbopumps")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "pumpparts")!;
+    expect(r.inputs.steel! + r.inputs.titanium!).toBeGreaterThanOrEqual(r.outputs.pumpparts!);
+  });
+});
