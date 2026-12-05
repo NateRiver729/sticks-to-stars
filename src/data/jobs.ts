@@ -215,6 +215,8 @@ export const JOBS: Job[] = [
       // on pitch with tin oxide; two-thirds of the glass is ground away as sludge
       // v0.239: dry plates: silver nitrate and salt make silver halide in warm gelatin (boiled hide glue), poured on cut glass and dried in the dark
       { id: "plates", name: "Coat photographic plates", requires: "astrophotography", inputs: { glass: 0.02, silver: 0.0003, salt: 0.0004, hideglue: 0.0006 }, outputs: { plates: 0.02 } },
+      // v0.254: a carbonised bamboo or cellulose filament sealed into a blown bulb on platinum-clad leads, the air pumped out
+      { id: "bulbs", name: "Blow light bulbs", requires: "incandescent_lamp", inputs: { glass: 0.01, copper: 0.001 }, outputs: { bulbs: 0.01 } },
       { id: "lenses", name: "Grind and polish lenses", requires: "lenses", inputs: { glass: 0.03, sand: 0.006 }, outputs: { lenses: 0.01 } },
     ] },
   { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17, fertilizer: 0.25, nitrate: 0.15 }, pollution: 0.01,

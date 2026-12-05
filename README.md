@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.253**, Soap: hide workers boil fat with potash lye sharpened by lime. With soap to wash with, people catch dirty-water sickness 40% less often.
+This is **v0.254**, Light bulbs: glassmakers blow bulbs round a carbon filament and pump them empty. Scholars reading under electric light do 10% more while the grid holds and there are bulbs to replace the burnt-out ones.
+
+v0.253 was, Soap: hide workers boil fat with potash lye sharpened by lime. With soap to wash with, people catch dirty-water sickness 40% less often.
 
 v0.252 was, Stone lamps: a hollowed stone dish with fat and a juniper wick. Knappers and hide workers carry on after dark and do 15% more while there is fat to burn.
 

@@ -95,6 +95,7 @@ export const RESOURCES: Resource[] = [
   { id: "typemetal", name: "Type" },
   { id: "pvcells", name: "Solar cells" },
   { id: "soap", name: "Soap" },
+  { id: "bulbs", name: "Light bulbs" },
   { id: "ink", name: "Printing ink" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },

@@ -189,3 +189,10 @@ describe("v0.253 soap", () => {
     expect(r.inputs!.fat).toBeGreaterThan(0); expect(r.inputs!.potash).toBeGreaterThan(0);
   });
 });
+
+describe("v0.254 light bulbs", () => {
+  it("bulbs replace the flat incandescent-lamp bonus", () => {
+    expect(TECHS.find((t) => t.id === "incandescent_lamp")!.jobBoost).toBeUndefined();
+    expect(JOBS.find((j) => j.id === "glassmaker")!.recipes!.some((r) => r.outputs.bulbs)).toBe(true);
+  });
+});

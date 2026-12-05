@@ -630,7 +630,7 @@ describe("v0.178 blasting and rock drills", () => {
   it("explosive is used up by the day's blasting, and rock drills need the steam compressors", async () => {
     const { TECHS } = await import("../src/data/techs");
     for (const id of ["explosives", "pneumatic_drills"]) expect(TECHS.find((t) => t.id === id)!.jobBoost, id).toBeUndefined();
-    expect(TECHS.find((t) => t.id === "incandescent_lamp")!.jobBoost!.coalminer).toBeUndefined();
+    expect(TECHS.find((t) => t.id === "incandescent_lamp")!.jobBoost?.coalminer).toBeUndefined();
     const { BLAST_NITRATE_DAY, BLAST_MINE, STEAM_MINE, ROCK_DRILL } = await import("../src/world/world");
     const { g, w } = setup();
     for (const t of ["explosives", "steam_power", "pneumatic_drills"]) g.s.techs[t] = 1;
