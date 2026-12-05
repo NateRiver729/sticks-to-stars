@@ -91,6 +91,8 @@ export interface GameState {
   fires?: number;
   /** v0.257: game day of the last cool burn round camp */
   lastBurn?: number;
+  /** v0.263: regolith heaped over the Moon habitats so far */
+  berm?: number;
   /** v0.102: satellites in orbit: years of life left at average solar activity, and the station-keeping factor */
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */

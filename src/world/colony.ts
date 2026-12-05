@@ -103,7 +103,7 @@ export class Colony {
     if (this.stormsSeen < 0) this.stormsSeen = storms;
     const spe = storms > this.stormsSeen;
     this.stormsSeen = storms;
-    if (this.moon) for (const u of this.moon.workers) this.addDose(u.name, dailyDose("moon", g.has) * days + (spe ? (g.has("radiation_storm_shelters") ? SPE_MOON_SHELTERED : SPE_MOON) : 0));
+    if (this.moon) for (const u of this.moon.workers) this.addDose(u.name, dailyDose("moon", g.has, this.moon.bermShare) * days + (spe ? (g.has("radiation_storm_shelters") ? SPE_MOON_SHELTERED : SPE_MOON) : 0));
     if (spe && g.s.station) for (const c of g.s.station.crew) this.addDose(c.name, SPE_STATION);
   }
   /** v0.107: the station uses its supplies, earns science, sinks, and sends tours home */

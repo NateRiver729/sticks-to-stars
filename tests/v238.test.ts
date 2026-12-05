@@ -288,3 +288,18 @@ describe("v0.262 hydrazine", () => {
     expect(HYDRAZINE_PER_SAT).toBe(40);
   });
 });
+
+describe("v0.263 regolith over the habitats", () => {
+  it("shielding works in proportion to the regolith heaped over the habitats", async () => {
+    const { dailyDose, DOSE_MOON } = await import("../src/science/spacehealth");
+    const has = (t: string) => t === "radiation_shielding";
+    expect(dailyDose("moon", has, 0)).toBeCloseTo(DOSE_MOON);
+    expect(dailyDose("moon", has, 1)).toBeCloseTo(DOSE_MOON * 0.4);
+    expect(TECHS.find((t) => t.id === "radiation_shielding")!.jobBoost).toBeUndefined();
+    const g = new Game(freshState(), rng(4)), m = new World(g, "moon", 4);
+    m.buildings.push({ uid: 9001, kind: "habitat", x: 3, y: 3 } as any);
+    const habs = m.buildings.filter((b) => b.kind === "habitat" || b.kind === "lander").length;
+    g.s.berm = habs * 100;
+    expect(m.bermShare).toBeCloseTo(0.5);
+  });
+});

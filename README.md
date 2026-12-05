@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.262**, Hydrazine: station keeping used to be a flat bonus. Now chemists make hydrazine from ammonia, chlorine and caustic soda (Raschig process), and a satellite only holds its orbit four times as long if it leaves the pad with 40 kg in its tanks.
+This is **v0.263**, Radiation shielding on the Moon is now real work: each habitat and lander needs 200 of regolith heaped over it, piled 20 a day from the stockpile. The crew's dose and the lunar scientists' bonus scale with how much of the base is covered.
+
+v0.262 was, Hydrazine: station keeping used to be a flat bonus. Now chemists make hydrazine from ammonia, chlorine and caustic soda (Raschig process), and a satellite only holds its orbit four times as long if it leaves the pad with 40 kg in its tanks.
 
 v0.261 was, Punched cards: chemists cook wood to pulp in acid sulfite liquor and cut stiff card stock. Computer operators with cards to punch their problems onto get 20% more done, using about half a kilogram of cards each a day.
 

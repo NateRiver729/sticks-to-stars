@@ -17,7 +17,10 @@ export const BONE_MONTH = 1.2, BONE_MONTH_EXERCISE = 0.25;
 /** days of rehabilitation on return for each % of bone lost */
 export const REHAB_DAYS_PER_PCT = 5;
 /** the dose a day on a surface, with shielding (radiation shielding halves a station's, regolith over the Moon habitats cuts it to 40%) */
-export function dailyDose(where: "station" | "moon", has: (t: string) => boolean) {
-  return where === "station" ? DOSE_STATION * (has("radiation_shielding") ? 0.6 : 1) : DOSE_MOON * (has("radiation_shielding") ? 0.4 : 1);
+export function dailyDose(where: "station" | "moon", has: (t: string) => boolean, cover = 1) {
+  return where === "station" ? DOSE_STATION * (has("radiation_shielding") ? 0.6 : 1) : DOSE_MOON * (has("radiation_shielding") ? 1 - 0.6 * cover : 1);
 }
+/** v0.263: regolith heaped over each lunar habitat or lander for full cover (about 2.5 m over a small module), and how much a day the
+ *  base can spare from the stockpile to pile on */
+export const BERM_REGOLITH = 200, BERM_PER_DAY = 20;
 export const boneRate = (has: (t: string) => boolean) => (has("exercise_countermeasures") ? BONE_MONTH_EXERCISE : BONE_MONTH);

@@ -10,6 +10,7 @@ import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
 import { WILD_TILES, attackChance, exposure, predatorOf } from "../science/predators";
 import { KWH_PER_KG, PLANT_KW, SWU_KWH } from "../science/fission";
+import { BERM_REGOLITH, BERM_PER_DAY } from "../science/spacehealth";
 import { KEEPING, HYDRAZINE_PER_SAT, launchAlt, orbitLife } from "../science/orbit";
 import { ASCENT_MIN, BALLOON, PHOTO_CELLS, SIGHT_TILES } from "../science/flight";
 import { cokeQuality, gasYield, REF_COAL_MJ, seamMJ } from "../science/coal";
@@ -117,7 +118,7 @@ export const SURVEYED_MINE_RISK = 0.6;
 /** v0.177: coal a day for each worker a steam engine pumps, winds or blows for (kg); what it adds; rubber belting per pit worker a day */
 export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBBER_DAY = 0.05;
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
-export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2;
+export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
 export const BLAST_NITRATE_DAY = 0.6, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
@@ -1495,8 +1496,16 @@ export class World {
     r.water = (r.water ?? 0) + FC_WATER_DAY; this.track("water", FC_WATER_DAY);
   }
   /** v0.241: the dust wears through the outer layers; miners go out in worn suits (no bonus) when the store runs dry */
+  /** v0.263: share of the Moon habitats under their full regolith cover */
+  get bermShare() {
+    const habs = this.buildings.filter((b) => b.kind === "habitat" || b.kind === "lander").length;
+    return habs ? Math.min(1, (this.game.s.berm ?? 0) / (habs * BERM_REGOLITH)) : 0;
+  }
   private wearSuits() {
     this.runFuelCells();
+    // v0.263: regolith is heaped over the habitats a little each day, once shielding is known
+    const g = this.game, habs = this.buildings.filter((b) => b.kind === "habitat" || b.kind === "lander").length, short = habs * BERM_REGOLITH - (g.s.berm ?? 0);
+    if (g.has("radiation_shielding") && short > 0) { const pile = Math.min(short, BERM_PER_DAY, g.s.r.regolith ?? 0); if (pile > 0) { g.s.r.regolith -= pile; this.track("regolith", -pile); g.s.berm = (g.s.berm ?? 0) + pile; } }
     const arrays = this.buildings.filter((b) => b.kind === "solarfarm").length, pv = arrays * PV_KG_DAY, rr = this.game.s.r;
     this.panelled = this.game.has("solar_cells") && arrays > 0 && (rr.pvcells ?? 0) >= pv;
     if (this.panelled) { rr.pvcells -= pv; this.track("pvcells", -pv); }
@@ -3453,6 +3462,7 @@ export class World {
         if (job.id === "thinker" || job.id === "scholar" || job.id === "stargazer" || job.id === "knapper" || job.id === "hideworker" || job.id === "smith") f *= this.toolFactor(job.id);
         if (b.kind === "henge") f *= HENGE;
         if (job.id === "lunarscientist" && (g.s.builds.trackingdish ?? 0) > 0) f *= DISH_LINK;
+        if (job.id === "lunarscientist" && g.has("radiation_shielding")) f *= 1 + BERMED * this.bermShare;
         const use = POWER_USE[b.kind];
         if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b) * (g.has("electric_motors") ? 4 / 3 : 1);
         if (use?.needs && use.job === job.id) {
