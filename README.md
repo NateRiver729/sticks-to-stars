@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.166**, Mudbrick, lime plaster, the potter's wheel, measures and geometry no longer give flat job bonuses. Mudbrick walls make huts wear out half as fast; plaster slows wear on stone and brick by a quarter; measures and geometry cut the material repairs take, and geometry halves settling on soft ground; on the wheel a potter forms pots 30% faster.
+This is **v0.167**, Bronze working, iron tools and the smithing crafts no longer give flat bonuses. A Workshop (now a bronze-age smithy) and a Smith cast bronze tools and forge iron ones. Everyone who fells, digs, mines, quarries, farms or gathers wears them out; with iron tools in hand they gather twice as much, without them they are back to stone. Metal picks dig 25% more; annealing, carburizing, quenching, tempering and pattern welding make tools last longer; iron ploughshares cut tilling by 30%; tongs and anvils speed the smith.
+
+v0.166 was, Mudbrick, lime plaster, the potter's wheel, measures and geometry no longer give flat job bonuses. Mudbrick walls make huts wear out half as fast; plaster slows wear on stone and brick by a quarter; measures and geometry cut the material repairs take, and geometry halves settling on soft ground; on the wheel a potter forms pots 30% faster.
 
 v0.165 was, Goats and sheep, dairying, flax, spinning, looms and sails no longer give flat bonuses. Tame breeding stock has more young than wild-caught animals; before dairying, milk is only taken in the grass season; flax, spinning and looms open their stations in the linen chain; sails wear out linen and, while patched, let scouts range two tiles further and fishers land 10% more.
 

@@ -44,7 +44,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
       if (c.moon && c.moon.canBuild("habitat") && c.moonPeople >= 3) c.moon.autoPlace("habitat");
       for (const id of ["apartment", "house", "hut", "leanto"]) if (w.canBuild(id)) { w.autoPlace(id); break; }
     }
-    for (const id of ["campfire", "knapfloor", "fibreshelter", "hiderack", "smokerack", "dairy", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
+    for (const id of ["campfire", "knapfloor", "fibreshelter", "hiderack", "smokerack", "dairy", "well", "pasture", "farm", "threshfloor", "kiln", "clamp", "limekiln", "library", "furnace", "workshop", "warehouse", "steelmill", "refinery", "chipfab", "lab", "launchpad", "teststand"]) {
       const have = g.s.builds[id] ?? 0;
       const limit = id === "well" ? have + (w.cleanWater < 1 ? 1 : 0) : id === "farm" ? (g.population >= 8 ? 1 : 0) : id === "pasture" ? Math.ceil(g.population / 8) : id === "library" ? 3 : id === "warehouse" ? 2 : id === "teststand" ? 1 : have ? have + (needsMore(w, id) ? 1 : 0) : 1;
       if (have < limit && w.canBuild(id)) w.autoPlace(id);
@@ -112,6 +112,8 @@ function rebalance(g: Game, c: Colony) {
   if ((g.s.builds.hiderack ?? 0) > 0 && left > 4 && g.has("sewn_clothing") && g.s.r.clothing < 3 * Math.max(1, g.population / 10) && g.s.r.hides > 1) { want.hideworker = 1; left -= 1; }
   // v0.156: one cordmaker keeps the cord, baskets, snares and nets coming
   if ((g.s.builds.fibreshelter ?? 0) > 0 && left > 5 && g.s.r.fiber > 5 && (g.s.r.cord < 8 || (g.has("baskets") && g.s.r.baskets < 4) || (g.has("snares") && g.s.r.snares < 3) || (g.has("nets") && g.s.r.nets < 4))) { want.cordmaker = 1; left -= 1; }
+  // v0.167: a smith keeps the metal tools coming once there is a workshop
+  if ((g.s.builds.workshop ?? 0) > 0 && left > 5 && g.s.r.metaltools < Math.max(3, g.population * 0.4) && (g.s.r.bronze > 2 || g.s.r.metal > 3)) { want.smith = 1; left -= 1; }
   // v0.146: one knapper keeps everyone in tools, axes and points once there is a floor
   if ((g.s.builds.knapfloor ?? 0) > 0 && left > 5 && (g.s.r.stonetools < 10 || (g.has("hafting") && g.s.r.axes < 5) || (g.has("spear_thrower") && g.s.r.points < 4) || (g.has("sickles") && g.s.r.sickles < 2))) { want.knapper = 1; left -= 1; }
   // and iron ore for the furnaces, once there are furnaces waiting on it

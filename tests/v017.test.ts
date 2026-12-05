@@ -116,6 +116,7 @@ describe("v0.17 wear and spare parts", () => {
 
   it("smiths make spare parts at a workshop from iron, wood and charcoal", () => {
     const s = setup(), { g, w } = s;
+    g.s.techs.bronze_working = 1; g.s.r.bronze = 50; g.s.r.metaltools = 500; // v0.167: the workshop is a bronze-age smithy; tools already in stock, so it makes spares
     const ws = placed(w, "workshop");
     w.assignTo(w.workers[0], ws, "smith");
     run(s, 2 * DAY);

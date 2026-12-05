@@ -61,9 +61,18 @@ export const DUNG_GATHERED = 0.3, DUNG_PER_LIVE_KG = 0.05, MANURE_FIELD_KG = 100
 export const SAIL_KG_DAY = 0.003, SAIL_FISH = 1.1, SAIL_TILES = 2;
 /** v0.165: herds without the breeding of the goats-and-sheep tech: wild-caught animals breed slower in pens */
 export const WILD_BIRTHS = 0.75;
+/** v0.167: metal tools a worker wears out a day (kg), the jobs that need them, and what they are worth */
+export const METALTOOL_KG_DAY = 0.01, METAL_PICK = 1.25, PLOUGHSHARE_TILL = 0.7, TONGS = 1.15;
+export const METAL_JOBS = new Set(["woodcutter", "miner", "gatherer", "digger", "quarrier", "farmer", "shaftminer"]);
+/** v0.167: how much slower metal tools wear with each smithing craft */
+export function metalWear(has: (t: string) => boolean) {
+  return (has("annealing") && !has("metal_tools") ? 0.85 : 1) * (has("carburizing") ? 0.85 : 1) * (has("quenching") ? 0.8 : 1) * (has("tempering") ? 0.85 : 1) * (has("pattern_welding") ? 0.9 : 1);
+}
 export const POISON_HUNT = 1.2, DRIVE_HUNT = 1.15, DRIVE_HANDS = 3;
 /** v0.156: the first few made while learning: the fibre spent on the research went into them */
-export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 } };
+export const STARTER_KIT: Record<string, Partial<Record<string, number>>> = { cordage: { cord: 3 }, baskets: { baskets: 2 }, snares: { snares: 1 }, nets: { nets: 2 }, spears: { spears: 2 }, spear_thrower: { darts: 1 }, bow: { bows: 1, arrows: 1 }, water_skins: { waterskins: 1 }, strike_a_light: { firekits: 0.5 }, sickles: { sickles: 1 }, bronze_working: { metaltools: 0.5 }, metal_tools: { metaltools: 1 } };
+/** v0.167: kits handed out per worker rather than once */
+export const KIT_PER_WORKER = new Set(["baskets", "metaltools"]);
 /** v0.147: kg of hafted axe a woodcutter wears out or breaks in a day of felling */
 export const AXE_KG_DAY = 0.05;
 /** v0.155: birch tar holds a haft and a point in place: fewer work loose and are lost (Campitello and Königsaue tar) */

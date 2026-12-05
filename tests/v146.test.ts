@@ -439,3 +439,19 @@ describe("v0.166 building crafts", () => {
     expect(w.wearRate(hut)).toBeCloseTo(r0 / 2);
   });
 });
+
+describe("v0.167 metal tools", () => {
+  it("smiths make metal tools that wear out; without them iron-age gatherers are back to stone", async () => {
+    const { TECHS } = await import("../src/data/techs");
+    for (const id of ["bronze_working", "annealing", "tongs_and_anvils", "quenching", "tempering", "carburizing", "pattern_welding", "iron_ploughshare"]) expect(TECHS.find((t) => t.id === id)!.jobBoost).toBeUndefined();
+    const { g, w } = setup();
+    for (const t of ["bronze_working", "metal_tools"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "miner"; w.workers[1].job = "gatherer";
+    (w as any).wearGear(); // the first set
+    expect(w.metalTooled).toBe(true);
+    expect(w.toolFactor("miner")).toBeCloseTo(1.25);
+    g.s.r.metaltools = 0; (w as any).wearGear();
+    expect(w.metalTooled).toBe(false);
+    expect(w.toolFactor("gatherer")).toBe(0.5);
+  });
+});

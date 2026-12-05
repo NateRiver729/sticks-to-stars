@@ -141,7 +141,13 @@ export const JOBS: Job[] = [
     ] },
   { id: "coalminer", name: "Coal miner", verb: "Mine coal", surface: "earth", color: "#4a4d55", requires: "coal", nodes: ["coal"], outputs: { coal: 1 }, pollution: 0.03 },
   { id: "engineman", name: "Engine man", verb: "Fire the boiler and mind the engine", surface: "earth", color: "#a0603a", requires: "steam_power", stations: ["steamengine", "powerstation"], outputs: { knowledge: 0.005 }, pollution: 0.03 },
-  { id: "smith", name: "Smith", verb: "Make spare parts at the workshop", surface: "earth", color: "#7a6a5a", requires: "metal_tools", stations: ["workshop"], inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
+  // v0.167: the smith makes and remakes everyone's tools (bronze, then iron) as well as spare parts for machines
+  { id: "smith", name: "Smith", verb: "Forge tools and spare parts at the workshop", surface: "earth", color: "#7a6a5a", requires: "bronze_working", stations: ["workshop"], inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02, metaltools: 0.027 },
+    recipes: [
+      { id: "bronzetools", name: "Cast and hammer bronze tools", requires: "bronze_working", inputs: { bronze: 0.02, wood: 0.02, charcoal: 0.01 }, outputs: { metaltools: 0.018 } },
+      { id: "irontools", name: "Forge iron tools", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.02, charcoal: 0.02 }, outputs: { metaltools: 0.027 } },
+      { id: "spares", name: "Make spare parts", requires: "metal_tools", inputs: { metal: 0.03, wood: 0.04, charcoal: 0.02 }, outputs: { spares: 0.02 } },
+    ] },
   { id: "uraniummiller", name: "Uranium miller", verb: "Crush and leach uranium ore", surface: "earth", color: "#e8c020", requires: "uranium_milling", stations: ["uraniummill"], inputs: { uraniumore: 0.4, acid: 0.01 }, outputs: { yellowcake: 0.002 } },
   { id: "enricher", name: "Enrichment operator", verb: "Run the cascades and make fuel rods", surface: "earth", color: "#9aa4ad", requires: "uranium_enrichment", stations: ["enrichmentplant"], inputs: { yellowcake: 0.0096 }, outputs: { fuelrods: 0.001 } },
   { id: "reactorop", name: "Reactor operator", verb: "Watch the core and the turbine", surface: "earth", color: "#6ac0e8", requires: "uranium_enrichment", stations: ["fissionplant"], outputs: { knowledge: 0.01, spentfuel: 0.00005 } },
