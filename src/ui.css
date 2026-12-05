@@ -832,3 +832,9 @@ body:not(.surface) .nextgoal { display: none; }
 .dayband-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
 .dayband-keys span { display: inline-flex; align-items: center; gap: 4px; }
 .dayband-keys i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.gear-row { display: grid; grid-template-columns: 96px 1fr; align-items: baseline; gap: 2px 8px; margin-top: 4px; }
+.gear-job { font-weight: 600; }
+.gear-items { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.gear-item { color: var(--muted); }
+.gear-item.ok { color: var(--good); }
+.gear-item.short { color: var(--bad, #e2675c); }

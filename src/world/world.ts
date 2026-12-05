@@ -1309,6 +1309,32 @@ export class World {
   }
   /** v0.156: which made gear the colony has in hand today (checked each day when it is worn out) */
   gear: Record<"cord" | "baskets" | "snares" | "nets" | "dig" | "waterskins" | "firekits" | "sails", boolean> = { cord: true, baskets: true, snares: true, nets: true, dig: true, waterskins: true, firekits: true, sails: true };
+  /** v0.172: for the People tab: what each trade at work has in hand, and what it is short of */
+  gearReport() {
+    const g = this.game, has = (t: string) => g.has(t), out: { job: string; items: { name: string; ok: boolean; what: string }[] }[] = [];
+    if (this.surface !== "earth") return out;
+    const metal = has("metal_tools");
+    const rows: [string, [string, boolean, boolean, string][]][] = [
+      ["gatherer", [["Cord to tie bundles", has("cordage"), this.gear.cord, "a quarter more a trip"], ["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Tools from the knapping floor", has("stone_tools") && !metal, !this.selfKnap, `${10 * methodLevel((t) => g.has(t))}% faster`], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["forager", [["Baskets", has("baskets"), this.gear.baskets, "a quarter more a trip"], ["Snares", has("snares"), this.gear.snares, "10% more"], ["Digging sticks", has("digging_sticks"), this.gear.dig, "10% more"], [`Plants known (${Math.round((g.plantFactor - 1) * 100)}% more)`, true, true, "identify more from samples"]]],
+      ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"]]],
+      ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"]]],
+      ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["scout", [["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
+      ["miner", [["Metal picks", has("bronze_working"), this.metalTooled, metal ? "twice as much, and a quarter more" : "a quarter more"]]],
+      ["quarrier", [["Timber rollers", has("megaliths"), this.rollers, "15% more"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
+      ["shaftminer", [["Leather buckets", has("leather_buckets"), this.leatherBuckets, "10% more"]]],
+      ["scribe", [["Paper", has("paper"), this.papered, has("printing_press") ? "three times as many texts" : "30% more"]]],
+      ["weaver", [["Chlorine bleach", has("chlorine_bleach"), this.bleached, "20% more"]]],
+    ];
+    for (const [job, items] of rows) {
+      if (!this.jobCount(job)) continue;
+      const shown = items.filter((i) => i[1]).map(([name, , ok, what]) => ({ name, ok, what }));
+      if (shown.length) out.push({ job, items: shown });
+    }
+    return out;
+  }
   /** v0.162: every hunter has a fed dog at heel (checked daily) */
   dogsAtHeel = false;
   /** v0.163: the fishers have line and hooks to replace what they lose (checked daily) */

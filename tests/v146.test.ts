@@ -512,3 +512,17 @@ describe("v0.171 industry, part two", () => {
     expect(w.engineEff()).toBeCloseTo(e0 * 1.15);
   });
 });
+
+describe("v0.172 tools and gear panel", () => {
+  it("lists what each working trade has in hand and flags what has run out", () => {
+    const { g, w } = setup();
+    for (const t of ["fishing", "nets"]) g.s.techs[t] = 1;
+    g.s.level = 3; w.syncUnits(); w.workers[0].job = "fisher";
+    (w as any).wearGear(); g.s.r.nets = 0; (w as any).wearGear();
+    const row = w.gearReport().find((r) => r.job === "fisher")!;
+    expect(row).toBeTruthy();
+    expect(row.items.find((i) => i.name === "Nets")!.ok).toBe(false);
+    expect(row.items.some((i) => i.name === "Sails")).toBe(false);
+    expect(w.gearReport().some((r) => r.job === "scribe")).toBe(false);
+  });
+});

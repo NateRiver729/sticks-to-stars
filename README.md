@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.171**, The boring mill, interchangeable parts, the Newcomen engine, the barometer, the factory system and gas lighting no longer give flat job bonuses. Engines with bored cylinders burn 15% less fuel; parts made to gauge mean a worn machine part takes a quarter fewer spares; the others keep their real effects (pumped shafts, two-day forecasts, warmer factory clothing, work after dark).
+This is **v0.172**, The People tab now shows a Tools and gear panel: for every trade at work, what it has in hand (cord, baskets, snares, nets, weapons, dogs, sickles, metal tools, paper...) and what has run out, with what each item is worth.
+
+v0.171 was, The boring mill, interchangeable parts, the Newcomen engine, the barometer, the factory system and gas lighting no longer give flat job bonuses. Engines with bored cylinders burn 15% less fuel; parts made to gauge mean a worn machine part takes a quarter fewer spares; the others keep their real effects (pumped shafts, two-day forecasts, warmer factory clothing, work after dark).
 
 v0.170 was, Heat treatment, the spinning jenny, the power loom, chlorine bleach, the printing press, crucible steel, the rolling mill, chemistry and Portland cement no longer give flat job bonuses. Hardened tools help only while there are metal tools in hand, and wear slower; the jenny doubles what spinners make; weavers bleach with chlorine they use up; printing triples texts only with paper to print on; steel mills and furnaces recover more metal from each charge.
 
