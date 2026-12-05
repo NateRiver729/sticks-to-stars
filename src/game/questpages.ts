@@ -224,24 +224,7 @@ function chapterPage(ids: string[], spineTechs: string[]): { at: QuestPage["at"]
     x += Math.max(1, wu, wd) + (id === start || id.startsWith("prep:") ? 0 : 1);
     blocks.push({ id, x0, x1: x, cells: Object.keys(at).filter((k) => !before.has(k)) });
   }
-  // a long main line wraps into lanes, one under the next, so the page stays about as tall as it is wide
-  const total = x, LANE = Math.max(16, Math.ceil(Math.sqrt(total * 9)));
-  if (total > LANE * 1.6) {
-    let laneX = 0, laneY = 0, lane: typeof blocks = [];
-    const flush = () => {
-      if (!lane.length) return;
-      const cells = lane.flatMap((b) => b.cells);
-      const lo = Math.min(...cells.map((k) => at[k].y)), hi = Math.max(...cells.map((k) => at[k].y));
-      for (const k of cells) at[k] = { x: at[k].x - laneX, y: at[k].y - lo + laneY };
-      laneY += hi - lo + 2; lane = [];
-    };
-    blocks.forEach((b, i) => {
-      // never split a gathering quest from its technology
-      if (lane.length && b.x1 - laneX > LANE && !blocks[i - 1]?.id.startsWith("prep:")) { flush(); laneX = b.x0; }
-      lane.push(b);
-    });
-    flush();
-  }
+  // v0.186: the line never wraps: a chapter is one straight road from Start to End that you scroll along
   // anything not placed (shouldn't happen) goes in a row under the page
   const maxY = Math.max(0, ...Object.values(at).map((p) => p.y));
   let lx = 0;
@@ -294,6 +277,30 @@ function layered(ids: string[]): QuestPage["at"] {
   return Object.fromEntries(ids.map((id) => [id, { x: col[id], y: row[id] }]));
 }
 
+/** v0.186: a mastery page is many short ladders (make, then a day's worth, then hold). Each ladder is laid out
+ *  on its own, left to right, and the ladders stack one under the next, so every line stays short. */
+function stacked(ids: string[], edges: [string, string][]): QuestPage["at"] {
+  const up: Record<string, string> = Object.fromEntries(ids.map((id) => [id, id]));
+  const find = (x: string): string => (up[x] === x ? x : (up[x] = find(up[x])));
+  for (const [a, b] of edges) up[find(a)] = find(b);
+  const groups: Record<string, string[]> = {};
+  for (const id of ids) (groups[find(id)] ??= []).push(id);
+  const order = (id: string) => ids.indexOf(id);
+  const comps = Object.values(groups).sort((a, b) => Math.min(...a.map(order)) - Math.min(...b.map(order)));
+  // single quests with no ladder share rows, several to a row
+  const loose = comps.filter((c) => c.length === 1).flat(), ladders = comps.filter((c) => c.length > 1);
+  const out: QuestPage["at"] = {};
+  let y = 0;
+  for (const c of ladders) {
+    const p = layered(c);
+    for (const id of c) out[id] = { x: p[id].x, y: p[id].y + y };
+    y += Math.max(...c.map((id) => p[id].y)) + 1;
+  }
+  const per = Math.max(3, Math.max(0, ...Object.values(out).map((p) => p.x)) + 1);
+  loose.forEach((id, i) => (out[id] = { x: i % per, y: y + Math.floor(i / per) }));
+  return out;
+}
+
 /** A tall page folds into side-by-side bands, cut only between rows that no line crosses. */
 function band(ids: string[], pos: QuestPage["at"], edges: [string, string][]): QuestPage["at"] {
   const rows = Math.max(...ids.map((id) => pos[id].y)) + 1;
@@ -309,10 +316,11 @@ function band(ids: string[], pos: QuestPage["at"], edges: [string, string][]): Q
   for (let k = 1; k < bands; k++) {
     const want = Math.round(k * size);
     // the cut near the target crossed by fewest lines (clean if it can be)
+    // v0.186: only ever cut where no line crosses, so no line jumps from one band to the next
     let best = -1;
-    for (let d = 0; d < size * 0.45; d++) for (const r of [want - 1 + d, want - 1 - d]) {
-      if (r <= (cuts.at(-1) ?? -1) || r >= rows - 1) continue;
-      if (best < 0 || crossing[r] < crossing[best]) best = r;
+    for (let d = 0; d < rows && best < 0; d++) for (const r of [want - 1 + d, want - 1 - d]) {
+      if (r <= (cuts.at(-1) ?? -1) || r >= rows - 1 || crossing[r] > 0) continue;
+      best = r; break;
     }
     if (best >= 0) cuts.push(best);
   }
@@ -351,7 +359,7 @@ function makePage(id: string, title: string, sub: string, era: number, ids: stri
     // only the tree's own lines: the main line, and each quest from the one it hangs from
     shown = e2.links;
   }
-  pos ??= band(ids, layered(ids), edges);
+  pos ??= band(ids, id.startsWith("more:") ? stacked(ids, edges) : layered(ids), edges);
   if (id === "first") labels = [{ x: pos["make:sticks:1"].x, y: pos["make:sticks:1"].y, text: "Start", of: "make:sticks:1" }, { x: pos["fs:camp"].x, y: pos["fs:camp"].y, text: "End", of: "fs:camp" }];
   const ps = Object.values(pos);
   return { id, title, sub, era, quests: ids, at: pos, labels, edges: shown, cols: Math.max(0, ...ps.map((p) => p.x)) + 1, rows: Math.max(0, ...ps.map((p) => p.y)) + 1 };

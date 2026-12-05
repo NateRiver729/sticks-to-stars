@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.185**, Every era now has its own colour, warm to cool as you climb: tech cards fill with their era's colour once known, lines take the colour of where they lead, era names head the columns, and quest chapters wear the same colours. The tech panel is split into What it is, Needs (with ticks), Unlocks and Costs, and shows where you are on the main line. Quest lines that wrap onto the next row now route neatly around instead of cutting across.
+This is **v0.186**, No more quest lines jumping across the screen. Each chapter is now one straight road from Start to End that you scroll along, and mastery pages lay each ladder out on its own row so every line stays short. The quest page header takes its era's colour.
+
+v0.185 was, Every era now has its own colour, warm to cool as you climb: tech cards fill with their era's colour once known, lines take the colour of where they lead, era names head the columns, and quest chapters wear the same colours. The tech panel is split into What it is, Needs (with ticks), Unlocks and Costs, and shows where you are on the main line. Quest lines that wrap onto the next row now route neatly around instead of cutting across.
 
 v0.184 was, Every quest now opens with a green Goal box: one plain line saying what to do, your progress, and where to start (which station, job or resource to click).
 

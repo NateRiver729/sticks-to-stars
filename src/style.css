@@ -239,3 +239,6 @@ button.primary:disabled { background: var(--panel-2); color: var(--muted); borde
 .qb-chapters .qb-era { color: var(--ec, var(--muted)); font-weight: 700; }
 .tt-legend .k.known { border-color: #8a93a8; background: linear-gradient(90deg, #f0735a, #f39a4a, #e8bf4a, #a8d65a, #46c8e6, #b48cff); }
 .tt-legend .k.ready { box-shadow: 0 0 6px var(--ember); } .tt-legend .k.open { border-color: #6a7080; }
+/* v0.186: the quest page header and detail take the chapter's era colour */
+.qb-head h3 { color: var(--ec, var(--fg)); }
+.qb-head .qb-count b { color: var(--ec, var(--fg)); }

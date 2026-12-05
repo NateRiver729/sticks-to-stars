@@ -239,7 +239,7 @@ export class QuestTree {
   private head() {
     const p = this.page, done = p.quests.filter((id) => this.state[id] === "done").length, open = p.quests.filter((id) => this.state[id] === "open").length;
     const html = `<div><h3>${esc(p.title)}</h3><span class="hint">${esc(p.sub)}</span></div><div class="qb-count"><b>${done}/${p.quests.length}</b><span class="hint">${open ? `${open} open now` : done === p.quests.length ? "chapter complete" : "not open yet"}</span></div>`;
-    const el = document.getElementById("qthead")!;
+    const el = document.getElementById("qthead")!; el.style.setProperty("--ec", eraColor(p.era));
     if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
   private hits() {
@@ -337,7 +337,7 @@ export class QuestTree {
   }
 
   private detail() {
-    const det = document.getElementById("qtdetail")!;
+    const det = document.getElementById("qtdetail")!; det.style.setProperty("--ec", eraColor(this.page.era));
     const col = this.c(), g = col.game, ctx = col.questCtx();
     const d: QuestDef | undefined = this.sel ? QUEST[this.sel] : undefined;
     let html: string;
