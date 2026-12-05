@@ -58,7 +58,7 @@ describe("v0.20 recipes keep to real mass", () => {
     const fe = (2 * 55.845) / molarMass("Fe2O3");
     for (const r of job("furnaceman").recipes!) expect(r.outputs.pigiron! * 0.94, r.id).toBeLessThanOrEqual(r.inputs.ore! * fe);
     // coke ovens keep at most three quarters of the coal
-    for (const r of job("coker").recipes!) expect(r.outputs.coke! / r.inputs.coal!, r.id).toBeLessThanOrEqual(0.75);
+    for (const r of job("coker").recipes!) if (r.outputs.coke) expect(r.outputs.coke / (r.inputs.coal ?? r.inputs.washedcoal!), r.id).toBeLessThanOrEqual(0.75);
     // steelmaking loses mass, never gains it
     for (const r of job("steelworker").recipes!) {
       const iron = (r.inputs.pigiron ?? 0) + (r.inputs.metal ?? 0);

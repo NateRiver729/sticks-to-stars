@@ -154,8 +154,8 @@ export const JOBS: Job[] = [
   { id: "smelter", name: "Smelter", verb: "Smelt metal at a furnace", surface: "earth", color: "#e0743a", requires: "smelting", stations: ["furnace"], outputs: { lead: 0.14, copper: 0.077, tin: 0.144, bronze: 0.25, metal: 0.216, slag: 0.45 }, pollution: 0.01,
     // per worker per game minute, at the ore grade each recipe is balanced for (REF_GRADE): richer ore gives more metal
     recipes: [
-      // v0.231: galena lead carries about 0.3% silver; cupelling burns the lead to litharge (PbO, 1.08 kg per kg) in a bone-ash dish
-      { id: "cupel", name: "Cupel silver", requires: "cupellation", inputs: { lead: 0.2, wood: 0.06, bone: 0.002 }, air: 0.016, outputs: { silver: 0.0006, litharge: 0.215 }, fuel: "wood", minTemp: 900, process: ["cupellation"], pollution: 0.006 },
+      // v0.231: galena lead carries about 0.3% silver; cupelling burns the lead to litharge (PbO, 1.08 kg per kg) in a dish of lime-rich clay or bone ash
+      { id: "cupel", name: "Cupel silver", requires: "cupellation", inputs: { lead: 0.2, charcoal: 0.04, clay: 0.003 }, air: 0.016, outputs: { silver: 0.0006, litharge: 0.215 }, fuel: "charcoal", minTemp: 950, process: ["cupellation"], pollution: 0.006 },
       { id: "litharge", name: "Smelt litharge back to lead", requires: "cupellation", inputs: { litharge: 0.22, charcoal: 0.03 }, outputs: { lead: 0.195 }, fuel: "charcoal", minTemp: 700, process: ["lead_reduction"] },
       { id: "lead", name: "Lead", inputs: { leadore: 0.5, wood: 0.15 }, outputs: { lead: 0.135, slag: 0.3 }, fuel: "wood", minTemp: 800, ore: "leadore", process: ["lead_roasting", "lead_reduction"] },
       { id: "copper", name: "Copper", inputs: { copperore: 0.6, charcoal: 0.1 }, outputs: { copper: 0.077, slag: 0.45 }, fuel: "charcoal", minTemp: 1100, ore: "copperore", process: ["copper_smelting"] },
@@ -205,6 +205,11 @@ export const JOBS: Job[] = [
   { id: "gasman", name: "Gas stoker", verb: "Charge the retorts with coal and draw the coke", surface: "earth", color: "#6a7080", requires: "gas_lighting", stations: ["gasworks"], inputs: { coal: 0.4 }, outputs: { gas: 0.08, coke: 0.24, tar: 0.03 }, pollution: 0.012 },
   { id: "coker", name: "Coker", verb: "Bake coal into coke", surface: "earth", color: "#5a5a60", requires: "coke_making", stations: ["cokeoven"], outputs: { coke: 0.3, tar: 0.018 },
     recipes: [
+      // v0.232: coal (density 1.3) is jigged in water away from shale and pyrite (2.5 and 5): a sixth goes to the spoil heap,
+      // and the ash in the coke falls from about 15% to 7%. A jig is quick: one coker washes enough for several ovens
+      { id: "wash", name: "Wash coal", requires: "coal_washing", inputs: { coal: 3 }, outputs: { washedcoal: 2.65 } },
+      { id: "byproduct_washed", name: "By-product ovens, washed coal", requires: "byproduct_ovens", inputs: { washedcoal: 0.5 }, outputs: { coke: 0.37, tar: 0.02, ammonia: 0.0015 }, process: ["coking"], pollution: 0.004 },
+      { id: "beehive_washed", name: "Beehive ovens, washed coal", requires: "coal_washing", inputs: { washedcoal: 0.5 }, outputs: { coke: 0.33 }, process: ["coking"], pollution: 0.034 },
       { id: "byproduct", name: "By-product ovens", requires: "byproduct_ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.35, tar: 0.018, ammonia: 0.0014 }, process: ["coking"], pollution: 0.005 },
       { id: "beehive", name: "Beehive ovens", inputs: { coal: 0.5 }, outputs: { coke: 0.3 }, process: ["coking"], pollution: 0.04 },
     ] },

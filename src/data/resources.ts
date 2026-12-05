@@ -48,6 +48,7 @@ export const RESOURCES: Resource[] = [
   { id: "glass", name: "Glass" },
   { id: "acid", name: "Sulfuric acid" },
   { id: "coke", name: "Coke" },
+  { id: "washedcoal", name: "Washed coal" },
   { id: "pigiron", name: "Pig iron" },
   { id: "tar", name: "Coal tar" },
   { id: "gas", name: "Natural gas" },
