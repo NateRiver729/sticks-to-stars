@@ -1381,6 +1381,20 @@ export function drawBuilding(c: C, kind: string, x: number, y: number, size: num
       c.fillStyle = "#4a6a8a"; c.fillRect(x + w - 14, by - 46, 10, 8); c.fillStyle = "#3a3a3a"; c.fillRect(x + w - 13, by - 38, 2, 8); c.fillRect(x + w - 7, by - 38, 2, 8); // water tank
       if (busy) for (let i = 0; i < 2; i++) { const k = (t * 0.4 + i / 2) % 1; c.fillStyle = `rgba(200,200,205,${0.4 * (1 - k)})`; c.beginPath(); c.arc(cx - 6 + k * 4, by - 42 - k * 14, 3 + k * 5, 0, 7); c.fill(); }
       return;
+    case "trackingdish": {
+      shadow(c, cx, by - 3, w / 2 - 6);
+      c.fillStyle = "#8a8e94"; c.fillRect(cx - 4, by - 18, 8, 16); // pedestal
+      c.fillStyle = "#6a6e74"; c.fillRect(cx - 7, by - 6, 14, 4);
+      const tilt = 0.35 + 0.15 * Math.sin(t * 0.05);
+      c.save(); c.translate(cx, by - 20); c.rotate(-tilt);
+      c.fillStyle = "#e4e6ea"; c.beginPath(); c.ellipse(0, 0, 18, 7, 0, Math.PI, 0); c.fill(); // the dish
+      c.strokeStyle = "#b8bcc2"; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 0, 18, 7, 0, Math.PI, 0); c.stroke();
+      c.strokeStyle = "#9a9ea4"; c.beginPath(); c.moveTo(-10, -3); c.lineTo(0, -16); c.lineTo(10, -3); c.stroke(); // feed legs
+      c.fillStyle = "#c8a040"; c.fillRect(-1.5, -18, 3, 3); // the feed horn
+      c.restore();
+      if (busy) { c.fillStyle = `rgba(160,220,255,${0.4 + 0.3 * Math.sin(t * 3)})`; c.beginPath(); c.arc(cx + 6, by - 40, 1.5, 0, 7); c.fill(); }
+      return;
+    }
     case "airsep": {
       // v0.227: the compressor house, the tall frosted cold box with its column, and the liquid oxygen tank
       shadow(c, cx, by - 3, w / 2 - 4);

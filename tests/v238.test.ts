@@ -207,3 +207,11 @@ describe("v0.255 tool bits", () => {
     expect(w.toolFactor("smith")).toBe(1);
   });
 });
+
+describe("v0.256 tracking dish", () => {
+  it("the Deep Space Network is a dish you build, not a flat lunar bonus", async () => {
+    const { BUILDINGS } = await import("../src/data/buildings");
+    expect(TECHS.find((t) => t.id === "tracking_network")!.jobBoost?.lunarscientist).toBeUndefined();
+    expect(BUILDINGS.find((b) => b.id === "trackingdish")!.requires).toBe("tracking_network");
+  });
+});
