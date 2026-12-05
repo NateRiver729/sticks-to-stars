@@ -228,6 +228,12 @@ describe("v0.155 stone methods inside the chain", () => {
     g.s.r.axes = 5; g.s.r.birchtar = 0; (w as any).knap();
     expect(5 - g.s.r.axes).toBeCloseTo(used); // no tar in store: hafts fail as before
     expect(w.tarred).toBe(false);
+    // v0.190: ochre toughens the tar only while there is ochre to grind into it
+    g.s.techs.ochre = 1; g.s.r.axes = 5; g.s.r.birchtar = 1; g.s.r.ochre = 1; (w as any).knap();
+    expect(5 - g.s.r.axes).toBeCloseTo(used * 0.7 * 0.85);
+    expect(w.ochred).toBe(true);
+    g.s.r.axes = 5; g.s.r.ochre = 0; (w as any).knap();
+    expect(5 - g.s.r.axes).toBeCloseTo(used * 0.7);
     g.s.r.stonetools = 0; (w as any).knap();
     expect(w.toolFactor("gatherer")).toBe(1); // making do: knapping their own
   });

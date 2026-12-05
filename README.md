@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.189**, Birch tar is now a real material instead of a flat bonus. A knapper cooks it from birch bark peeled off saplings, under a wood fire, and only about a tenth comes out as glue. Axes and microlith barbs can be set in it, and while there's tar in store, woodcutters and hunters use a few grams a day re-setting loose heads and lose 30% fewer axes and points. Run out and the hafts fail as before. The People tab shows who has tar.
+This is **v0.190**, Ochre is now a real material. A knapper picks iron-stained lumps from the stone pile, roasts them from yellow to red and grinds them, and most of the rock ends up as waste grit. While there's ochre to grind into the tar, hafts hold 15% better again. Run out and the tar works alone.
+
+v0.189 was, Birch tar is now a real material instead of a flat bonus. A knapper cooks it from birch bark peeled off saplings, under a wood fire, and only about a tenth comes out as glue. Axes and microlith barbs can be set in it, and while there's tar in store, woodcutters and hunters use a few grams a day re-setting loose heads and lose 30% fewer axes and points. Run out and the hafts fail as before. The People tab shows who has tar.
 
 v0.188 was, Quest chapters now open at a readable size at their Start and scroll sideways along the road, instead of shrinking to fit. The chapter list is numbered and shows each chapter's state at a glance: open, a percentage, ✓ or locked.
 

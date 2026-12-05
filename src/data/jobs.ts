@@ -53,6 +53,8 @@ export const JOBS: Job[] = [
       // v0.155: microliths: a few grams of bladelet each, set in a row with glue, so a blank tips three times the darts
       // v0.189: birch bark peeled from saplings, rolled and cooked without air under a fire of wood; about a tenth comes out as glue
       { id: "tar", name: "Cook birch tar", requires: "birch_tar", inputs: { sticks: 0.04, wood: 0.01 }, outputs: { birchtar: 0.004 } },
+      // v0.190: ochre lumps picked from the stone pile, roasted yellow to red and ground; most of the rock is waste grit
+      { id: "ochre", name: "Roast and grind ochre", requires: "ochre", inputs: { stones: 0.03, wood: 0.004 }, outputs: { ochre: 0.008, debitage: 0.02 } },
       { id: "axes_tar", name: "Haft axes with birch tar", requires: "birch_tar", inputs: { blanks: 0.025, sticks: 0.02, birchtar: 0.002 }, outputs: { axes: 0.045, debitage: 0.002 } },
       { id: "microliths_tar", name: "Set microliths in birch tar", requires: "microliths", inputs: { blanks: 0.008, sticks: 0.014, birchtar: 0.003 }, outputs: { points: 0.025 } },
       { id: "microliths", name: "Set microlith barbs", requires: "microliths", inputs: { blanks: 0.008, sticks: 0.014, hideglue: 0.003 }, outputs: { points: 0.025 } },

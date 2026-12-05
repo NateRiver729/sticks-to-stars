@@ -107,6 +107,7 @@ export const RESOURCES: Resource[] = [
   { id: "waterskins", name: "Water skins" },
   { id: "firekits", name: "Fire kits" },
   { id: "birchtar", name: "Birch tar" },
+  { id: "ochre", name: "Ochre" },
   { id: "sickles", name: "Flint sickles" },
   { id: "manure", name: "Manure" },
   { id: "metaltools", name: "Metal tools" },
