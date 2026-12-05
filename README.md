@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.180**, People are free by default now. Clicking a resource sends the nearest free person for one load: they bring it home and are free again. Click something else and they go there instead, even if they were already out on an errand and nobody else is free. To keep someone at a job, pick it for them in their panel or a building, or press Keep at it (also on the right-click menu). Saves keep chosen jobs, and errands end on load.
+This is **v0.181**, Tooltips no longer fly in from the corner of the screen: they appear right at the cursor with a short fade. Hotbar buttons no longer jump up on hover; they glow instead.
+
+v0.180 was, People are free by default now. Clicking a resource sends the nearest free person for one load: they bring it home and are free again. Click something else and they go there instead, even if they were already out on an errand and nobody else is free. To keep someone at a job, pick it for them in their panel or a building, or press Keep at it (also on the right-click menu). Saves keep chosen jobs, and errands end on load.
 
 v0.179 was, Electrolytic refining recovers 10% more copper from the same ore. The contact process doubles acid making. Assembly lines and arc furnaces only help in works that get power. Arc welding cuts repair work on worn machine parts by 30%.
 

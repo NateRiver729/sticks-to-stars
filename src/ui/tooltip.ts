@@ -76,7 +76,8 @@ export class Tooltips {
     let x = this.x + 14, y = this.y + 18;
     if (x + r.width > innerWidth - 8) x = this.x - r.width - 12;
     if (y + r.height > innerHeight - 8) y = this.y - r.height - 12;
-    this.el.style.transform = `translate(${Math.max(6, x)}px, ${Math.max(6, y)}px)`;
+    // v0.181: placed by left/top, so the fade-in never slides it in from the corner
+    this.el.style.left = `${Math.max(6, x)}px`; this.el.style.top = `${Math.max(6, y)}px`;
   }
 
   hide() {

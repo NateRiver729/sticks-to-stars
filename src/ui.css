@@ -260,7 +260,7 @@ body.paused .speeds button.on { background: transparent; color: var(--ember); bo
 .toast .x { padding: 0 5px; min-width: 0; }
 
 /* tooltips */
-.tip { position: fixed; left: 0; top: 0; z-index: 60; max-width: calc(300px * var(--ui)); padding: calc(8px * var(--ui)) calc(10px * var(--ui)); background: var(--panel-solid); border: 1px solid var(--line-2); border-radius: 7px; box-shadow: var(--shadow); font-size: calc(var(--fs) * .92 * var(--ui)); line-height: 1.4; pointer-events: none; display: grid; gap: 4px; animation: tipIn .1s ease-out; }
+.tip { position: fixed; left: 0; top: 0; z-index: 60; max-width: calc(300px * var(--ui)); padding: calc(8px * var(--ui)) calc(10px * var(--ui)); background: var(--panel-solid); border: 1px solid var(--line-2); border-radius: 7px; box-shadow: var(--shadow); font-size: calc(var(--fs) * .92 * var(--ui)); line-height: 1.4; pointer-events: none; display: grid; gap: 4px; animation: tipIn .14s ease-out; }
 .tip.wide { max-width: calc(440px * var(--ui)); }
 @keyframes tipIn { from { opacity: 0; } }
 .tip-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
@@ -513,13 +513,11 @@ button:has(.dot-badge) { overflow: visible; }
 @keyframes shimmer { 60%, 100% { transform: translateX(100%); } }
 .win:hover { box-shadow: 0 0 0 1px rgba(233,162,59,.12), var(--shadow); }
 .win-head { transition: background .2s; }
-.hot { transition: transform .15s cubic-bezier(.2,.9,.25,1.3), border-color .15s, box-shadow .15s; }
-.hot:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+.hot { transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.hot:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--line-2), 0 4px 12px rgba(0,0,0,.3); }
 .hotbar, .minimap canvas { animation: riseIn .4s cubic-bezier(.2,.9,.25,1.1) both; }
 @keyframes riseIn { from { opacity: 0; transform: translate(var(--tx, 0), 14px); } }
 .hotbar { --tx: -50%; }
-.tip { transform-origin: top left; }
-@keyframes tipIn { from { opacity: 0; transform: scale(.96) translateY(3px); } }
 .topbar { background-image: linear-gradient(180deg, rgba(255,255,255,.035), transparent); }
 .brand h1 { background: linear-gradient(90deg, var(--ember) 0%, #ffd790 45%, var(--ember) 60%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: brandSheen 7s ease-in-out infinite; }
 @keyframes brandSheen { 0%, 70% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
