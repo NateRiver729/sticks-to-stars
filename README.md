@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.206**, Robotics, Nuclear power and Helium-3 fusion no longer give every worker a flat +20%: like electricity, their bonus scales with the share of power demand your generators meet, so robots stop when the current does. The test player now builds and staffs a power station once it knows electricity.
+This is **v0.207**, When you know electricity and the generators fall short, the Stock warnings say how much of the machines' demand is met and how much of the bonus to all work you are getting (for example +20% of a possible +65%), with what to build next. With no generators at all it says so and points to the power station.
+
+v0.206 was, Robotics, Nuclear power and Helium-3 fusion no longer give every worker a flat +20%: like electricity, their bonus scales with the share of power demand your generators meet, so robots stop when the current does. The test player now builds and staffs a power station once it knows electricity.
 
 v0.205 was, Electricity and the Power grid no longer speed up every worker by a flat 50% and 15%. The bonus now scales with how much of your machines' demand the generators and batteries actually meet: none without power stations, half during shortages, nothing in a blackout.
 

@@ -772,5 +772,6 @@ describe("v0.184 quest goals", () => {
     g.gridShare = 0; expect(g.workMultiplier).toBeCloseTo(base);
     g.gridShare = 1; expect(g.workMultiplier).toBeCloseTo(base + 0.5);
     g.gridShare = 0.5; expect(g.workMultiplier).toBeCloseTo(base + 0.25);
+    expect(g.gridBonus.max).toBeCloseTo(0.5); expect(g.gridBonus.got).toBeCloseTo(0.25);
   });
 });

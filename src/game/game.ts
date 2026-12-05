@@ -227,6 +227,8 @@ export class Game {
   }
   /** v0.205: the share of the machines' demand the power supply meets on Earth (eased), 0..1 */
   gridShare = 0;
+  /** v0.207: the bonus to all work that comes through the wires: all of it at full power, and what you get now */
+  get gridBonus() { let max = 0; for (const t of TECHS) if (GRID_TECHS.has(t.id) && t.workBoost && this.has(t.id)) max += t.workBoost; return { max, got: max * this.gridShare }; }
   /** Extra speed for one job from techs like Irrigation (farmers). */
   private boosts: { n: number; m: Record<string, number> } = { n: -1, m: {} };
   /** goes up whenever a tech is learned, so cached bonuses know to refresh */

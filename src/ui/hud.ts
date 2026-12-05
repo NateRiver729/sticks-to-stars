@@ -457,6 +457,13 @@ export class Hud {
     if (w.surface === "earth" && w.pollution > 0.05) warn.push(`Industry is hurting Earth (-${(w.pollution * POLLUTION_DAMAGE * 60).toFixed(2)}%/h, it heals ${(EARTH_RECOVERY * 60).toFixed(1)}%/h).`);
     if (w.surface === "earth" && w.riverIce >= ICE.wheelStop) warn.push(`The river is frozen: ${w.riverIce.toFixed(0)} cm of ice${w.riverIce >= ICE.foot ? `, strong enough for ${iceBears(w.riverIce)}: people walk across` : ", too thin to walk on"}. Water wheels stand still and boats are iced in.`);
     if (w.surface === "earth" && w.worstAir > SMOG.threshold) { const bad = w.units.filter((u) => (u.smog ?? 0) > SMOG.threshold).length; warn.push(`${airWord(w.worstAir, 0) === "clean" ? "Smoky" : airWord(w.worstAir, 0)[0].toUpperCase() + airWord(w.worstAir, 0).slice(1)}: ${bad} ${bad === 1 ? "person breathes" : "people breathe"} up to ${num(w.worstAir)} µg/m³ of smoke and SO₂ (WHO guide ${SMOG.whoSmoke}). Bronchitis follows. The wind blows toward the ${compass(w.windDir)}: live upwind of the chimneys${this.g.has("tall_chimneys") ? "" : ", or learn Tall chimneys"}.`); }
+    // v0.207: what electric light and motors are giving, against what they would at full power
+    if (w.surface === "earth" && g.has("electricity") && g.gridShare < 0.95) {
+      const gb = g.gridBonus, pct = (v: number) => Math.round(v * 100), ps = g.s.builds.powerstation ?? 0;
+      warn.push(gb.got < 0.005 && !w.buildings.some((b) => ["steamengine", "powerstation", "fissionplant", "windturbine", "solarpark", "geothermal", "waterwheel", "windmill"].includes(b.kind))
+        ? `No generators: the +${pct(gb.max)}% that electric light and motors give all work is lost until something feeds the wires. ${g.has("steam_turbine") ? "Build a power station and give it 2 engine men." : "Learn the Steam turbine for power stations."}`
+        : `The generators meet ${pct(g.gridShare)}% of what the machines ask for: all work gets +${pct(gb.got)}% of a possible +${pct(gb.max)}%. ${ps ? "Build another power station, staff it fully, or add batteries." : "Build a power station, or more generators or batteries."}`);
+    }
     if (w.surface === "moon" && (s.r.oxygen <= 0 || s.r.water <= 0)) warn.push("The base is short of oxygen or water: Moon crews work at half speed.");
     const wt = warn.join("\n");
     if (this.keys.warn !== wt) { this.keys.warn = wt; syncWarnings($("warn"), warn); }
