@@ -75,3 +75,16 @@ describe("v0.241 spacesuits", () => {
     expect(m.toolFactor("regolithminer")).toBe(1);
   });
 });
+
+describe("v0.242 bone grease and pemmican", () => {
+  it("smokers render grease and pound pemmican; scouts carrying it range further", () => {
+    const sm = JOBS.find((j) => j.id === "smoker")!.recipes!;
+    expect(sm.find((r) => r.id === "grease")!.inputs!.bone).toBeGreaterThan(0);
+    expect(sm.find((r) => r.id === "pemmican")!.inputs!.fat).toBeGreaterThan(0);
+    const g = new Game(freshState(), rng(3)), c = new Colony(g, 3), w = c.earth;
+    w.gear.pemmican = true;
+    const before = w.scoutKit;
+    g.s.techs.bone_grease = 1;
+    expect(w.scoutKit).toBe(before + 2);
+  });
+});

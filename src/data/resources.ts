@@ -88,6 +88,7 @@ export const RESOURCES: Resource[] = [
   { id: "plates", name: "Photographic plates" },
   { id: "anodes", name: "Carbon anodes" },
   { id: "suits", name: "Spacesuits" },
+  { id: "pemmican", name: "Pemmican" },
   { id: "groundaxes", name: "Ground stone axes" },
   { id: "blanks", name: "Flake and blade blanks" },
   { id: "stonetools", name: "Stone tools" },

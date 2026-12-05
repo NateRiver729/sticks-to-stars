@@ -103,6 +103,10 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "salt", name: "Salt and dry", requires: "salt_making", inputs: { food: 3, salt: 0.002 }, outputs: { drymeat: 0.0108 } },
       { id: "shives", name: "Smoke over shives", requires: "flax", inputs: { food: 2, shives: 0.015 }, outputs: { drymeat: 0.0069 } },
+      // v0.242: bone grease: about a sixth of a long bone's weight is grease, freed by smashing and simmering with hot stones;
+      // pemmican: dried meat pounded to powder and bound with as much again of grease, keeps for years
+      { id: "grease", name: "Render bone grease", requires: "bone_grease", inputs: { bone: 0.05, stones: 0.005, wood: 0.008 }, outputs: { fat: 0.007, food: 0.004 } },
+      { id: "pemmican", name: "Pound pemmican", requires: "bone_grease", inputs: { drymeat: 0.005, fat: 0.004 }, outputs: { pemmican: 0.009 } },
       { id: "smoke", name: "Smoke over the fire", inputs: { food: 2, wood: 0.01 }, outputs: { drymeat: 0.0069 } },
     ] },
   // v0.153: cheese. A cheesemaker handles about 100 litres of milk a day; ten litres make a kilogram
