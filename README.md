@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.290**, Telegraph cells: the telegraph used to be a flat bonus scaled by the grid. Now it runs on its own Daniell cells, as real lines did: chemists set them up from copper, zinc and acid, and scholars with cells to keep their lines alive do 10% more, wasting about 20 g each a day.
+This is **v0.291**, Radar magnetrons: radar used to be a flat bonus. Now engineers bore cavity magnetrons from copper, and stargazers with magnetrons and the current to drive them bounce pulses off the Moon and planets and do 10% more, wearing out about 10 g each a day.
+
+v0.290 was, Telegraph cells: the telegraph used to be a flat bonus scaled by the grid. Now it runs on its own Daniell cells, as real lines did: chemists set them up from copper, zinc and acid, and scholars with cells to keep their lines alive do 10% more, wasting about 20 g each a day.
 
 v0.289 was, Roller-cone bits: the tricone bit used to speed rotary rigs for free. Now smiths forge roller-cone bits from steel, drillers wear through about 1 kg of bit each a day, and only while there are bits to change does a rotary rig drill 20% faster. The tools panel now shows drilling mud and bits for drillers.
 

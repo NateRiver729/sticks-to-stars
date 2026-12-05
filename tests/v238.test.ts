@@ -571,3 +571,11 @@ describe("v0.290 telegraph cells", () => {
     expect(r.inputs.copper! + r.inputs.acid! + r.inputs.metal!).toBeGreaterThanOrEqual(r.outputs.cells!);
   });
 });
+
+describe("v0.291 radar magnetrons", () => {
+  it("radar astronomy needs magnetrons engineers bore, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "radar")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "magnetrons")!;
+    expect(r.inputs.copper! + r.inputs.metal!).toBeGreaterThanOrEqual(r.outputs.magnetrons!);
+  });
+});

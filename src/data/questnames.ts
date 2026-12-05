@@ -172,6 +172,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:containerization": "One Standard Box",
   "tech:statistical_quality": "Watch the Process",
   "tech:radar": "Timed by Echo",
+  "recipe:engineer:magnetrons": "Whistles for Electrons",
+  "make:magnetrons": "Cavities in Copper",
   "tech:weather_forecasting": "Tomorrow's Weather",
   "tech:staging": "Drop What's Empty",
   "tech:turbopumps": "Tonnes a Second",

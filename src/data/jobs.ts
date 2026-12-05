@@ -385,6 +385,8 @@ export const JOBS: Job[] = [
       // v0.276: gyros and accelerometers on a gimballed platform, with the electronics to integrate them
       // v0.284: indium tin oxide electrodes laid on glass, with a copper driver
       { id: "dustscreens", name: "Lay dust screens", requires: "dust_mitigation", inputs: { glass: 0.006, tin: 0.001, copper: 0.002 }, outputs: { dustscreens: 0.009 } },
+      // v0.291: a copper block bored with resonant cavities round a hot cathode
+      { id: "magnetrons", name: "Bore cavity magnetrons", requires: "radar", inputs: { copper: 0.006, metal: 0.002 }, outputs: { magnetrons: 0.007 } },
       // v0.283: copper liners milled with coolant channels and closed with a steel jacket
       { id: "liners", name: "Mill cooled chamber liners", requires: "regenerative_cooling", inputs: { copper: 0.008, steel: 0.004 }, outputs: { liners: 0.011 } },
       { id: "gyros", name: "Assemble guidance platforms", requires: "inertial_guidance", inputs: { steel: 0.01, chips: 0.004 }, outputs: { gyros: 0.012 } },
