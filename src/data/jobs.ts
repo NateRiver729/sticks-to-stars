@@ -25,6 +25,8 @@ export const JOBS: Job[] = [
       { id: "rafts", name: "Lash rafts", requires: "rafts", inputs: { sticks: 0.08, cord: 0.004 }, outputs: { rafts: 0.08 } },
       { id: "bedding", name: "Lay bedding mats", requires: "bedding", inputs: { fiber: 0.05 }, outputs: { bedding: 0.05 } },
       // v0.271: a bent stick frame laced with strips of cured skin and tied on with cord
+      // v0.286: straw combed straight and tied in bundles
+      { id: "thatch", name: "Tie thatch bundles", requires: "thatching", inputs: { straw: 0.04, cord: 0.002 }, outputs: { thatch: 0.04 } },
       // v0.285: a wicker funnel into a closed basket
       { id: "fishtraps", name: "Weave fish traps", requires: "fish_traps", inputs: { sticks: 0.03, fiber: 0.02, cord: 0.004 }, outputs: { fishtraps: 0.05 } },
       { id: "snowshoes", name: "Lace snowshoes", requires: "snowshoes", inputs: { sticks: 0.03, skins: 0.004, cord: 0.003 }, outputs: { snowshoes: 0.035 } },

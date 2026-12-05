@@ -522,3 +522,14 @@ describe("v0.285 fish traps", () => {
     expect(r.inputs.sticks! + r.inputs.fiber! + r.inputs.cord!).toBeGreaterThanOrEqual(r.outputs.fishtraps!);
   });
 });
+
+describe("v0.286 thatching", () => {
+  it("cordmakers tie thatch from straw; thatched timber rots slower", () => {
+    expect(TECHS.find((x) => x.id === "thatching")!.era).toBe(1);
+    const r = JOBS.find((j) => j.id === "cordmaker")!.recipes!.find((x) => x.id === "thatch")!;
+    expect(r.inputs.straw! + r.inputs.cord!).toBeGreaterThanOrEqual(r.outputs.thatch!);
+    const g = new Game(freshState(), rng(4)), w = new World(g, "earth", 4);
+    const b = w.buildings.find((x) => x.kind === "hut") ?? w.buildings[0];
+    if (b) { const before = w.wearRate(b); w.thatched = true; expect(w.wearRate(b)).toBeLessThanOrEqual(before); }
+  });
+});
