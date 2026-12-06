@@ -763,3 +763,11 @@ describe("v0.317 nutrient salts", () => {
     expect(r.inputs.fertilizer! + r.inputs.acid!).toBeGreaterThanOrEqual(r.outputs.nutrients!);
   });
 });
+
+describe("v0.318 whetstones", () => {
+  it("is a Metal Age side tech: knappers shape hones that slow metal tool wear", () => {
+    expect(TECHS.find((t) => t.id === "whetstones")!.era).toBe(2);
+    const r = JOBS.find((j) => j.id === "knapper")!.recipes!.find((x) => x.id === "whetstones")!;
+    expect(r.inputs.stones!).toBeGreaterThanOrEqual(r.outputs.whetstones! + r.outputs.debitage!);
+  });
+});

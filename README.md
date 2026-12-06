@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.317**, Nutrient salts: bioregenerative life support used to give the Moon's oxygen and water technicians a flat bonus. Now chemists blend hydroponic nutrient salts from fertilizer, and while the Moon base has them (20 g a technician a day, for what inedible roots lock up), oxygen and water technicians get 10% more done with algae tanks beside them.
+This is **v0.318**, Whetstones: a new Metal Age side technology. Knappers shape bars of fine sandstone into hones (Eidsborg schist was shipped across the Viking world), and while there are whetstones to go round (3 g a worker a day, worn hollow), metal tools wear 30% slower, so the smiths are needed less.
+
+v0.317 was, Nutrient salts: bioregenerative life support used to give the Moon's oxygen and water technicians a flat bonus. Now chemists blend hydroponic nutrient salts from fertilizer, and while the Moon base has them (20 g a technician a day, for what inedible roots lock up), oxygen and water technicians get 10% more done with algae tanks beside them.
 
 v0.316 was, Maser amplifiers: the Deep Space Network used to give stargazers a flat bonus. Now chip engineers build ruby maser amplifiers cooled to 4 K (a ruby rod, copper waveguide, chips and a helium cooler), and stargazers with a maser on the dish and current to run it hear 10% more, using about 5 g each a day as coolers wear.
 

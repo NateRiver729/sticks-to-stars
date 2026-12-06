@@ -122,6 +122,7 @@ export const RESOURCES: Resource[] = [
   { id: "bondwire", name: "Bonding wire" },
   { id: "masers", name: "Maser amplifiers" },
   { id: "nutrients", name: "Nutrient salts" },
+  { id: "whetstones", name: "Whetstones" },
   { id: "alfluoride", name: "Aluminium fluoride" },
   { id: "mud", name: "Drilling mud" },
   { id: "dyes", name: "Aniline dyes" },
