@@ -253,6 +253,8 @@ export const JOBS: Job[] = [
       // v0.288: a bimetal coil turning a pointer behind glass
       { id: "thermometers", name: "Make dial thermometers", requires: "pasteurization", inputs: { glass: 0.002, steel: 0.002, brass: 0.001 }, outputs: { thermometers: 0.005 } },
       { id: "xraytubes", name: "Seal X-ray tubes", requires: "xray_crystallography", inputs: { glass: 0.005, copper: 0.003 }, outputs: { xraytubes: 0.007 } },
+      // v0.300: a crown glass lens and a lead flint glass lens ground to matching curves and cemented; most of the glass is ground away
+      { id: "objectives", name: "Grind achromatic objectives", requires: "great_refractors", inputs: { glass: 0.006, lead: 0.002 }, outputs: { objectives: 0.004 } },
       // v0.272: flasks, retorts and tubes blown and lamp-worked; some cracks in the annealing
       { id: "glassware", name: "Blow laboratory glassware", requires: "experiment", inputs: { glass: 0.012, wood: 0.02 }, outputs: { glassware: 0.01 } },
       // v0.238: a blank pressed from good glass, ground to a curve on an iron lap with wet sand, finer and finer, then polished

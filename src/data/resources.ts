@@ -126,6 +126,7 @@ export const RESOURCES: Resource[] = [
   { id: "yokes", name: "Ox yokes" },
   { id: "armillaries", name: "Armillary spheres" },
   { id: "airpumps", name: "Air pumps" },
+  { id: "objectives", name: "Achromatic objectives" },
   { id: "glassware", name: "Laboratory glassware" },
   { id: "cans", name: "Tin cans" },
   { id: "radios", name: "Crystal sets" },

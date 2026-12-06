@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.299**, Air pumps: experiment's naturalist bonus used to be flat. Now smiths make air pumps from copper and a glass bell jar (Boyle and Hooke, 1659), and naturalists with a pump to try things in get 20% more done, wearing about 10 g each a day as valves and jars give out.
+This is **v0.300**, Achromatic objectives: great refractors' stargazer bonus used to be flat. Now glassmakers grind achromatic objectives from crown glass and lead flint glass (Dollond, 1758; Fraunhofer, 1824), and stargazers with a great objective to look through see 40% more, wearing about 5 g each a day as lenses chip and cement yellows.
+
+v0.299 was, Air pumps: experiment's naturalist bonus used to be flat. Now smiths make air pumps from copper and a glass bell jar (Boyle and Hooke, 1659), and naturalists with a pump to try things in get 20% more done, wearing about 10 g each a day as valves and jars give out.
 
 v0.298 was, Armillary spheres: astronomy's stargazer bonus used to be flat. Now smiths cast bronze armillary spheres, and stargazers with a true sphere to sight through see half as much again, wearing about 10 g each a day as rings warp and scales wear. Astronomy keeps its scholar and farmer bonuses.
 

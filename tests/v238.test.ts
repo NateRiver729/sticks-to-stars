@@ -631,3 +631,11 @@ describe("v0.299 air pumps", () => {
     expect(r.inputs.copper! + r.inputs.glass!).toBeGreaterThanOrEqual(r.outputs.airpumps!);
   });
 });
+
+describe("v0.300 achromatic objectives", () => {
+  it("great refractors' stargazer bonus comes from objectives glassmakers grind", () => {
+    expect(TECHS.find((t) => t.id === "great_refractors")!.jobBoost!.stargazer).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((x) => x.id === "objectives")!;
+    expect(r.inputs.glass! + r.inputs.lead!).toBeGreaterThanOrEqual(r.outputs.objectives!);
+  });
+});
