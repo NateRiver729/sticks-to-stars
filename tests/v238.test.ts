@@ -615,3 +615,11 @@ describe("v0.297 ox yokes", () => {
     expect(w.yoked).toBe(false);
   });
 });
+
+describe("v0.298 armillary spheres", () => {
+  it("astronomy's stargazer bonus comes from bronze armillaries smiths cast", () => {
+    expect(TECHS.find((t) => t.id === "astronomy")!.jobBoost!.stargazer).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "armillaries")!;
+    expect(r.inputs.bronze!).toBeGreaterThanOrEqual(r.outputs.armillaries!);
+  });
+});

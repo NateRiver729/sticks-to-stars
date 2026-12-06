@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.297**, Ox yokes: a new Neolithic side tech. Cordmakers carve yokes from stout poles and rawhide, and while there are yokes to re-cut (about 300 g a pasture a day) plough oxen till a fifth faster.
+This is **v0.298**, Armillary spheres: astronomy's stargazer bonus used to be flat. Now smiths cast bronze armillary spheres, and stargazers with a true sphere to sight through see half as much again, wearing about 10 g each a day as rings warp and scales wear. Astronomy keeps its scholar and farmer bonuses.
+
+v0.297 was, Ox yokes: a new Neolithic side tech. Cordmakers carve yokes from stout poles and rawhide, and while there are yokes to re-cut (about 300 g a pasture a day) plough oxen till a fifth faster.
 
 v0.296 was, Quest book polish toward the concept: a Book view (button at the top left of the page) shows every chapter at once, one column per part and one box per chapter, ticked when done and showing how far through it you are; the road chapters are joined in order by the main line, and the optional ones hang off the road. Click a chapter to open it; Chapter returns to the page.
 

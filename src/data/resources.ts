@@ -124,6 +124,7 @@ export const RESOURCES: Resource[] = [
   { id: "icebits", name: "Heated coring bits" },
   { id: "billets", name: "Antler billets" },
   { id: "yokes", name: "Ox yokes" },
+  { id: "armillaries", name: "Armillary spheres" },
   { id: "glassware", name: "Laboratory glassware" },
   { id: "cans", name: "Tin cans" },
   { id: "radios", name: "Crystal sets" },

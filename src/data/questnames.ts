@@ -496,6 +496,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:iron_smelting": "The Bloom",
   "tech:carpentry": "Joints and Joinery",
   "tech:astronomy": "The Sun in the Middle",
+  "recipe:smith:armillaries": "Rings for the Sky",
+  "make:armillaries": "Read Off the Scales",
   "tech:engineering": "Built on Purpose",
   "make:ore": "Red Rock",
   "make:metal": "The First Iron",
