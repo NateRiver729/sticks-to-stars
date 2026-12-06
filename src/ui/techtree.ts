@@ -47,6 +47,12 @@ function layout() {
       const xs = m >= 0 ? e * EW + 24 + ((m + 0.5) / mains.length) * (EW - 48) : e * EW + 24 + (sub * (EW - 48)) / Math.max(1, k - 1) + ((h % 13) - 6);
       pos[id] = { x: xs, y: TOP + ((i + 0.5) / n) * (H - TOP - 10) + (((h >> 5) % 7) - 3) };
     });
+    // v0.329: a short column (Classic) keeps each tech near its needs and the main line's diagonal, instead of
+    // stretching two or three squares from the top of the page to the bottom
+    if (n <= 8) {
+      let last = -Infinity;
+      for (const id of ids) { const y = Math.max(TOP + 10, Math.min(H - 10, tmp[id]), last + 46); pos[id].y = y; last = y; }
+    }
   }
   return pos;
 }

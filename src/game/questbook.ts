@@ -1,3 +1,5 @@
+import { CLASSIC } from "../core/mode";
+import { CLASSIC_RES } from "../data/classic";
 // The quest book: every step from one person with nothing to a working space program, generated from
 // the game's own contents so it grows with every update. Each resource, building, technology, job,
 // mineral, element, mission and milestone gets a ladder of quests, and each rung needs the one below.
@@ -166,7 +168,21 @@ function build(): QuestDef[] {
   return q;
 }
 
-const QUESTS_RAW: QuestDef[] = build();
+/** v0.329: Classic keeps only quests its content can finish: no minerals, elements, machine parts or sky,
+ *  only the original resources, and nothing whose prerequisite was cut */
+function classicQuests(q: QuestDef[]): QuestDef[] {
+  const resOk = (id: string) => { const m = id.match(/^(make|day|hold|stock):([a-z0-9]+)/); return !m || CLASSIC_RES.has(m[2]); };
+  const drop = /^(hub|mineral|element|part|recipe|power|known):|^ms:(toolstone|bodies):/;
+  let kept = q.filter((d) => !drop.test(d.id) && resOk(d.id));
+  for (let changed = true; changed;) {
+    const ids = new Set(kept.map((d) => d.id));
+    const next = kept.filter((d) => d.req.every((r) => ids.has(r)));
+    changed = next.length !== kept.length; kept = next;
+  }
+  for (const d of kept) if (d.links) { const ids = new Set(kept.map((x) => x.id)); d.links = d.links.filter((l) => ids.has(l)); }
+  return kept;
+}
+const QUESTS_RAW: QuestDef[] = CLASSIC ? classicQuests(build()) : build();
 for (const d of QUESTS_RAW) if (d.id.startsWith("prep:")) { const t = QUESTS_RAW.find((x) => x.id === `tech:${d.id.split(":")[1]}`); if (t) (t.links ??= []).push(d.id); }
 
 // ---- first steps: written by hand. The opening minutes, one person to a working camp. Some are new,

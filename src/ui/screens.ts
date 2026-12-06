@@ -1,3 +1,4 @@
+import { CLASSIC } from "../core/mode";
 // Full-screen pages: main menu, pause menu, settings, saves, statistics, shortcuts and credits,
 // plus a small confirm dialog. They draw into one overlay element and talk to the game through hooks.
 import { clayOf } from "../science/ceramics";
@@ -210,7 +211,7 @@ export class Screens {
   private locationPicker() {
     const cell = (c: number) => { const k = Math.max(0, Math.min(1, (c + 30) / 60)); return `hsl(${Math.round(230 - k * 230)} 70% ${Math.round(38 + 12 * Math.sin(k * Math.PI))}%)`; };
     const hemi = (l: Location) => `${Math.abs(l.lat).toFixed(1)}° ${l.lat >= 0 ? "N" : "S"}, ${Math.abs(l.lon).toFixed(1)}° ${l.lon >= 0 ? "E" : "W"}`;
-    return `<p class="hint">Every place uses its real climate: monthly temperatures, rain and day length. Winter matters. Food rots faster in the heat, and people freeze without firewood. If everyone dies, the colony is gone for good.</p>
+    return `<p class="hint">${CLASSIC ? "Every place still has its real climate and seasons to look at, but in Classic nobody freezes and nothing rots." : "Every place uses its real climate: monthly temperatures, rain and day length. Winter matters. Food rots faster in the heat, and people freeze without firewood. If everyone dies, the colony is gone for good."}</p>
       <div class="loc-grid">${LOCATIONS.map((l) => {
         const lo = Math.min(...l.tempC), hi = Math.max(...l.tempC), wet = l.wetDays.reduce((a, b) => a + b, 0);
         return `<button type="button" class="loc-card" data-act="startat" data-loc="${l.id}">
@@ -225,7 +226,7 @@ export class Screens {
   private mainMenu() {
     const latest = this.saves.latest();
     const cont = this.h.canContinue();
-    return `<canvas class="mm-bg" aria-hidden="true"></canvas><div class="main-menu"><div class="mm-title"><h1>${[..."STICKS"].map((ch, i) => `<b style="--i:${i}">${ch}</b>`).join("")}<span>to</span>${[..."STARS"].map((ch, i) => `<b style="--i:${i + 7}">${ch}</b>`).join("")}</h1><p>From one person with nothing to the stars. v${pkgVersion}</p></div>
+    return `<canvas class="mm-bg" aria-hidden="true"></canvas><div class="main-menu"><div class="mm-title"><h1>${[..."STICKS"].map((ch, i) => `<b style="--i:${i}">${ch}</b>`).join("")}<span>to</span>${[..."STARS"].map((ch, i) => `<b style="--i:${i + 7}">${ch}</b>`).join("")}</h1><p>${CLASSIC ? "Classic · the first version, rebuilt. " : ""}From one person with nothing to the stars. v${pkgVersion}</p></div>
       <nav class="mm-list">
         <button type="button" class="mm-btn primary" data-act="continue" ${cont ? "" : "disabled"}>Continue${latest && cont ? `<small>${esc(latest.name)} · ${esc(latest.era)} · year ${num(latest.year, "full")}</small>` : ""}</button>
         <button type="button" class="mm-btn" data-act="new">New game</button>

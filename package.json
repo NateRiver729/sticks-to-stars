@@ -1,14 +1,16 @@
 {
   "name": "sticks-to-stars",
   "private": true,
-  "version": "0.0.328",
+  "version": "0.0.329",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:classic": "tsc --noEmit && vite build --mode classic",
+    "tauri:classic": "tauri build --config src-tauri/tauri.classic.conf.json"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",

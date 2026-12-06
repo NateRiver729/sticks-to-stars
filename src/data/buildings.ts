@@ -1,6 +1,7 @@
+import { classicBuildings } from "./classic";
 import type { Building } from "./types";
 
-export const BUILDINGS: Building[] = [
+export const BUILDINGS: Building[] = classicBuildings([
   { id: "camp", name: "Camp", description: "Where it all started. Workers bring everything here. Holds 300 of each thing.", surface: "earth", cost: {}, size: 2, storage: true, store: 300, max: 0, capacity: 99 },
   { id: "stockpile", name: "Stockpile", description: "A marked patch of ground. Holds 150 more of each thing.", surface: "earth", cost: { sticks: 30, stones: 20 }, size: 1, storage: true, store: 150 },
   { id: "leanto", name: "Lean-to", description: "Sleeps 1 more person.", surface: "earth", cost: { sticks: 15, fiber: 8 }, size: 1, housing: 1 },
@@ -102,6 +103,6 @@ export const BUILDINGS: Building[] = [
   { id: "moonlab", name: "Lunar observatory", description: "+15% knowledge. Up to 4 scientists.", surface: "moon", requires: "lunar_landing", cost: { steel: 60, chips: 30, regolith: 60 }, size: 2, max: 2, knowledgeBoost: 0.15, capacity: 4 },
   { id: "solarfarm", name: "Solar array", description: "Silicon panels tracking a Sun that takes two weeks to cross the sky. Moon workers +20% each in the lunar day, nothing in the two-week night.", surface: "moon", requires: "regolith_processing", cost: { steel: 30, chips: 15 }, size: 2 },
   { id: "moonreactor", name: "Fission surface power", description: "A small uranium reactor buried in regolith for shielding, with Stirling engines and radiators: tens of kilowatts, day and night (NASA Kilopower; the KRUSTY test ran in 2018). The base works through the lunar night, and +10% always.", surface: "moon", requires: "nuclear_power", cost: { steel: 60, chips: 30 }, size: 1, max: 2 },
-];
+]);
 
 export const BUILDING = Object.fromEntries(BUILDINGS.map((b) => [b.id, b])) as Record<string, Building>;

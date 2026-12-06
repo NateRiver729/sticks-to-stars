@@ -1,8 +1,9 @@
+import { classicTechs } from "./classic";
 import type { Tech } from "./types";
 
 // era: 0 Survival, 1 Settlement, 2 Metal, 3 Industry, 4 Petroleum,
 //      5 Electric, 6 Information, 7 Orbital, 8 Interplanetary
-export const TECHS: Tech[] = [
+export const TECHS: Tech[] = classicTechs([
   { id: "fire", name: "Fire", era: 0, cost: { sticks: 25, stones: 10 }, description: "Fire kept, then made: burnt bone in Swartkrans cave a million years ago, hearths at Qesem Cave 300,000 years ago. Light after dark, warmth in winter, cooked food that feeds the brain. Unlocks the campfire." },
   { id: "stone_tools", name: "Stone tools", era: 0, cost: { sticks: 20, stones: 25, fiber: 10 }, description: "A flake knocked off a cobble with a hammerstone has an edge as sharp as a steel knife (Lomekwi, Kenya, 3.3 million years ago). Everyone gathering on Earth x1.5. Woodcutters.", handMultiplier: 1.5 },
   { id: "language", name: "Language", era: 0, cost: { food: 15, sticks: 15 }, description: "Words for things that aren't here: what is ripe over the hill, how to knap a better blade. Teaching makes each lesson outlive the one who learned it. Thinkers produce knowledge." },
@@ -450,7 +451,7 @@ export const TECHS: Tech[] = [
   { id: "radiation_shielding", name: "Radiation shielding", era: 8, requires: ["deep_space"], cost: { knowledge: 9000, regolith: 150 }, description: "Two to three metres of regolith piled over a habitat stops most cosmic rays and solar storms, where the bare surface gives a crew several hundred millisieverts a year. Regolith walls against cosmic rays. Each habitat and lander needs 200 of regolith heaped over it, piled 20 a day from the stockpile; covered, the crew takes 40% of the dose, and lunar scientists work 25% better (in proportion to the cover)." },
   { id: "ion_drive", name: "Ion drive", era: 8, requires: ["deep_space", "nuclear_power"], cost: { knowledge: 10000, chips: 120 }, description: "Xenon ions accelerated by an electric field to 30 km/s: a push no stronger than the weight of a sheet of paper, but it never stops (Deep Space 1, 1998; Dawn, 2007). Ion engines for probes: tiny thrust, huge range." },
   { id: "fusion", name: "Helium-3 fusion", era: 8, requires: ["helium3", "nuclear_power"], cost: { knowledge: 14000, helium3: 200 }, description: "Deuterium and helium-3 fused at hundreds of millions of degrees in a magnetic bottle, fusion, the process that powers the Sun. The first fusion reactors, fuelled from the Moon. All workers up to +20%, by the share of power demand met.", workBoost: 0.2 },
-];
+]);
 
 // v0.04 pacing: research takes longer than the numbers above suggest.
 export const KNOWLEDGE_SCALE = 2;

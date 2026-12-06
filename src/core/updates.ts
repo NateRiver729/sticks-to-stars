@@ -1,3 +1,4 @@
+import { CLASSIC } from "./mode";
 // Auto-update. The desktop app checks the public releases feed, downloads a signed update in the
 // background and offers to restart into it. Browser previews and tests skip all of this.
 
@@ -7,7 +8,7 @@ export interface UpdateInfo { version: string; notes: string; install: (onProgre
 
 /** Look for a newer version. Null when up to date, offline, or not in the desktop app. */
 export async function checkForUpdate(): Promise<UpdateInfo | null> {
-  if (!inTauri()) return null;
+  if (!inTauri() || CLASSIC) return null; // v0.329: Classic has no update feed yet; never update it into the full game
   try {
     const { check } = await import("@tauri-apps/plugin-updater");
     const u = await check();

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.328**, v0.328: in the solo start (one person, nobody else yet) hunger or cold no longer ends the game. The lone person collapses, lies still for a day and wakes weak, and the log says what would stop it happening again. Once a second person has joined, death is real again. (RimWorld and Banished soften the start the same way.)
+This is **v0.329**, v0.329: the code can now build a second game, Sticks to Stars Classic (the very first version's content in today's game), from a build flag; the full game is unchanged. Also: the tech atlas keeps short era columns near the main line's diagonal, and a quest chapter with no main line of its own no longer breaks the book.
+
+v0.328 was, v0.328: in the solo start (one person, nobody else yet) hunger or cold no longer ends the game. The lone person collapses, lies still for a day and wakes weak, and the log says what would stop it happening again. Once a second person has joined, death is real again. (RimWorld and Banished soften the start the same way.)
 
 v0.327 was, v0.327 makes the Windows app behave like a game window, not a web page: Ctrl R no longer reloads (and loses) the game, Ctrl plus/minus and Ctrl-wheel no longer zoom the whole interface, print/find/browser keys do nothing, the browser's right-click menu never appears, and developer tools are off in release builds. Game key bindings still win over any of these.
 

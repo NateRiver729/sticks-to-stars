@@ -1,3 +1,4 @@
+import { CLASSIC } from "../core/mode";
 // The economy: stockpile, levels, techs, time and Earth's health.
 // Production happens in the world (people walking and working); this file has no DOM.
 import { hideRot } from "../science/hides";
@@ -132,6 +133,8 @@ export interface GameState {
   deaths: { name: string; cause: string; t: number }[];
   /** the colony is gone: everyone died */
   over: { cause: string; t: number; year: number } | null;
+  /** v0.329: played with the Classic content set */
+  classic?: boolean;
   /** samples waiting to be studied: mineral id -> count */
   samples: Record<string, number>;
   /** identified encyclopedia entries ("min:quartz", "el:Fe") -> game time */
@@ -182,7 +185,7 @@ export interface Inquiry { id: number; cause: string; what: string; t: number; c
 export function freshState(): GameState {
   const r = Object.fromEntries(RESOURCES.map((x) => [x.id, 0])) as Record<ResourceId, number>;
   r.food = 30;
-  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, study: 0, grade: {}, vitC: VITC_DAYS, diet: { food: 1 } };
+  return { r, builds: { camp: 1 }, techs: {}, xp: 0, level: 1, year: 0, health: 100, t: 0, log: [], won: false, seen: {}, missions: [], flown: {}, nextMission: 1, loc: DEFAULT_LOCATION, dead: 0, deaths: [], over: null, samples: {}, known: {}, classic: CLASSIC || undefined, study: 0, grade: {}, vitC: VITC_DAYS, diet: { food: 1 } };
 }
 
 /** How much metal a smelter gets from ore of the grade in store, relative to the recipe's normal ore. */
@@ -384,6 +387,7 @@ export class Game {
 
   /** How fast stored food rots right now, as a fraction per game minute. */
   spoilRate(env?: Pick<Moment, "kelvin">, res: ResourceId = "food") {
+    if (CLASSIC) return 0; // v0.329: nothing spoils in Classic
     const half = (MATERIAL[res]?.halfLifeDays ?? 2) * DAY * (this.s.builds.granary && (res === "grain" || res === "pulses") ? 3 : 1) * (this.has("cats") && (res === "grain" || res === "pulses") ? 1.25 : 1);
     let c = env ? env.kelvin - 273.15 : 15;
     if (this.s.builds.rootcellar) c = 10 + (c - 10) * 0.35; // a cellar stays near 10 °C

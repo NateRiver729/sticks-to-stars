@@ -1,3 +1,4 @@
+import { CLASSIC } from "../core/mode";
 // The interface over the surface views, built on dockable panels:
 //   Colony (stock, people, build), Selection, Tracker, Build queue, Chronicle, Notifications, Encyclopedia,
 // plus the hotbar, minimap and hover info. rebuild() redraws lists when unlocks change; refresh() updates
@@ -443,7 +444,7 @@ export class Hud {
     if (g.scurvy) warn.push("Scurvy: months without fresh food. Forage berries or keep milk coming in.");
     else if (s.vitC < 20 && g.freshShare < 0.08) warn.push(`Little fresh food: scurvy in about ${Math.ceil(s.vitC)} days unless people get berries or milk.`);
     if (w.surface === "earth" && g.has("cooking") && !g.cooked) warn.push("No sticks or wood for the cooking fire: raw food gives less, so people eat 13% more. Gather sticks.");
-    if (w.surface === "earth" && !w.fireLit) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
+    if (w.surface === "earth" && !w.fireLit && !CLASSIC) warn.push(this.g.s.builds.campfire ? "The fire is out: no sticks or wood to burn. People get cold at night." : "Nothing to keep warm by: gather sticks to burn, or people get cold at night.");
     if (w.surface === "earth" && !g.has("hide_curing") && s.r.hides >= 3 && g.has("stone_tools")) warn.push("Green hides rot in a day or two in the warmth: learn hide curing to scrape, dry and smoke them.");
     if (w.surface === "earth" && g.has("sewn_clothing") && !w.clothed) warn.push("The clothes are worn through: people feel the cold as if they had none and work slower in frost. A hide worker can cure skins and sew clothing at a hide rack.");
     if (w.surface === "earth" && w.noAxes) warn.push("The woodcutters have no hafted axes and chop with hand-held stone: 20% slower. A knapper can haft axes at the knapping floor.");

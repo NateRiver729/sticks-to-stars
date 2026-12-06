@@ -9,6 +9,8 @@ import type { World } from "../src/world/world";
 
 // What the bot wants each worker doing, in priority order after food.
 const ORDER = ["thinker", "gatherer", "woodcutter", "scholar", "digger", "brickmaker", "miner", "collier", "smelter", "woodcutter", "collier", "woodcutter", "miner", "collier", "quarrier", "limeburner", "researcher", "coalminer", "smelter", "woodcutter", "steelworker", "driller", "refiner", "engineer", "miner", "smelter", "rocketeer", "digger", "miner", "driller", "refiner", "engineer", "rocketeer", "steelworker", "miner", "smelter", "collier", "miner", "scholar", "thinker"];
+// v0.329: Classic mode has only v0.01's jobs, so a shorter list that reaches each new one sooner
+const CLASSIC_ORDER = ["thinker", "gatherer", "woodcutter", "digger", "scholar", "brickmaker", "miner", "smelter", "coalminer", "steelworker", "driller", "refiner", "engineer", "researcher", "rocketeer", "miner", "smelter", "steelworker", "refiner", "engineer", "rocketeer", "researcher", "woodcutter", "scholar", "rocketeer", "refiner", "steelworker", "miner", "smelter", "coalminer"];
 const MOON_JOBS = ["o2tech", "watertech", "regolithminer", "iceminer", "lunarscientist", "moonminer", "he3miner"];
 const STATION_BUILDING: Record<string, string> = { limeburner: "limekiln", collier: "clamp", farmer: "farm", herder: "pasture", brickmaker: "kiln", scholar: "library", smelter: "furnace", steelworker: "steelmill", refiner: "refinery", engineer: "chipfab", airman: "airsep", researcher: "lab", rocketeer: "launchpad", o2tech: "o2plant", watertech: "waterplant" };
 const BY_COST = [...TECHS].sort((a, b) => (a.cost.knowledge ?? 0) - (b.cost.knowledge ?? 0));
@@ -58,6 +60,7 @@ export function play(seed: number, maxSeconds = 30 * 3600, watch?: (sec: number,
     }
     if ((g.s.builds.satellite ?? 0) < 3 && w.canBuild("satellite")) w.launchSatellite();
     for (const id of MISSION_ORDER) {
+      if (!MISSIONS.some((m) => m.id === id)) continue; // v0.329: Classic flies only a few
       if (id === "moon_crew" && (g.s.flown.moon_crew ?? 0) + g.s.missions.filter((m) => m.id === "moon_crew").length >= 2) continue;
       if (id === "moon_crew" && !g.has("ice_mining")) continue; // no ice, no water: wait before sending people to live there
       if (!c.blocker(id)) c.launch(id);
@@ -78,8 +81,8 @@ function needsMore(w: World, building: string) {
 /** Workers a crewed mission is waiting for. */
 function crewWanted(c: Colony) {
   for (const id of MISSION_ORDER) {
-    const def = MISSIONS.find((m) => m.id === id)!;
-    if (!def.crew) continue;
+    const def = MISSIONS.find((m) => m.id === id);
+    if (!def?.crew) continue;
     if (id === "moon_crew" && (c.game.s.flown.moon_crew ?? 0) >= 2) continue;
     const why = c.blocker(id);
     if (why && (why.includes("idle") || why === "Not enough materials")) return def.crew;
@@ -94,7 +97,9 @@ function rebalance(g: Game, c: Colony) {
   const ff = g.foodFactor;
   // food: milk from pastures first, berries for the rest; one field of grain for the stores
   const low = g.foodDays < 2;
-  const units = g.population <= 2 && g.foodDays > 1 ? 0 : g.population * 0.12 * (low ? 2.2 : 1.4) / ff;
+  let units = g.population <= 2 && g.foodDays > 1 ? 0 : g.population * 0.12 * (low ? 2.2 : 1.4) / ff;
+  // v0.329: in Classic nothing spoils, so a full store needs fewer hands on food
+  if (TECHS.length <= 22 && g.s.r.food >= g.cap("food") * 0.8) units *= 0.5;
   const total = Math.max(0, w.workers.length - keepIdle);
   const want: Record<string, number> = {};
   let left = total;
@@ -132,7 +137,7 @@ function rebalance(g: Game, c: Colony) {
   // v0.228: rockets fly on liquid oxygen as well as fuel
   if ((g.s.builds.airsep ?? 0) > 0 && g.has("rocketry") && g.s.r.oxygen < 1500 && left > 6) { const n = g.s.r.oxygen < 600 ? 2 : 1; want.airman = n; left -= n; }
   if ((g.s.builds.powerstation ?? 0) > 0 && left > 4) { const n = Math.min(left - 2, 2 * (g.s.builds.powerstation ?? 0)); want.engineman = n; left -= n; }
-  const open = ORDER.filter((id) => g.has(JOBS.find((j) => j.id === id)!.requires));
+  const open = (TECHS.length <= 22 ? CLASSIC_ORDER : ORDER).filter((id) => { const j = JOBS.find((x) => x.id === id); return !!j && g.has(j.requires); }); // v0.329: Classic has fewer jobs
   for (let i = 0; left > 0; i++, left--) want[open[i % open.length]] = (want[open[i % open.length]] ?? 0) + 1;
   for (const j of JOBS) if (j.surface === "earth") while (w.jobCount(j.id) > (want[j.id] ?? 0)) w.assign(j.id, -1);
   for (const [j, n] of Object.entries(want)) while (w.jobCount(j) < n && w.idleWorkers > keepIdle) if (!w.assign(j, 1)) break;

@@ -179,6 +179,7 @@ function chapterPage(ids: string[], spineTechs: string[]): { at: QuestPage["at"]
   if (start) line.push(start);
   for (const t of spineTechs) { const pr = t.startsWith("tech:") ? `prep:${t.slice(5)}` : ""; if (pr && on.has(pr)) line.push(pr); line.push(t); }
   if (goal) line.push(goal);
+  if (!line.length && ids.length) line.push(ids[0]); // v0.329: a small chapter (Classic) may have no main line of its own
   const onLine = new Set(line);
   // every other quest hangs from one parent on this page: the deepest thing it needs that is off the line, else
   // the line itself (the latest main-line technology it needs), else the way in

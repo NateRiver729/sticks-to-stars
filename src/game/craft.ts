@@ -1,3 +1,4 @@
+import { CLASSIC } from "../core/mode";
 // Spacecraft design: a list of part ids, top to bottom. No DOM, so tests can fly them.
 import { PART } from "../data/parts";
 import type { Amounts, MissionDef } from "../data/types";
@@ -77,7 +78,7 @@ export function craftCost(design: string[]): Amounts {
     for (const [k, v] of Object.entries(p.cost)) c[k as "parts"] = (c[k as "parts"] ?? 0) + v!;
     // v0.228: a liquid tank holds fuel AND oxidiser. Kerosene burns with 2.56 kg of liquid oxygen per kg (RP-1/LOX);
     // a cryogenic tank holds liquid hydrogen at 6 kg of oxygen per kg. Oxygen comes from the air separation plant.
-    if (p.fuel && !p.solid) { const fuelShare = p.id === "cryo_tank" ? OX_SHARE.hydrolox : OX_SHARE.kerolox, prop = p.fuel * FUEL_PER_TONNE; c.fuel = (c.fuel ?? 0) + prop * fuelShare; c.oxygen = (c.oxygen ?? 0) + prop * (1 - fuelShare); }
+    if (p.fuel && !p.solid) { const fuelShare = CLASSIC ? 1 : p.id === "cryo_tank" ? OX_SHARE.hydrolox : OX_SHARE.kerolox, prop = p.fuel * FUEL_PER_TONNE; c.fuel = (c.fuel ?? 0) + prop * fuelShare; c.oxygen = (c.oxygen ?? 0) + prop * (1 - fuelShare); }
   }
   for (const k of ["fuel", "oxygen"] as const) if (c[k]) c[k] = Math.ceil(c[k]!);
   return c;
@@ -101,7 +102,7 @@ const price = (c: Amounts) => Object.entries(c).reduce((a, [k, v]) => a + v! * (
 
 /** The cheapest sensible craft for a mission using the parts you have unlocked. */
 export function autoDesign(m: MissionDef, has: (tech?: string) => boolean): string[] {
-  const ok = (id: string) => has(PART[id].requires);
+  const ok = (id: string) => !!PART[id] && has(PART[id].requires); // v0.329: Classic has fewer parts
   const crew = m.crew ?? 0;
   const top: string[] = [];
   if (m.needs.habitat && ok("habitat")) top.push("habitat");

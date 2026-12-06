@@ -1,3 +1,4 @@
+import { CLASSIC } from "./core/mode";
 import { isBrowserChord, blocksContextMenu } from "./core/webguard";
 import { DISEASE } from "./science/disease";
 import { herdOf } from "./data/fauna";
@@ -83,7 +84,7 @@ let started = false;
 
 function infoOf(p: Payload): SaveInfo {
   const g = new Game(migrate(p.game));
-  return { playtime: p.playtime ?? p.game.t ?? 0, year: Math.floor(g.s.year), era: ERAS[g.era].name, people: g.population, techs: Object.keys(g.s.techs).length, level: g.s.level };
+  return { playtime: p.playtime ?? p.game.t ?? 0, year: Math.floor(g.s.year), era: ERAS[g.era].name, people: g.population, techs: Object.keys(g.s.techs).length, level: g.s.level, classic: !!p.game.classic || undefined };
 }
 // bring a v0.04 colony into the new save slots once
 saves.importLegacy((d) => { const p = d as Payload; return p?.game && p?.colony ? infoOf(p) : null; });
@@ -189,6 +190,8 @@ function quickload() {
 function loadSave(id: string) {
   const p = readSave(id);
   if (!p) return;
+  // v0.329: a save from the full game can't be played in Classic, or the other way round
+  if (!!p.game.classic !== CLASSIC) { notes.push("warning", `That save is from ${p.game.classic ? "Sticks to Stars Classic" : "the full Sticks to Stars"}: open it there.`, when()); return; }
   start(p);
   notes.push("system", `Loaded “${saves.get(id)?.name ?? "save"}”`, when());
 }
@@ -1135,6 +1138,8 @@ function boot() {
   screens.show("main");
   renderBookmarks();
   fitTop();
+  document.body.classList.toggle("classic", CLASSIC);
+  if (CLASSIC) document.title = "Sticks to Stars Classic";
 }
 installRipples();
 boot();

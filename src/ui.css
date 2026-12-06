@@ -1020,3 +1020,5 @@ body[data-view="tech"] .toasts { right: auto; left: 22px; }
 .cx-cstep small { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #c9a060; }
 .cx-cbox:hover, .cx-cstep:hover { filter: brightness(1.25); }
 .cx-cnote { font: 11px var(--mono); color: #6d7488; margin-bottom: 6px; }
+/* v0.329: the Classic app says so beside the name */
+body.classic .brand h1::after { content: "CLASSIC"; margin-left: 8px; font-size: .55em; letter-spacing: .14em; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--ember); color: var(--ember); vertical-align: middle; }

@@ -1,7 +1,8 @@
+import { classicMissions } from "./classic";
 import type { MissionDef } from "./types";
 
 // duration is real seconds from launch to arrival (the colony keeps running meanwhile)
-export const MISSIONS: MissionDef[] = [
+export const MISSIONS: MissionDef[] = classicMissions([
   { id: "sounding", name: "Sounding rocket", target: "earth", description: "A small rocket straight up to the edge of space and back. Measures the upper atmosphere.", requires: "rocketry", cost: {}, needs: { dv: 2 }, duration: 25, reward: { knowledge: 300, xp: 40 } },
   { id: "crewed_orbit", name: "First crewed orbit", target: "earth", description: "Two of your people circle the Earth and come home.", requires: "crewed_spaceflight", cost: { food: 40 }, needs: { dv: 6, shield: true }, crew: 2, returns: true, duration: 60, once: true, reward: { knowledge: 1200, xp: 200 } },
   // v0.107: a station in low orbit, crewed in rotations and kept alive by cargo ships
@@ -19,6 +20,6 @@ export const MISSIONS: MissionDef[] = [
   { id: "jupiter_probe", name: "Jupiter system probe", target: "jupiter", description: "Tours Jupiter's moons. Europa's ocean, Io's volcanoes.", requires: "deep_space", cost: {}, needs: { dv: 14, power: true }, duration: 380, once: true, reward: { knowledge: 6000, xp: 400 } },
   { id: "titan_probe", name: "Titan lander", target: "titan", description: "Parachutes onto Saturn's moon Titan, with its methane lakes.", requires: "deep_space", after: ["jupiter_probe"], cost: {}, needs: { dv: 15, power: true, shield: true }, duration: 480, once: true, reward: { knowledge: 8000, xp: 500 } },
   { id: "mars_colony", name: "Mars colony ship", target: "mars", description: "A habitat, a lander and supplies for the first settlers. Ends v0.04.", requires: "life_support", after: ["mars_probe", "lunar_landing"], cost: { food: 220, oxygen: 100, water: 100 }, needs: { dv: 12, lands: true, habitat: true }, duration: 300, once: true, reward: { xp: 1000 }, effect: "win" },
-];
+]);
 
 export const MISSION = Object.fromEntries(MISSIONS.map((m) => [m.id, m])) as Record<string, MissionDef>;

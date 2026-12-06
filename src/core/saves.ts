@@ -1,3 +1,4 @@
+import { CLASSIC } from "./mode";
 // Save slots: manual saves, rotating autosaves and one quicksave, each with a small thumbnail.
 // Stored in the app's local storage: an index of metadata plus one entry per save.
 
@@ -10,6 +11,8 @@ export interface SaveInfo {
   people: number;
   techs: number;
   level: number;
+  /** v0.329: a Classic-mode game */
+  classic?: boolean;
   thumb?: string;
 }
 
@@ -28,7 +31,7 @@ export interface StorageLike { getItem(k: string): string | null; setItem(k: str
 const INDEX = "sts-saves-index";
 const DATA = (id: string) => `sts-save-${id}`;
 export const LEGACY_KEY = "sticks-to-stars-v004";
-export const SAVE_VERSION = "0.328";
+export const SAVE_VERSION = "0.329";
 
 export class SaveStore {
   constructor(private st: StorageLike = localStorage, private now: () => number = Date.now) {}
@@ -40,7 +43,8 @@ export class SaveStore {
   private setIndex(list: SaveMeta[]) { this.st.setItem(INDEX, JSON.stringify(list)); }
 
   get(id: string) { return this.list().find((m) => m.id === id) ?? null; }
-  latest() { return this.list()[0] ?? null; }
+  /** v0.329: the newest save of the mode this page is running */
+  latest() { return this.list().find((m) => !!m.classic === CLASSIC) ?? null; }
 
   read<T = unknown>(id: string): T | null {
     try { const raw = this.st.getItem(DATA(id)); return raw ? JSON.parse(raw) as T : null; } catch { return null; }
@@ -79,7 +83,7 @@ export class SaveStore {
 
   /** Rotating autosaves: overwrite the oldest once there are `slots` of them. */
   autosave(payload: unknown, info: SaveInfo, slots: number) {
-    const autos = this.list().filter((m) => m.kind === "auto").sort((a, b) => a.updated - b.updated);
+    const autos = this.list().filter((m) => m.kind === "auto" && !!m.classic === !!info.classic).sort((a, b) => a.updated - b.updated);
     while (autos.length > Math.max(1, slots)) this.remove(autos.shift()!.id);
     const reuse = autos.length >= slots ? autos[0] : null;
     const n = reuse ? Number(reuse.name.match(/\d+$/)?.[0] ?? 1) : nextAutoNumber(autos);
@@ -90,7 +94,7 @@ export class SaveStore {
     const q = this.list().find((m) => m.kind === "quick");
     return this.write(q?.id ?? null, "Quicksave", "quick", payload, info);
   }
-  quick() { return this.list().find((m) => m.kind === "quick") ?? null; }
+  quick() { return this.list().find((m) => m.kind === "quick" && !!m.classic === CLASSIC) ?? null; }
 
   exportText(id: string) {
     const meta = this.get(id), data = this.read(id);

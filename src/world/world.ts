@@ -1,3 +1,5 @@
+import { CLASSIC } from "../core/mode";
+import { CLASSIC_NODES } from "../data/classic";
 // A living surface (Earth or the Moon): map, buildings and the people walking around in it.
 // No DOM here, so tests can run whole games.
 import { PLANTS, PLANT_SAMPLE } from "../data/plants";
@@ -408,7 +410,8 @@ export class World {
     this.roads = new Uint8Array(this.w * this.h);
     this.wear = new Float32Array(this.w * this.h);
     this.blocks = map.blocks;
-    this.nodes = map.nodes;
+    // v0.329: Classic keeps only the original kinds of resource on the map
+    this.nodes = CLASSIC ? map.nodes.filter((n) => CLASSIC_NODES.has(n.type)) : map.nodes;
     this.camp = map.camp;
     this.seen = new Uint8Array(this.w * this.h);
     this.riverIce = save?.ice ?? 0;
@@ -652,6 +655,7 @@ export class World {
   /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
    *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
   toolFactor(jobId: string) {
+    if (CLASSIC) return 1; // v0.329: Classic has no tools to wear out
     if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) * (jobId === "regolithminer" && this.sintered ? SINTERED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : (jobId === "o2tech" || jobId === "watertech") && this.grown ? GROWN : 1;
     if (this.surface !== "earth") return 1;
     return this.toolFactor0(jobId) * (HARDENED_JOBS.has(jobId) && this.metalTooled && this.game.has("heat_treatment") ? HARDENED : 1);
@@ -1263,7 +1267,8 @@ export class World {
     u.rest = Math.max(0, Math.min(1, u.rest + (asleep ? (dt / (N.sleepHours * 60)) * (bedded ? BEDDING_REST : 1) : -dt / (N.awakeHours * 60))));
     let hurt = 0, cause = "";
     u.ailing = undefined;
-    if (this.surface === "earth") {
+    if (CLASSIC) u.warm = 1; // v0.329: Classic has no cold
+    else if (this.surface === "earth") {
       const c = this.camp, e = this.env;
       const byFire = this.fireLit && (asleep || Math.hypot(u.x - c.x - 1, u.y - c.y - 1) < 9), roofed = asleep && hasBed;
       // v0.123: soaked by rain and snow, dried by the fire; wind chills anyone out in it
@@ -1283,7 +1288,7 @@ export class World {
     }
     if (!g.hasFood) { hurt += (100 / (N.starveDays * DAY)) * dt; cause ||= "hunger"; u.ailing ??= "hungry"; }
     // months without fresh food: scurvy (gums bleed, old wounds open; fatal after a few months more)
-    else if (g.scurvy && this.surface === "earth") { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
+    else if (g.scurvy && this.surface === "earth" && !CLASSIC) { hurt += (100 / (90 * DAY)) * dt; cause ||= "scurvy"; u.ailing ??= "scurvy"; }
     if (u.injured && u.injured > 0) { u.injured -= dt * (this.xrayed ? XRAY_HEAL : 1); u.ailing ??= "injured"; if (u.injured <= 0) u.injured = undefined; }
     if (u.sick && u.sick > 0) {
       const d = DISEASE[u.disease ?? "dysentery"] ?? DISEASE.dysentery;
@@ -1844,6 +1849,7 @@ export class World {
   get clothesWarmth() { const g = this.game; return (g.has("sewn_clothing") && this.clothed ? 7 : 0) + (g.has("looms") && g.s.r.cloth > 0.5 ? 2 : 0) + (g.has("factory_system") && g.s.r.cloth > 0.5 ? 1 : 0); }
   /** how much a wild food node gives this season, against its yearly mean */
   seasonYield(type: string) {
+    if (CLASSIC) return 1;
     const y = SEASON_YIELD[type], e = this.env;
     // v0.90: through a hole in the ice, or not at all while it is too thin to stand on
     const ice = type === "fish" && this.riverIce > 0.5 ? (this.riverIce >= ICE.foot ? 0.4 : 0.15) : 1;
@@ -2038,7 +2044,7 @@ export class World {
     if (!this.flooded.size && this.rainRecent > (this.game.has("levees") ? 70 : 40)) this.floodPlain(false);
     if (this.flooded.size && this.game.s.t > this.floodUntil) this.flooded.clear();
     // dirty water: dysentery, and cholera once there are enough people to foul the river badly
-    const rate = this.sickRate;
+    const rate = CLASSIC ? 0 : this.sickRate;
     if (rate > 0) for (const u of this.units) {
       if (u.sick || u.hp <= 0) continue;
       if (this.game.random() < (rate * dt) / DAY) this.infect(u, this.workers.length >= 30 && this.game.random() < 0.15 ? "cholera" : "dysentery");
@@ -2742,7 +2748,7 @@ export class World {
     return r;
   }
   private updateWear(dt: number) {
-    if (this.surface !== "earth") return;
+    if (this.surface !== "earth" || CLASSIC) return; // v0.329: no wear, quakes, predators or gear in Classic
     const fallen: PlacedBuilding[] = [];
     for (const b of this.buildings) {
       if (!STRUCTURE[b.kind]) continue;
@@ -3699,7 +3705,7 @@ export class World {
         if (job.id === "lunarscientist" && g.has("radiation_shielding")) f *= 1 + BERMED * this.bermShare;
         const use = POWER_USE[b.kind];
         if (use && use.job === job.id) f *= 1 + use.boost * this.powerShare(b) * (g.has("electric_motors") ? 4 / 3 : 1);
-        if (use?.needs && use.job === job.id) {
+        if (use?.needs && use.job === job.id && !CLASSIC) {
           // electrolysis and compressors: no current, no product
           const share = this.powerShare(b);
           if (share <= 0) { u.timer = 0; u.waiting = "power"; return; }
@@ -3723,7 +3729,7 @@ export class World {
         if (job.id === "reactorop") { const run = g.s.r.fuelrods > 0.001; u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.01 * f); return; }
         if (job.id === "engineman") { const run = !!this.engineFuel(); u.timer = run ? 1 : 0; u.waiting = run ? undefined : "inputs"; if (run) g.add("knowledge", 0.005 * f); return; }
         if (job.id === "shaftminer") { this.mineWork(u, b, f); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
-        if (job.id === "farmer" && this.surface === "earth") { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
+        if (job.id === "farmer" && this.surface === "earth" && !CLASSIC) { this.farmWork(u, b, f * outdoors); this.accident(u, job, dt); if (!this.haulersFree() && pileTotal(pile) >= HAUL_LOAD) this.startHaul(u, b); return; }
         if (job.id === "tapper") f *= this.heveaFactor;
         if (job.id === "icecutter") {
           const src = this.iceSource, room = this.iceRoom - (g.s.iceKg ?? 0);
