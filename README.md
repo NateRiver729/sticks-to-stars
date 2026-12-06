@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.306**, Laser terminals: laser communications used to give lunar scientists a flat bonus. Now chip engineers build optical terminals (a small telescope on a gimbal, a fibre amplifier and its chips, as on LLCD in 2013), and lunar scientists with terminals to send their data down on get 10% more done, using about 20 g each a day as gimbals wear and diodes fade. Also fixes a quest name that two quests shared.
+This is **v0.307**, Harpoons: a new Stone Age side technology. Knappers cut barbed points from bone and lash them with sinew (Katanda, Congo, about 90,000 years ago), and fishers who carry them land 15% more, losing about 5 g of points a day each as barbs snap on the stones.
+
+v0.306 was, Laser terminals: laser communications used to give lunar scientists a flat bonus. Now chip engineers build optical terminals (a small telescope on a gimbal, a fibre amplifier and its chips, as on LLCD in 2013), and lunar scientists with terminals to send their data down on get 10% more done, using about 20 g each a day as gimbals wear and diodes fade. Also fixes a quest name that two quests shared.
 
 v0.305 was, Separation bolts: staging used to give rocket builders a flat bonus. Now chemists load pyrotechnic separation bolts (notched steel with a small charge and a bridgewire), and rocket builders with bolts to fit get 10% more done, using about 100 g each a day as every bolt fires once and lots are test-fired.
 

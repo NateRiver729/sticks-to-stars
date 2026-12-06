@@ -72,6 +72,8 @@ export const JOBS: Job[] = [
       // v0.296: a beam of antler cut to a billet and wrapped for the grip
       { id: "billets", name: "Cut antler billets", requires: "soft_hammers", inputs: { bone: 0.02, skins: 0.001 }, outputs: { billets: 0.018 } },
       // v0.159: groove-and-splinter: long bones grooved with a burin, snapped and ground into awls and needles
+      // v0.307: a bone or antler point with barbs grooved along one side, lashed with sinew
+      { id: "harpoons", name: "Cut barbed harpoons", requires: "harpoons", inputs: { bone: 0.008, sinew: 0.001, stonetools: 0.0003 }, outputs: { harpoons: 0.007 } },
       { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
       // v0.160: a flint striker, a pyrite nodule and a pouch of tinder fungus
       { id: "firekit", name: "Make fire kits", requires: "strike_a_light", inputs: { blanks: 0.004, stones: 0.006, fiber: 0.002 }, outputs: { firekits: 0.01 } },

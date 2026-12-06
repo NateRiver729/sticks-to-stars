@@ -680,3 +680,11 @@ describe("v0.306 laser terminals", () => {
     expect(r.inputs.fibre! + r.inputs.chips! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.laserterms!);
   });
 });
+
+describe("v0.307 harpoons", () => {
+  it("is a Stone Age side tech whose barbed points knappers cut from bone", () => {
+    expect(TECHS.find((t) => t.id === "harpoons")!.era).toBe(0);
+    const r = JOBS.find((j) => j.id === "knapper")!.recipes!.find((x) => x.id === "harpoons")!;
+    expect(r.inputs.bone! + r.inputs.sinew!).toBeGreaterThanOrEqual(r.outputs.harpoons!);
+  });
+});
