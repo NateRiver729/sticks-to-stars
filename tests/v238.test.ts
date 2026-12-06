@@ -712,3 +712,22 @@ describe("v0.310 regulator clocks", () => {
     expect(r.inputs.metal! + r.inputs.copper!).toBeGreaterThanOrEqual(r.outputs.regulators!);
   });
 });
+
+describe("v0.312 chronometers", () => {
+  it("the marine chronometer's prospector bonus comes from chronometers smiths build", () => {
+    expect(TECHS.find((t) => t.id === "marine_chronometer")!.jobBoost!.prospector).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "chronometers")!;
+    expect(r.inputs.steel! + r.inputs.copper!).toBeGreaterThanOrEqual(r.outputs.chronometers!);
+  });
+});
+
+describe("v0.312 stock quests", () => {
+  it("worn-out gear gets a road quest to keep a small stock", async () => {
+    const { QUEST } = await import("../src/game/questbook");
+    const { goalOf } = await import("../src/game/questpages");
+    expect(QUEST["stock:harpoons"]).toBeTruthy();
+    expect(QUEST["stock:harpoons"].req).toEqual(["make:harpoons:1"]);
+    expect(goalOf("stock:harpoons")).toMatch(/kg of barbed harpoons/);
+    expect(QUEST["stock:metal"]).toBeUndefined();
+  });
+});

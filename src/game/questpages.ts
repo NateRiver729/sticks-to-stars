@@ -39,7 +39,7 @@ export interface QuestPage {
 
 // the road: each technology, the one gathering quest before it, the first of everything it opens, and
 // the era's goal. Everything that counts higher (make 5, 10, 25...) is mastery.
-const roadOf = (q: QuestDef) => q.id.startsWith("tech:") || q.id.startsWith("prep:") || q.id.startsWith("part:") || q.id.startsWith("era:") || q.id.startsWith("start:") || q.id.startsWith("ms:") || /^(make|build|staff|recipe|mission):.*:1$/.test(q.id);
+const roadOf = (q: QuestDef) => q.id.startsWith("tech:") || q.id.startsWith("prep:") || q.id.startsWith("part:") || q.id.startsWith("era:") || q.id.startsWith("start:") || q.id.startsWith("ms:") || q.id.startsWith("stock:") || /^(make|build|staff|recipe|mission):.*:1$/.test(q.id);
 
 /** Prestige: how much a quest is worth, from its difficulty and how much rides on it. Every quest has one
  *  of five ranks, each with its own frame: 1 Common, 2 Notable, 3 Major, 4 Epic, 5 Legendary. */
@@ -481,7 +481,7 @@ export function whyOf(id: string): string {
     const main = MAIN_TECHS.includes(a) ? "On the main line to Mars. " : "";
     return `${main}${opens.length ? `Opens ${list(opens)}. ` : ""}${next.length ? `Leads to ${list(next)}.` : t ? "" : ""}`.trim() + tail;
   }
-  if (kind === "make" || kind === "hold" || kind === "day") {
+  if (kind === "make" || kind === "hold" || kind === "day" || kind === "stock") {
     const used = USED_BY[a] ?? [];
     return (used.length ? `${RESOURCE_NAME[a as ResourceId] ?? a} goes into ${list(used)}.` : `${RESOURCE_NAME[a as ResourceId] ?? a} is kept for later eras.`) + tail;
   }
@@ -521,6 +521,7 @@ export function goalOf(id: string): string {
   switch (kind) {
     case "make": return n === 1 ? `Make your first ${res(a)}` : `Make ${fmtN(n)} ${res(a)} in all`;
     case "hold": return `Have ${fmtN(n)} ${res(a)} in store at once`;
+    case "stock": return `Keep ${fmtN(q.goal)} kg of ${res(a)} in store`;
     case "day": return `Make ${fmtN(n)} ${res(a)} in a single day`;
     case "build": return n === 1 ? `Build ${article(BNAME[a] ?? a)}` : `Have ${fmtN(n)} of the ${BNAME[a] ?? a} standing`;
     case "staff": return `Have ${fmtN(n)} ${(JNAME[a]?.name ?? a).toLowerCase()}${n === 1 ? "" : "s"} at work`;
@@ -536,7 +537,7 @@ export function goalOf(id: string): string {
 export function howOf(id: string): string {
   const [kind, a, b] = id.split(":");
   const list2 = (xs: string[]) => list(xs, 2);
-  if (kind === "make" || kind === "hold" || kind === "day") {
+  if (kind === "make" || kind === "hold" || kind === "day" || kind === "stock") {
     const { nodes, jobs } = makersOf(a);
     const parts: string[] = [];
     const st = jobs.filter((j) => j.stations?.length), loose = jobs.filter((j) => !j.stations?.length);
@@ -548,7 +549,7 @@ export function howOf(id: string): string {
     if (nodes.length) parts.push(`click ${article(nodes[0])} on the map to send someone`);
     else if (loose.length) parts.push(`set ${list2(loose.map((j) => j.name.toLowerCase() + "s"))} to work`);
     const s = parts.join(", or ");
-    return s ? s[0].toUpperCase() + s.slice(1) + "." + (kind === "hold" ? " Storage has to have room for it." : "") : "";
+    return s ? s[0].toUpperCase() + s.slice(1) + "." + (kind === "hold" || kind === "stock" ? " Storage has to have room for it." : "") : "";
   }
   if (kind === "build") { const bd = BUILDINGS.find((x) => x.id === a); return bd ? `Open the Build tab and place ${article(bd.name.toLowerCase())}.` : ""; }
   if (kind === "staff") { const j = JNAME[a]; if (!j) return ""; return j.stations?.length ? `Open ${article(BNAME[j.stations[0]] ?? j.stations[0])} and add people to it.` : j.nodes?.length ? `Pick ${j.verb.toLowerCase()} for someone in their panel, so they keep at it.` : `Pick the job for someone in their panel.`; }

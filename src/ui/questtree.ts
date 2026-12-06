@@ -34,7 +34,7 @@ const icons = new Map<string, HTMLCanvasElement>();
 export function iconFor(id: string): HTMLCanvasElement {
   const [kind, a] = id.split(":");
   const res = kind === "prep" || kind === "bprep" ? id.split(":")[2] : a;
-  const key = (kind === "prep" || kind === "bprep") && res === "knowledge" ? "knowledge" : kind === "make" || kind === "hold" || kind === "day" || kind === "prep" || kind === "bprep" ? `res:${res}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") || kind === "tech" || kind === "start" || kind === "ms" ? id : kind;
+  const key = (kind === "prep" || kind === "bprep") && res === "knowledge" ? "knowledge" : kind === "make" || kind === "hold" || kind === "stock" || kind === "day" || kind === "prep" || kind === "bprep" ? `res:${res}` : kind === "build" || kind === "staff" || kind === "part" ? `${kind}:${a}` : id.startsWith("element:") || id.startsWith("mineral:") || kind === "tech" || kind === "start" || kind === "ms" ? id : kind;
   let cv = icons.get(key);
   if (cv) return cv;
   cv = document.createElement("canvas");

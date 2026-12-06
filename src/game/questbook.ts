@@ -52,6 +52,8 @@ const lastEra = ERAS.length - 1;
 export const MAKE_STEPS = [1, 1e3, 1e5];
 /** amounts held at once */
 export const HOLD_STEPS = [1e4];
+/** v0.312: the working stock a stock quest asks for, in kg */
+export const STOCK_KG = 2;
 export const BUILD_STEPS = [1, 25];
 export const STAFF_STEPS = [1, 25];
 /** the most made in one day */
@@ -111,6 +113,13 @@ function build(): QuestDef[] {
       q.push({ id: `make:${r.id}:${n}`, chapter: Math.min(lastEra, ch + i), group: RESOURCE_NAME[r.id], title: n === 1 ? `Make your first ${name}` : `Make ${fmt(n)} ${name} in all`, desc: facts, req: prev ? [prev] : [], goal: n, measure: (c) => c.g.s.made?.[r.id] ?? 0 });
     });
     DAY_STEPS.forEach((n) => q.push({ id: `day:${r.id}:${n}`, chapter: Math.min(lastEra, ch + rungIdx(n)), group: RESOURCE_NAME[r.id], title: `Make ${fmt(n)} ${name} in a single day`, desc: `A steady supply, not a lucky week: it takes enough people, tools and materials all working at once.`, req: [`make:${r.id}:${MAKE_STEPS[rungIdx(n)]}`], goal: n, measure: (c) => c.g.s.bestDay?.[r.id] ?? 0 }));
+    // v0.312: things made a few grams at a time to be worn out at work (harpoons, laser rods, separation bolts) get a road quest:
+    // keep a small stock, so the people who use them never run dry
+    const recs = makers.flatMap((j) => j.recipes?.filter((x) => x.outputs[r.id]) ?? []);
+    if (recs.length && !makers.some((j) => j.outputs[r.id]) && recs.every((x) => (x.outputs[r.id] ?? 1) <= 0.05)) {
+      const nm = RESOURCE_NAME[r.id];
+      q.push({ id: `stock:${r.id}`, chapter: ch, group: nm, title: `A Stock of ${nm}`, task: `Hold ${STOCK_KG} kg of ${name} at once`, desc: `${nm} wear out in use and have to be replaced: keep a few on the shelf so the people who need them never run dry. ${facts}`.trim(), req: [`make:${r.id}:1`], goal: STOCK_KG, measure: (c) => c.g.s.r[r.id] ?? 0 });
+    }
     HOLD_STEPS.forEach((n) => q.push({ id: `hold:${r.id}:${n}`, chapter: Math.min(lastEra, ch + rungIdx(n)), group: RESOURCE_NAME[r.id], title: `Hold ${fmt(n)} ${name} at once`, desc: `Stock on hand, not just made: it takes storage and a surplus.`, req: [`make:${r.id}:${MAKE_STEPS[rungIdx(n)]}`], goal: n, measure: (c) => c.g.s.r[r.id] ?? 0 }));
   }
   // ---- every recipe ----

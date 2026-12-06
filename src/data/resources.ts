@@ -117,6 +117,7 @@ export const RESOURCES: Resource[] = [
   { id: "canoes", name: "Dugout canoes" },
   { id: "tablets", name: "Wax tablets" },
   { id: "regulators", name: "Regulator clocks" },
+  { id: "chronometers", name: "Chronometers" },
   { id: "alfluoride", name: "Aluminium fluoride" },
   { id: "mud", name: "Drilling mud" },
   { id: "dyes", name: "Aniline dyes" },
