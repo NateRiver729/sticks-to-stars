@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.321**, Every generator that turns a dynamo now wears carbon brushes: smiths bake them from coke, copper and tar, and a generator with fresh brushes gives 10% more power.
+This is **v0.322**, Transistors now need a made material: chemists leach germanium out of calamine and zone-refine it, and chip engineers with germanium to grow junctions in get 20% more done.
+
+v0.321 was, Every generator that turns a dynamo now wears carbon brushes: smiths bake them from coke, copper and tar, and a generator with fresh brushes gives 10% more power.
 
 v0.320 was, Catalytic cracking now uses up a made catalyst: the chemist activates clay with acid into cracking catalyst, and the cat cracker eats a little with every batch of diesel.
 

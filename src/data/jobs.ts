@@ -288,6 +288,8 @@ export const JOBS: Job[] = [
   { id: "chemist", name: "Chemist", verb: "Run the chemical works", surface: "earth", color: "#b8d86a", requires: "lead_chamber", stations: ["chemworks"], outputs: { acid: 0.14, lead: 0.2, sodaash: 0.17, fertilizer: 0.25, nitrate: 0.15 }, pollution: 0.01,
     // galena about 86% PbS: 0.4 kg gives about 0.14 kg H2SO4 and 0.2 kg lead; 2 NaCl (117 g) -> Na2CO3 (106 g)
     recipes: [
+      // v0.322: germanium from zinc ore: leached, distilled as GeCl4, reduced and zone-refined; about 100 ppm of the ore
+      { id: "germanium", name: "Zone-refine germanium", requires: "transistors", inputs: { calamine: 0.05, acid: 0.01, chlorine: 0.005 }, outputs: { germanium: 0.0005 } },
       { id: "acid", name: "Sulfuric acid", inputs: { leadore: 0.4, wood: 0.08 }, outputs: { acid: 0.14, lead: 0.2 }, fuel: "wood", minTemp: 600, process: ["lead_roasting", "lead_chamber"], pollution: 0.01 },
       // v0.235: S + O2 -> SO2, over vanadium oxide to SO3, into water: 3.06 kg of acid for each kg of sulfur, no lead
       // v0.269: glass cloth wetted with resin in a mould and cured

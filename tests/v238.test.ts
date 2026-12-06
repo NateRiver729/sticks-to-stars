@@ -797,3 +797,12 @@ describe("v0.321 dynamo brushes", () => {
     expect(TECHS.find((t) => t.id === "dynamo")!.jobBoost).toBeUndefined();
   });
 });
+
+describe("v0.322 germanium", () => {
+  it("chemists zone-refine germanium from calamine for the transistor makers", () => {
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "germanium")!;
+    expect(r.requires).toBe("transistors");
+    expect(r.inputs.calamine).toBeGreaterThan(r.outputs.germanium! * 50);
+    expect(TECHS.find((t) => t.id === "transistors")!.jobBoost!.engineer).toBe(0.1);
+  });
+});

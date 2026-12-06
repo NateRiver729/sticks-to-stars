@@ -899,6 +899,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:bondwire": "Stitching the Die to the Legs",
   "recipe:smith:brushes": "Carbon on the Commutator",
   "make:brushes": "Sparks Damped",
+  "recipe:chemist:germanium": "A Molten Band Down the Bar",
+  "make:germanium": "Seven Nines Pure",
   "recipe:engineer:masers": "Ruby at Four Kelvin",
   "make:masers": "Hearing a Whisper from Jupiter",
   "recipe:chemist:nutrients": "Food for the Algae",
