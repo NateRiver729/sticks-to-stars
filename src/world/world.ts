@@ -120,7 +120,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, CONEBIT_KG_DAY = 1, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, PUMP_KG_DAY = 0.1, PUMPED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, ICEBIT_KG_DAY = 0.1, ICEBITTED = 1.2, BARITE_PER_ORE = 0.25, FLUOR_PER_ORE = 0.1, ALF3_KG_DAY = 0.05, DOSED = 1.1, LASER_KG_DAY = 0.005, LASED = 1.1, INSUL_KG_DAY = 0.05, INSULATED = 0.8, BOND_KG_DAY = 0.002, BONDED = 1.2, MASER_KG_DAY = 0.005, MASERED = 1.1, FILTER_KG_DAY = 0.02, SEPBOLT_KG_DAY = 0.1, STAGED = 1.1, LASERTERM_KG_DAY = 0.02, BEAMED = 1.1, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, CONEBIT_KG_DAY = 1, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, PUMP_KG_DAY = 0.1, PUMPED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, ICEBIT_KG_DAY = 0.1, ICEBITTED = 1.2, BARITE_PER_ORE = 0.25, FLUOR_PER_ORE = 0.1, ALF3_KG_DAY = 0.05, DOSED = 1.1, LASER_KG_DAY = 0.005, LASED = 1.1, INSUL_KG_DAY = 0.05, INSULATED = 0.8, BOND_KG_DAY = 0.002, BONDED = 1.2, MASER_KG_DAY = 0.005, MASERED = 1.1, NUTRIENT_KG_DAY = 0.02, GROWN = 1.1, FILTER_KG_DAY = 0.02, SEPBOLT_KG_DAY = 0.1, STAGED = 1.1, LASERTERM_KG_DAY = 0.02, BEAMED = 1.1, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -264,7 +264,7 @@ export const PASTEUR_COAL_DAY = 1, THERMO_KG_DAY = 0.005, CREOSOTE_KG_DAY = 0.03
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, pumpparts: 3, icebits: 3, billets: 1, yokes: 4, armillaries: 1, airpumps: 1, objectives: 0.4, alfluoride: 5, laserrods: 0.5, filterbeds: 5, sepbolts: 3, laserterms: 1, harpoons: 2, canoes: 5, tablets: 1, regulators: 0.5, chronometers: 0.5, insulators: 2, bondwire: 0.3, masers: 0.3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, conebits: 10, cells: 1, magnetrons: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, pumpparts: 3, icebits: 3, billets: 1, yokes: 4, armillaries: 1, airpumps: 1, objectives: 0.4, alfluoride: 5, laserrods: 0.5, filterbeds: 5, sepbolts: 3, laserterms: 1, harpoons: 2, canoes: 5, tablets: 1, regulators: 0.5, chronometers: 0.5, insulators: 2, bondwire: 0.3, masers: 0.3, nutrients: 3, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, conebits: 10, cells: 1, magnetrons: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -645,7 +645,7 @@ export class World {
   /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
    *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
   toolFactor(jobId: string) {
-    if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : 1;
+    if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : (jobId === "o2tech" || jobId === "watertech") && this.grown ? GROWN : 1;
     if (this.surface !== "earth") return 1;
     return this.toolFactor0(jobId) * (HARDENED_JOBS.has(jobId) && this.metalTooled && this.game.has("heat_treatment") ? HARDENED : 1);
   }
@@ -1489,6 +1489,7 @@ export class World {
   screened = false;
   icebitted = false;
   beamed = false;
+  grown = false;
   /** v0.278: the pastures have hurdles to fold the flock at night */
   hurdled = false;
   /** v0.279: the smelters have crucibles */
@@ -1577,6 +1578,10 @@ export class World {
     const sci = this.workers.filter((u) => u.job === "lunarscientist").length;
     this.beamed = this.game.has("laser_comms") && sci > 0 && (r.laserterms ?? 0) >= sci * LASERTERM_KG_DAY;
     if (this.beamed) { r.laserterms -= sci * LASERTERM_KG_DAY; this.track("laserterms", -sci * LASERTERM_KG_DAY); }
+    // v0.317: nutrient salts for the algae tanks beside the oxygen and water plants
+    const techs = this.workers.filter((u) => u.job === "o2tech" || u.job === "watertech").length;
+    this.grown = this.game.has("bioregenerative") && techs > 0 && (r.nutrients ?? 0) >= techs * NUTRIENT_KG_DAY;
+    if (this.grown) { r.nutrients -= techs * NUTRIENT_KG_DAY; this.track("nutrients", -techs * NUTRIENT_KG_DAY); }
     // v0.303: filter beds for the base's recycled water
     const crew = this.workers.length, bNeed = crew * FILTER_KG_DAY;
     this.game.s.recycled = this.game.has("closed_loop_water") && crew > 0 && (r.filterbeds ?? 0) >= bNeed;
@@ -3644,7 +3649,7 @@ export class World {
           return;
         }
         let f = eff * dt * g.jobMultiplier(job.id) * tired;
-        if (job.id === "thinker" || job.id === "scholar" || job.id === "stargazer" || job.id === "knapper" || job.id === "hideworker" || job.id === "smith" || job.id === "naturalist" || job.id === "lunarscientist") f *= this.toolFactor(job.id);
+        if (job.id === "thinker" || job.id === "scholar" || job.id === "stargazer" || job.id === "knapper" || job.id === "hideworker" || job.id === "smith" || job.id === "naturalist" || job.id === "lunarscientist" || job.id === "o2tech" || job.id === "watertech") f *= this.toolFactor(job.id);
         if (b.kind === "henge") f *= HENGE;
         if (job.id === "lunarscientist" && (g.s.builds.trackingdish ?? 0) > 0) f *= DISH_LINK;
         if (job.id === "lunarscientist" && g.has("radiation_shielding")) f *= 1 + BERMED * this.bermShare;

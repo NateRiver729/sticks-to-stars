@@ -755,3 +755,11 @@ describe("v0.316 maser amplifiers", () => {
     expect(r.inputs.laserrods).toBeGreaterThan(0);
   });
 });
+
+describe("v0.317 nutrient salts", () => {
+  it("bioregenerative life support's technician bonus comes from nutrient salts chemists blend", () => {
+    expect(TECHS.find((t) => t.id === "bioregenerative")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "nutrients")!;
+    expect(r.inputs.fertilizer! + r.inputs.acid!).toBeGreaterThanOrEqual(r.outputs.nutrients!);
+  });
+});
