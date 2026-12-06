@@ -218,6 +218,8 @@ export interface Unit {
   warm: number;
   /** game minutes until an injury heals enough to work */
   injured?: number;
+  /** v0.328: seconds left lying down after collapsing alone (a lone person collapses instead of dying) */
+  collapsed?: number;
   /** v0.123: how soaked their clothes are, 0 dry … 1 wet through */
   wet?: number;
   /** the building a builder is mending */
@@ -302,6 +304,9 @@ export const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<stri
 
 /** game minutes the resource rates are averaged over */
 const RATE_TAU = 30;
+/** v0.328: a lone collapse: a day lying still, waking weak */
+export const COLLAPSE_S = DAY, COLLAPSE_HP = 25;
+
 export class World {
   w: number;
   h: number;
@@ -1291,12 +1296,21 @@ export class World {
     }
     if (hurt > 0) { u.hp -= hurt; u.hurtBy = cause; }
     else if (u.warm > 0.5) u.hp = Math.min(100, u.hp + ((100 / (N.healDays * DAY)) * dt) * (asleep ? 2 : 1));
+    if (u.collapsed) { u.collapsed -= dt; if (u.collapsed <= 0) u.collapsed = undefined; }
+    // v0.328: nobody dies alone. In the solo start (one person, nobody else yet) they collapse and loses a day instead (RimWorld/Banished soften the solo start)
+    if (u.hp <= 0 && this.units.length === 1 && this.game.s.level <= 1 && this.surface === "earth") {
+      if (!u.collapsed) {
+        u.collapsed = COLLAPSE_S; u.hp = COLLAPSE_HP;
+        this.popup(u.x, u.y - 1, `${u.name} collapsed`, "#e2675c");
+        this.game.log(`${u.name} collapsed from ${u.hurtBy ?? cause ?? "exhaustion"} and lies still for a day. Alone, they cannot go on like this: ${u.hurtBy === "the cold" ? "a fire and a shelter" : "food stored for the lean days"} would keep it from happening again.`, "bad");
+      } else u.hp = 1;
+    }
     return u.hp <= 0 ? u.hurtBy ?? cause ?? "unknown causes" : "";
   }
 
   /** Off to bed at night, when exhausted or hurt; up again in the morning. */
   private sleepCycle(u: Unit, night: boolean) {
-    const mustRest = night || u.rest <= 0 || (u.injured ?? 0) > 0 || (u.sick ?? 0) > 0;
+    const mustRest = night || u.rest <= 0 || (u.injured ?? 0) > 0 || (u.sick ?? 0) > 0 || (u.collapsed ?? 0) > 0;
     if (u.state === "sleep") {
       if (!mustRest && (u.rest > 0.6 || !night)) { u.state = "idle"; u.timer = 0; }
       return;

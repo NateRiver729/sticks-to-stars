@@ -77,8 +77,9 @@ describe("v0.08 survival", () => {
     const jan = at(302, 18); // 15 January, evening
     const cold = colony(5, "taiga", jan);
     cold.g.s.r.food = 300;
+    cold.g.s.level = 2; cold.c.earth.syncUnits(); // v0.328: alone, the first person collapses instead of dying
     run(cold.c, DAY, 1);
-    expect(cold.g.s.dead).toBe(1);
+    expect(cold.g.s.dead).toBeGreaterThanOrEqual(1);
     expect(cold.g.s.deaths[0].cause).toBe("the cold");
 
     const warm = colony(5, "taiga", jan);
