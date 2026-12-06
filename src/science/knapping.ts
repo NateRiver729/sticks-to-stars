@@ -121,7 +121,7 @@ export const LAMP_FUEL_DAY = 0.05, LAMPLIGHT = 1.1;
 /** v0.238: telescope objectives and hand lenses scratched, dropped and replaced; what a lens is worth to each trade */
 export const LENS_KG_DAY = 0.001, TELESCOPE = 1.5, HAND_LENS = 1.1;
 /** v0.239: glass plates exposed (and broken) by each stargazer a night, and what a blink comparator finds on them */
-export const PLATE_KG_DAY = 0.01, PLATES = 1.3, ARMILLARY_KG_DAY = 0.01, ARMILLARY = 1.5, SPECULUM_KG_DAY = 0.02, SPECULUM = 1.4;
+export const PLATE_KG_DAY = 0.01, PLATES = 1.3, ARMILLARY_KG_DAY = 0.01, ARMILLARY = 1.5, AIRPUMP_KG_DAY = 0.01, AIRPUMPED = 1.2, SPECULUM_KG_DAY = 0.02, SPECULUM = 1.4;
 /** v0.241: lunar dust cut through Apollo suits' outer layers in three EVAs; what a good suit is worth to a miner */
 /** v0.242: pemmican a scout eats on the trail in a day, and the tiles it buys */
 export const PEMMICAN_KG_DAY = 0.3, PEMMICAN_TILES = 2;

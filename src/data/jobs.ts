@@ -212,6 +212,8 @@ export const JOBS: Job[] = [
       // v0.280: a copper body, a glass and a fine iron gauze chimney
       { id: "davylamps", name: "Make safety lamps", requires: "safety_lamp", inputs: { copper: 0.005, metal: 0.003, glass: 0.001 }, outputs: { davylamps: 0.009 } },
       // v0.277: wheels of woven wire, hub motors and silver-zinc cells for the lunar rovers
+      // v0.299: a copper barrel and piston with leather valves, pumping air out of a glass bell jar
+      { id: "airpumps", name: "Make air pumps", requires: "experiment", inputs: { copper: 0.006, glass: 0.002 }, outputs: { airpumps: 0.007 } },
       // v0.298: nested bronze rings graduated for the sky
       { id: "armillaries", name: "Cast armillary spheres", requires: "astronomy", inputs: { bronze: 0.007 }, outputs: { armillaries: 0.006 } },
       // v0.287: two parts copper to one of tin, cast and polished to a parabola

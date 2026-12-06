@@ -623,3 +623,11 @@ describe("v0.298 armillary spheres", () => {
     expect(r.inputs.bronze!).toBeGreaterThanOrEqual(r.outputs.armillaries!);
   });
 });
+
+describe("v0.299 air pumps", () => {
+  it("experiment's naturalist bonus comes from air pumps smiths make", () => {
+    expect(TECHS.find((t) => t.id === "experiment")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "airpumps")!;
+    expect(r.inputs.copper! + r.inputs.glass!).toBeGreaterThanOrEqual(r.outputs.airpumps!);
+  });
+});

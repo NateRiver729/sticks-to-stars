@@ -64,7 +64,8 @@ describe("v0.31 early science", () => {
     // v0.163/v0.166: sky watching, measures and geometry work through real systems now (v146.test.ts), not job bonuses
     // v0.204: counting now works through tally sticks (worn gear), tested in v146
     // v0.238: lenses now work through ground lenses (worn gear), tested in v238
-    for (const id of ["astronomy", "natural_philosophy", "experiment"]) {
+    // v0.299: experiment now works through air pumps (worn gear), tested in v238
+    for (const id of ["astronomy", "natural_philosophy"]) {
       const t = TECHS.find((x) => x.id === id)!;
       expect(t, id).toBeTruthy();
       expect(Object.keys(t.jobBoost ?? {}).length, id).toBeGreaterThan(0);
