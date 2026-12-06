@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.314**, Bonding wire: integrated circuits used to give chip engineers a flat bonus. Now smiths draw aluminium bonding wire a third of a hair across, and chip engineers with wire to stitch each die to its package get 20% more done, using about 2 g each a day.
+This is **v0.315**, How it's made: every resource page in the encyclopedia now shows how it is made as a chain of boxes, as in the concept codex: what goes in and how much, the trade and recipe, and what comes out, with the building and technology it needs. Every box opens its own page.
+
+v0.314 was, Bonding wire: integrated circuits used to give chip engineers a flat bonus. Now smiths draw aluminium bonding wire a third of a hair across, and chip engineers with wire to stitch each die to its package get 20% more done, using about 2 g each a day.
 
 v0.313 was, Porcelain insulators: transformers used to give operators and enginemen a flat bonus. Now potters fire glazed porcelain insulators, and while every power station has spares for its lines (50 g a station a day, as frost and lightning crack them), current sent by wire loses a fifth less on the way.
 

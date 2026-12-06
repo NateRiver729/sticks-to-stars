@@ -27,6 +27,7 @@ import { MISSION, MISSIONS } from "../data/missions";
 import { NODE_KIND, NODE_KINDS } from "../data/nodes";
 import { PART, PARTS } from "../data/parts";
 import { ERAS, RESOURCES, RESOURCE_NAME } from "../data/resources";
+import { RESOURCE_COLOR } from "../render/sprites";
 import { TECHS } from "../data/techs";
 import type { Amounts, ResourceId } from "../data/types";
 import { esc, num } from "../core/format";
@@ -228,6 +229,19 @@ export function users(r: ResourceId) {
   };
 }
 
+/** v0.315: how it is made, as a chain of boxes like the concept codex: what goes in, the job and recipe, what comes out */
+function chainHTML(r: ResourceId) {
+  const rows: string[] = [];
+  const box = (k: string, amt?: number) => `<a class="cx-cbox" data-cx="res:${k}" data-tip="res:${k}" style="--c:${RESOURCE_COLOR[k] ?? "#8a93a6"}">${esc(RESOURCE_NAME[k as ResourceId] ?? k)}${amt != null ? `<i>${amt < 0.01 ? `${+(amt * 1000).toPrecision(2)} g` : `${+amt.toPrecision(2)} kg`}</i>` : ""}</a>`;
+  for (const j of JOBS) for (const x of [...(j.recipes ?? []), ...(j.outputs[r] && !j.recipes?.length ? [{ id: "", name: j.verb, inputs: j.inputs ?? {}, outputs: j.outputs, requires: j.requires }] : [])]) {
+    if (!(x.outputs as Amounts)[r] || rows.length >= 4) continue;
+    const ins = Object.entries(x.inputs as Amounts).map(([k, v]) => box(k, v)).join("");
+    const outs = Object.entries(x.outputs as Amounts).map(([k, v]) => box(k, v)).join("");
+    const tech = x.requires ?? j.requires, st = j.stations?.[0];
+    rows.push(`<div class="cx-chain">${ins ? `${ins}<b>›</b>` : ""}<a class="cx-cstep" data-cx="job:${j.id}" data-tip="job:${j.id}"><small>${esc(j.name)}</small>${esc(x.name)}</a><b>›</b>${outs}</div><div class="cx-cnote">${[st ? `at ${esc(BUILDING[st]?.name.toLowerCase() ?? st)}` : "", tech ? `needs ${esc(TECHS.find((t) => t.id === tech)?.name ?? tech)}` : ""].filter(Boolean).join(" · ")}</div>`);
+  }
+  return rows.length ? `<h4>How it's made</h4>${rows.join("")}` : "";
+}
 const list = (title: string, items: string[]) => items.length ? `<h4>${title}</h4><div class="cx-chips">${items.join("")}</div>` : "";
 
 const src = (s: string) => (s ? `<p class="cx-src">Source: ${esc(s)}</p>` : "");
@@ -283,6 +297,7 @@ export function article(kind: EntryKind, id: string, g: Game): string {
       return `${head}<p>You have <b>${num(g.s.r[r] ?? 0)}</b>.</p>
         <h4 class="cx-q">How do I make this?</h4>
         ${m.nodes.length + m.jobs.length + m.missions.length ? "" : `<p class="hint">Nothing makes it yet.</p>`}
+        ${chainHTML(r)}
         ${list("Gathered from", m.nodes.map((n) => link("node", n.id)))}
         ${list("Made by", m.jobs.map((j) => link("job", j.id) + (j.inputs ? `<small> from ${Object.keys(j.inputs).map((k) => RESOURCE_NAME[k as ResourceId].toLowerCase()).join(" + ")}</small>` : "")))}
         ${list("Brought home by", m.missions.map((x) => link("mission", x.id)))}

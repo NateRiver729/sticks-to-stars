@@ -1010,3 +1010,13 @@ body[data-view="tech"] .toasts { right: auto; left: 22px; }
 .win-tab { font-size: 14px; padding: 4px 6px 8px; }
 .win-btns .icon { opacity: .55; transition: opacity .15s; }
 .win-head:hover .win-btns .icon { opacity: 1; }
+
+/* v0.315: codex production chains, boxes joined by arrows (concept codex) */
+.cx-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.cx-chain > b { color: #f0a03c; font-weight: 700; }
+.cx-cbox, .cx-cstep { display: inline-flex; flex-direction: column; gap: 1px; padding: 5px 9px; border: 1.5px solid var(--c, #3a4560); border-left-width: 4px; border-radius: 6px; background: #121722; font: 600 12px var(--mono); color: #e6e6e2; cursor: pointer; text-decoration: none; }
+.cx-cbox i { font-style: normal; font-weight: 400; color: #8a93a6; font-size: 11px; }
+.cx-cstep { --c: #f0a03c; background: #1d170e; }
+.cx-cstep small { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #c9a060; }
+.cx-cbox:hover, .cx-cstep:hover { filter: brightness(1.25); }
+.cx-cnote { font: 11px var(--mono); color: #6d7488; margin-bottom: 6px; }
