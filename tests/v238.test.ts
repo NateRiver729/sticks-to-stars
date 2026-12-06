@@ -739,3 +739,11 @@ describe("v0.313 porcelain insulators", () => {
     expect(r.inputs.claybody!).toBeGreaterThanOrEqual(r.outputs.insulators! + r.outputs.wasters!);
   });
 });
+
+describe("v0.314 bonding wire", () => {
+  it("integrated circuits' engineer bonus comes from bonding wire smiths draw", () => {
+    expect(TECHS.find((t) => t.id === "integrated_circuits")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "bondwire")!;
+    expect(r.inputs.aluminium!).toBeGreaterThanOrEqual(r.outputs.bondwire!);
+  });
+});

@@ -889,6 +889,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:chronometers": "Four Minutes a Degree",
   "recipe:potter:insulators": "Petticoats of Porcelain",
   "make:insulators": "Keeping the Current on the Wire",
+  "recipe:smith:bondwire": "Thinner Than a Hair",
+  "make:bondwire": "Stitching the Die to the Legs",
   "recipe:cordmaker:yokes": "Beam and Bow Pins",
   "make:yokes": "Necks Under Oak",
   "tech:thatching": "Rain Runs Off",
