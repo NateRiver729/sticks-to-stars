@@ -731,3 +731,11 @@ describe("v0.312 stock quests", () => {
     expect(QUEST["stock:metal"]).toBeUndefined();
   });
 });
+
+describe("v0.313 porcelain insulators", () => {
+  it("transformers no longer give a flat bonus; potters fire insulators that cut wire losses", () => {
+    expect(TECHS.find((t) => t.id === "transformers")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "potter")!.recipes!.find((x) => x.id === "insulators")!;
+    expect(r.inputs.claybody!).toBeGreaterThanOrEqual(r.outputs.insulators! + r.outputs.wasters!);
+  });
+});

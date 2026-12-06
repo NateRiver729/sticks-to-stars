@@ -172,6 +172,8 @@ export const JOBS: Job[] = [
     recipes: [
       { id: "fire", name: "Fire the jars", inputs: { greenware: 1.5, wood: 0.36 }, outputs: { pots: 0.18, wasters: 0.115 } },
       // v0.279: thick, heavily tempered cups for the smelters, fired hard; a few crack in the kiln
+      // v0.313: glazed porcelain bells with ribbed skirts, fired hard; some crack in the kiln
+      { id: "insulators", name: "Fire porcelain insulators", requires: "transformers", inputs: { claybody: 0.02, wood: 0.01 }, outputs: { insulators: 0.015, wasters: 0.003 } },
       { id: "crucibles", name: "Make crucibles", requires: "crucibles", inputs: { claybody: 0.4, wood: 0.15 }, outputs: { crucibles: 0.3, wasters: 0.05 } },
       { id: "shape", name: "Shape and dry", inputs: { claybody: 1.6 }, outputs: { greenware: 1.5 } },
       { id: "grog", name: "Temper with grog", requires: "clay_temper", inputs: { clay: 1.4, wasters: 0.25 }, outputs: { claybody: 1.6 } },

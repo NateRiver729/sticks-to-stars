@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.312**, Chronometers and stock quests: the marine chronometer's prospector bonus used to be flat. Now smiths build box chronometers, and prospectors who carry one work 10% faster. And every piece of gear that wears out at work (harpoons, laser rods, separation bolts and the rest) now has a quest on the main road: keep a small stock on the shelf, so the people who use it never run dry.
+This is **v0.313**, Porcelain insulators: transformers used to give operators and enginemen a flat bonus. Now potters fire glazed porcelain insulators, and while every power station has spares for its lines (50 g a station a day, as frost and lightning crack them), current sent by wire loses a fifth less on the way.
+
+v0.312 was, Chronometers and stock quests: the marine chronometer's prospector bonus used to be flat. Now smiths build box chronometers, and prospectors who carry one work 10% faster. And every piece of gear that wears out at work (harpoons, laser rods, separation bolts and the rest) now has a quest on the main road: keep a small stock on the shelf, so the people who use it never run dry.
 
 v0.311 was, One panel style: the panels on the world view now share the tech atlas and quest book header, as in the concept screens: a bold title with its tabs beside it, the drag grip and window buttons quiet until you hover.
 
