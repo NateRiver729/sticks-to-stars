@@ -664,3 +664,11 @@ describe("v0.303 water filter beds", () => {
     expect(r.inputs.plastic! + r.inputs.acid! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.filterbeds!);
   });
 });
+
+describe("v0.305 separation bolts", () => {
+  it("staging's rocketeer bonus comes from bolts chemists load", () => {
+    expect(TECHS.find((t) => t.id === "staging")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "sepbolts")!;
+    expect(r.inputs.steel! + r.inputs.nitrate!).toBeGreaterThanOrEqual(r.outputs.sepbolts!);
+  });
+});

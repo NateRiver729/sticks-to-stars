@@ -864,6 +864,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:laserrods": "One Colour, One Way",
   "recipe:chemist:filterbeds": "Resin and Charcoal",
   "make:filterbeds": "Ninety-Eight Per Cent",
+  "recipe:chemist:sepbolts": "A Bolt That Breaks on Cue",
+  "make:sepbolts": "Fire in the Hole",
   "recipe:chemist:alfluoride": "Sweetening the Bath",
   "make:alfluoride": "A Cooler Cell",
   "recipe:chemist:dyes": "Perkin's Mauve",

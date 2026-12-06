@@ -276,6 +276,8 @@ export const JOBS: Job[] = [
       { id: "composite", name: "Lay up composite panels", requires: "composites", inputs: { glass: 0.024, plastic: 0.016 }, outputs: { composite: 0.04 } },
       // v0.267: benzene cut from coal tar, nitrated in mixed acid, reduced with iron to aniline and oxidized to colour
       { id: "dyes", name: "Aniline dyes from coal tar", requires: "synthetic_dyes", inputs: { tar: 0.05, acid: 0.01 }, outputs: { dyes: 0.008 } },
+      // v0.305: notched steel bolts loaded with a small nitrate charge and a bridgewire; some are fired from each lot in test
+      { id: "sepbolts", name: "Load separation bolts", requires: "staging", inputs: { steel: 0.004, nitrate: 0.002 }, outputs: { sepbolts: 0.005 } },
       // v0.303: polystyrene beads sulfonated with acid into ion-exchange resin, packed with activated charcoal in steel cans
       { id: "filterbeds", name: "Pack water filter beds", requires: "closed_loop_water", inputs: { plastic: 0.006, acid: 0.003, charcoal: 0.005, steel: 0.001 }, outputs: { filterbeds: 0.009 } },
       // v0.301: CaF2 + H2SO4 -> CaSO4 + 2 HF (the gypsum is dumped); 3 HF + Al(OH)3 -> AlF3 + 3 H2O

@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.304**, Threads you can follow: in the tech atlas, links that leap across several eras fade back so each era reads as its own column of threads, as in the concept atlas; the selected technology's links light up in its era colour; and the Research panel opens with how many of all the technologies you've learned, with a bar.
+This is **v0.305**, Separation bolts: staging used to give rocket builders a flat bonus. Now chemists load pyrotechnic separation bolts (notched steel with a small charge and a bridgewire), and rocket builders with bolts to fit get 10% more done, using about 100 g each a day as every bolt fires once and lots are test-fired.
+
+v0.304 was, Threads you can follow: in the tech atlas, links that leap across several eras fade back so each era reads as its own column of threads, as in the concept atlas; the selected technology's links light up in its era colour; and the Research panel opens with how many of all the technologies you've learned, with a bar.
 
 v0.303 was, Water filter beds: closed-loop water used to give Moon water technicians a flat bonus. Now chemists pack filter beds of ion-exchange resin and activated charcoal, and while the Moon base has beds to swap in (20 g a person a day) its people use only a sixth of the water they did, as on the ISS. Without beds the recovered water isn't fit to drink.
 
