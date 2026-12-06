@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.305**, Separation bolts: staging used to give rocket builders a flat bonus. Now chemists load pyrotechnic separation bolts (notched steel with a small charge and a bridgewire), and rocket builders with bolts to fit get 10% more done, using about 100 g each a day as every bolt fires once and lots are test-fired.
+This is **v0.306**, Laser terminals: laser communications used to give lunar scientists a flat bonus. Now chip engineers build optical terminals (a small telescope on a gimbal, a fibre amplifier and its chips, as on LLCD in 2013), and lunar scientists with terminals to send their data down on get 10% more done, using about 20 g each a day as gimbals wear and diodes fade. Also fixes a quest name that two quests shared.
+
+v0.305 was, Separation bolts: staging used to give rocket builders a flat bonus. Now chemists load pyrotechnic separation bolts (notched steel with a small charge and a bridgewire), and rocket builders with bolts to fit get 10% more done, using about 100 g each a day as every bolt fires once and lots are test-fired.
 
 v0.304 was, Threads you can follow: in the tech atlas, links that leap across several eras fade back so each era reads as its own column of threads, as in the concept atlas; the selected technology's links light up in its era colour; and the Research panel opens with how many of all the technologies you've learned, with a bar.
 

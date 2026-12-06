@@ -112,6 +112,7 @@ export const RESOURCES: Resource[] = [
   { id: "laserrods", name: "Ruby laser rods" },
   { id: "filterbeds", name: "Water filter beds" },
   { id: "sepbolts", name: "Separation bolts" },
+  { id: "laserterms", name: "Laser terminals" },
   { id: "alfluoride", name: "Aluminium fluoride" },
   { id: "mud", name: "Drilling mud" },
   { id: "dyes", name: "Aniline dyes" },

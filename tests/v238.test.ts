@@ -672,3 +672,11 @@ describe("v0.305 separation bolts", () => {
     expect(r.inputs.steel! + r.inputs.nitrate!).toBeGreaterThanOrEqual(r.outputs.sepbolts!);
   });
 });
+
+describe("v0.306 laser terminals", () => {
+  it("laser comms' lunar scientist bonus comes from terminals chip engineers build", () => {
+    expect(TECHS.find((t) => t.id === "laser_comms")!.jobBoost!.lunarscientist).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "laserterms")!;
+    expect(r.inputs.fibre! + r.inputs.chips! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.laserterms!);
+  });
+});
