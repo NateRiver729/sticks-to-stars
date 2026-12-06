@@ -1037,3 +1037,8 @@ body.classic .brand h1::after { content: "CLASSIC"; margin-left: 8px; font-size:
 .topbar.tb6 .oc.ok { display: none; }
 .topbar.tb7 .oc:not(.bad) { display: none; }
 .topbar.tb8 .stat.outlook { display: none; }
+/* v0.333: counts on the Idle and Stopped cyclers */
+.hot .hcount { position: absolute; top: 2px; right: 3px; min-width: 15px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: #1a1408; font: 600 9.5px/14px var(--mono); font-style: normal; text-align: center; }
+.hot .hcount:empty { display: none; }
+.hot.act.quiet { opacity: .55; }
+.hot.act.quiet:hover { opacity: 1; }

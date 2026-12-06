@@ -1247,10 +1247,12 @@ export class Renderer {
   private drawStalls(c: CanvasRenderingContext2D, w: World, x0: number, y0: number, x1: number, y1: number, time: number) {
     const m = c.getTransform(), dpr = c.canvas.clientWidth ? c.canvas.width / c.canvas.clientWidth : 1;
     let any = false;
+    const stalls = w.stalls();
+    if (!stalls.size) return;
     for (const b of w.buildings) {
       const size = BUILDING[b.kind].size;
       if (b.x + size < x0 || b.x > x1 || b.y + size < y0 || b.y > y1) continue;
-      const why = w.stallOf(b);
+      const why = stalls.get(b.uid);
       if (!why) continue;
       if (!any) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.textAlign = "center"; c.textBaseline = "middle"; any = true; }
       const glyph = STALL_GLYPH[why] ?? "!", r = 8 * dpr;

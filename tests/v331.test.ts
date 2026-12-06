@@ -24,5 +24,8 @@ describe("v0.331 stalled buildings", () => {
     for (let i = 0; i < 120; i++) c.tick(1);
     expect(bm().state).toBe("station");
     expect(w.stallOf(kiln)).toBe("inputs");
+    // v0.333: the one-pass map agrees with the per-building check
+    expect(w.stalls().get(kiln.uid)).toBe("inputs");
+    expect(w.stalls().size).toBe(1);
   });
 });

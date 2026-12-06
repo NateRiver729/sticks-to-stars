@@ -120,6 +120,7 @@ export interface HudActions {
   /** open the quest book at a quest */
   quest(id: string): void;
   selectIdle(): void;
+  nextStalled(): void;
   codex(key: string): void;
   queueMove(from: number, to: number): void;
   queueRemove(i: number): void;
@@ -419,6 +420,9 @@ export class Hud {
     $("earthbadge").textContent = idleEarth ? String(idleEarth) : "";
     $("moonbadge").textContent = idleMoon ? String(idleMoon) : "";
     this.colonyP.badge("people", w.idleWorkers ? String(w.idleWorkers) : "");
+    // v0.333: live counts on the hotbar cyclers; quiet when there is nothing to find
+    this.hotCount("hc-idle", w.idleWorkers);
+    this.hotCount("hc-stop", w.stalls().size);
     $("idlecount").textContent = w.idleWorkers ? `${w.idleWorkers} idle` : "everyone is busy";
 
     const warn: string[] = [];
@@ -600,6 +604,11 @@ export class Hud {
     });
   }
 
+  private hotCount(id: string, n: number) {
+    const el = document.getElementById(id); if (!el) return;
+    const t = n ? String(n) : ""; if (el.textContent !== t) el.textContent = t;
+    el.parentElement?.classList.toggle("quiet", !n);
+  }
   /** v0.332: days of food, days to the cold season and days of firewood, always in view */
   private outlookKey = "";
   renderOutlook() {
@@ -636,7 +645,7 @@ export class Hud {
 
   renderHotbar() {
     const slots = this.hotbarSlots();
-    $("hotbar").innerHTML = slots.map((id, i) => `<button type="button" class="hot" data-hot="${id}" data-tip="bld:${id}"><kbd>${pretty(keyFor(`hot${i + 1}`)).replace("Shift ", "⇧")}</kbd><img class="hico" alt="" src="${hotIcon(id)}"><span>${BUILDING[id].name}</span><i class="hcost"></i></button>`).join("") + `<span class="hot-sep"></span><button type="button" class="hot act" data-hotact="nextIdle" data-tip="text:Next idle worker (${pretty(keyFor("nextIdle"))})"><b class="hsym">☺</b><span>Idle</span></button><button type="button" class="hot act" data-hotact="codex" data-tip="text:Encyclopedia (${pretty(keyFor("codex"))})"><b class="hsym">?</b><span>Codex</span></button>`;
+    $("hotbar").innerHTML = slots.map((id, i) => `<button type="button" class="hot" data-hot="${id}" data-tip="bld:${id}"><kbd>${pretty(keyFor(`hot${i + 1}`)).replace("Shift ", "⇧")}</kbd><img class="hico" alt="" src="${hotIcon(id)}"><span>${BUILDING[id].name}</span><i class="hcost"></i></button>`).join("") + `<span class="hot-sep"></span><button type="button" class="hot act" data-hotact="nextIdle" data-tip="text:Next idle worker (${pretty(keyFor("nextIdle"))})"><b class="hsym">☺</b><span>Idle</span><i class="hcount" id="hc-idle"></i></button><button type="button" class="hot act" data-hotact="nextStalled" data-tip="text:Next stopped building: jumps to it and says why (${pretty(keyFor("nextStalled"))})"><b class="hsym">⏸</b><span>Stopped</span><i class="hcount" id="hc-stop"></i></button><button type="button" class="hot act" data-hotact="codex" data-tip="text:Encyclopedia (${pretty(keyFor("codex"))})"><b class="hsym">?</b><span>Codex</span></button>`;
     this.keys.hot = "";
   }
   private renderHotbarState() {

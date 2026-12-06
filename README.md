@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.332**, the top bar always shows three numbers: days of food in store, days until the cold season (or until it ends), and days of firewood at today's burn. Each turns amber, then red, as it runs short.
+This is **v0.333**, the hotbar has a Stopped button (and the , key) that jumps to each stopped building in turn and opens it, and both it and the Idle button show a live count.
+
+v0.332 was, the top bar always shows three numbers: days of food in store, days until the cold season (or until it ends), and days of firewood at today's burn. Each turns amber, then red, as it runs short.
 
 v0.331 was, any building whose workers are all held up shows a small badge over it saying why (? missing inputs, ↑ storage full, ⚡ no power, ~ out of season, and so on).
 

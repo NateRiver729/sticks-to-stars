@@ -659,6 +659,17 @@ export class World {
   /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
    *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
   /** v0.331: why a staffed building has stopped, when every worker in it is held up (null while anyone works) */
+  /** v0.333: every stopped building and why, in one pass over the people (for the badges and the cycler) */
+  stalls(): Map<number, string> {
+    const why = new Map<number, string>(), ok = new Set<number>();
+    for (const u of this.units) {
+      if (u.building == null || u.state !== "station" || ok.has(u.building)) continue;
+      const w = u.waiting ?? (u.timer > 0 ? undefined : "inputs");
+      if (!w || w === "growing" || w === "fitting" || w === "debugging") { ok.add(u.building); why.delete(u.building); continue; }
+      if (!why.has(u.building)) why.set(u.building, w);
+    }
+    return why;
+  }
   stallOf(b: PlacedBuilding): string | null {
     let why: string | null = null;
     for (const u of this.units) {
