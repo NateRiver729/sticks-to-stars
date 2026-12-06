@@ -139,10 +139,27 @@ function layPage(p: QuestPage): Lay {
   return out;
 }
 const PAGE_NO = Object.fromEntries(PAGES.map((p, i) => [p.id, i + 1]));
+/** v0.296: the whole book at once, like the concept's overview: one column per part (era), one box per chapter,
+ *  the road chapters joined in order by the main line, and the optional ones hanging off the road before them */
+const BK = (() => {
+  const pos: Record<string, { x: number; y: number }> = {}, H = 1080, CWb = 150;
+  for (let e = 0; e < ERAS.length; e++) {
+    const ps = PAGES.filter((p) => p.era === e);
+    ps.forEach((p, i) => { pos[p.id] = { x: 70 + e * CWb, y: 70 + ((i + 0.5) / ps.length) * H }; });
+  }
+  const road = PAGES.filter((p) => p.id === "first" || p.id.startsWith("road:")).map((p) => p.id);
+  const edges: [string, string][] = [];
+  for (let i = 1; i < road.length; i++) edges.push([road[i - 1], road[i]]);
+  let last = road[0];
+  for (const p of PAGES) { if (road.includes(p.id)) last = p.id; else edges.push([last, p.id]); }
+  return { pos, edges, road, w: 150 + (ERAS.length - 1) * CWb, h: H + 140 };
+})();
 
 export class QuestTree {
   sel: string | null = null;
   page: QuestPage = PAGES[0];
+  /** v0.296: the whole book (one box a chapter) instead of one chapter */
+  private book = false;
   private hover: string | null = null;
   private filter: "reach" | "all" | "nodone" = "all";
   private cv: HTMLCanvasElement;
@@ -160,7 +177,7 @@ export class QuestTree {
           <div class="ax-btns"><button type="button" data-f="reach">Reachable</button><button type="button" data-f="all" class="on">All</button><button type="button" data-f="nodone">Hide done</button></div>
           <div class="ax-body" style="padding-top:0"><input type="search" id="qtq" class="qb-search" placeholder="Search every quest" aria-label="Search quests"><div class="qb-hits" id="qthits"></div><div id="qtstats"></div></div></section>
       </div>
-      <div class="ax-stage qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas><div class="ax-tip" id="qttip" hidden></div>
+      <div class="ax-stage qt-stage"><canvas id="qtcv" aria-label="Quest page"></canvas><div class="qt-mode"><button type="button" data-mode="book">Book</button><button type="button" data-mode="page" class="on">Chapter</button></div><div class="ax-tip" id="qttip" hidden></div>
         <div class="qt-zoom"><button type="button" data-z="1.25" aria-label="Zoom in">+</button><button type="button" data-z="0.8" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit the page">⤢</button></div>
         <div class="ax-foot" id="qtfoot"></div></div>
       <div class="ax-col">
@@ -177,6 +194,8 @@ export class QuestTree {
       if (go) { this.show(go.dataset.qgo!); return; }
       const f = t.closest<HTMLElement>("[data-f]");
       if (f) { this.filter = f.dataset.f as typeof this.filter; root.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => b.classList.toggle("on", b === f)); this.draw(); return; }
+      const md = t.closest<HTMLElement>("[data-mode]");
+      if (md) { this.setBook(md.dataset.mode === "book"); return; }
       const z = t.closest<HTMLElement>("[data-z]");
       if (z) { if (z.dataset.z === "fit") this.fit(); else this.zoomAt(Number(z.dataset.z), this.cv.clientWidth / 2, this.cv.clientHeight / 2); }
     });
@@ -192,7 +211,7 @@ export class QuestTree {
       this.draw();
     });
     this.cv.addEventListener("pointerup", (e) => {
-      if (drag && !drag.moved) { const id = this.hit(e.offsetX, e.offsetY); if (id) { this.sel = id; this.detail(); this.draw(); } }
+      if (drag && !drag.moved) { const id = this.hit(e.offsetX, e.offsetY); if (id?.startsWith("page:")) this.openPage(PAGE[id.slice(5)]); else if (id) { this.sel = id; this.detail(); this.draw(); } }
       drag = null;
     });
     this.cv.addEventListener("pointerleave", () => { if (this.hover) { this.hover = null; this.draw(); } });
@@ -210,14 +229,20 @@ export class QuestTree {
   }
   private toWorld(sx: number, sy: number) { return { x: this.cam.x + (sx - this.cv.clientWidth / 2) / this.cam.z, y: this.cam.y + (sy - this.cv.clientHeight / 2) / this.cam.z }; }
   private toScreen(x: number, y: number) { return { x: (x - this.cam.x) * this.cam.z + this.cv.clientWidth / 2, y: (y - this.cam.y) * this.cam.z + this.cv.clientHeight / 2 }; }
+  private setBook(on: boolean) {
+    this.book = on; this.hover = null;
+    this.root.querySelectorAll<HTMLElement>("[data-mode]").forEach((b) => b.classList.toggle("on", (b.dataset.mode === "book") === on));
+    this.fit();
+  }
   private hit(sx: number, sy: number) {
     const p = this.toWorld(sx, sy), r = Math.max(QB / 2 + 3, 8 / this.cam.z);
+    if (this.book) { for (const pg of PAGES) { const c = BK.pos[pg.id]; if (Math.abs(c.x - p.x) < 36 && Math.abs(c.y - p.y) < 36) return `page:${pg.id}`; } return null; }
     let best: string | null = null, bd = Infinity;
     for (const id of this.page.quests) { const c = this.cell(id); if (!c) continue; const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)); if (d < r && d < bd) { bd = d; best = id; } }
     return best;
   }
   fit() {
-    const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600, L = layPage(this.page);
+    const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600, L = this.book ? BK : layPage(this.page);
     this.cam.z = Math.max(0.3, Math.min(1.6, (w - 30) / L.w, (h - 30) / L.h));
     this.cam.x = L.w / 2; this.cam.y = L.h / 2;
     this.draw();
@@ -225,7 +250,7 @@ export class QuestTree {
   openPage(p: QuestPage, sel?: string) {
     if (!p) return;
     this.page = p; this.sel = sel ?? null;
-    this.fit();
+    if (this.book) this.setBook(false); else this.fit();
     this.chapters(); this.head(); this.detail(); this.draw();
   }
   /** open the book at a quest, on its page */
@@ -295,6 +320,7 @@ export class QuestTree {
     const x = this.ctx, z = this.cam.z, p = this.page, L = layPage(p);
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
+    if (this.book) { this.drawBook(W, H, dpr); return; }
     // squared paper
     x.strokeStyle = "rgba(120,140,190,.05)"; x.lineWidth = 1; x.beginPath();
     const step = 46 * z, ox = ((-this.cam.x * z + W / 2) % step + step) % step, oy = ((-this.cam.y * z + H / 2) % step + step) % step;
@@ -374,6 +400,41 @@ export class QuestTree {
       tip.hidden = false; tip.style.setProperty("--ec", colOf(st));
       tip.innerHTML = `<b>${PAGE_NO[p.id]}.${p.quests.indexOf(show) + 1} ${esc(QUEST[show].title)}</b><span>${st === "done" ? "done" : st === "open" ? `${Math.round((this.prog[show] ?? 0) * 100)}%` : "not open yet"} · ${esc(p.title)}</span>`;
       tip.style.left = `${Math.min(W - 240, q.x + QB * z * 0.7 + 6)}px`; tip.style.top = `${Math.max(4, Math.min(H - 50, q.y - 20))}px`;
+    } else tip.hidden = true;
+  }
+
+  /** v0.296: the book overview */
+  private drawBook(W: number, H: number, dpr: number) {
+    const x = this.ctx, z = this.cam.z, S = this.state;
+    x.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - this.cam.x * z), dpr * (H / 2 - this.cam.y * z));
+    const stOf = (pg: QuestPage) => { const d = pg.quests.filter((id) => S[id] === "done").length; return { d, st: (d === pg.quests.length ? "done" : pg.quests.some((id) => S[id] === "open") ? "open" : "locked") as State }; };
+    x.textAlign = "center"; x.textBaseline = "middle";
+    for (let e = 0; e < ERAS.length; e++) { x.font = "700 15px 'IBM Plex Mono', monospace"; x.fillStyle = eraColor(e); x.fillText(ERAS[e].name.toUpperCase(), 70 + e * 150, 26); }
+    for (const [a, b] of BK.edges) {
+      const A = BK.pos[a], B = BK.pos[b], st = stOf(PAGE[b]).st, road = BK.road.includes(a) && BK.road.includes(b);
+      x.beginPath(); const mx = (A.x + B.x) / 2; x.moveTo(A.x, A.y); x.bezierCurveTo(mx, A.y, mx, B.y, B.x, B.y);
+      x.strokeStyle = road ? (st === "locked" ? "rgba(111,168,255,.25)" : "#6fa8ff") : hexA(st === "done" ? COL.done : st === "open" ? COL.open : COL.locked, 0.45);
+      x.lineWidth = road ? 4 : 2; if (road && st !== "locked") { x.shadowColor = "#6fa8ff"; x.shadowBlur = 8; } x.stroke(); x.shadowBlur = 0;
+    }
+    for (const pg of PAGES) {
+      const c = BK.pos[pg.id], { d, st } = stOf(pg), B = 46 + Math.min(22, Math.sqrt(pg.quests.length) * 1.5), on = pg === this.page, hov = this.hover === `page:${pg.id}`;
+      x.beginPath(); x.roundRect(c.x - B / 2, c.y - B / 2, B, B, 8);
+      x.fillStyle = st === "done" ? "#10241a" : st === "open" ? "#2a1e0e" : "#121622"; x.fill();
+      if (st === "open") { x.shadowColor = COL.open; x.shadowBlur = 12; }
+      x.strokeStyle = st === "done" ? COL.done : st === "open" ? COL.open : COL.locked; x.lineWidth = on || hov ? 3 : 2; x.stroke(); x.shadowBlur = 0;
+      x.font = "600 15px 'IBM Plex Mono', monospace"; x.fillStyle = st === "done" ? COL.done : st === "open" ? COL.open : COL.muted;
+      x.fillText(st === "done" ? "✓" : `${Math.floor((d / pg.quests.length) * 100)}%`, c.x, c.y + 1);
+      if (on) { x.beginPath(); x.arc(c.x, c.y, B * 0.78, 0, 7); x.strokeStyle = "#6fa8ff"; x.lineWidth = 2; x.stroke(); }
+      x.font = "500 15px system-ui, sans-serif"; x.lineJoin = "round";
+      lines(x, `${PAGE_NO[pg.id]} · ${pg.title}`, 140).slice(0, 2).forEach((s, i) => { const y = c.y + B / 2 + 14 + i * 17; x.lineWidth = 3; x.strokeStyle = COL.bg; x.strokeText(s, c.x, y); x.fillStyle = st === "locked" ? COL.muted : COL.text; x.fillText(s, c.x, y); });
+    }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const tip = document.getElementById("qttip")!;
+    if (this.hover?.startsWith("page:")) {
+      const pg = PAGE[this.hover.slice(5)], c = this.toScreen(BK.pos[pg.id].x, BK.pos[pg.id].y), { d } = stOf(pg);
+      tip.hidden = false; tip.style.setProperty("--ec", eraColor(pg.era));
+      tip.innerHTML = `<b>Chapter ${PAGE_NO[pg.id]} · ${esc(pg.title)}</b><span>${d} / ${pg.quests.length} goals · click to open</span>`;
+      tip.style.left = `${Math.min(W - 240, c.x + 30)}px`; tip.style.top = `${Math.max(4, c.y - 20)}px`;
     } else tip.hidden = true;
   }
 

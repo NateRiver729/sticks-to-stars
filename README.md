@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.295**, Two new chains at opposite ends of the game. On the Moon, cold-trap mining used to be a flat bonus: now engineers make heated carbide coring bits, and ice miners with bits cut 20% more, dulling about 100 g each a day. In the Stone Age, a new side tech, Soft hammers: knappers cut antler billets from bone and skins, and with billets in hand they get 15% more done.
+This is **v0.296**, Quest book polish toward the concept: a Book view (button at the top left of the page) shows every chapter at once, one column per part and one box per chapter, ticked when done and showing how far through it you are; the road chapters are joined in order by the main line, and the optional ones hang off the road. Click a chapter to open it; Chapter returns to the page.
+
+v0.295 was, Two new chains at opposite ends of the game. On the Moon, cold-trap mining used to be a flat bonus: now engineers make heated carbide coring bits, and ice miners with bits cut 20% more, dulling about 100 g each a day. In the Stone Age, a new side tech, Soft hammers: knappers cut antler billets from bone and skins, and with billets in hand they get 15% more done.
 
 v0.294 was, Tech atlas polish toward the concept: a Quest atlas panel under the tech details shows the chapter you are on, its main-line steps ticked, open or in progress, and a chapter progress bar; click a step to open it in the quest book. Research rows and tooltips now show how much of each cost is gathered.
 
