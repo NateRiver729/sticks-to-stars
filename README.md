@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.326**, a calmer first screen: What now shows at most four lines and only the simplest open quest while something urgent is showing, the lone first person isn't reported idle when the food goal already says what to click, and the first tip waits until the opening has settled.
+This is **v0.327**, v0.327 makes the Windows app behave like a game window, not a web page: Ctrl R no longer reloads (and loses) the game, Ctrl plus/minus and Ctrl-wheel no longer zoom the whole interface, print/find/browser keys do nothing, the browser's right-click menu never appears, and developer tools are off in release builds. Game key bindings still win over any of these.
+
+v0.326 was, a calmer first screen: What now shows at most four lines and only the simplest open quest while something urgent is showing, the lone first person isn't reported idle when the food goal already says what to click, and the first tip waits until the opening has settled.
 
 v0.325 was, A new Stone Age side tech: knappers retouch blades into endscrapers, and hideworkers who have them work a fifth faster.
 

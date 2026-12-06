@@ -1,3 +1,4 @@
+import { isBrowserChord, blocksContextMenu } from "./core/webguard";
 import { DISEASE } from "./science/disease";
 import { herdOf } from "./data/fauna";
 import "./style.css";
@@ -983,6 +984,10 @@ function run(action: string): boolean {
   return false;
 }
 const HELD = ["panUp", "panDown", "panLeft", "panRight", "zoomIn", "zoomOut"];
+// v0.327: swallow browser keys (reload, zoom, print, find) and the browser's right-click menu
+addEventListener("keydown", (e) => { if (isBrowserChord(chordOf(e), import.meta.env.PROD, !!actionFor(chordOf(e)))) e.preventDefault(); }, true);
+addEventListener("contextmenu", (e) => { if (blocksContextMenu(e.target)) e.preventDefault(); });
+addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 addEventListener("keydown", (e) => {
   unlockAudio();
   if (screens.capturing) return;
