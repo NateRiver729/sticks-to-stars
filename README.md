@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.335**, the quest book has three views: Book (every era a circle of its quests, spiralling in to the goal), Chapter (the main line spirals out from the start with a ring of side quests round each technology) and Lineage (everything a quest stands on, era by era, with the shortest chain in orange).
+This is **v0.336**, Quest chapters open at a calmer zoom so quest names never overlap.
+
+v0.335 was, the quest book has three views: Book (every era a circle of its quests, spiralling in to the goal), Chapter (the main line spirals out from the start with a ring of side quests round each technology) and Lineage (everything a quest stands on, era by era, with the shortest chain in orange).
 
 v0.334 was, the mastery chapters are gone: the quest book is now the road through each era, plus First steps, minerals and elements (1,461 quests).
 

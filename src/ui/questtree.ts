@@ -340,7 +340,7 @@ export class QuestTree {
   }
   fit() {
     const w = this.cv.clientWidth || 800, h = this.cv.clientHeight || 600, L = this.book ? BK : this.mode === "lineage" && this.linId ? lineageOf(this.linId) : layPage(this.page);
-    this.cam.z = Math.max(0.3, Math.min(this.mode === "page" ? 1.6 : 1.15, (w - 30) / L.w, (h - 30) / L.h));
+    this.cam.z = Math.max(0.3, Math.min(this.mode === "page" ? 1.2 : 1.15, (w - 30) / L.w, (h - 30) / L.h));
     this.cam.x = L.w / 2; this.cam.y = L.h / 2;
     this.draw();
   }
