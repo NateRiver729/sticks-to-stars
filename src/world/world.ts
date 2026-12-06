@@ -658,6 +658,18 @@ export class World {
   /** v0.147: a trade's own tools: what a job loses without them */
   /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
    *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
+  /** v0.331: why a staffed building has stopped, when every worker in it is held up (null while anyone works) */
+  stallOf(b: PlacedBuilding): string | null {
+    let why: string | null = null;
+    for (const u of this.units) {
+      if (u.building !== b.uid || u.state !== "station") continue;
+      // a station worker with no work in hand and no other reason is short of materials (as the people panel says)
+      const w = u.waiting ?? (u.timer > 0 ? undefined : "inputs");
+      if (!w || w === "growing" || w === "fitting" || w === "debugging") return null;
+      why ??= w;
+    }
+    return why;
+  }
   toolFactor(jobId: string) {
     if (CLASSIC) return 1; // v0.329: Classic has no tools to wear out
     if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) * (jobId === "regolithminer" && this.sintered ? SINTERED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : (jobId === "o2tech" || jobId === "watertech") && this.grown ? GROWN : 1;

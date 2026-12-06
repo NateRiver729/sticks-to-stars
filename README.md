@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.330**, v0.330: the first winters are gentler while the camp finds its feet. Cold hurts half as fast in the first year and three quarters as fast in the second, then fully from the third (Timberborn ramps its droughts the same way). The main menu also shows the version properly (v0.330, not v0.0330).
+This is **v0.331**, any building whose workers are all held up shows a small badge over it saying why (? missing inputs, ↑ storage full, ⚡ no power, ~ out of season, and so on).
+
+v0.330 was, v0.330: the first winters are gentler while the camp finds its feet. Cold hurts half as fast in the first year and three quarters as fast in the second, then fully from the third (Timberborn ramps its droughts the same way). The main menu also shows the version properly (v0.330, not v0.0330).
 
 v0.329 was, v0.329: the code can now build a second game, Sticks to Stars Classic (the very first version's content in today's game), from a build flag; the full game is unchanged. Also: the tech atlas keeps short era columns near the main line's diagonal, and a quest chapter with no main line of its own no longer breaks the book.
 
