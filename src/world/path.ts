@@ -1,6 +1,6 @@
 // A* on the tile grid. `blocks` says which tiles can't be walked (water on Earth).
 
-export function findPath(tiles: Uint8Array, MAP_W: number, MAP_H: number, blocks: (t: number) => boolean, sx: number, sy: number, tx: number, ty: number): [number, number][] | null {
+export function findPath(tiles: Uint8Array, MAP_W: number, MAP_H: number, blocks: (t: number) => boolean, sx: number, sy: number, tx: number, ty: number, roadCost?: (i: number) => number): [number, number][] | null {
   const clampX = (x: number) => Math.max(0, Math.min(MAP_W - 1, x));
   const clampY = (y: number) => Math.max(0, Math.min(MAP_H - 1, y));
   sx = clampX(Math.round(sx)); sy = clampY(Math.round(sy));
@@ -50,7 +50,8 @@ export function findPath(tiles: Uint8Array, MAP_W: number, MAP_H: number, blocks
       if (closed[ni] || (blocks(tiles[ni]) && ni !== goal)) continue;
       // no cutting corners across water
       if (dx && dy && (blocks(tiles[cy * MAP_W + nx]) || blocks(tiles[ny * MAP_W + cx]))) continue;
-      const cost = g[cur] + (dx && dy ? 1.414 : 1) * (tiles[ni] === 3 ? 1.3 : tiles[ni] === 4 ? 1.5 : 1);
+      // forests and hills are slower going; roads are quicker (and cheaper to plan along)
+      const cost = g[cur] + (dx && dy ? 1.414 : 1) * (tiles[ni] === 3 ? 1.3 : tiles[ni] === 4 ? 1.5 : 1) * (roadCost ? roadCost(ni) : 1);
       if (cost < g[ni]) { g[ni] = cost; from[ni] = cur; push(cost + h(ni), ni); }
     }
   }
