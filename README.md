@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.318**, Whetstones: a new Metal Age side technology. Knappers shape bars of fine sandstone into hones (Eidsborg schist was shipped across the Viking world), and while there are whetstones to go round (3 g a worker a day, worn hollow), metal tools wear 30% slower, so the smiths are needed less.
+This is **v0.319**, Steam hammer: a new Industry side technology. A cylinder over the anvil drives a tonne of iron down on the work (Nasmyth, 1839); smiths who have a hammer and coal for its boiler (half a kilo each a day) forge 25% more.
+
+v0.318 was, Whetstones: a new Metal Age side technology. Knappers shape bars of fine sandstone into hones (Eidsborg schist was shipped across the Viking world), and while there are whetstones to go round (3 g a worker a day, worn hollow), metal tools wear 30% slower, so the smiths are needed less.
 
 v0.317 was, Nutrient salts: bioregenerative life support used to give the Moon's oxygen and water technicians a flat bonus. Now chemists blend hydroponic nutrient salts from fertilizer, and while the Moon base has them (20 g a technician a day, for what inedible roots lock up), oxygen and water technicians get 10% more done with algae tanks beside them.
 

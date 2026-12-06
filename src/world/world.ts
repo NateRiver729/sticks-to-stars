@@ -4,7 +4,7 @@ import { PLANTS, PLANT_SAMPLE } from "../data/plants";
 import { REF_FIRING_LOSS, dryRate, firingLoss } from "../science/ceramics";
 import { grindShare, quernOf } from "../science/milling";
 import { AWAKE_H, CARRY, drinkL, waterWalk } from "../science/drinking";
-import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, ARMILLARY_KG_DAY, ARMILLARY, AIRPUMP_KG_DAY, AIRPUMPED, OBJECTIVE_KG_DAY, REFRACTED, SPECULUM_KG_DAY, SPECULUM, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, BILLET_KG_DAY, BILLETED, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, CALAMINE_PER_ORE, CARD_KG_DAY, CARDED, FIBRE_KG_DAY, FIBRED, LEAF_PER_WOOD, SNOWSHOE_KG_DAY, SNOWSHOD, GLASSWARE_KG_DAY, GLASSWARED, RADIO_KG_DAY, RADIOED, TRAP_KG_DAY, TRAPPED, HARPOON_KG_DAY, HARPOONED, CANOE_KG_DAY, CANOED, WHET_KG_DAY, HONED, TABLET_KG_DAY, TABLET_THINK, TABLET_SCHOLAR, REGULATOR_KG_DAY, REGULATED, CHRONO_KG_DAY, CHRONOED, CELL_KG_DAY, CELLED, MAGNETRON_KG_DAY, RADARED, INSTR_KG_DAY, INSTRUMENTED, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
+import { TALLY_STICKS_DAY, RECKON_CLAY_DAY, TALLY, RECKON, LAMP_FUEL_DAY, LAMPLIGHT, LENS_KG_DAY, TELESCOPE, HAND_LENS, PLATE_KG_DAY, PLATES, ARMILLARY_KG_DAY, ARMILLARY, AIRPUMP_KG_DAY, AIRPUMPED, OBJECTIVE_KG_DAY, REFRACTED, SPECULUM_KG_DAY, SPECULUM, SUIT_KG_DAY, SUITED, PEMMICAN_KG_DAY, PEMMICAN_TILES, BELT_KG_DAY, BELTED, CONTAINER_KG_DAY, BOXED, FC_H2_DAY, FC_O2_DAY, FC_WATER_DAY, HENGE, TYPE_KG_DAY, INK_KG_DAY, XRAY_PLATE_DAY, XRAY_HEAL, PV_KG_DAY, ARRAY_BASE, ARRAY_PV, LAMP_FAT_DAY, LAMPLIT, BILLET_KG_DAY, BILLETED, SOAP_KG_DAY, SOAPED, BULB_KG_DAY, BULBLIT, TOOLBIT_KG_DAY, CALAMINE_PER_ORE, CARD_KG_DAY, CARDED, FIBRE_KG_DAY, FIBRED, LEAF_PER_WOOD, SNOWSHOE_KG_DAY, SNOWSHOD, GLASSWARE_KG_DAY, GLASSWARED, RADIO_KG_DAY, RADIOED, TRAP_KG_DAY, TRAPPED, HARPOON_KG_DAY, HARPOONED, CANOE_KG_DAY, CANOED, WHET_KG_DAY, HONED, HAMMER_COAL_DAY, STEAM_HAMMERED, TABLET_KG_DAY, TABLET_THINK, TABLET_SCHOLAR, REGULATOR_KG_DAY, REGULATED, CHRONO_KG_DAY, CHRONOED, CELL_KG_DAY, CELLED, MAGNETRON_KG_DAY, RADARED, INSTR_KG_DAY, INSTRUMENTED, NC_SMITH, DISH_LINK, BURN_R0, BURN_R1, GREEN_PICK_DAYS, GREEN_PICK } from "../science/knapping";
 import { BLEACHED, BLEACH_KG_DAY, HARDENED, HARDENED_JOBS, JENNY, PRESS, BUCKETS, BUCKET_KG_DAY, CURRIED, MOULDS, NUGGET_KG_DAY, PAPER, PAPER_FIBRE_DAY, SAWS, TIN_GRAVELS, LOST_WAX, ROLLERS, ROLLER_KG_DAY, cartTack, recovery, KIT_PER_WORKER, METALTOOL_KG_DAY, METAL_JOBS, METAL_PICK, PLOUGHSHARE_TILL, TONGS, metalWear, SAIL_FISH, SAIL_KG_DAY, SAIL_TILES, WILD_BIRTHS, DUNG_GATHERED, DUNG_PER_LIVE_KG, MANURE_FIELD_KG, SICKLE_KG_DAY, SICKLE_REAP, DRIVE_HANDS, DRIVE_HUNT, HOOK_KG_DAY, LINE_KG_DAY, POISON_HUNT, TACKLE_FISH, DOG_BIRTHS, DOG_BONE_DAY, DOG_FOOD_DAY, DOG_HUNT, FIRST_DOGS, OCHRE_KEEP, FIREKIT_KG_DAY, WATERSKIN_KG_DAY, DIGSTICK_FORAGE, DIGSTICK_KG_DAY, ARROW_KG_DAY, BOW_HUNT, BOW_KG_DAY, DART_HUNT, DART_KG_DAY, SPEAR_KG_DAY, BASKET_KG_DAY, BASKET_LOAD, CORD_TIE_KG_DAY, NET_FISH, NET_KG_DAY, SNARE_FORAGE, SNARE_HUNT, SNARE_KG_DAY, STARTER_KIT, TIED_LOAD, AXE_KG_DAY, GROUND_KG_DAY, GROUND_AXE, EDGE_STEP, NO_AXE, NO_POINTS, TAR_KEEP, TAR_KG_DAY, OCHRE_KG_DAY, TORCH_FAT_DAY, TORCH_STICKS_DAY, FIREDRILL_KG_DAY, OVEN_STONE_DAY, DRIVE_STONE_DAY, RAFT_KG_DAY, BEDDING_KG_DAY, CAPE_KG_DAY, POISON_KG_DAY, blankYield, knapShare, methodLevel, stonePerDay, toolWearPerDay } from "../science/knapping";
 import { HERD_R, HERD_TRAILS, RUN_CATCH, herdWindow, migrationOf, runOn } from "../science/migration";
 import { WET_LOSS, wetten, windChill } from "../science/exposure";
@@ -667,7 +667,7 @@ export class World {
     if (jobId === "scholar") return (g.has("natural_philosophy") && this.gear.tablets ? TABLET_SCHOLAR : 1) * (g.has("telegraph") && this.gear.cells ? CELLED : 1) * (g.has("mathematics") && this.gear.reckon ? RECKON : 1) * (g.has("kerosene_lamps") && this.gear.lamps ? LAMPLIGHT : 1) * (g.has("incandescent_lamp") && this.gear.bulbs && g.gridShare > 0.5 ? BULBLIT : 1) * (g.has("experiment") && this.gear.glassware ? GLASSWARED : 1) * this.radioFactor;
     if (jobId === "naturalist") return g.has("experiment") && this.gear.airpumps ? AIRPUMPED : 1;
     // v0.255: NC machines cut with tool bits from the store
-    if (jobId === "smith") return g.has("numerical_control") && this.gear.toolbits ? NC_SMITH : 1;
+    if (jobId === "smith") return (g.has("numerical_control") && this.gear.toolbits ? NC_SMITH : 1) * (this.hammered ? STEAM_HAMMERED : 1);
     // v0.252: stone lamps for the evening's work
     if (jobId === "knapper" || jobId === "hideworker") return (g.has("fat_lamps") && this.gear.fatlamps && !g.has("kerosene_lamps") ? LAMPLIT : 1) * (jobId === "knapper" && g.has("soft_hammers") && this.gear.billets ? BILLETED : 1);
     // v0.238: no lenses in store, no telescope bonus
@@ -1430,7 +1430,7 @@ export class World {
       ["pharmacist", [["X-ray tubes and current", has("xray_crystallography"), this.diffracted, "10% more"]]],
       ["rocketeer", [["Separation bolts", has("staging"), this.staged, "10% more"], ["Composite panels", has("composites"), this.composited, "10% more"], ["Guidance platforms", has("inertial_guidance"), this.guided, "10% more"], ["Cooled chamber liners", has("regenerative_cooling"), this.lined, "10% more"], ["Turbopump spares", has("turbopumps"), this.pumped, "10% more"]]],
       ["operator", [["Punched cards", has("punched_cards"), this.gear.cards, "20% more"], ["Optical fibre links", has("fiber_optics"), this.gear.fibre, "15% more"]]],
-      ["smith", [["Tool bits for the NC machines", has("numerical_control"), this.gear.toolbits, "20% more"]]],
+      ["smith", [["Steam hammer and coal", has("steam_hammer"), this.hammered, "25% more"], ["Tool bits for the NC machines", has("numerical_control"), this.gear.toolbits, "20% more"]]],
       ["knapper", [["Stone lamps after dark", has("fat_lamps"), this.gear.fatlamps, "15% more"], ["Antler billets", has("soft_hammers"), this.gear.billets, "15% more"]]],
       ["hideworker", [["Stone lamps after dark", has("fat_lamps"), this.gear.fatlamps, "15% more"]]],
       ["scribe", [["Paper", has("paper"), this.papered, "30% more"], ["Type and ink for the press", has("printing_press"), this.pressed, "three times as many texts"]]],
@@ -1480,6 +1480,7 @@ export class World {
   lased = false;
   insulated = false;
   bonded = false;
+  hammered = false;
   staged = false;
   guided = false;
   lined = false;
@@ -1755,6 +1756,10 @@ export class World {
     const potmen = n("potman");
     this.dosed = has("hall_heroult") && potmen > 0 && (r.alfluoride ?? 0) >= potmen * ALF3_KG_DAY;
     if (this.dosed) { r.alfluoride -= potmen * ALF3_KG_DAY; this.track("alfluoride", -potmen * ALF3_KG_DAY); }
+    // v0.319: coal for the steam hammers' boilers
+    const smiths = n("smith");
+    this.hammered = has("steam_hammer") && smiths > 0 && (r.coal ?? 0) >= smiths * HAMMER_COAL_DAY;
+    if (this.hammered) { r.coal -= smiths * HAMMER_COAL_DAY; this.track("coal", -smiths * HAMMER_COAL_DAY); }
     // v0.314: bonding wire for the chip engineers
     const engineers = n("engineer");
     this.bonded = has("integrated_circuits") && engineers > 0 && (r.bondwire ?? 0) >= engineers * BOND_KG_DAY;

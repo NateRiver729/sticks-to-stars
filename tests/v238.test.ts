@@ -771,3 +771,11 @@ describe("v0.318 whetstones", () => {
     expect(r.inputs.stones!).toBeGreaterThanOrEqual(r.outputs.whetstones! + r.outputs.debitage!);
   });
 });
+
+describe("v0.319 steam hammer", () => {
+  it("is an Industry side tech whose hammers burn coal for the smiths", () => {
+    const t = TECHS.find((x) => x.id === "steam_hammer")!;
+    expect(t.era).toBe(3);
+    expect(t.requires).toContain("steam_power");
+  });
+});
