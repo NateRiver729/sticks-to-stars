@@ -183,7 +183,9 @@ export class TechTree {
           x.beginPath();
           const x1 = a.x + NW / 2, x2 = b.x - NW / 2, mx = (x1 + x2) / 2;
           x.moveTo(x1, a.y); x.bezierCurveTo(mx, a.y, mx, b.y, x2, b.y);
-          x.strokeStyle = on ? "#7fb6ff" : hexA(eraColor(t.era), dim(t.id) ? 0.04 : lit ? 0.34 : 0.13);
+          // v0.304: long links across several eras fade back so each era reads as its own column of threads (as in the concept atlas)
+          const near = this.sel === r || this.sel === t.id, far = Math.abs(b.x - a.x) > EW * 1.4 && !near;
+          x.strokeStyle = on ? "#7fb6ff" : near ? hexA(eraColor(t.era), 0.7) : hexA(eraColor(t.era), (dim(t.id) ? 0.04 : lit ? 0.34 : 0.13) * (far ? 0.3 : 1));
           x.lineWidth = on ? 2 / Math.sqrt(z) : 1.1 / Math.sqrt(z); x.stroke();
         }
       }
@@ -247,8 +249,9 @@ export class TechTree {
     const ready = TECHS.filter((t) => this.st[t.id] === "ready"), open = TECHS.filter((t) => this.st[t.id] === "open");
     const all = new Set<string>(); for (const id of left) { all.add(id); for (const c of this.chainOf(id)) all.add(c); }
     const row = (t: Tech) => { const s = this.st[t.id], pc = s === "ready" ? 100 : this.pct(t.id); return `<button type="button" class="ax-row" data-tech="${t.id}" style="--ec:${eraColor(t.era)}"><span>${esc(t.name)}</span><i>${s === "ready" ? "ready" : s === "open" ? `${pc}%` : `needs ${this.chainOf(t.id).size} more`}</i>${s !== "locked" ? `<em class="ax-bar"><em style="width:${pc}%"></em></em>` : ""}</button>`; };
-    const res = `<div class="ax-sec">Main line next</div>${left.slice(0, 4).map((id) => row(TECH[id])).join("") || `<p class="hint">The main line is complete.</p>`}
-      <div class="ax-sec">Can research now</div>${[...ready, ...open].slice(0, 7).map(row).join("") || `<p class="hint">Nothing yet: gather for what's next.</p>`}
+    const nk = TECHS.filter((t) => g.has(t.id)).length, npc = Math.round((nk / TECHS.length) * 100);
+    const res = `<div class="ax-sec">Researched</div><div class="ax-row" style="cursor:default"><span>${nk.toLocaleString("en-US")} of ${TECHS.length.toLocaleString("en-US")} technologies</span><i>${npc}%</i><em class="ax-bar"><em style="width:${npc}%"></em></em></div><div class="ax-sec">Main line next</div>${left.slice(0, 4).map((id) => row(TECH[id])).join("") || `<p class="hint">The main line is complete.</p>`}
+      <div class="ax-sec">Can research now</div>${[...ready, ...open].slice(0, 6).map(row).join("") || `<p class="hint">Nothing yet: gather for what's next.</p>`}
       <div class="ax-sec">Goal</div><div class="ax-goal"><span>${left.length ? esc(TECH[left[left.length - 1]].name) : "Done"}</span><i>path: ${all.size} techs</i></div>`;
     const re = document.getElementById("ttresearch")!; if (re.dataset.k !== res) { re.dataset.k = res; re.innerHTML = res; }
     const fl = ERAS.map((e, i) => { const ts = TECHS.filter((t) => t.era === i), k = ts.filter((t) => g.has(t.id)).length; return `<button type="button" class="ax-row" data-era="${i}" style="--ec:${eraColor(i)}"><span>${e.name}</span><i style="color:${eraColor(i)}">${k} / ${ts.length}</i></button>`; }).join("");
