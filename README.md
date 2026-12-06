@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.331**, any building whose workers are all held up shows a small badge over it saying why (? missing inputs, ↑ storage full, ⚡ no power, ~ out of season, and so on).
+This is **v0.332**, the top bar always shows three numbers: days of food in store, days until the cold season (or until it ends), and days of firewood at today's burn. Each turns amber, then red, as it runs short.
+
+v0.331 was, any building whose workers are all held up shows a small badge over it saying why (? missing inputs, ↑ storage full, ⚡ no power, ~ out of season, and so on).
 
 v0.330 was, v0.330: the first winters are gentler while the camp finds its feet. Cold hurts half as fast in the first year and three quarters as fast in the second, then fully from the third (Timberborn ramps its droughts the same way). The main menu also shows the version properly (v0.330, not v0.0330).
 

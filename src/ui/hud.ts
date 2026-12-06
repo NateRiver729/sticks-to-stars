@@ -11,6 +11,7 @@ import { cokeQuality, rankOf } from "../science/coal";
 import { cutRate, FIRE_WOOD_PER_M } from "../science/rocks";
 import { nutsOf, floraOf, herdOf, hutOf } from "../data/fauna";
 import { mediumOf } from "../data/writing";
+import { coldSpell, daysLong, daysText, toneOf, type Tone } from "../game/outlook";
 import { forecastSkill, forecastWeather } from "../game/forecast";
 import { lunarDaysToTurn } from "../world/world";
 import { KNAP, knapName } from "../science/rocks";
@@ -408,6 +409,7 @@ export class Hud {
     const hb = $("healthbar");
     hb.style.width = s.health + "%";
     hb.style.background = s.health > 50 ? "var(--good)" : s.health > 20 ? "var(--warn)" : "var(--bad)";
+    this.renderOutlook();
     this.renderGoals();
     this.renderNext();
     const affordable = TECHS.filter((t) => g.techAvailable(t.id) && g.canAfford(t.cost)).length;
@@ -596,6 +598,27 @@ export class Hud {
         b.innerHTML = `<span class="pbar"><i style="width:${(f * 100).toFixed(1)}%"></i></span>`;
       }
     });
+  }
+
+  /** v0.332: days of food, days to the cold season and days of firewood, always in view */
+  private outlookKey = "";
+  renderOutlook() {
+    const w = this.w, g = this.g, s = g.s, box = $("outlook");
+    const chips: [string, string, string, Tone, string][] = [];
+    // the first day starts with nothing in store: say so calmly rather than flash red at minute one
+    const early = (t: Tone): Tone => (t === "bad" && s.t < DAY ? "warn" : t);
+    const food = g.foodDays;
+    chips.push(["🍓", daysText(food), `Food in store: about ${daysLong(food)} for ${g.population} ${g.population === 1 ? "person" : "people"}${g.spoiling > 0.02 ? ", less as it rots" : ""}.`, early(toneOf(food)), "food"]);
+    if (w.surface === "earth" && !CLASSIC) {
+      const cs = coldSpell(s.loc, s.t);
+      if (cs) chips.push(["❄️", cs.cold ? `${daysText(cs.days)}<span class="sfx"> left</span>` : daysText(cs.days), cs.cold ? `The cold season: the hearth burns for warmth for about ${daysLong(cs.days)} more.` : `The cold season comes in about ${daysLong(cs.days)}: from then the hearth burns for warmth every night. Lay in firewood and food.`, cs.cold ? "ok" : toneOf(cs.days, 20, 7), "cold"]);
+      const fw = this.c.firewoodDays;
+      if (isFinite(fw)) chips.push(["🔥", daysText(fw), `Firewood: sticks and wood last about ${daysLong(fw)} at today's burn (cooking${cs?.cold ? " and keeping warm" : ""}).`, early(toneOf(fw)), "fire"]);
+    }
+    const key = chips.map((c) => c.slice(0, 2).join("") + c[3]).join("|");
+    if (key === this.outlookKey) return;
+    this.outlookKey = key;
+    box.innerHTML = chips.map(([i, v, tip, tone, kind]) => `<span class="oc ${tone} ${kind}" data-tip="text:${esc(tip)}"><i>${i}</i>${v}</span>`).join("");
   }
 
   renderQueue() {
