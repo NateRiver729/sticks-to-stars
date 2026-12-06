@@ -306,6 +306,10 @@ export const JOB = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<stri
 
 /** game minutes the resource rates are averaged over */
 const RATE_TAU = 30;
+/** v0.330: the first winters are gentler while the camp finds its feet (Timberborn ramps its droughts the
+ *  same way): cold hurts half as fast in the first year, three quarters in the second, fully from the third */
+export function firstWinters(t: number) { return Math.min(1, 0.5 + 0.25 * Math.floor(Math.max(0, t) / (365 * DAY))); }
+
 /** v0.328: a lone collapse: a day lying still, waking weak */
 export const COLLAPSE_S = DAY, COLLAPSE_HP = 25;
 
@@ -1280,7 +1284,7 @@ export class World {
       if (asleep && hasBed) felt = this.fireLit ? Math.max(felt + N.roof, 14) : felt + N.roof; // a heated shelter stays livable even at -40 °C
       if (felt < N.comfort) u.warm = Math.max(0, u.warm - ((N.comfort - felt) * dt) / (30 * 60));
       else u.warm = Math.min(1, u.warm + dt / 60);
-      if (u.warm <= 0) { hurt += (100 * (N.comfort - felt) * dt) / (10 * DAY); cause = "the cold"; u.ailing = "cold"; }
+      if (u.warm <= 0) { hurt += ((100 * (N.comfort - felt) * dt) / (10 * DAY)) * firstWinters(g.s.t); cause = "the cold"; u.ailing = "cold"; }
     } else {
       u.warm = 1;
       if (g.s.r.oxygen <= 0) { hurt += (100 / 120) * dt; cause = "lack of air"; u.ailing = "breathless"; }
