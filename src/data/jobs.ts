@@ -421,6 +421,8 @@ export const JOBS: Job[] = [
       { id: "magnetrons", name: "Bore cavity magnetrons", requires: "radar", inputs: { copper: 0.006, metal: 0.002 }, outputs: { magnetrons: 0.007 } },
       // v0.295: carbide teeth on a heated steel barrel
       // v0.306: a small telescope on a gimbal, an erbium-doped fibre amplifier and its control chips
+      // v0.316: a ruby crystal in a waveguide at 4 K, a magnet and a helium cooler
+      { id: "masers", name: "Build maser amplifiers", requires: "tracking_network", inputs: { laserrods: 0.0005, copper: 0.002, chips: 0.001, steel: 0.001 }, outputs: { masers: 0.004 } },
       { id: "laserterms", name: "Build laser terminals", requires: "laser_comms", inputs: { fibre: 0.001, chips: 0.001, steel: 0.003 }, outputs: { laserterms: 0.004 } },
       { id: "icebits", name: "Make heated coring bits", requires: "cold_trap_mining", inputs: { steel: 0.008, metal: 0.002, copper: 0.001 }, outputs: { icebits: 0.01 } },
       // v0.292: shafts, bearings, seals and a titanium impeller for the pumps

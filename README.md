@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.315**, How it's made: every resource page in the encyclopedia now shows how it is made as a chain of boxes, as in the concept codex: what goes in and how much, the trade and recipe, and what comes out, with the building and technology it needs. Every box opens its own page.
+This is **v0.316**, Maser amplifiers: the Deep Space Network used to give stargazers a flat bonus. Now chip engineers build ruby maser amplifiers cooled to 4 K (a ruby rod, copper waveguide, chips and a helium cooler), and stargazers with a maser on the dish and current to run it hear 10% more, using about 5 g each a day as coolers wear.
+
+v0.315 was, How it's made: every resource page in the encyclopedia now shows how it is made as a chain of boxes, as in the concept codex: what goes in and how much, the trade and recipe, and what comes out, with the building and technology it needs. Every box opens its own page.
 
 v0.314 was, Bonding wire: integrated circuits used to give chip engineers a flat bonus. Now smiths draw aluminium bonding wire a third of a hair across, and chip engineers with wire to stitch each die to its package get 20% more done, using about 2 g each a day.
 

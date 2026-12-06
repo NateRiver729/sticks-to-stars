@@ -747,3 +747,11 @@ describe("v0.314 bonding wire", () => {
     expect(r.inputs.aluminium!).toBeGreaterThanOrEqual(r.outputs.bondwire!);
   });
 });
+
+describe("v0.316 maser amplifiers", () => {
+  it("the Deep Space Network's stargazer bonus comes from masers chip engineers build", () => {
+    expect(TECHS.find((t) => t.id === "tracking_network")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "masers")!;
+    expect(r.inputs.laserrods).toBeGreaterThan(0);
+  });
+});
