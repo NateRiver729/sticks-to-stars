@@ -140,7 +140,7 @@ export const XRAY_PLATE_DAY = 0.05, XRAY_HEAL = 1.4;
 /** v0.251: cells an array goes through a day as radiation and dust wear its panels, and what fresh crystalline cells give by day */
 export const PV_KG_DAY = 0.05, ARRAY_BASE = 0.2, ARRAY_PV = 0.3;
 /** v0.252: fat a crafter's lamp burns a night, and what the extra evening hours give */
-export const LAMP_FAT_DAY = 0.03, LAMPLIT = 1.15;
+export const LAMP_FAT_DAY = 0.03, LAMPLIT = 1.15, BILLET_KG_DAY = 0.02, BILLETED = 1.15;
 /** v0.253: soap a person washes with a day, and how much less often they catch dirty-water sickness (handwashing trials: about 40%) */
 export const SOAP_KG_DAY = 0.005, SOAPED = 0.6;
 /** v0.254: bulbs a scholar burns out a day (a 30 g bulb lasts about 1,000 hours), and the extra hours of reading */

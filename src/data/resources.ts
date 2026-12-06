@@ -121,6 +121,8 @@ export const RESOURCES: Resource[] = [
   { id: "cells", name: "Telegraph cells" },
   { id: "magnetrons", name: "Cavity magnetrons" },
   { id: "pumpparts", name: "Turbopump spares" },
+  { id: "icebits", name: "Heated coring bits" },
+  { id: "billets", name: "Antler billets" },
   { id: "glassware", name: "Laboratory glassware" },
   { id: "cans", name: "Tin cans" },
   { id: "radios", name: "Crystal sets" },

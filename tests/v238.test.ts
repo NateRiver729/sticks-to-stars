@@ -587,3 +587,21 @@ describe("v0.292 turbopump spares", () => {
     expect(r.inputs.steel! + r.inputs.titanium!).toBeGreaterThanOrEqual(r.outputs.pumpparts!);
   });
 });
+
+describe("v0.295 heated coring bits", () => {
+  it("cold-trap mining needs coring bits engineers make, not a flat bonus", () => {
+    expect(TECHS.find((t) => t.id === "cold_trap_mining")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "engineer")!.recipes!.find((x) => x.id === "icebits")!;
+    expect(r.inputs.steel! + r.inputs.metal! + r.inputs.copper!).toBeGreaterThanOrEqual(r.outputs.icebits!);
+    const g = new Game(freshState(), rng(4)), m = new World(g, "moon", 4);
+    expect(m.toolFactor("iceminer")).toBe(1);
+  });
+});
+
+describe("v0.296 soft hammers", () => {
+  it("knappers cut antler billets that wear out", () => {
+    expect(TECHS.find((t) => t.id === "soft_hammers")!.era).toBe(0);
+    const r = JOBS.find((j) => j.id === "knapper")!.recipes!.find((x) => x.id === "billets")!;
+    expect(r.inputs.bone! + r.inputs.skins!).toBeGreaterThanOrEqual(r.outputs.billets!);
+  });
+});

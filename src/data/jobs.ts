@@ -67,6 +67,8 @@ export const JOBS: Job[] = [
       // v0.155: a Levallois core is shaped so each strike takes off a flake of planned size: more blanks, less shatter
       { id: "levallois", name: "Strike Levallois flakes", requires: "prepared_cores", inputs: { cores: 0.06 }, outputs: { blanks: 0.04, debitage: 0.02 } },
       { id: "flakes", name: "Strike flakes", inputs: { cores: 0.06 }, outputs: { blanks: 0.03, debitage: 0.03 } },
+      // v0.296: a beam of antler cut to a billet and wrapped for the grip
+      { id: "billets", name: "Cut antler billets", requires: "soft_hammers", inputs: { bone: 0.02, skins: 0.001 }, outputs: { billets: 0.018 } },
       // v0.159: groove-and-splinter: long bones grooved with a burin, snapped and ground into awls and needles
       { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
       // v0.160: a flint striker, a pyrite nodule and a pouch of tinder fungus
@@ -387,6 +389,8 @@ export const JOBS: Job[] = [
       { id: "dustscreens", name: "Lay dust screens", requires: "dust_mitigation", inputs: { glass: 0.006, tin: 0.001, copper: 0.002 }, outputs: { dustscreens: 0.009 } },
       // v0.291: a copper block bored with resonant cavities round a hot cathode
       { id: "magnetrons", name: "Bore cavity magnetrons", requires: "radar", inputs: { copper: 0.006, metal: 0.002 }, outputs: { magnetrons: 0.007 } },
+      // v0.295: carbide teeth on a heated steel barrel
+      { id: "icebits", name: "Make heated coring bits", requires: "cold_trap_mining", inputs: { steel: 0.008, metal: 0.002, copper: 0.001 }, outputs: { icebits: 0.01 } },
       // v0.292: shafts, bearings, seals and a titanium impeller for the pumps
       { id: "pumpparts", name: "Machine turbopump spares", requires: "turbopumps", inputs: { steel: 0.008, titanium: 0.002 }, outputs: { pumpparts: 0.009 } },
       // v0.283: copper liners milled with coolant channels and closed with a steel jacket
