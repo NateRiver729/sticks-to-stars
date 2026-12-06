@@ -95,7 +95,6 @@ describe("v0.34 quest book chapters", () => {
     expect(n("road:") + PAGES[0].quests.length).toBeGreaterThan(n("more:"));
     // prestige: every quest has a rank, era goals are Legendary, gathering is small, all five ranks are used
     expect(prestigeOf("era:3")).toBe(5); expect(prestigeOf("prep:pottery")).toBeLessThanOrEqual(2); expect(prestigeOf("build:kiln:1")).toBeGreaterThanOrEqual(2);
-    expect(prestigeOf("make:sticks:100000")).toBeGreaterThan(prestigeOf("make:sticks:1"));
     const ranks = QUESTS.map((q) => prestigeOf(q.id));
     for (let r = 1; r <= 5; r++) expect(ranks.filter((x) => x === r).length, `rank ${r}`).toBeGreaterThan(0);
     // rarer the higher: Legendary is the rarest, Common or Notable the most common

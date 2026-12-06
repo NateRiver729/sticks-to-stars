@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.333**, the hotbar has a Stopped button (and the , key) that jumps to each stopped building in turn and opens it, and both it and the Idle button show a live count.
+This is **v0.334**, the mastery chapters are gone: the quest book is now the road through each era, plus First steps, minerals and elements (1,461 quests).
+
+v0.333 was, the hotbar has a Stopped button (and the , key) that jumps to each stopped building in turn and opens it, and both it and the Idle button show a live count.
 
 v0.332 was, the top bar always shows three numbers: days of food in store, days until the cold season (or until it ends), and days of firewood at today's burn. Each turns amber, then red, as it runs short.
 

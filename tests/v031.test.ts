@@ -100,7 +100,7 @@ describe("v0.31 quest book", () => {
   it("marks quests done as the colony works, rung by rung", () => {
     const s = setup(), { g, c, w } = s;
     expect(isOpen(g, QUEST["make:sticks:1"])).toBe(true);
-    expect(isOpen(g, QUEST["make:sticks:1000"])).toBe(false);
+    expect(QUEST["make:sticks:1000"]).toBeUndefined(); // v0.334: the mastery ladders are cut
     for (let i = 0; i < 3; i++) w.assign("gatherer", 1);
     run(s, 240);
     c.checkQuests();
