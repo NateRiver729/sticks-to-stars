@@ -648,3 +648,11 @@ describe("v0.301 aluminium fluoride", () => {
     expect(JOBS.find((j) => j.id === "shaftminer")!.outputs!.fluorspar).toBeGreaterThan(0);
   });
 });
+
+describe("v0.302 ruby laser rods", () => {
+  it("lasers' researcher bonus comes from ruby rods glassmakers grow", () => {
+    expect(TECHS.find((t) => t.id === "lasers")!.jobBoost!.researcher).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "glassmaker")!.recipes!.find((x) => x.id === "laserrods")!;
+    expect(r.inputs.alumina! + r.inputs.glass!).toBeGreaterThanOrEqual(r.outputs.laserrods!);
+  });
+});

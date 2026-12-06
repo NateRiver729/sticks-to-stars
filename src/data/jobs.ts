@@ -255,6 +255,8 @@ export const JOBS: Job[] = [
       { id: "xraytubes", name: "Seal X-ray tubes", requires: "xray_crystallography", inputs: { glass: 0.005, copper: 0.003 }, outputs: { xraytubes: 0.007 } },
       // v0.300: a crown glass lens and a lead flint glass lens ground to matching curves and cemented; most of the glass is ground away
       { id: "objectives", name: "Grind achromatic objectives", requires: "great_refractors", inputs: { glass: 0.006, lead: 0.002 }, outputs: { objectives: 0.004 } },
+      // v0.302: alumina with a trace of chromium dripped through an oxyhydrogen flame (Verneuil), the boule cut into rods; a glass flashlamp round each
+      { id: "laserrods", name: "Grow ruby laser rods", requires: "lasers", inputs: { alumina: 0.004, glass: 0.002 }, outputs: { laserrods: 0.005 } },
       // v0.272: flasks, retorts and tubes blown and lamp-worked; some cracks in the annealing
       { id: "glassware", name: "Blow laboratory glassware", requires: "experiment", inputs: { glass: 0.012, wood: 0.02 }, outputs: { glassware: 0.01 } },
       // v0.238: a blank pressed from good glass, ground to a curve on an iron lap with wet sand, finer and finer, then polished

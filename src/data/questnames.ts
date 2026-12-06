@@ -860,6 +860,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:mud": "Holding the Well Back",
   "make:barite": "The Heavy Spar",
   "make:fluorspar": "Purple in the Vein",
+  "recipe:glassmaker:laserrods": "Grown in the Flame",
+  "make:laserrods": "One Colour, One Way",
   "recipe:chemist:alfluoride": "Sweetening the Bath",
   "make:alfluoride": "A Cooler Cell",
   "recipe:chemist:dyes": "Perkin's Mauve",

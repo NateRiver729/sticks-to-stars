@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.301**, Aluminium fluoride: hydroelectric power used to give pot tenders a flat bonus. Now lead shafts keep the fluorspar in their gangue once you smelt aluminium, chemists turn it with sulfuric acid and alumina into aluminium fluoride, and pot tenders who can dose the cryolite bath with it run their cells cooler and 10% more efficiently, using about 50 g each a day.
+This is **v0.302**, Ruby laser rods: lasers used to give researchers a flat bonus. Now glassmakers grow ruby boules from alumina in an oxyhydrogen flame (Verneuil) and wrap each rod in a flashlamp (Maiman, 1960), and researchers with laser rods to measure with get 10% more done, using about 5 g each a day as flashlamps burn out.
+
+v0.301 was, Aluminium fluoride: hydroelectric power used to give pot tenders a flat bonus. Now lead shafts keep the fluorspar in their gangue once you smelt aluminium, chemists turn it with sulfuric acid and alumina into aluminium fluoride, and pot tenders who can dose the cryolite bath with it run their cells cooler and 10% more efficiently, using about 50 g each a day.
 
 v0.300 was, Achromatic objectives: great refractors' stargazer bonus used to be flat. Now glassmakers grind achromatic objectives from crown glass and lead flint glass (Dollond, 1758; Fraunhofer, 1824), and stargazers with a great objective to look through see 40% more, wearing about 5 g each a day as lenses chip and cement yellows.
 

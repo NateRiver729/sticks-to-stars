@@ -109,6 +109,7 @@ export const RESOURCES: Resource[] = [
   { id: "powder", name: "Black powder" },
   { id: "barite", name: "Barite" },
   { id: "fluorspar", name: "Fluorspar" },
+  { id: "laserrods", name: "Ruby laser rods" },
   { id: "alfluoride", name: "Aluminium fluoride" },
   { id: "mud", name: "Drilling mud" },
   { id: "dyes", name: "Aniline dyes" },
