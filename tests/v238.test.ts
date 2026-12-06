@@ -788,3 +788,12 @@ describe("v0.320 cracking catalyst", () => {
     expect(r.inputs.clay! + r.inputs.acid!).toBeGreaterThanOrEqual(r.outputs.catalyst!);
   });
 });
+
+describe("v0.321 dynamo brushes", () => {
+  it("smiths bake carbon brushes and the dynamo no longer gives a flat boost", () => {
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "brushes")!;
+    expect(r.requires).toBe("dynamo");
+    expect(r.inputs.coke! + r.inputs.copper! + r.inputs.tar!).toBeGreaterThanOrEqual(r.outputs.brushes!);
+    expect(TECHS.find((t) => t.id === "dynamo")!.jobBoost).toBeUndefined();
+  });
+});

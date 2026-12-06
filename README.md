@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.320**, Catalytic cracking now uses up a made catalyst: the chemist activates clay with acid into cracking catalyst, and the cat cracker eats a little with every batch of diesel.
+This is **v0.321**, Every generator that turns a dynamo now wears carbon brushes: smiths bake them from coke, copper and tar, and a generator with fresh brushes gives 10% more power.
+
+v0.320 was, Catalytic cracking now uses up a made catalyst: the chemist activates clay with acid into cracking catalyst, and the cat cracker eats a little with every batch of diesel.
 
 v0.319 was, Steam hammer: a new Industry side technology. A cylinder over the anvil drives a tonne of iron down on the work (Nasmyth, 1839); smiths who have a hammer and coal for its boiler (half a kilo each a day) forge 25% more.
 

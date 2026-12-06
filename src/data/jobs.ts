@@ -223,6 +223,8 @@ export const JOBS: Job[] = [
       // v0.299: a copper barrel and piston with leather valves, pumping air out of a glass bell jar
       { id: "airpumps", name: "Make air pumps", requires: "experiment", inputs: { copper: 0.006, glass: 0.002 }, outputs: { airpumps: 0.007 } },
       // v0.314: aluminium-1% silicon drawn through diamond dies to 25 micrometres; breaks and scrap at each pass
+      // v0.321: copper-graphite brushes for the dynamos: coke and copper powder bound with pitch and baked
+      { id: "brushes", name: "Bake dynamo brushes", requires: "dynamo", inputs: { coke: 0.008, copper: 0.004, tar: 0.002 }, outputs: { brushes: 0.012 } },
       { id: "bondwire", name: "Draw bonding wire", requires: "integrated_circuits", inputs: { aluminium: 0.003 }, outputs: { bondwire: 0.0027 } },
       // v0.312: a detent escapement, bimetal balance and fusee in copper-alloy plates, gimballed in a box
       { id: "chronometers", name: "Build chronometers", requires: "marine_chronometer", inputs: { steel: 0.002, copper: 0.003 }, outputs: { chronometers: 0.004 } },
