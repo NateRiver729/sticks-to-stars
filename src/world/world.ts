@@ -259,12 +259,12 @@ const FUEL_RES = new Set(["wood", "charcoal", "coal", "coke"]);
 /** v0.234: kg of lime putty a plastered stone or brick building takes a day (a thin coat a year, patching between) */
 export const PUTTY_KG_DAY = 0.02;
 /** v0.259: kg of creosote a timber building takes a day (retreating and brushing the ends), and how much slower it wears while treated */
-export const PASTEUR_COAL_DAY = 1, THERMO_KG_DAY = 0.005, CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4, THATCH_KG_DAY = 0.2, THATCHED = 0.7;
+export const PASTEUR_COAL_DAY = 1, THERMO_KG_DAY = 0.005, CREOSOTE_KG_DAY = 0.03, CREOSOTED = 0.4, THATCH_KG_DAY = 0.2, THATCHED = 0.7, YOKE_KG_DAY = 0.3, YOKED_TILL = 0.8;
 /** v0.235: share of a crude's sulfur a two-stage Claus unit recovers */
 export const CLAUS_RECOVERY = 0.7;
 /** the % sulfur the distillation recipe's sulfur output is written for (Brent) */
 export const BRENT_SULFUR = 0.37;
-export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, pumpparts: 3, icebits: 3, billets: 1, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, conebits: 10, cells: 1, magnetrons: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
+export const RECIPE_TARGET: Partial<Record<ResourceId, number>> = { wafers: 0.5, brine: 20, oxygen: 2000, heatcores: 2, silver: 3, litharge: 10, washedcoal: 15, limeputty: 10, phenolic: 12, roughouts: 4, lenses: 0.4, plates: 1, anodes: 1, suits: 10, pemmican: 3, floorstone: 15, belting: 4, containers: 20, typemetal: 3, pvcells: 2, soap: 5, bulbs: 1, toolbits: 2, brass: 10, calamine: 20, creosote: 10, electrodes: 6, cards: 10, hydrazine: 80, saltpetre: 10, powder: 10, mud: 30, dyes: 2, fibre: 0.5, composite: 5, snowshoes: 3, glassware: 1, cans: 50, radios: 1, gyros: 3, liners: 3, pumpparts: 3, icebits: 3, billets: 1, yokes: 4, dustscreens: 2, fishtraps: 4, thatch: 10, specula: 1, thermometers: 0.5, conebits: 10, cells: 1, magnetrons: 0.5, roverparts: 5, hurdles: 5, crucibles: 3, davylamps: 1, xraytubes: 0.5, instruments: 1, ink: 1.5, fat: 5, groundaxes: 4, birchtar: 4, ochre: 1.5, metal: 400, copper: 200, bronze: 150, tin: 80, lead: 80, lime: 150, cement: 120, steel: 5000, pigiron: 300, coke: 300, tar: 200, fuel: 3000, plastic: 1500, diesel: 300, fueloil: 300, gas: 300, ammonia: 200, chlorine: 300, caustic: 300, fertilizer: 1000, nitrate: 1000, medicine: 20, cores: 20, blanks: 15, stonetools: 20, axes: 10, points: 8, grain: 400, skins: 15, hideglue: 5, clothing: 15, claybody: 20, greenware: 20, drymeat: 200, cheese: 100, yarn: 30, cord: 15, baskets: 10, snares: 6, nets: 8, spears: 6, darts: 6, bows: 3, arrows: 6, bonetools: 2, waterskins: 3, firekits: 2, sickles: 4, metaltools: 15 };
 export interface MineState { node: number; depth: number; water: number; reserve: number; res: ResourceId; grade?: number; coal: boolean; /** v0.92: % P in iron ore */ p?: number }
 export interface Popup { x: number; y: number; text: string; t: number; color: string }
 export interface Launch { kind: string; t: number; x: number; y: number; /** v0.60: this one blows up on the way up */ fail?: boolean; /** v0.116: the booster comes back to land: true, or "crash" */ land?: boolean | "crash" }
@@ -1410,7 +1410,7 @@ export class World {
       ["woodcutter", [["Hafted axes", has("hafting") && !metal, !this.noAxes, "a quarter faster"], ["Ground stone axes", has("ground_axes") && !metal, this.groundAxes, "a fifth more, three times the life"], ["Birch tar to re-set heads", has("birch_tar") && !metal, this.tarred, "30% fewer axes lost"], ["Ochre in the tar", has("ochre") && !metal, this.ochred, "15% fewer again"], ["Metal tools", metal, this.metalTooled, "twice as much"]]],
       ["hunter", [["Weapons", has("spears"), this.huntWith !== "none", this.huntWith === "bow" ? "bows and arrows" : this.huntWith === "darts" ? "darts" : this.huntWith === "spear" ? "spears" : "none: a third slower"], ["A fed dog each", has("dogs"), this.dogsAtHeel, "a quarter more"], ["Snares", has("snares"), this.gear.snares, "15% more"], ["Birch tar to re-set points", has("birch_tar"), this.tarred, "30% fewer points lost"], ["Arrow poison", has("arrow_poison"), this.gear.poison, "a fifth more with darts or arrows"], ["Drive lines kept up (3+ hunters)", has("game_drives"), this.driving, "15% more"], ["Ochre in the tar", has("ochre"), this.ochred, "15% fewer again"]]],
       ["fisher", [["Lines and hooks", has("fishing"), this.tackle, "10% more"], ["Nets", has("nets"), this.gear.nets, "half as much again"], ["Sails", has("sails"), this.gear.sails, "10% more"], ["Fish traps set out", has("fish_traps"), this.gear.fishtraps, "a fifth more"]]],
-      ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
+      ["farmer", [["Sickles", has("sickles"), this.sickled, "reap 40% faster"], ["Oxen for the ard", has("ard"), this.oxPlough, "till 60% faster"], ["Ox yokes", has("ox_yokes"), this.yoked, "till a fifth faster"], ["Metal tools", metal, this.metalTooled, "twice as much"], ["Tractor fuel", has("tractors"), this.tractored, "till four times and reap twice as fast"]]],
       ["scout", [["Raft", has("rafts"), this.gear.rafts, "1 tile further"], ["Bow drill", has("fire_drill"), this.gear.firedrills, "1 tile further"], ["Fire kit", has("strike_a_light"), this.gear.firekits, "1 tile further"], ["Water skins", has("water_skins"), this.gear.waterskins, "2 tiles further"], ["Pemmican", has("bone_grease"), this.gear.pemmican, "2 tiles further"], ["Sewn clothes", has("sewn_clothing"), this.clothed, "1 tile further"], ["Sails", has("sails"), this.gear.sails, "2 tiles further"]]],
       ["smelter", [["Crucibles", has("crucibles"), this.crucibled, "10% more copper and bronze"], ["Coal for the blowing engine", has("steam_power"), this.steamed, "20% faster"]]],
       ["coalminer", [["Coal for the pumping engine", has("steam_power"), this.steamed, "a quarter more"], ["Rubber belts", has("rubber_belting"), this.belted, "10% more"]]],
@@ -1454,6 +1454,7 @@ export class World {
   tackle = false;
   /** v0.164: the farmers have sickles to reap with (checked daily) */
   sickled = false;
+  yoked = false;
   /** v0.167: the workers who need them have metal tools in hand (checked daily) */
   metalTooled = false;
   /** v0.168: timber rollers and sledges for the quarriers (checked daily) */
@@ -1660,6 +1661,10 @@ export class World {
     this.tractored = has("tractors") && farmers > 0 && (r[tRes] ?? 0) >= tNeed;
     if (this.tractored) { r[tRes] -= tNeed; this.track(tRes, -tNeed); }
     this.sickled = has("sickles") && farmers > 0 && (r.sickles ?? 0) >= farmers * SICKLE_KG_DAY;
+    // v0.297: yokes for the plough oxen, re-cut as the straps chafe
+    const yPast = g.s.builds.pasture ?? 0;
+    this.yoked = has("ox_yokes") && this.oxPlough && yPast > 0 && (r.yokes ?? 0) >= yPast * YOKE_KG_DAY;
+    if (this.yoked) { r.yokes -= yPast * YOKE_KG_DAY; this.track("yokes", -yPast * YOKE_KG_DAY); }
     if (this.sickled) { r.sickles -= farmers * SICKLE_KG_DAY; this.track("sickles", -farmers * SICKLE_KG_DAY); }
     const shafts = n("shaftminer"), scribes = n("scribe"), prospectors = n("prospector");
     this.leatherBuckets = has("leather_buckets") && shafts > 0 && (r.leather ?? 0) >= shafts * BUCKET_KG_DAY;
@@ -1805,7 +1810,7 @@ export class World {
       u.waiting = undefined; u.timer = 1;
       fd.crop = c.id;
       fd.work += f;
-      if (fd.work < tillWork(this.oxPlough) * (g.has("iron_ploughshare") && this.metalTooled ? PLOUGHSHARE_TILL : 1) * (this.oxPlough && g.has("horse_harness") ? 0.9 : 1) * (this.tractored ? TRACTOR_TILL : 1)) return;
+      if (fd.work < tillWork(this.oxPlough) * (g.has("iron_ploughshare") && this.metalTooled ? PLOUGHSHARE_TILL : 1) * (this.oxPlough && g.has("horse_harness") ? 0.9 : 1) * (this.yoked ? YOKED_TILL : 1) * (this.tractored ? TRACTOR_TILL : 1)) return;
       // sow: saved seed if there is any, or seed gathered from wild stands, which gives less
       const need = c.seed * 4;
       if (g.s.r[c.res] >= need) { g.s.r[c.res] -= need; this.track(c.res, -need); fd.seed = 1; } else fd.seed = 0.6;

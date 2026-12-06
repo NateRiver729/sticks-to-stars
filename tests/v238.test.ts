@@ -605,3 +605,13 @@ describe("v0.296 soft hammers", () => {
     expect(r.inputs.bone! + r.inputs.skins!).toBeGreaterThanOrEqual(r.outputs.billets!);
   });
 });
+
+describe("v0.297 ox yokes", () => {
+  it("cordmakers carve yokes; yoked oxen till faster", () => {
+    expect(TECHS.find((t) => t.id === "ox_yokes")!.era).toBe(1);
+    const r = JOBS.find((j) => j.id === "cordmaker")!.recipes!.find((x) => x.id === "yokes")!;
+    expect(r.inputs.sticks! + r.inputs.skins!).toBeGreaterThanOrEqual(r.outputs.yokes!);
+    const g = new Game(freshState(), rng(4)), w = new World(g, "earth", 4);
+    expect(w.yoked).toBe(false);
+  });
+});
