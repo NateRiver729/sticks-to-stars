@@ -704,3 +704,11 @@ describe("v0.309 wax tablets", () => {
     expect(r.inputs.wax).toBeGreaterThan(0);
   });
 });
+
+describe("v0.310 regulator clocks", () => {
+  it("pendulum clocks' stargazer bonus comes from regulators smiths build", () => {
+    expect(TECHS.find((t) => t.id === "pendulum_clocks")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "regulators")!;
+    expect(r.inputs.metal! + r.inputs.copper!).toBeGreaterThanOrEqual(r.outputs.regulators!);
+  });
+});

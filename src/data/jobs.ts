@@ -218,6 +218,8 @@ export const JOBS: Job[] = [
       // v0.277: wheels of woven wire, hub motors and silver-zinc cells for the lunar rovers
       // v0.299: a copper barrel and piston with leather valves, pumping air out of a glass bell jar
       { id: "airpumps", name: "Make air pumps", requires: "experiment", inputs: { copper: 0.006, glass: 0.002 }, outputs: { airpumps: 0.007 } },
+      // v0.310: an iron movement with a deadbeat escapement and a seconds pendulum
+      { id: "regulators", name: "Build regulator clocks", requires: "pendulum_clocks", inputs: { metal: 0.005, copper: 0.002 }, outputs: { regulators: 0.006 } },
       // v0.309: hinged wooden leaves recessed and filled with blackened beeswax, and a cast bronze stylus
       { id: "tablets", name: "Make wax tablets", requires: "natural_philosophy", inputs: { sticks: 0.004, wax: 0.002, bronze: 0.0005 }, outputs: { tablets: 0.006 } },
       // v0.298: nested bronze rings graduated for the sky

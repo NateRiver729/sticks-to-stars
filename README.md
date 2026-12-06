@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.309**, Wax tablets: natural philosophy used to give thinkers and scholars a flat bonus. Now smiths make wax tablets (hinged wooden leaves filled with blackened beeswax, and a bronze stylus), and thinkers who can draft and smooth over get 20% more done, scholars 15% more, wearing down about 2 g each a day. The beeswax has to come from the apiary.
+This is **v0.310**, Regulator clocks: pendulum clocks used to give stargazers a flat bonus. Now smiths build regulator clocks with a deadbeat escapement and a seconds pendulum (Graham, 1715), and stargazers who time star transits by one do 20% more, wearing about 5 g each a day as pivots wear.
+
+v0.309 was, Wax tablets: natural philosophy used to give thinkers and scholars a flat bonus. Now smiths make wax tablets (hinged wooden leaves filled with blackened beeswax, and a bronze stylus), and thinkers who can draft and smooth over get 20% more done, scholars 15% more, wearing down about 2 g each a day. The beeswax has to come from the apiary.
 
 v0.308 was, Dugout canoes: a new Neolithic side technology. Cordmakers split, char and scrape logs hollow with ground stone adzes (Pesse, about 8000 BC), wearing the adzes down, and fishers who have a canoe land 15% more, as it takes them out past the reeds. The wood checks and rots: about 50 g of canoe a fisher a day.
 
