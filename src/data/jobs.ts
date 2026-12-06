@@ -276,6 +276,8 @@ export const JOBS: Job[] = [
       { id: "composite", name: "Lay up composite panels", requires: "composites", inputs: { glass: 0.024, plastic: 0.016 }, outputs: { composite: 0.04 } },
       // v0.267: benzene cut from coal tar, nitrated in mixed acid, reduced with iron to aniline and oxidized to colour
       { id: "dyes", name: "Aniline dyes from coal tar", requires: "synthetic_dyes", inputs: { tar: 0.05, acid: 0.01 }, outputs: { dyes: 0.008 } },
+      // v0.303: polystyrene beads sulfonated with acid into ion-exchange resin, packed with activated charcoal in steel cans
+      { id: "filterbeds", name: "Pack water filter beds", requires: "closed_loop_water", inputs: { plastic: 0.006, acid: 0.003, charcoal: 0.005, steel: 0.001 }, outputs: { filterbeds: 0.009 } },
       // v0.301: CaF2 + H2SO4 -> CaSO4 + 2 HF (the gypsum is dumped); 3 HF + Al(OH)3 -> AlF3 + 3 H2O
       { id: "alfluoride", name: "Make aluminium fluoride", requires: "hall_heroult", inputs: { fluorspar: 0.012, acid: 0.015, alumina: 0.005 }, outputs: { alfluoride: 0.008 } },
       // v0.266: clay and ground barite stirred into water: weighted mud for the rotary rigs (the water is not counted)

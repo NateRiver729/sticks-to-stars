@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.302**, Ruby laser rods: lasers used to give researchers a flat bonus. Now glassmakers grow ruby boules from alumina in an oxyhydrogen flame (Verneuil) and wrap each rod in a flashlamp (Maiman, 1960), and researchers with laser rods to measure with get 10% more done, using about 5 g each a day as flashlamps burn out.
+This is **v0.303**, Water filter beds: closed-loop water used to give Moon water technicians a flat bonus. Now chemists pack filter beds of ion-exchange resin and activated charcoal, and while the Moon base has beds to swap in (20 g a person a day) its people use only a sixth of the water they did, as on the ISS. Without beds the recovered water isn't fit to drink.
+
+v0.302 was, Ruby laser rods: lasers used to give researchers a flat bonus. Now glassmakers grow ruby boules from alumina in an oxyhydrogen flame (Verneuil) and wrap each rod in a flashlamp (Maiman, 1960), and researchers with laser rods to measure with get 10% more done, using about 5 g each a day as flashlamps burn out.
 
 v0.301 was, Aluminium fluoride: hydroelectric power used to give pot tenders a flat bonus. Now lead shafts keep the fluorspar in their gangue once you smelt aluminium, chemists turn it with sulfuric acid and alumina into aluminium fluoride, and pot tenders who can dose the cryolite bath with it run their cells cooler and 10% more efficiently, using about 50 g each a day.
 

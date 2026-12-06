@@ -656,3 +656,11 @@ describe("v0.302 ruby laser rods", () => {
     expect(r.inputs.alumina! + r.inputs.glass!).toBeGreaterThanOrEqual(r.outputs.laserrods!);
   });
 });
+
+describe("v0.303 water filter beds", () => {
+  it("closed-loop water cuts Moon water use only while chemists' filter beds last", () => {
+    expect(TECHS.find((t) => t.id === "closed_loop_water")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "filterbeds")!;
+    expect(r.inputs.plastic! + r.inputs.acid! + r.inputs.steel!).toBeGreaterThanOrEqual(r.outputs.filterbeds!);
+  });
+});

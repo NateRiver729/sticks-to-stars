@@ -48,6 +48,8 @@ export const EARTH_RECOVERY = 0.02;
 export const POLLUTION_DAMAGE = 0.025;
 /** oxygen and water each Moon worker uses per second */
 export const MOON_AIR = 0.015;
+/** v0.303: share of Moon water still lost once it is recycled */
+export const RECYCLE_LOSS = 1 / 6;
 
 export type LogKind = "" | "hi" | "good" | "bad";
 export interface LogEntry { m: string; c: LogKind }
@@ -97,6 +99,8 @@ export interface GameState {
   berm?: number;
   /** v0.273: the cold store has ammonia today */
   fridged?: boolean;
+  /** v0.303: the Moon base's water is recycled through filter beds */
+  recycled?: boolean;
   /** v0.102: satellites in orbit: years of life left at average solar activity, and the station-keeping factor */
   sats?: { life: number; keep: number; n: number }[];
   /** v0.107: the space station in low orbit, if one is up */
@@ -495,7 +499,7 @@ export class Game {
     if (s.r.pots > 0) s.r.pots -= s.r.pots * (this.has("glazes") ? 0.5 : 1) * dt / (DAY * POT_LIFE_DAYS * potLife(clayOf(s.loc), kilnC(this.has))); // v0.100: by the clay and the kiln's heat
     if (moonPeople) {
       s.r.oxygen = Math.max(0, s.r.oxygen - moonPeople * MOON_AIR * dt);
-      s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt);
+      s.r.water = Math.max(0, s.r.water - moonPeople * MOON_AIR * dt * (this.has("closed_loop_water") && s.recycled ? RECYCLE_LOSS : 1));
     }
     // s.t is the calendar: one simulated second is one game minute
     s.t += dt;
