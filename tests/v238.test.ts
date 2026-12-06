@@ -639,3 +639,12 @@ describe("v0.300 achromatic objectives", () => {
     expect(r.inputs.glass! + r.inputs.lead!).toBeGreaterThanOrEqual(r.outputs.objectives!);
   });
 });
+
+describe("v0.301 aluminium fluoride", () => {
+  it("hydroelectric's potman bonus comes from fluoride chemists make from lead-vein fluorspar", () => {
+    expect(TECHS.find((t) => t.id === "hydroelectric")!.jobBoost!.potman).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "alfluoride")!;
+    expect(r.inputs.fluorspar! + r.inputs.alumina!).toBeGreaterThanOrEqual(r.outputs.alfluoride!);
+    expect(JOBS.find((j) => j.id === "shaftminer")!.outputs!.fluorspar).toBeGreaterThan(0);
+  });
+});

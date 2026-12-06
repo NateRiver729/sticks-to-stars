@@ -179,7 +179,7 @@ export const JOBS: Job[] = [
   { id: "scholar", name: "Scholar", verb: "Study at the library", surface: "earth", color: "#5e7fd6", requires: "writing", stations: ["library"], outputs: { knowledge: 0.5 } },
   { id: "scribe", name: "Scribe", verb: "Copy what is known onto the local writing medium", surface: "earth", color: "#b8a070", requires: "writing", stations: ["library"], outputs: { texts: 0.05 } },
   { id: "miner", name: "Miner", verb: "Mine ore", surface: "earth", color: "#8a8f99", requires: "mining", nodes: ["ore", "coppervein", "galena", "tinlode", "pitchblende"], outputs: { ore: 1, copperore: 1, leadore: 1, tinore: 0.8, uraniumore: 0.9 } },
-  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9, calamine: 0.27, barite: 0.22 } },
+  { id: "shaftminer", name: "Shaft miner", verb: "Sink the shaft and work the deep ore", surface: "earth", color: "#6d7380", requires: "shaft_mining", stations: ["mineshaft"], inputs: { wood: 0.02 }, outputs: { ore: 0.9, copperore: 0.9, leadore: 0.9, tinore: 0.7, coal: 0.9, calamine: 0.27, barite: 0.22, fluorspar: 0.09 } },
   { id: "prospector", name: "Prospector", verb: "Search the land for buried ore", surface: "earth", color: "#c9a14a", requires: "prospecting", prospects: true, outputs: { knowledge: 0.03 } },
   { id: "panner", name: "Panner", verb: "Pan river gravel for tin", surface: "earth", color: "#7fb0c4", requires: "panning", nodes: ["placer"], outputs: { tinore: 0.35 } },
   { id: "collier", name: "Charcoal burner", verb: "Burn charcoal in a clamp", surface: "earth", color: "#3a3330", requires: "charcoal_burning", stations: ["clamp"], inputs: { wood: 0.8 }, outputs: { charcoal: 0.18 }, pollution: 0.004 },
@@ -274,6 +274,8 @@ export const JOBS: Job[] = [
       { id: "composite", name: "Lay up composite panels", requires: "composites", inputs: { glass: 0.024, plastic: 0.016 }, outputs: { composite: 0.04 } },
       // v0.267: benzene cut from coal tar, nitrated in mixed acid, reduced with iron to aniline and oxidized to colour
       { id: "dyes", name: "Aniline dyes from coal tar", requires: "synthetic_dyes", inputs: { tar: 0.05, acid: 0.01 }, outputs: { dyes: 0.008 } },
+      // v0.301: CaF2 + H2SO4 -> CaSO4 + 2 HF (the gypsum is dumped); 3 HF + Al(OH)3 -> AlF3 + 3 H2O
+      { id: "alfluoride", name: "Make aluminium fluoride", requires: "hall_heroult", inputs: { fluorspar: 0.012, acid: 0.015, alumina: 0.005 }, outputs: { alfluoride: 0.008 } },
       // v0.266: clay and ground barite stirred into water: weighted mud for the rotary rigs (the water is not counted)
       { id: "mud", name: "Mix drilling mud", requires: "drilling_mud", inputs: { clay: 0.06, barite: 0.12 }, outputs: { mud: 0.18 } },
       // v0.265: nitre beds of dung, earth and lime turned for a year; the leached calcium nitrate run through wood ash (potash) to saltpetre
