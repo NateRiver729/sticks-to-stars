@@ -823,3 +823,12 @@ describe("v0.324 microwave sintering", () => {
     expect(t.description).toContain("magnetron");
   });
 });
+
+describe("v0.325 endscrapers", () => {
+  it("knappers retouch endscrapers for the hideworkers", () => {
+    const t = TECHS.find((t) => t.id === "endscrapers")!;
+    expect(t.era).toBe(0);
+    const r = JOBS.find((j) => j.id === "knapper")!.recipes!.find((x) => x.id === "scrapers")!;
+    expect(r.inputs.blanks!).toBeGreaterThanOrEqual(r.outputs.scrapers!);
+  });
+});

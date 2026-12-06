@@ -77,6 +77,8 @@ export const JOBS: Job[] = [
       // v0.307: a bone or antler point with barbs grooved along one side, lashed with sinew
       // v0.318: fine sandstone split and rubbed into flat bars; the coarse ones are thrown back
       { id: "whetstones", name: "Shape whetstones", requires: "whetstones", inputs: { stones: 0.02 }, outputs: { whetstones: 0.012, debitage: 0.008 } },
+      // v0.325: a blade retouched steep at one end, for scraping hides
+      { id: "scrapers", name: "Retouch endscrapers", requires: "endscrapers", inputs: { blanks: 0.01 }, outputs: { scrapers: 0.008 } },
       { id: "harpoons", name: "Cut barbed harpoons", requires: "harpoons", inputs: { bone: 0.008, sinew: 0.001, stonetools: 0.0003 }, outputs: { harpoons: 0.007 } },
       { id: "bonework", name: "Groove and grind bone", requires: "bone_tools", inputs: { bone: 0.02, stonetools: 0.0005 }, outputs: { bonetools: 0.012 } },
       // v0.160: a flint striker, a pyrite nodule and a pouch of tinder fungus
