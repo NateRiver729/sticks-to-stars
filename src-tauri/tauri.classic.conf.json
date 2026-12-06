@@ -1,0 +1,26 @@
+{
+  "productName": "Sticks to Stars Classic",
+  "identifier": "com.nateriver729.stickstostars.classic",
+  "build": {
+    "beforeBuildCommand": "npm run build:classic"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Sticks to Stars Classic",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "maximized": true
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}
