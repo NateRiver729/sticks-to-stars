@@ -779,3 +779,12 @@ describe("v0.319 steam hammer", () => {
     expect(t.requires).toContain("steam_power");
   });
 });
+
+describe("v0.320 cracking catalyst", () => {
+  it("catalytic cracking uses up clay catalyst chemists activate", () => {
+    const cc = JOBS.flatMap((j) => j.recipes ?? []).find((x) => x.id === "catcrack")!;
+    expect(cc.inputs.catalyst).toBeGreaterThan(0);
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "catalyst")!;
+    expect(r.inputs.clay! + r.inputs.acid!).toBeGreaterThanOrEqual(r.outputs.catalyst!);
+  });
+});

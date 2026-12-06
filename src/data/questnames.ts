@@ -497,6 +497,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:steam_hammer": "Crack an Egg, Forge a Shaft",
   "recipe:knapper:whetstones": "Grit in the Grain",
   "make:whetstones": "An Edge Kept, Not Remade",
+  "recipe:chemist:catalyst": "Clay That Breaks Molecules",
+  "make:catalyst": "Fluid Like Sand",
   "tech:iron_smelting": "The Bloom",
   "tech:carpentry": "Joints and Joinery",
   "tech:astronomy": "The Sun in the Middle",

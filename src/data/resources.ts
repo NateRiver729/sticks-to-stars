@@ -123,6 +123,7 @@ export const RESOURCES: Resource[] = [
   { id: "masers", name: "Maser amplifiers" },
   { id: "nutrients", name: "Nutrient salts" },
   { id: "whetstones", name: "Whetstones" },
+  { id: "catalyst", name: "Cracking catalyst" },
   { id: "alfluoride", name: "Aluminium fluoride" },
   { id: "mud", name: "Drilling mud" },
   { id: "dyes", name: "Aniline dyes" },

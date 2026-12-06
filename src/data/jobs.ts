@@ -292,6 +292,8 @@ export const JOBS: Job[] = [
       { id: "composite", name: "Lay up composite panels", requires: "composites", inputs: { glass: 0.024, plastic: 0.016 }, outputs: { composite: 0.04 } },
       // v0.267: benzene cut from coal tar, nitrated in mixed acid, reduced with iron to aniline and oxidized to colour
       { id: "dyes", name: "Aniline dyes from coal tar", requires: "synthetic_dyes", inputs: { tar: 0.05, acid: 0.01 }, outputs: { dyes: 0.008 } },
+      // v0.320: bentonite leached in hot sulfuric acid, washed, dried and ground (the dissolved alumina goes to waste)
+      { id: "catalyst", name: "Activate cracking catalyst", requires: "catalytic_cracking", inputs: { clay: 0.012, acid: 0.003 }, outputs: { catalyst: 0.01 } },
       // v0.317: fertilizer dissolved, cleaned with acid and blended with trace salts for growing in water
       { id: "nutrients", name: "Blend nutrient salts", requires: "bioregenerative", inputs: { fertilizer: 0.012, acid: 0.002 }, outputs: { nutrients: 0.012 } },
       // v0.305: notched steel bolts loaded with a small nitrate charge and a bridgewire; some are fired from each lot in test
@@ -407,7 +409,7 @@ export const JOBS: Job[] = [
   { id: "refiner", name: "Refinery operator", verb: "Run the refinery", surface: "earth", color: "#d1a03a", requires: "refining", stations: ["refinery"], inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.14, gas: 0.01, plastic: 0.25 }, pollution: 0.08,
     // per operator-minute; straight-run yields follow the local crude (science/petroleum)
     recipes: [
-      { id: "catcrack", name: "Catalytic cracking", requires: "catalytic_cracking", inputs: { diesel: 0.3 }, outputs: { fuel: 0.17, gas: 0.04, fueloil: 0.07 }, process: ["cracking"], pollution: 0.01 },
+      { id: "catcrack", name: "Catalytic cracking", requires: "catalytic_cracking", inputs: { diesel: 0.3, catalyst: 0.0003 }, outputs: { fuel: 0.17, gas: 0.04, fueloil: 0.07 }, process: ["cracking"], pollution: 0.01 },
       { id: "crack", name: "Thermal cracking", requires: "thermal_cracking", inputs: { diesel: 0.3, fueloil: 0.02 }, outputs: { fuel: 0.1, gas: 0.03, fueloil: 0.17 }, process: ["cracking"], pollution: 0.03 },
       { id: "distill", name: "Distillation", inputs: { oil: 0.5 }, outputs: { fuel: 0.2, diesel: 0.15, fueloil: 0.1362, gas: 0.0125, sulfur: 0.0013 }, assay: true }, // v0.235: sulfur only with a Claus unit, scaled by the crude
       // vinyl chloride C2H3Cl is 57% chlorine by mass

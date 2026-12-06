@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.319**, Steam hammer: a new Industry side technology. A cylinder over the anvil drives a tonne of iron down on the work (Nasmyth, 1839); smiths who have a hammer and coal for its boiler (half a kilo each a day) forge 25% more.
+This is **v0.320**, Catalytic cracking now uses up a made catalyst: the chemist activates clay with acid into cracking catalyst, and the cat cracker eats a little with every batch of diesel.
+
+v0.319 was, Steam hammer: a new Industry side technology. A cylinder over the anvil drives a tonne of iron down on the work (Nasmyth, 1839); smiths who have a hammer and coal for its boiler (half a kilo each a day) forge 25% more.
 
 v0.318 was, Whetstones: a new Metal Age side technology. Knappers shape bars of fine sandstone into hones (Eidsborg schist was shipped across the Viking world), and while there are whetstones to go round (3 g a worker a day, worn hollow), metal tools wear 30% slower, so the smiths are needed less.
 
