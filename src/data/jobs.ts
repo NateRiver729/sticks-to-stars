@@ -314,6 +314,8 @@ export const JOBS: Job[] = [
       // v0.290: copper in bluestone at the bottom, zinc at the top
       { id: "cells", name: "Charge telegraph cells", requires: "telegraph", inputs: { copper: 0.003, acid: 0.004, metal: 0.002 }, outputs: { cells: 0.008 } },
       // v0.262: Raschig: ammonia oxidized by hypochlorite (chlorine in caustic) to hydrazine, about 70% of theory; salt and water left
+      // v0.323: ammonia burned over platinum to NO2, cooled and compressed until it pairs into N2O4
+      { id: "tetroxide", name: "Condense nitrogen tetroxide", requires: "hypergolic_propellants", inputs: { ammonia: 0.02 }, air: 0.06, outputs: { tetroxide: 0.05 }, process: ["ostwald"] },
       { id: "hydrazine", name: "Raschig hydrazine", requires: "station_keeping", inputs: { ammonia: 0.02, chlorine: 0.021, caustic: 0.024 }, outputs: { hydrazine: 0.013, salt: 0.017 } },
       // v0.261: wood cooked to pulp in acid bisulfite liquor, a little rag for strength, rolled to stiff card stock and cut to size
       { id: "cards", name: "Pulp and cut punched cards", requires: "punched_cards", inputs: { wood: 0.1, acid: 0.006, fiber: 0.02 }, outputs: { cards: 0.02 } },

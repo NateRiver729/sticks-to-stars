@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.322**, Transistors now need a made material: chemists leach germanium out of calamine and zone-refine it, and chip engineers with germanium to grow junctions in get 20% more done.
+This is **v0.323**, Hypergolic propellants now need a made oxidiser: chemists burn ammonia to nitrogen dioxide and condense it into nitrogen tetroxide, and rocketeers with oxidiser to test-fire thrusters on get 10% more done.
+
+v0.322 was, Transistors now need a made material: chemists leach germanium out of calamine and zone-refine it, and chip engineers with germanium to grow junctions in get 20% more done.
 
 v0.321 was, Every generator that turns a dynamo now wears carbon brushes: smiths bake them from coke, copper and tar, and a generator with fresh brushes gives 10% more power.
 

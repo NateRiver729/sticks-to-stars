@@ -901,6 +901,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "make:brushes": "Sparks Damped",
   "recipe:chemist:germanium": "A Molten Band Down the Bar",
   "make:germanium": "Seven Nines Pure",
+  "recipe:chemist:tetroxide": "Brown Gas, Colourless Liquid",
+  "make:tetroxide": "Ignites on Touch",
   "recipe:engineer:masers": "Ruby at Four Kelvin",
   "make:masers": "Hearing a Whisper from Jupiter",
   "recipe:chemist:nutrients": "Food for the Algae",

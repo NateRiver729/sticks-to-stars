@@ -806,3 +806,12 @@ describe("v0.322 germanium", () => {
     expect(TECHS.find((t) => t.id === "transistors")!.jobBoost!.engineer).toBe(0.1);
   });
 });
+
+describe("v0.323 nitrogen tetroxide", () => {
+  it("chemists condense N2O4 for rocketeers' test firings", () => {
+    const r = JOBS.find((j) => j.id === "chemist")!.recipes!.find((x) => x.id === "tetroxide")!;
+    expect(r.requires).toBe("hypergolic_propellants");
+    expect(r.inputs.ammonia! + r.air!).toBeGreaterThanOrEqual(r.outputs.tetroxide!);
+    expect(TECHS.find((t) => t.id === "hypergolic_propellants")!.jobBoost!.rocketeer).toBeUndefined();
+  });
+});
