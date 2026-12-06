@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.308**, Dugout canoes: a new Neolithic side technology. Cordmakers split, char and scrape logs hollow with ground stone adzes (Pesse, about 8000 BC), wearing the adzes down, and fishers who have a canoe land 15% more, as it takes them out past the reeds. The wood checks and rots: about 50 g of canoe a fisher a day.
+This is **v0.309**, Wax tablets: natural philosophy used to give thinkers and scholars a flat bonus. Now smiths make wax tablets (hinged wooden leaves filled with blackened beeswax, and a bronze stylus), and thinkers who can draft and smooth over get 20% more done, scholars 15% more, wearing down about 2 g each a day. The beeswax has to come from the apiary.
+
+v0.308 was, Dugout canoes: a new Neolithic side technology. Cordmakers split, char and scrape logs hollow with ground stone adzes (Pesse, about 8000 BC), wearing the adzes down, and fishers who have a canoe land 15% more, as it takes them out past the reeds. The wood checks and rots: about 50 g of canoe a fisher a day.
 
 v0.307 was, Harpoons: a new Stone Age side technology. Knappers cut barbed points from bone and lash them with sinew (Katanda, Congo, about 90,000 years ago), and fishers who carry them land 15% more, losing about 5 g of points a day each as barbs snap on the stones.
 

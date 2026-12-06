@@ -696,3 +696,11 @@ describe("v0.308 dugout canoes", () => {
     expect(r.inputs.groundaxes).toBeGreaterThan(0);
   });
 });
+
+describe("v0.309 wax tablets", () => {
+  it("natural philosophy's thinker and scholar bonuses come from wax tablets smiths make", () => {
+    expect(TECHS.find((t) => t.id === "natural_philosophy")!.jobBoost).toBeUndefined();
+    const r = JOBS.find((j) => j.id === "smith")!.recipes!.find((x) => x.id === "tablets")!;
+    expect(r.inputs.wax).toBeGreaterThan(0);
+  });
+});

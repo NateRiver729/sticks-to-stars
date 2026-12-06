@@ -881,6 +881,8 @@ export const QUEST_NAMES: Record<string, string> = {
   "tech:dugouts": "Burned Out of the Log",
   "recipe:cordmaker:canoes": "Fire and Adze",
   "make:canoes": "Out Past the Reeds",
+  "recipe:smith:tablets": "Wax in a Frame",
+  "make:tablets": "Smooth It Over and Begin Again",
   "recipe:cordmaker:yokes": "Beam and Bow Pins",
   "make:yokes": "Necks Under Oak",
   "tech:thatching": "Rain Runs Off",
