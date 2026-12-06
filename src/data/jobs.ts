@@ -29,6 +29,8 @@ export const JOBS: Job[] = [
       { id: "thatch", name: "Tie thatch bundles", requires: "thatching", inputs: { straw: 0.04, cord: 0.002 }, outputs: { thatch: 0.04 } },
       // v0.285: a wicker funnel into a closed basket
       // v0.297: a beam carved to sit on the oxen's necks, strapped with rawhide
+      // v0.308: a trunk split, charred and scraped hollow with ground stone adzes, which wear down
+      { id: "canoes", name: "Hollow out dugout canoes", requires: "dugouts", inputs: { sticks: 0.05, groundaxes: 0.001 }, outputs: { canoes: 0.04 } },
       { id: "yokes", name: "Carve ox yokes", requires: "ox_yokes", inputs: { sticks: 0.032, skins: 0.004 }, outputs: { yokes: 0.03 } },
       { id: "fishtraps", name: "Weave fish traps", requires: "fish_traps", inputs: { sticks: 0.03, fiber: 0.02, cord: 0.004 }, outputs: { fishtraps: 0.05 } },
       { id: "snowshoes", name: "Lace snowshoes", requires: "snowshoes", inputs: { sticks: 0.03, skins: 0.004, cord: 0.003 }, outputs: { snowshoes: 0.035 } },

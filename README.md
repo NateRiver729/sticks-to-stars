@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.307**, Harpoons: a new Stone Age side technology. Knappers cut barbed points from bone and lash them with sinew (Katanda, Congo, about 90,000 years ago), and fishers who carry them land 15% more, losing about 5 g of points a day each as barbs snap on the stones.
+This is **v0.308**, Dugout canoes: a new Neolithic side technology. Cordmakers split, char and scrape logs hollow with ground stone adzes (Pesse, about 8000 BC), wearing the adzes down, and fishers who have a canoe land 15% more, as it takes them out past the reeds. The wood checks and rots: about 50 g of canoe a fisher a day.
+
+v0.307 was, Harpoons: a new Stone Age side technology. Knappers cut barbed points from bone and lash them with sinew (Katanda, Congo, about 90,000 years ago), and fishers who carry them land 15% more, losing about 5 g of points a day each as barbs snap on the stones.
 
 v0.306 was, Laser terminals: laser communications used to give lunar scientists a flat bonus. Now chip engineers build optical terminals (a small telescope on a gimbal, a fibre amplifier and its chips, as on LLCD in 2013), and lunar scientists with terminals to send their data down on get 10% more done, using about 20 g each a day as gimbals wear and diodes fade. Also fixes a quest name that two quests shared.
 

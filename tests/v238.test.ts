@@ -688,3 +688,11 @@ describe("v0.307 harpoons", () => {
     expect(r.inputs.bone! + r.inputs.sinew!).toBeGreaterThanOrEqual(r.outputs.harpoons!);
   });
 });
+
+describe("v0.308 dugout canoes", () => {
+  it("is a Neolithic side tech: cordmakers hollow logs with ground adzes for the fishers", () => {
+    expect(TECHS.find((t) => t.id === "dugouts")!.era).toBe(1);
+    const r = JOBS.find((j) => j.id === "cordmaker")!.recipes!.find((x) => x.id === "canoes")!;
+    expect(r.inputs.groundaxes).toBeGreaterThan(0);
+  });
+});
