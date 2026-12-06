@@ -1059,7 +1059,6 @@ let captionT = 0;
 
 // ---------- first-run hints ----------
 const HINTS = [
-  "Click a branch, rock or berry bush on the map: the next free person walks over and works it.",
   "Space pauses. You can still give orders while paused. Keys 1 to 5 set the speed.",
   "Panels can be dragged anywhere, docked to either edge, resized and collapsed. Settings › Interface saves layouts.",
   "Ctrl K searches everything: buildings, people, resources, technologies and screens.",
@@ -1072,7 +1071,8 @@ const HINTS = [
 ];
 let hintsSeen: number[] = [];
 try { hintsSeen = JSON.parse(localStorage.getItem("sts-hints-seen") ?? "[]"); } catch { /* ignore */ }
-let hintT = 6;
+// v0.326: the first tip waits until the opening has settled (What now already says what to click)
+let hintT = 150;
 function nextHint(dt: number) {
   const box = $("hintbox");
   if (!settings.hints || screens.open || !box.hidden) return;

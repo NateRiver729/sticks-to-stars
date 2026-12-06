@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.325**, A new Stone Age side tech: knappers retouch blades into endscrapers, and hideworkers who have them work a fifth faster.
+This is **v0.326**, a calmer first screen: What now shows at most four lines and only the simplest open quest while something urgent is showing, the lone first person isn't reported idle when the food goal already says what to click, and the first tip waits until the opening has settled.
+
+v0.325 was, A new Stone Age side tech: knappers retouch blades into endscrapers, and hideworkers who have them work a fifth faster.
 
 v0.324 was, Sintered regolith now runs on hardware: regolith miners fuse the soil with microwave heads that burn out magnetrons shipped from Earth, and while there are magnetrons to fit they do 15% more.
 

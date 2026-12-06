@@ -129,6 +129,8 @@ export interface HudActions {
 export interface Pin { kind: "res" | "bld" | "tech"; id: string }
 export interface QueueItem { kind: string; x: number; y: number; surface: "earth" | "moon" }
 
+/** v0.326: lines in "What now"; more than this reads as a wall */
+export const GOALS_MAX = 4;
 export class Hud {
   /** the building whose panel is open, if any */
   building: PlacedBuilding | null = null;
@@ -749,7 +751,8 @@ export class Hud {
       chain(g.has("sewn_clothing") && !w.clothed, "hiderack", "hideworker", "🧥", "clothes are worn through", "People feel the cold as if they had nothing on");
       chain(s.r.food > g.population * FOOD_PER_PERSON * DAY * 8 && s.r.drymeat < g.population * 20, "smokerack", "smoker", "🥩", "put the surplus by", "Fresh food rots in days; dried meat keeps a year");
     }
-    if (idle) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them, then pick a job on the card beside them", act: "idle:" });
+    // v0.326: one person and a food goal already says "click a bush": don't say it twice
+    if (idle && !(g.population <= 1 && goals.some((x) => x.act === "node:berry"))) goals.push({ icon: "🙋", text: `${idle} ${idle === 1 ? "person has" : "people have"} nothing to do`, sub: "Click to find them, then pick a job on the card beside them", act: "idle:" });
     if (g.population >= g.housing) { const bed = BUILDINGS.filter((b) => b.housing && b.surface === w.surface && g.has(b.requires) && b.max !== 0).sort((a, b) => (b.housing ?? 0) - (a.housing ?? 0))[0]; if (bed) goals.push({ icon: "🛏", text: `Build a ${bed.name.toLowerCase()} so the next person has a bed`, sub: `Sleeps ${bed.housing}`, act: `build:${bed.id}` }); }
     const tight = (Object.keys(s.r) as ResourceId[]).filter((k) => Number.isFinite(g.cap(k)) && s.r[k] >= g.cap(k) * 0.9);
     if (tight.length) { const st = BUILDINGS.filter((b) => b.store && b.surface === w.surface && b.max !== 0 && g.has(b.requires)).sort((a, b) => (b.store ?? 0) - (a.store ?? 0))[0]; if (st) goals.push({ icon: "📦", text: `Storage is nearly full (${tight.map((k) => lower(k)).slice(0, 3).join(", ")})`, sub: `A ${st.name.toLowerCase()} holds ${st.store} more of each`, act: `build:${st.id}` }); }
@@ -760,18 +763,19 @@ export class Hud {
     const ctx = this.c.questCtx();
     const page = currentPage((id) => isDone(g, id), (q) => isOpen(g, q));
     const open = page.quests.filter((id) => !isDone(g, id) && isOpen(g, QUEST[id])).map((id) => ({ id, pct: progress(ctx, QUEST[id]) })).sort((a, b) => page.at[a.id].x - page.at[b.id].x || page.at[a.id].y - page.at[b.id].y); // reading order: left to right, as the page is laid out
-    for (const { id, pct } of open.slice(0, Math.max(2, 6 - goals.length))) {
+    // v0.326: a calmer list: at most four lines, and only one quest when something urgent is showing
+    for (const { id, pct } of goals.length ? [...open].sort((a, b) => prestigeOf(a.id) - prestigeOf(b.id)).slice(0, 1) : open.slice(0, 3)) {
       const d = QUEST[id];
       const n = d.goal > 1 ? `${num(Math.min(d.goal, d.measure(ctx)))}/${num(d.goal)} · ` : "";
       goals.push({ icon: d.reward ? "🎁" : "📜", text: d.title, sub: `${"★".repeat(prestigeOf(id))} ${d.task ? `${d.task} · ` : ""}${n}${page.title}${d.desc ? ` · ${d.desc.split(/(?<=\.) /)[0]}` : ""}`, act: `quest:${id}`, pct });
     }
-    const html = goals.slice(0, 7).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
+    const html = goals.slice(0, GOALS_MAX).map((x) => `<button type="button" class="goal" ${x.act ? `data-goal="${x.act}"` : ""}><span class="gi">${x.icon}</span><span class="gt"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.pct !== undefined && x.pct < 1 ? `<i class="gbar"><i style="width:${(x.pct * 100).toFixed(0)}%"></i></i>` : ""}</span></button>`).join("") || `<p class="hint">Nothing urgent. Explore the tech tree or the solar system.</p>`;
     const el = document.getElementById("goals");
     if (!el || el.dataset.k === html) return;
     el.dataset.k = html;
     // v0.120: when only the progress moved, update the bars and lines in place, so the bars glide and hover holds;
     // a goal that wasn't there before eases in
-    const shown = goals.slice(0, 7), keyOf = (x: { text: string; act?: string }) => `${x.act ?? ""}|${x.text}`;
+    const shown = goals.slice(0, GOALS_MAX), keyOf = (x: { text: string; act?: string }) => `${x.act ?? ""}|${x.text}`;
     const ks = shown.map(keyOf).join("\n");
     if (el.dataset.ks === ks && el.children.length === shown.length) {
       shown.forEach((x, i) => {
