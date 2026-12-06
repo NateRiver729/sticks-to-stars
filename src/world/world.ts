@@ -122,7 +122,7 @@ export const STEAM_COAL_DAY = 5, STEAM_MINE = 1.25, STEAM_BLAST = 1.2, BELT_RUBB
 /** v0.179: the contact process's speed on acid, a powered line, an arc furnace, and welded repairs */
 export const CONTACT = 2, LINE = 0.25, ARC_STEEL = 0.15, WELDED = 0.7, ELECTRODES_PER_FIT = 2, BERMED = 0.25;
 /** v0.178: explosive a miner fires a day (kg; a powder factor of about 0.3 kg a tonne), what blasting adds for miners, and rock drills on compressed air */
-export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, CONEBIT_KG_DAY = 1, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, PUMP_KG_DAY = 0.1, PUMPED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, ICEBIT_KG_DAY = 0.1, ICEBITTED = 1.2, BARITE_PER_ORE = 0.25, FLUOR_PER_ORE = 0.1, ALF3_KG_DAY = 0.05, DOSED = 1.1, LASER_KG_DAY = 0.005, LASED = 1.1, INSUL_KG_DAY = 0.05, INSULATED = 0.8, BRUSH_KG_DAY = 0.05, BRUSHED = 1.1, GERMANIUM_KG_DAY = 0.001, JUNCTIONED = 1.2, TETROX_KG_DAY = 0.2, FIRED = 1.1, BOND_KG_DAY = 0.002, BONDED = 1.2, MASER_KG_DAY = 0.005, MASERED = 1.1, NUTRIENT_KG_DAY = 0.02, GROWN = 1.1, FILTER_KG_DAY = 0.02, SEPBOLT_KG_DAY = 0.1, STAGED = 1.1, LASERTERM_KG_DAY = 0.02, BEAMED = 1.1, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
+export const BLAST_NITRATE_DAY = 0.6, POWDER_KG_DAY = 0.5, MUD_KG_DAY = 3, CONEBIT_KG_DAY = 1, DYE_KG_DAY = 0.02, DYED = 1.1, COMPOSITE_KG_DAY = 0.2, COMPOSITED = 1.1, DRAM_KG_DAY = 0.002, DRAMMED = 1.1, GYRO_KG_DAY = 0.1, GUIDED = 1.1, ROVER_KG_DAY = 0.2, ROVER_SPEED = 1.8, HURDLE_KG_DAY = 0.3, CRUCIBLE_KG_DAY = 0.3, DAVY_KG_DAY = 0.02, PLATE_LEAD_DAY = 0.8, PLATE_ACID_DAY = 0.3, XTUBE_KG_DAY = 0.01, DIFFRACTED = 1.1, LINER_KG_DAY = 0.1, LINED = 1.1, PUMP_KG_DAY = 0.1, PUMPED = 1.1, SCREEN_KG_DAY = 0.05, SCREENED = 1.1, ICEBIT_KG_DAY = 0.1, ICEBITTED = 1.2, BARITE_PER_ORE = 0.25, FLUOR_PER_ORE = 0.1, ALF3_KG_DAY = 0.05, DOSED = 1.1, LASER_KG_DAY = 0.005, LASED = 1.1, INSUL_KG_DAY = 0.05, INSULATED = 0.8, BRUSH_KG_DAY = 0.05, BRUSHED = 1.1, GERMANIUM_KG_DAY = 0.001, JUNCTIONED = 1.2, TETROX_KG_DAY = 0.2, FIRED = 1.1, SINTER_MAG_DAY = 0.02, SINTERED = 1.15, BOND_KG_DAY = 0.002, BONDED = 1.2, MASER_KG_DAY = 0.005, MASERED = 1.1, NUTRIENT_KG_DAY = 0.02, GROWN = 1.1, FILTER_KG_DAY = 0.02, SEPBOLT_KG_DAY = 0.1, STAGED = 1.1, LASERTERM_KG_DAY = 0.02, BEAMED = 1.1, BLAST_MINE = 1.15, ROCK_DRILL = 1.1;
 /** v0.177: fuel an engine needs once fuel is graded by octane */
 export const OCTANE_SAVE = 0.85;
 /** v0.176: a tractor's diesel a day per farmer (kg), and how much less work tilling and reaping take with one */
@@ -647,7 +647,7 @@ export class World {
   /** v0.155: what the colony's tools do for a trade. Woodcutters need a hafted axe for leverage, and better methods give
    *  keener axes; gatherers cut faster with finished tools from the knapping floor, by method; hunters need points. */
   toolFactor(jobId: string) {
-    if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : (jobId === "o2tech" || jobId === "watertech") && this.grown ? GROWN : 1;
+    if (this.surface === "moon") return jobId === "moonminer" || jobId === "regolithminer" ? (this.game.has("spacesuits") && this.suited ? SUITED : 1) * (this.screened ? SCREENED : 1) * (jobId === "regolithminer" && this.sintered ? SINTERED : 1) : jobId === "iceminer" && this.icebitted ? ICEBITTED : jobId === "lunarscientist" && this.beamed ? BEAMED : (jobId === "o2tech" || jobId === "watertech") && this.grown ? GROWN : 1;
     if (this.surface !== "earth") return 1;
     return this.toolFactor0(jobId) * (HARDENED_JOBS.has(jobId) && this.metalTooled && this.game.has("heat_treatment") ? HARDENED : 1);
   }
@@ -1494,6 +1494,7 @@ export class World {
   /** v0.277: the lunar haulers' rovers have spares */
   roving = false;
   screened = false;
+  sintered = false;
   icebitted = false;
   beamed = false;
   grown = false;
@@ -1577,6 +1578,10 @@ export class World {
     // v0.284: dust screens scoured away on the miners' visors, seals and radiators
     this.screened = this.game.has("dust_mitigation") && n > 0 && (r.dustscreens ?? 0) >= n * SCREEN_KG_DAY;
     if (this.screened) { r.dustscreens -= n * SCREEN_KG_DAY; this.track("dustscreens", -n * SCREEN_KG_DAY); }
+    // v0.324: magnetrons in the regolith miners' microwave sintering heads burn out
+    const sinterers = this.workers.filter((u) => u.job === "regolithminer").length;
+    this.sintered = this.game.has("sintered_regolith") && sinterers > 0 && (r.magnetrons ?? 0) >= sinterers * SINTER_MAG_DAY;
+    if (this.sintered) { r.magnetrons -= sinterers * SINTER_MAG_DAY; this.track("magnetrons", -sinterers * SINTER_MAG_DAY); }
     // v0.295: coring bits dulled in the shadowed craters
     const icers = this.workers.filter((u) => u.job === "iceminer").length;
     this.icebitted = this.game.has("cold_trap_mining") && icers > 0 && (r.icebits ?? 0) >= icers * ICEBIT_KG_DAY;

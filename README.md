@@ -2,7 +2,9 @@
 
 You start alone on Earth with nothing. Pick up sticks and stones, level up, and every level brings one more person who can take a job off your hands. Research your way from fire to rockets while time speeds up and Earth slowly wears out, then get your people off the planet.
 
-This is **v0.323**, Hypergolic propellants now need a made oxidiser: chemists burn ammonia to nitrogen dioxide and condense it into nitrogen tetroxide, and rocketeers with oxidiser to test-fire thrusters on get 10% more done.
+This is **v0.324**, Sintered regolith now runs on hardware: regolith miners fuse the soil with microwave heads that burn out magnetrons shipped from Earth, and while there are magnetrons to fit they do 15% more.
+
+v0.323 was, Hypergolic propellants now need a made oxidiser: chemists burn ammonia to nitrogen dioxide and condense it into nitrogen tetroxide, and rocketeers with oxidiser to test-fire thrusters on get 10% more done.
 
 v0.322 was, Transistors now need a made material: chemists leach germanium out of calamine and zone-refine it, and chip engineers with germanium to grow junctions in get 20% more done.
 

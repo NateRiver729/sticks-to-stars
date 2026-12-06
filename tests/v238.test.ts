@@ -815,3 +815,11 @@ describe("v0.323 nitrogen tetroxide", () => {
     expect(TECHS.find((t) => t.id === "hypergolic_propellants")!.jobBoost!.rocketeer).toBeUndefined();
   });
 });
+
+describe("v0.324 microwave sintering", () => {
+  it("sintered regolith runs on magnetrons, not a flat bonus", () => {
+    const t = TECHS.find((t) => t.id === "sintered_regolith")!;
+    expect(t.jobBoost).toBeUndefined();
+    expect(t.description).toContain("magnetron");
+  });
+});
