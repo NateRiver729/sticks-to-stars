@@ -13,6 +13,9 @@ import { costHTML } from "./hud";
 import { SPINE } from "../game/mainline";
 import { eraColor } from "./eracolors";
 import { esc } from "../core/format";
+import type { Colony } from "../world/colony";
+import { QUEST, isDone, isOpen, progress } from "../game/questbook";
+import { PAGES, currentPage } from "../game/questpages";
 export { SPINE };
 
 type St = "known" | "ready" | "open" | "locked";
@@ -50,6 +53,8 @@ function layout() {
 const POS = layout();
 
 export class TechTree {
+  /** open the quest book at a quest */
+  onQuest: (id: string) => void = () => {};
   private sel: string | null = null;
   private hover: string | null = null;
   private filter: "reach" | "all" | "nodone" = "all";
@@ -59,7 +64,7 @@ export class TechTree {
   private fitted = false;
   private st: Record<string, St> = {};
   private key = "";
-  constructor(root: HTMLElement, private game: Game) {
+  constructor(root: HTMLElement, private game: Game, private colony?: () => Colony) {
     root.innerHTML = `<div class="ax-col">
         <section class="ax-panel ax-grow"><header><b>Research</b><span class="ax-tab">Main line</span></header><div id="ttresearch" class="ax-body"></div></section>
         <section class="ax-panel"><header><b>Filters</b><span class="ax-tab">Eras</span></header><div id="ttfilters" class="ax-body"></div>
@@ -68,13 +73,15 @@ export class TechTree {
       <div class="ax-stage"><canvas id="ttcv" aria-label="Tech atlas"></canvas><div class="ax-tip" id="tttip" hidden></div>
         <div class="ax-find"><input id="ttq" type="search" placeholder="Find a technology" aria-label="Find a technology" list="ttnames"><datalist id="ttnames">${TECHS.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist></div>
         <div class="ax-foot">${TECHS.length} technologies · drag to move, wheel to zoom</div></div>
-      <div class="ax-col"><section class="ax-panel ax-grow tt-detail" id="ttdetail"></section></div>`;
+      <div class="ax-col"><section class="ax-panel ax-grow tt-detail" id="ttdetail"></section>
+        <section class="ax-panel"><header><b>Quest atlas</b><span class="ax-tab" id="ttqtab"></span></header><div class="ax-body" id="ttquests"></div></section></div>`;
     this.cv = root.querySelector("#ttcv") as HTMLCanvasElement;
     this.ctx = this.cv.getContext("2d")!;
     root.addEventListener("click", (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>("button");
       if (!el) return;
       if (el.dataset.tech) { this.select(el.dataset.tech, true); }
+      if (el.dataset.quest) this.onQuest(el.dataset.quest);
       if (el.dataset.research) { this.game.research(el.dataset.research); this.key = ""; this.refresh(); }
       if (el.dataset.f) { this.filter = el.dataset.f as typeof this.filter; root.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => b.classList.toggle("on", b === el)); this.draw(); }
       if (el.dataset.era) { const e = Number(el.dataset.era); this.cam.x = e * EW + EW / 2; this.cam.z = Math.max(this.cam.z, 1.6); this.draw(); }
@@ -138,6 +145,8 @@ export class TechTree {
     this.key = ""; this.refresh(); this.draw();
   }
 
+  /** how much of a technology's cost is in store, on average over what it costs */
+  private pct(id: string) { const r = this.game.s.r as Record<string, number>, c = Object.entries(TECH[id].cost); return c.length ? Math.round((c.reduce((a, [k, v]) => a + Math.min(1, (r[k] ?? 0) / v), 0) / c.length) * 100) : 100; }
   private state(id: string): St { const g = this.game; return g.has(id) ? "known" : g.techAvailable(id) ? (g.canAfford(TECH[id].cost) ? "ready" : "open") : "locked"; }
 
   draw() {
@@ -219,7 +228,7 @@ export class TechTree {
     const tip = document.getElementById("tttip")!, show = this.hover ?? this.sel;
     if (show) {
       const t = TECH[show], p = this.toScreen(POS[show].x, POS[show].y), s = this.st[show];
-      const what = s === "known" ? `known · year ${Math.floor(g.s.techs[show]).toLocaleString("en-US")}` : s === "ready" ? "can research now" : s === "open" ? "can research · gathering" : `${this.chainOf(show).size} to learn first`;
+      const what = s === "known" ? `known · year ${Math.floor(g.s.techs[show]).toLocaleString("en-US")}` : s === "ready" ? "can research now" : s === "open" ? `${this.pct(show)}% gathered` : `${this.chainOf(show).size} to learn first`;
       tip.hidden = false; tip.style.setProperty("--ec", eraColor(t.era));
       tip.innerHTML = `<b>${esc(t.name)}</b><span>${esc(ERAS[t.era].name)} · ${what}${MAIN.has(show) ? " · main line" : ""}</span>`;
       tip.style.left = `${Math.min(W - 230, p.x + 16)}px`; tip.style.top = `${Math.max(4, p.y - 18)}px`;
@@ -227,7 +236,7 @@ export class TechTree {
   }
 
   refresh() {
-    const g = this.game, r = g.s.r;
+    const g = this.game;
     for (const t of TECHS) this.st[t.id] = this.state(t.id);
     const key = TECHS.map((t) => this.st[t.id][0]).join("") + this.sel;
     if (key === this.key) return;
@@ -237,7 +246,7 @@ export class TechTree {
     const left = SPINE.filter((x) => !g.has(x));
     const ready = TECHS.filter((t) => this.st[t.id] === "ready"), open = TECHS.filter((t) => this.st[t.id] === "open");
     const all = new Set<string>(); for (const id of left) { all.add(id); for (const c of this.chainOf(id)) all.add(c); }
-    const row = (t: Tech) => { const s = this.st[t.id]; const known = Object.entries(t.cost).filter(([k, v]) => (r[k as keyof typeof r] ?? 0) >= v).length, n = Object.keys(t.cost).length; return `<button type="button" class="ax-row" data-tech="${t.id}" style="--ec:${eraColor(t.era)}"><span>${esc(t.name)}</span><i>${s === "ready" ? "ready" : s === "open" ? `${Math.round((known / Math.max(1, n)) * 100)}%` : `needs ${this.chainOf(t.id).size} more`}</i>${s !== "locked" ? `<em class="ax-bar"><em style="width:${s === "ready" ? 100 : Math.round((known / Math.max(1, n)) * 100)}%"></em></em>` : ""}</button>`; };
+    const row = (t: Tech) => { const s = this.st[t.id], pc = s === "ready" ? 100 : this.pct(t.id); return `<button type="button" class="ax-row" data-tech="${t.id}" style="--ec:${eraColor(t.era)}"><span>${esc(t.name)}</span><i>${s === "ready" ? "ready" : s === "open" ? `${pc}%` : `needs ${this.chainOf(t.id).size} more`}</i>${s !== "locked" ? `<em class="ax-bar"><em style="width:${pc}%"></em></em>` : ""}</button>`; };
     const res = `<div class="ax-sec">Main line next</div>${left.slice(0, 4).map((id) => row(TECH[id])).join("") || `<p class="hint">The main line is complete.</p>`}
       <div class="ax-sec">Can research now</div>${[...ready, ...open].slice(0, 7).map(row).join("") || `<p class="hint">Nothing yet: gather for what's next.</p>`}
       <div class="ax-sec">Goal</div><div class="ax-goal"><span>${left.length ? esc(TECH[left[left.length - 1]].name) : "Done"}</span><i>path: ${all.size} techs</i></div>`;
@@ -245,6 +254,19 @@ export class TechTree {
     const fl = ERAS.map((e, i) => { const ts = TECHS.filter((t) => t.era === i), k = ts.filter((t) => g.has(t.id)).length; return `<button type="button" class="ax-row" data-era="${i}" style="--ec:${eraColor(i)}"><span>${e.name}</span><i style="color:${eraColor(i)}">${k} / ${ts.length}</i></button>`; }).join("");
     const fe = document.getElementById("ttfilters")!; if (fe.dataset.k !== fl) { fe.dataset.k = fl; fe.innerHTML = fl; }
     this.detail();
+    this.questAtlas();
+  }
+  /** v0.294: the chapter you are on, beside the tree, like the concept: its main line and how far through it you are */
+  private questAtlas() {
+    const el = document.getElementById("ttquests"), col = this.colony?.();
+    if (!el || !col) return;
+    const g = col.game, ctx = col.questCtx();
+    const p = currentPage((id) => isDone(g, id), (q) => isOpen(g, q));
+    const done = p.quests.filter((id) => isDone(g, id)).length, pc = Math.floor((done / Math.max(1, p.quests.length)) * 100);
+    const steps = (p.line?.length ? p.line : p.quests).slice(0, 7);
+    document.getElementById("ttqtab")!.textContent = `Chapter ${PAGES.indexOf(p) + 1}: ${p.title}`;
+    const html = steps.map((id) => { const d = QUEST[id], ok = isDone(g, id), op = !ok && isOpen(g, d); return `<button type="button" class="ax-row" data-quest="${id}"><span>${esc(d.title)}</span><i class="${ok ? "ok" : ""}">${ok ? "✓" : op ? (progress(ctx, d) > 0 ? "in progress" : "open") : ""}</i></button>`; }).join("") + `<div class="ax-goal" style="margin-top:6px"><span>Chapter progress</span><i class="w">${pc}%</i></div><em class="ax-bar"><em style="width:${pc}%"></em></em>`;
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
 
   private detail() {

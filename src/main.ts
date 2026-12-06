@@ -113,7 +113,8 @@ function start(saved: Payload | null, loc?: string) {
   solar.onDesign = (id) => { missions.openBuilder(id); setView("missions"); };
   missions = new MissionsView($("flightcam") as HTMLCanvasElement, colony);
   $("view-tech").innerHTML = "";
-  tree = new TechTree($("view-tech"), game);
+  tree = new TechTree($("view-tech"), game, () => colony);
+  tree.onQuest = (id) => { setView("quests"); qtree.show(id); };
   $("view-quests").innerHTML = "";
   qtree = new QuestTree($("view-quests"), () => colony);
   game.onStructureChange = () => hud.rebuild();
